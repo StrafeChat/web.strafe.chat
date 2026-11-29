@@ -19,6 +19,7 @@ import { isPermissionGranted, requestPermission, sendNotification } from '@tauri
 import { disable as autostartDisable, enable as autostartEnable, isEnabled as autostartIsEnabled } from '@tauri-apps/plugin-autostart';
 import { desktopPlatform } from './env';
 import { electronBridge, type ScreenSource } from './electronBridge';
+import { badgeOverlayPng, type AppBadgeState } from '../lib/appBadge';
 
 export type { ScreenSource } from './electronBridge';
 
@@ -180,30 +181,50 @@ export async function flashWindow(): Promise<void> {
 // ---- badge ------------------------------------------------------------------------------------
 
 let overlayIcon: Uint8Array | null = null;
+let badgeRequest = 0;
 
-/**
- * Unread mentions on the app icon: a count in the dock (macOS) or launcher (Linux), and
- * a red overlay dot on the taskbar icon on Windows, which has no count.
- */
-export async function setUnreadBadge(count: number): Promise<void> {
+export async function setUnreadBadge(state: AppBadgeState): Promise<void> {
+  const request = ++badgeRequest;
+  const mentions = Number.isFinite(state.mentions) ? Math.max(0, Math.floor(state.mentions)) : 0;
+  const notifications = state.hasNotifications === true;
   if (electron) {
-    electron.setBadgeCount(Math.max(0, count));
+    electron.setBadgeCount(mentions > 0 ? mentions : notifications ? 1 : 0);
     return;
   }
   const w = getCurrentWindow();
+  const mac = desktopPlatform() === 'mac';
   if (desktopPlatform() === 'windows') {
-    if (count <= 0) {
+    if (mentions <= 0 && !notifications) {
       await w.setOverlayIcon(undefined);
+      return;
+    }
+    if (mentions > 0) {
+      const icon = await badgeOverlayPng(mentions);
+      if (request !== badgeRequest) return;
+      await w.setOverlayIcon(icon);
       return;
     }
     if (!overlayIcon) {
       const res = await fetch('/icons/badge-overlay.png');
       overlayIcon = new Uint8Array(await res.arrayBuffer());
     }
+    if (request !== badgeRequest) return;
     await w.setOverlayIcon(overlayIcon);
     return;
   }
-  await w.setBadgeCount(count > 0 ? count : undefined);
+  if (mentions > 0) {
+    if (mac) await w.setBadgeLabel(undefined).catch(() => undefined);
+    if (request !== badgeRequest) return;
+    await w.setBadgeCount(mentions);
+    return;
+  }
+  await w.setBadgeCount(undefined);
+  if (request !== badgeRequest) return;
+  if (mac) {
+    await w.setBadgeLabel(notifications ? '●' : undefined).catch(() => undefined);
+  } else if (notifications) {
+    await w.setBadgeCount(1);
+  }
 }
 
 // ---- preferences -------------------------------------------------------------------------------

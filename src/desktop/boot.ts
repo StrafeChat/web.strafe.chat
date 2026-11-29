@@ -8,7 +8,7 @@ import { desktopPlatform, desktopShell, isDesktop } from './env';
 import { initDesktopAccounts } from './accounts';
 import { desktopWindow, markDesktopReady, nativeNotificationsGranted, setDiscordPresence, setUnreadBadge, type DiscordPresence } from './native';
 import { scheduleDesktopUpdateChecks } from './updater';
-import { readState } from '../stores/readState';
+import { appBadgeState } from '../lib/appBadge';
 import { voice } from '../stores/voice';
 import { auth } from '../stores/auth';
 import { instance } from '../stores/instance';
@@ -112,11 +112,9 @@ function installAppWideIndicators(): void {
   startActivityReporting();
 
   createRoot(() => {
-    // Unread mentions on the app icon, summed over every room we know about.
-    const total = createMemo(() => Object.values(readState.byRoom).reduce((n, r) => n + (r.mentionCount || 0), 0));
+    const badge = createMemo(appBadgeState);
     createEffect(() => {
-      const n = total();
-      void setUnreadBadge(n).catch(() => undefined);
+      void setUnreadBadge(badge()).catch(() => undefined);
     });
 
     // What Discord shows under "Playing Strafe": the tagline, and beneath it the instance the
