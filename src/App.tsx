@@ -5,12 +5,15 @@ import { initAppearance } from './stores/appearance';
 import { initAccessibility } from './stores/accessibility';
 import { TooltipHost } from './components/ui/TooltipHost';
 import { initDesktop } from './desktop/boot';
+import { isDesktop } from './desktop/env';
+import { installWebBadge } from './lib/appBadge';
 
 // Apply the saved theme / styling options before the first paint of any route.
 initAppearance();
 initAccessibility();
 // The desktop shell, when this is the desktop app (a no-op in a browser).
 initDesktop();
+if (!isDesktop()) installWebBadge();
 
 const App: Component = () => {
   return (
