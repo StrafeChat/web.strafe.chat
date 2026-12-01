@@ -30,6 +30,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { ResponsiveDialog } from '../ui/ResponsiveDialog';
 import { PasswordPromptDialog } from './PasswordPromptDialog';
 import { ChangeEmailDialog } from './ChangeEmailDialog';
+import { DeleteOwnAccountDialog } from './DeleteOwnAccountDialog';
 import { settingsRowShell, settingsRowIcon, settingsSectionTitle } from './settingsChrome';
 import { formatDate, t } from '../../i18n';
 import { translateCaughtApiError } from '../../lib/formatApiError';
@@ -274,6 +275,7 @@ type ActiveDialog =
   | { kind: 'changeEmail' }
   | { kind: 'changeEmailSent'; email: string }
   | { kind: 'pasteEmailLink' }
+  | { kind: 'deleteAccount' }
   | null;
 
 export const SecuritySettingsPage: Component = () => {
@@ -620,6 +622,22 @@ export const SecuritySettingsPage: Component = () => {
         )}
       </Show>
 
+      <section class="space-y-2" data-delete-account-section>
+        <h3 class={settingsSectionTitle}>{t('settings.security.deleteAccount.sectionTitle')}</h3>
+        <div class={`${settingsRowShell} flex-wrap`}>
+          <div class={settingsRowIcon}>
+            <i class="fa-solid fa-user-xmark text-destructive" aria-hidden="true" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium text-foreground">{t('settings.security.deleteAccount.rowTitle')}</p>
+            <p class="text-xs text-muted-foreground">{t('settings.security.deleteAccount.rowBody')}</p>
+          </div>
+          <Button size="sm" variant="destructive" onClick={() => setDialog({ kind: 'deleteAccount' })}>
+            {t('settings.security.deleteAccount.open')}
+          </Button>
+        </div>
+      </section>
+
       <Switch>
         <Match when={dialog()?.kind === 'totpSetup'}>
           <TotpSetupDialog
@@ -719,6 +737,9 @@ export const SecuritySettingsPage: Component = () => {
               </Button>
             </div>
           </ResponsiveDialog>
+        </Match>
+        <Match when={dialog()?.kind === 'deleteAccount'}>
+          <DeleteOwnAccountDialog onClose={() => setDialog(null)} />
         </Match>
         <Match when={dialog()?.kind === 'pasteEmailLink'}>
           <PasteEmailLinkDialog

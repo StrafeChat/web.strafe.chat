@@ -39,7 +39,7 @@ The authenticated account. `email` is present for sessions and bots (a bot's is 
 
 ### Deleted accounts
 
-An instance administrator can delete an account or a bot for good. Its username and email address are free again at once, but what it wrote stays: its messages, reactions and pins keep their `sender_id`, and wherever a user object for it is still embedded - a message's `author`, `mention_users`, a `referenced_message`'s author, a PM's `participants` - the server sends a placeholder instead:
+An account can be deleted for good by the person it belongs to ([below](#deleting-your-account-session-only)) or by an instance administrator, and a bot goes with its application. Its username and email address are free again at once, but what it wrote stays: its messages, reactions and pins keep their `sender_id`, and wherever a user object for it is still embedded - a message's `author`, `mention_users`, a `referenced_message`'s author, a PM's `participants` - the server sends a placeholder instead:
 
 ```json
 { "id": "…", "username": "", "display_name": "", "avatar": "", "bot": false, "system": false, "deleted": true }
@@ -138,6 +138,19 @@ How a change goes:
 - The old address is told that a change was asked for and, once confirmed, that it happened - with the new address masked (`j***@g***.com`), never in full.
 - **Without email**, the change applies as soon as the request is re-authenticated, and the new address is unverified. A taken address answers `409 email_in_use`.
 - **Re-authentication** on every request: `password`, plus either `code` (from the authenticator app) or `recovery_code` (consumed) when the account has two-factor authentication or a passkey. Passkeys cannot be used for this; an account with only passkeys sends a recovery code.
+
+### Deleting your account (session only)
+
+A person can delete their own account, from a session only (a bot token gets `403 session_required`; an OAuth2 token is refused). Every instance's web client also has a page for it at `/delete-account`.
+
+| Method and path | |
+| --- | --- |
+| `GET` /users/@me/deletion-preview | What deleting would do: `{"user_id", "username", "refusal", "blockers": {"owned_spaces", "owned_applications"}, "counts"}`. `refusal` is `"admin"` for an instance administrator (who cannot delete their own account; someone else has to remove the role first), otherwise `null` |
+| `POST` /users/@me/delete `{"password", "code"?, "recovery_code"?, "confirm_username", "delete_spaces"?, "delete_applications"?}` | Delete it now: `200 {"deleted": true, "spaces_deleted", "applications_deleted"}` |
+
+- **Re-authentication** as for an email change: `password`, plus `code` or `recovery_code` when the account has a second factor (`403 mfa_required` without one, `401 invalid_password` / `invalid_code` / `invalid_recovery_code` for a wrong one, `429 reauth_locked` after too many). `confirm_username` must be the username exactly (`400 confirm_mismatch`); it is checked first, so a typo never spends a code.
+- **Spaces and applications the account owns** block it (`409 blocked`, with fresh `blockers`) unless `delete_spaces` / `delete_applications` say to delete them too. A space owned on another instance always blocks: transfer it there first.
+- Every session ends: each gets [`SESSION_REVOKED`](/docs/gateway/) with `reason` `"self_deleted"`. The username and email address are free again when the request returns; what the account wrote stays, as [above](#deleted-accounts), and other instances that know it are told.
 - No session is signed out by a change.
 
 | Status | `code` | When |

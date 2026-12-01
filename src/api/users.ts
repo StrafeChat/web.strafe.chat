@@ -1,6 +1,7 @@
 import { api, getApiUrl } from './client';
 import { ApiError } from './ApiError';
 import type { User } from '../types/api';
+import type { DeletionBlockers, DeletionCounts } from './instance';
 
 export interface MeResponse {
   id: string;
@@ -110,6 +111,47 @@ export function cancelEmailChange() {
 /** Redeem the link's token. Needs the session of the account that asked for the change. */
 export function confirmEmailChange(token: string) {
   return api<EmailState>('/users/@me/email/confirm', { method: 'POST', json: { token } });
+}
+
+/** GET /users/@me/deletion-preview: what deleting your own account would do. */
+export interface OwnDeletionPreview {
+  user_id: string;
+  username: string;
+  /** Why it cannot be deleted at all: `admin` for an instance administrator. */
+  refusal: 'admin' | 'system' | 'remote' | null;
+  blockers: DeletionBlockers;
+  counts: Partial<DeletionCounts>;
+}
+
+export interface DeleteOwnAccountInput {
+  /** The current password: deleting re-authenticates. */
+  password: string;
+  /** An authenticator code, when the account has a second factor. */
+  code?: string;
+  /** Or a recovery code (consumed). Never both. */
+  recovery_code?: string;
+  /** Must equal the username exactly (case-sensitive). */
+  confirm_username: string;
+  /** Delete the spaces you own here (otherwise they block the deletion). */
+  delete_spaces: boolean;
+  /** Delete the applications you own, and their bots (otherwise they block the deletion). */
+  delete_applications: boolean;
+}
+
+export function getOwnDeletionPreview() {
+  return api<OwnDeletionPreview>('/users/@me/deletion-preview');
+}
+
+/**
+ * Delete your own account for good: every session ends (SESSION_REVOKED, reason
+ * `self_deleted`), and the username and email are free again when this returns. A 409 with
+ * code `blocked` carries fresh `blockers` in the error body.
+ */
+export function deleteOwnAccount(input: DeleteOwnAccountInput) {
+  return api<{ deleted: true; spaces_deleted: { id: string; name: string }[]; applications_deleted: { id: string; name: string }[] }>(
+    '/users/@me/delete',
+    { method: 'POST', json: input },
+  );
 }
 
 export function patchMe(input: PatchMeInput) {

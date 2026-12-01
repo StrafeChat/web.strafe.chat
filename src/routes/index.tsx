@@ -19,6 +19,7 @@ import VerifyEmailPage from '../pages/VerifyEmailPage';
 import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import ResetPasswordPage from '../pages/ResetPasswordPage';
 import ConfirmEmailPage from '../pages/ConfirmEmailPage';
+import DeleteAccountPage from '../pages/DeleteAccountPage';
 import PublicProfilePage from '../pages/PublicProfilePage';
 import { setConnectionsCallback } from '../stores/connections';
 import { openUserSettings } from '../stores/userSettingsModal';
@@ -149,6 +150,7 @@ export function AppRouter() {
       <Route path="/reset-password" component={ResetPasswordPage} />
       {/* The link sent to a new address; it asks the visitor to sign in first if needed. */}
       <Route path="/confirm-email" component={ConfirmEmailPage} />
+      <Route path="/delete-account" component={DeleteAccountPage} />
       <Route path="/" component={Home}>
         <Route path="/" component={HomePage} />
         <Route path="/friends" component={FriendsPage} />

@@ -208,8 +208,8 @@ export function initInstanceHandlers(): () => void {
   return onStargateEvent((event) => {
     if (event.t !== 'SESSION_REVOKED') return;
     const d = ((event.d as { d?: unknown })?.d ?? event.d) as { reason?: string } | undefined;
-    if (d?.reason === 'deleted') {
-      void signOutDeletedAccount(auth.user?.id);
+    if (d?.reason === 'deleted' || d?.reason === 'self_deleted') {
+      void signOutDeletedAccount(auth.user?.id, d.reason);
       return;
     }
     logout();
@@ -219,14 +219,20 @@ export function initInstanceHandlers(): () => void {
   });
 }
 
+let signingOutDeleted = false;
+
 /**
- * An administrator deleted this account. Its encryption store on this device is useless now
+ * This account was deleted - by an administrator (`deleted`) or by the person themselves
+ * (`self_deleted`: the delete dialog calls this when the request returns, and the gateway's
+ * SESSION_REVOKED may get here first). Its encryption store on this device is useless now
  * (every key belonged to an id that will never exist again) and the device may be shared, so
  * it is wiped before signing out. Only this account's store and device id: other accounts
  * signed in on this origin (the desktop switcher) keep theirs. Bounded, so a slow IndexedDB
- * can never leave the person on a dead session.
+ * can never leave the person on a dead session. Runs once.
  */
-async function signOutDeletedAccount(userId: string | undefined): Promise<void> {
+export async function signOutDeletedAccount(userId: string | undefined, reason: 'deleted' | 'self_deleted' = 'deleted'): Promise<void> {
+  if (signingOutDeleted) return;
+  signingOutDeleted = true;
   disconnectStargate();
   if (userId) {
     const wipe = import('../lib/e2ee/machine')
@@ -235,5 +241,5 @@ async function signOutDeletedAccount(userId: string | undefined): Promise<void> 
     await Promise.race([wipe, new Promise((resolve) => setTimeout(resolve, 4000))]);
   }
   logout();
-  window.location.assign('/login?reason=deleted');
+  window.location.assign(`/login?reason=${reason}`);
 }
