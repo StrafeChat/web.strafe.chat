@@ -8,7 +8,27 @@
  */
 
 import type { ScreenShareFps, ScreenShareResolution } from '../../stores/voiceSettings';
-import type { ScreenShareCaptureOptions, VideoEncoding } from 'livekit-client';
+import type { AudioCaptureOptions, ScreenShareCaptureOptions, VideoEncoding } from 'livekit-client';
+
+/**
+ * Whether getDisplayMedia can leave this page's own playback out of captured system audio
+ * (`restrictOwnAudio`, Chromium - so WebView2 on Windows and the Electron shell).
+ */
+export function canRestrictOwnAudio(): boolean {
+  const supported = navigator.mediaDevices?.getSupportedConstraints?.() as Record<string, boolean | undefined> | undefined;
+  return supported?.restrictOwnAudio === true;
+}
+
+/**
+ * Audio for a screen share. Sharing a whole screen with system audio captures everything the
+ * computer plays - including the voices of everyone else in the call, which the app itself is
+ * playing - so each viewer would hear themselves back in the stream. restrictOwnAudio filters
+ * out what this page plays, the way Discord leaves its own output out of a stream. Where the
+ * engine cannot do that, the share keeps its audio as before rather than going silent.
+ */
+function screenShareAudio(): AudioCaptureOptions | true {
+  return canRestrictOwnAudio() ? { restrictOwnAudio: true } : true;
+}
 
 /** Capture size for a named resolution. `source` caps nothing and takes what it is given. */
 const HEIGHTS: Record<Exclude<ScreenShareResolution, 'source'>, { width: number; height: number }> = {
@@ -35,7 +55,7 @@ export function screenShareCaptureOptions(
 ): ScreenShareCaptureOptions {
   const size = resolution === 'source' ? undefined : HEIGHTS[resolution];
   return {
-    audio: true,
+    audio: screenShareAudio(),
     systemAudio: 'include',
     selfBrowserSurface: 'exclude',
     surfaceSwitching: 'include',

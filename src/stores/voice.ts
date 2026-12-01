@@ -44,7 +44,7 @@ import { audioConstraints, setVoiceSettings, voiceSettings } from './voiceSettin
 import { playVoiceSound } from '../lib/voice/sounds';
 import { comboFromEvent, hasStrongModifier, isTextEntry } from './keybinds';
 import { createMicPipeline, createVadGate, createVoiceAudioContext, type MicPipeline } from '../lib/voice/micPipeline';
-import { screenShareCaptureOptions, screenShareEncoding } from '../lib/voice/screenShare';
+import { canRestrictOwnAudio, screenShareCaptureOptions, screenShareEncoding } from '../lib/voice/screenShare';
 import type { ScreenShareFps, ScreenShareResolution } from './voiceSettings';
 import { sampleVoiceStats, type VoiceStatsSample, type VoiceStatsSnapshot } from '../lib/voice/stats';
 import { playRingtone, stopRingtone } from '../lib/voice/ringtone';
@@ -1385,6 +1385,7 @@ export async function setScreenShareEnabled(
     );
     // The user may have cancelled the picker: only report what is really published.
     const published = room.localParticipant.isScreenShareEnabled;
+    if (on && published) logScreenShareAudio(room);
     setVoice('session', 'screen', published);
     void patchVoiceState({ self_stream: published }).catch(() => undefined);
   } catch (err) {
@@ -1394,6 +1395,19 @@ export async function setScreenShareEnabled(
       setVoice('session', 'error', 'voice.errors.screenFailed');
     }
   }
+}
+
+/**
+ * Whether the share's audio leaves out the call's own playback (see screenShareAudio), so a
+ * viewer hearing themselves back can be told apart from an engine without restrictOwnAudio.
+ */
+function logScreenShareAudio(room: Room): void {
+  const track = room.localParticipant.getTrackPublication(Track.Source.ScreenShareAudio)?.track?.mediaStreamTrack;
+  if (!track) return;
+  const settings = track.getSettings() as MediaTrackSettings & { restrictOwnAudio?: boolean };
+  console.info('[voice] screen share audio', {
+    restrictOwnAudio: settings.restrictOwnAudio ?? (canRestrictOwnAudio() ? 'not reported' : 'unsupported'),
+  });
 }
 
 export function toggleScreenShare(): void {
