@@ -1,4 +1,8 @@
 import { RoomThreadsPanel } from '../components/room/RoomThreadsPanel';
+import { ForumView } from '../components/forum/ForumView';
+import { LinkRoomView } from '../components/forum/LinkRoomView';
+import { PostTagsBar } from '../components/forum/PostTagsBar';
+import { isForumRoom, isLinkRoom } from '../lib/forum';
 import { openFollowDialog } from '../components/FollowAnnouncementDialog';
 import { CreateThreadModal } from '../components/CreateThreadModal';
 import { MAX_THREAD_NAME_LENGTH, deleteThread, joinThread, leaveThread, updateThread } from '../api/threads';
@@ -114,6 +118,8 @@ import {
   PermCreatePrivateThreads,
   PermSendMessagesInThreads,
   PermManageThreads,
+  PermSendMessages,
+  PermAttachFiles,
 } from '../lib/spacePermissions';
 import { instance } from '../stores/instance';
 import { resolveProfile } from '../lib/spaceProfile';
@@ -307,6 +313,9 @@ const SpacePage: Component = () => {
   createEffect(() => {
     const id = roomId();
     if (!id) return;
+    // A forum's messages are in its posts; a link room has none.
+    const room = currentRoom();
+    if (isForumRoom(room) || isLinkRoom(room)) return;
     const cached = messages.byRoom[id];
     if (cached === undefined) {
       // A jump to a specific message (reply/search, possibly in another channel) is loading a
@@ -499,6 +508,14 @@ const SpacePage: Component = () => {
     return spaceRooms().find((x) => x.id === r.parent_id) ?? null;
   });
   const isVoiceChannel = () => currentRoom()?.type === ROOM_TYPE_VOICE;
+  const isForum = () => isForumRoom(currentRoom());
+  const isLink = () => isLinkRoom(currentRoom());
+  /** The forum a post belongs to, when the open thread is a forum post. */
+  const postForum = createMemo(() => {
+    const r = currentRoom();
+    if (!r || r.type !== ROOM_TYPE_THREAD || !r.post || !r.parent_id) return undefined;
+    return spaceRooms().find((x) => x.id === r.parent_id && isForumRoom(x));
+  });
 
   // Space text rooms get the same composer behaviour as PMs: focused on arrival, and a
   // stray keystroke anywhere on the page starts a message rather than being swallowed.
@@ -525,12 +542,12 @@ const SpacePage: Component = () => {
   // server payload): consumers stay permissive and the list is refreshed once.
   const roomOverridesRes = createMemo(() => {
     const r = currentRoom();
-    if (!r || !isTextLike(r.type)) return undefined;
+    if (!r || (!isTextLike(r.type) && !isForumRoom(r))) return undefined;
     return channelOverridesSource(r, spaceRooms()).overrides;
   });
   const roomUserOverridesRes = createMemo(() => {
     const r = currentRoom();
-    if (!r || !isTextLike(r.type)) return undefined;
+    if (!r || (!isTextLike(r.type) && !isForumRoom(r))) return undefined;
     return channelOverridesSource(r, spaceRooms()).userOverrides;
   });
   const refreshedForMissingOverrides = new Set<string>();
@@ -621,7 +638,7 @@ const SpacePage: Component = () => {
    * roles/overrides are still loading (null reads as permissive so nothing flickers off). */
   const myChannelMask = createMemo<number | null>(() => {
     const uid = auth.user?.id;
-    if (!uid || !isTextChannel()) return null;
+    if (!uid || (!isTextChannel() && !isForum())) return null;
     const sid = spaceId();
     const rid = roomId();
     const sp = space();
@@ -664,6 +681,19 @@ const SpacePage: Component = () => {
   const canManageThreads = createMemo(() => {
     const mask = myChannelMask();
     return mask === null ? false : hasPerm(mask, PermManageThreads);
+  });
+  /** A forum: starting a post is Send Messages there (Discord's "Create Posts"). */
+  const canCreatePost = createMemo(() => {
+    const mask = myChannelMask();
+    return mask === null ? false : hasPerm(mask, PermViewChannel) && hasPerm(mask, PermSendMessages);
+  });
+  const canAttachInForum = createMemo(() => {
+    const mask = myChannelMask();
+    return mask === null ? false : hasPerm(mask, PermAttachFiles);
+  });
+  const canReactInForum = createMemo(() => {
+    const mask = myChannelMask();
+    return mask === null ? true : hasPerm(mask, PermAddReactions) && hasPerm(mask, PermReadMessageHistory);
   });
   /** Active threads of the open text channel, for its thread browser. */
   const channelThreads = createMemo(() => {
@@ -752,6 +782,13 @@ const SpacePage: Component = () => {
         label: th?.archived ? t('threads.unarchive') : t('threads.archive'),
         icon: th?.archived ? 'fa-box-open' : 'fa-box-archive',
         onClick: () => void updateThread(r.id, { archived: !th?.archived }).catch((err) => console.error('Archive thread failed:', err)),
+      });
+    }
+    if (manage && r.post) {
+      items.push({
+        label: r.post.pinned ? t('forum.unpinPost') : t('forum.pinPost'),
+        icon: 'fa-thumbtack',
+        onClick: () => void updateThread(r.id, { pinned: !r.post?.pinned }).catch((err) => console.error('Pin post failed:', err)),
       });
     }
     if (manage) {
@@ -1196,6 +1233,21 @@ const SpacePage: Component = () => {
         />
       </Show>
 
+      <Show when={roomId() && isForum() && currentRoom()}>
+        <ForumView
+          forum={currentRoom()!}
+          spaceId={spaceId()!}
+          canCreatePost={canCreatePost()}
+          canManageThreads={canManageThreads()}
+          canAttachFiles={canAttachInForum()}
+          canReact={canReactInForum()}
+          onOpenPost={openThread}
+        />
+      </Show>
+      <Show when={roomId() && isLink() && currentRoom()}>
+        <LinkRoomView room={currentRoom()!} />
+      </Show>
+
       <Show when={roomId() && isVoiceChannel()}>
         <Show
           when={instance.voiceEnabled}
@@ -1268,6 +1320,14 @@ const SpacePage: Component = () => {
               class="relative flex-1 flex flex-col min-h-0 min-w-0"
               style={{ '--composer-height': `${composerHeight()}px` }}
             >
+              <Show when={postForum() && currentRoom()}>
+                <PostTagsBar
+                  post={currentRoom()!}
+                  forum={postForum()}
+                  canEdit={canManageThreads() || currentRoom()?.thread?.owner_id === auth.user?.id}
+                  canManageThreads={canManageThreads()}
+                />
+              </Show>
               <Show when={isThread() && currentRoom()?.thread?.archived}>
                 <div class="shrink-0 border-b border-border/60 bg-muted/20 px-4 py-2 text-center text-xs text-muted-foreground">
                   <i class="fa-solid fa-box-archive me-1.5 text-[10px]" aria-hidden="true" />

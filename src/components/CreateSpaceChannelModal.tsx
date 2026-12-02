@@ -1,6 +1,7 @@
 import type { Component } from 'solid-js';
 import { createSignal, Show, createMemo } from 'solid-js';
-import { createSpaceRoom, type SpaceRoom } from '../api/spaces';
+import { createSpaceRoom, ROOM_TYPE_FORUM, ROOM_TYPE_LINK, type SpaceRoom } from '../api/spaces';
+import { normalizeLinkUrl } from '../lib/forum';
 import { refreshSpaceRooms } from '../stores/spaces';
 import { Button } from './ui/Button';
 import { Checkbox } from './ui/Checkbox';
@@ -13,6 +14,15 @@ const ROOM_TYPE_TEXT = 3;
 const ROOM_TYPE_VOICE = 4;
 const ROOM_TYPE_SECTION = 5;
 
+type RoomKind = typeof ROOM_TYPE_TEXT | typeof ROOM_TYPE_VOICE | typeof ROOM_TYPE_FORUM | typeof ROOM_TYPE_LINK;
+
+const KIND_ICON: Record<RoomKind, string> = {
+  [ROOM_TYPE_TEXT]: 'fa-hashtag',
+  [ROOM_TYPE_VOICE]: 'fa-volume-high',
+  [ROOM_TYPE_FORUM]: 'fa-comments',
+  [ROOM_TYPE_LINK]: 'fa-arrow-up-right-from-square',
+};
+
 export const CreateSpaceRoomModal: Component<{
   open: boolean;
   onClose: () => void;
@@ -24,8 +34,11 @@ export const CreateSpaceRoomModal: Component<{
   onCreated?: () => void;
 }> = (props) => {
   const [name, setName] = createSignal('');
-  const [type, setType] = createSignal<typeof ROOM_TYPE_TEXT | typeof ROOM_TYPE_VOICE>(ROOM_TYPE_TEXT);
+  const [type, setType] = createSignal<RoomKind>(ROOM_TYPE_TEXT);
   const [e2ee, setE2ee] = createSignal(false);
+  const [linkUrl, setLinkUrl] = createSignal('');
+  const [linkError, setLinkError] = createSignal('');
+  const isLink = () => type() === ROOM_TYPE_LINK;
   const [loading, setLoading] = createSignal(false);
   const [error, setError] = createSignal('');
   const isVoice = () => type() === ROOM_TYPE_VOICE;
@@ -59,6 +72,14 @@ export const CreateSpaceRoomModal: Component<{
     }
     const sid = props.spaceId;
     if (!sid) return;
+    let url: string | null = null;
+    if (isLink()) {
+      url = normalizeLinkUrl(linkUrl());
+      if (!url) {
+        setLinkError(t('linkRoom.invalidUrl'));
+        return;
+      }
+    }
     setLoading(true);
     try {
       const parentId = resolveParentId();
@@ -66,7 +87,8 @@ export const CreateSpaceRoomModal: Component<{
         name: n,
         type: type(),
         ...(parentId ? { parent_id: parentId } : {}),
-        ...(e2ee() && !isVoice() ? { e2ee_enabled: true } : {}),
+        ...(e2ee() && type() === ROOM_TYPE_TEXT ? { e2ee_enabled: true } : {}),
+        ...(url ? { link_url: url } : {}),
       });
       await refreshSpaceRooms(sid);
       props.onCreated?.();
@@ -85,10 +107,12 @@ export const CreateSpaceRoomModal: Component<{
     setError('');
     setName('');
     setE2ee(false);
+    setLinkUrl('');
+    setLinkError('');
     setType(ROOM_TYPE_TEXT);
   }
 
-  const typeOption = (value: typeof ROOM_TYPE_TEXT | typeof ROOM_TYPE_VOICE, icon: string, label: string, hint: string) => (
+  const typeOption = (value: RoomKind, icon: string, label: string, hint: string) => (
     <button
       type="button"
       role="radio"
@@ -125,9 +149,11 @@ export const CreateSpaceRoomModal: Component<{
           }
         >
           <form onSubmit={handleSubmit} class="flex flex-col gap-4">
-            <div role="radiogroup" aria-label={t('createRoom.typeLabel')} class="flex flex-col gap-2 sm:flex-row">
-              {typeOption(ROOM_TYPE_TEXT, 'fa-hashtag', t('createRoom.typeText'), t('createRoom.typeTextHint'))}
-              {typeOption(ROOM_TYPE_VOICE, 'fa-volume-high', t('createRoom.typeVoice'), t('createRoom.typeVoiceHint'))}
+            <div role="radiogroup" aria-label={t('createRoom.typeLabel')} class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {typeOption(ROOM_TYPE_TEXT, KIND_ICON[ROOM_TYPE_TEXT], t('createRoom.typeText'), t('createRoom.typeTextHint'))}
+              {typeOption(ROOM_TYPE_VOICE, KIND_ICON[ROOM_TYPE_VOICE], t('createRoom.typeVoice'), t('createRoom.typeVoiceHint'))}
+              {typeOption(ROOM_TYPE_FORUM, KIND_ICON[ROOM_TYPE_FORUM], t('createRoom.typeForum'), t('createRoom.typeForumHint'))}
+              {typeOption(ROOM_TYPE_LINK, KIND_ICON[ROOM_TYPE_LINK], t('createRoom.typeLink'), t('createRoom.typeLinkHint'))}
             </div>
             <div class="relative">
               <Input
@@ -147,11 +173,28 @@ export const CreateSpaceRoomModal: Component<{
                 autofocus
               />
               <i
-                class={`fa-solid ${isVoice() ? 'fa-volume-high' : 'fa-hashtag'} pointer-events-none absolute start-3 top-[2.45rem] text-xs text-muted-foreground`}
+                class={`fa-solid ${KIND_ICON[type()]} pointer-events-none absolute start-3 top-[2.45rem] text-xs text-muted-foreground`}
                 aria-hidden="true"
               />
             </div>
-            <Show when={!isVoice()}>
+            <Show when={isLink()}>
+              <Input
+                id="create-space-room-url"
+                label={t('linkRoom.url')}
+                type="url"
+                inputmode="url"
+                value={linkUrl()}
+                onInput={(e) => {
+                  setLinkUrl(e.currentTarget.value);
+                  setLinkError('');
+                }}
+                placeholder="https://"
+                maxLength={2048}
+                disabled={loading()}
+                error={linkError() || undefined}
+              />
+            </Show>
+            <Show when={type() === ROOM_TYPE_TEXT}>
               <Checkbox
                 checked={e2ee()}
                 onChange={setE2ee}
@@ -169,7 +212,7 @@ export const CreateSpaceRoomModal: Component<{
               <Button type="button" variant="outline" onClick={() => handleClose(false)} disabled={loading()}>
                 {t('common.cancel')}
               </Button>
-              <Button type="submit" loading={loading()} disabled={!name().trim()}>
+              <Button type="submit" loading={loading()} disabled={!name().trim() || (isLink() && !linkUrl().trim())}>
                 {t('createRoom.submit')}
               </Button>
             </div>

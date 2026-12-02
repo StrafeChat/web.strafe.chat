@@ -1,3 +1,4 @@
+import { forumFromPayload, postFromPayload } from '../lib/forum';
 import { bridgeSummaryFromPayload, type BridgeSummary } from '../api/bridges';
 import { auth } from './auth';
 import { createStore, produce } from 'solid-js/store';
@@ -424,6 +425,8 @@ function spaceRoomFromReady(d: Record<string, unknown>): SpaceRoom | null {
   const user_overrides = userOverridesFromPayload(d.user_overrides);
   const federation = federationFromPayload(d.federation);
   const thread = threadFromPayload(d.thread);
+  const forum = forumFromPayload(d.forum);
+  const post = postFromPayload(d.post);
   // The E2EE engine keys a federated channel's sessions by its global identity.
   if (federation) registerRoomIdentity({ id, federation });
   return {
@@ -440,6 +443,9 @@ function spaceRoomFromReady(d: Record<string, unknown>): SpaceRoom | null {
     ...(typeof d.user_limit === 'number' && { user_limit: d.user_limit }),
     ...(typeof d.bitrate === 'number' && { bitrate: d.bitrate }),
     ...(thread ? { thread } : {}),
+    ...(typeof d.link_url === 'string' && d.link_url ? { link_url: d.link_url } : {}),
+    ...(forum ? { forum } : {}),
+    ...(post ? { post } : {}),
     ...(permission_overrides ? { permission_overrides } : {}),
     ...(user_overrides ? { user_overrides } : {}),
     // Only when the payload says: a room event without the list must not wipe the badge.
@@ -638,6 +644,8 @@ export function initSpaceHandlers(): () => void {
                   ...(typeof d.e2ee_enabled === 'boolean' ? { e2ee_enabled: d.e2ee_enabled } : {}),
                   ...(typeof d.permissions_synced === 'boolean' ? { permissions_synced: d.permissions_synced } : {}),
                   ...(typeof d.announcement === 'boolean' ? { announcement: d.announcement } : {}),
+                  ...(typeof d.link_url === 'string' && d.link_url ? { link_url: d.link_url } : {}),
+                  ...(forumFromPayload(d.forum) ? { forum: forumFromPayload(d.forum) } : {}),
                   ...(typeof d.user_limit === 'number' ? { user_limit: d.user_limit } : {}),
                   ...(typeof d.bitrate === 'number' ? { bitrate: d.bitrate } : {}),
                   ...(typeof d.position === 'number' ? { position: d.position } : {}),
@@ -687,6 +695,8 @@ export function initSpaceHandlers(): () => void {
           ...(typeof d.slowmode_seconds === 'number' ? { slowmode_seconds: d.slowmode_seconds } : {}),
           // Membership is per viewer and does not ride on this broadcast: keep what we know.
           ...(incoming ? { thread: { ...incoming, joined: r.thread?.joined ?? false } } : {}),
+          // A forum post's tags and pin; the whole object, so an unpin drops `pinned`.
+          ...(d.post !== undefined ? { post: postFromPayload(d.post) } : {}),
           ...(d.updated_at != null ? { updated_at: String(d.updated_at) } : {}),
         }));
         return;

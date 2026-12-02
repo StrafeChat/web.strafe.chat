@@ -1,3 +1,7 @@
+import { ForumSettingsEditor } from './forum/ForumSettingsEditor';
+import { defaultForumSettings, isForumRoom, isLinkRoom, normalizeLinkUrl } from '../lib/forum';
+import { Textarea } from './ui/Textarea';
+import { MAX_FORUM_GUIDELINES, type ForumSettings } from '../api/spaces';
 import type { Component } from 'solid-js';
 import { userOptionLabel } from '../stores/instance';
 import { resolveProfile } from '../lib/spaceProfile';
@@ -46,7 +50,7 @@ import { canBlockBridgedIn, canManageRolesIn, canManageWebhooksIn, canMentionEve
 import { zLayer } from '../theme/appChrome';
 import { t } from '../i18n';
 
-type Page = 'general' | 'encryption' | 'voice' | 'overrides' | 'integrations';
+type Page = 'general' | 'encryption' | 'voice' | 'forum' | 'overrides' | 'integrations';
 
 const ROOM_TYPE_TEXT = 3;
 const ROOM_TYPE_VOICE = 4;
@@ -79,6 +83,7 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
   const [e2ee, setE2ee] = createSignal(false);
   const [userLimit, setUserLimit] = createSignal(0);
   const [bitrate, setBitrate] = createSignal(64_000);
+  const [linkUrl, setLinkUrl] = createSignal('');
   const [targetType, setTargetType] = createSignal<'role' | 'user'>('role');
   const [selectedRoleId, setSelectedRoleId] = createSignal('');
   const [selectedUserId, setSelectedUserId] = createSignal('');
@@ -119,10 +124,13 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
     setE2ee(props.room.e2ee_enabled === true);
     setUserLimit(props.room.user_limit ?? 0);
     setBitrate(props.room.bitrate || 64_000);
+    setLinkUrl(props.room.link_url ?? '');
   });
 
   const isTextRoom = () => props.room?.type === ROOM_TYPE_TEXT;
   const isVoiceRoom = () => props.room?.type === ROOM_TYPE_VOICE;
+  const isForum = () => isForumRoom(props.room);
+  const isLink = () => isLinkRoom(props.room);
   /** Webhooks live in text rooms and a voice room's text, for whoever has Manage Webhooks there. */
   const canWebhooks = () =>
     (isTextRoom() || isVoiceRoom()) && !!props.room && canManageWebhooksIn(props.spaceId, props.room.id);
@@ -281,6 +289,14 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
       setErr(t('roomSettings.slowmodeInvalid'));
       return;
     }
+    let url: string | null = null;
+    if (isLink()) {
+      url = normalizeLinkUrl(linkUrl());
+      if (!url) {
+        setErr(t('linkRoom.invalidUrl'));
+        return;
+      }
+    }
     setBusy(true);
     setErr('');
     try {
@@ -288,7 +304,8 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
         name: roomName,
         // Voice rooms have no topic or slowmode; sending them unchanged is harmless
         // but pointless.
-        ...(isVoiceRoom() ? {} : { topic: topic().trim(), slowmode_seconds: slow }),
+        ...(isVoiceRoom() || isLink() ? {} : { topic: topic().trim(), slowmode_seconds: slow }),
+        ...(url ? { link_url: url } : {}),
         // Only sent when it changes: turning it off ends every follow of the room.
         ...(isTextRoom() && announcement() !== (props.room.announcement === true) ? { announcement: announcement() } : {}),
       });
@@ -372,7 +389,21 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
   const roomLabel = () =>
     isSection()
       ? props.room?.name || t('space.section')
-      : `${isVoiceRoom() ? '🔊 ' : '#'}${props.room?.name || t('intro.roomFallback')}`;
+      : `${isVoiceRoom() || isForum() || isLink() ? '' : '#'}${props.room?.name || t('intro.roomFallback')}`;
+
+  async function saveForum(next: ForumSettings) {
+    if (!props.room) return;
+    setBusy(true);
+    setErr('');
+    try {
+      await patchSpaceRoom(props.spaceId, props.room.id, { forum: next });
+      props.onSaved();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : t('roomSettings.saveFailed'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <SettingsShell open={props.open && !!props.room} onClose={props.onClose} zClass={zLayer.modalStacked} labelledBy="room-settings-title">
@@ -387,6 +418,7 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
               { id: 'general', label: t('roomSettings.general'), icon: 'fa-sliders' },
               ...(isTextRoom() ? [{ id: 'encryption' as const, label: t('roomSettings.encryption'), icon: 'fa-lock' }] : []),
               ...(isVoiceRoom() ? [{ id: 'voice' as const, label: t('roomSettings.voice'), icon: 'fa-volume-high' }] : []),
+              ...(isForum() ? [{ id: 'forum' as const, label: t('roomSettings.forum'), icon: 'fa-comments' }] : []),
               { id: 'overrides', label: t('roomSettings.overridesShort'), icon: 'fa-shield-halved' },
               ...(canIntegrations() ? [{ id: 'integrations' as const, label: t('roomSettings.integrations'), icon: 'fa-plug' }] : []),
             ],
@@ -451,12 +483,53 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
                 />
               </div>
             </Show>
+            <Show when={isForum()}>
+              <Textarea
+                label={t('forum.guidelines')}
+                value={topic()}
+                placeholder={t('forum.settings.guidelinesPlaceholder')}
+                maxlength={MAX_FORUM_GUIDELINES}
+                rows={5}
+                onInput={(e) => setTopic(e.currentTarget.value)}
+                disabled={!props.canManageRooms || busy()}
+              />
+              <Input
+                label={t('forum.settings.postSlowmode')}
+                type="number"
+                min={0}
+                value={slowmode()}
+                onInput={(e) => setSlowmode(e.currentTarget.value)}
+                disabled={!props.canManageRooms || busy()}
+              />
+            </Show>
+            <Show when={isLink()}>
+              <Input
+                label={t('linkRoom.url')}
+                type="url"
+                inputmode="url"
+                value={linkUrl()}
+                placeholder="https://"
+                maxLength={2048}
+                onInput={(e) => setLinkUrl(e.currentTarget.value)}
+                disabled={!props.canManageRooms || busy()}
+              />
+            </Show>
             <div class="pt-2">
               <Button type="button" onClick={() => saveGeneral()} disabled={!props.canManageRooms || busy()} loading={busy()}>
                 {t('roomSettings.save')}
               </Button>
             </div>
           </div>
+        </Show>
+
+        <Show when={page() === 'forum' && liveRoom()}>
+          <ForumSettingsEditor
+            value={liveRoom()!.forum ?? defaultForumSettings()}
+            spaceId={props.spaceId}
+            disabled={!props.canManageRooms || busy()}
+            busy={busy()}
+            onSave={(next) => void saveForum(next)}
+          />
         </Show>
 
         <Show when={page() === 'encryption'}>

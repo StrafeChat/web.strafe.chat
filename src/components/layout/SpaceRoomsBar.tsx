@@ -1,3 +1,4 @@
+import { isSpaceChannelType } from '../../lib/forum';
 import type { Component } from 'solid-js';
 import { createSignal, createResource, createMemo, createEffect, For, Show, onMount, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -212,7 +213,7 @@ export const SpaceRoomsBar: Component = () => {
     spaceRooms()
       .filter(
         (r) =>
-          (r.type === ROOM_TYPE_TEXT || r.type === ROOM_TYPE_VOICE) &&
+          isSpaceChannelType(r.type) &&
           (!r.parent_id || !sectionIds().has(r.parent_id)) &&
           canViewRoom(r)
       )

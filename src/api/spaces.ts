@@ -167,7 +167,7 @@ export function createSpace(input: CreateSpaceInput) {
 /** Room within a space (section, text channel, or voice channel). */
 export interface SpaceRoom {
   id: string;
-  type: number; // 3 = text, 4 = voice, 5 = section, 6 = thread
+  type: number; // 3 = text, 4 = voice, 5 = section, 6 = thread, 7 = forum, 8 = link
   name: string;
   topic?: string;
   slowmode_seconds?: number;
@@ -198,6 +198,12 @@ export interface SpaceRoom {
   /** Threads (type 6): Discord's thread metadata plus the counts and whether the viewer has
    * joined. Permissions come from the parent channel (`parent_id`). */
   thread?: ThreadInfo;
+  /** Link rooms (type 8): where the room goes when it is clicked. */
+  link_url?: string;
+  /** Forum rooms (type 7): tags, defaults. Its guidelines are `topic`. */
+  forum?: ForumSettings;
+  /** Forum posts (a thread whose parent is a forum): its tags and pin. */
+  post?: PostInfo;
   /** Per-room permission overrides, carried on the room like Discord's
    * `permission_overwrites` on a channel. Always present on READY / GET /spaces/:id/rooms
    * (empty arrays when there are none) and kept current by SPACE_ROOM_*OVERRIDE_* events,
@@ -220,7 +226,16 @@ export function getSpaceRooms(spaceId: string) {
 
 export function createSpaceRoom(
   spaceId: string,
-  body: { name: string; type: number; parent_id?: string; e2ee_enabled?: boolean; user_limit?: number; bitrate?: number }
+  body: {
+    name: string;
+    type: number;
+    parent_id?: string;
+    e2ee_enabled?: boolean;
+    user_limit?: number;
+    bitrate?: number;
+    link_url?: string;
+    forum?: ForumSettings;
+  }
 ) {
   return api<SpaceRoom>(`/spaces/${spaceId}/rooms`, { method: 'POST', json: body });
 }
@@ -353,6 +368,47 @@ export interface SpaceRole {
 }
 
 /** A thread's state as the server keeps it (see api/threads.ts). */
+export const ROOM_TYPE_FORUM = 7;
+export const ROOM_TYPE_LINK = 8;
+export const FORUM_SORT_ACTIVITY = 0;
+export const FORUM_SORT_CREATION = 1;
+export const FORUM_LAYOUT_LIST = 1;
+export const FORUM_LAYOUT_GALLERY = 2;
+export const MAX_FORUM_TAGS = 20;
+export const MAX_POST_TAGS = 5;
+export const MAX_FORUM_TAG_NAME = 50;
+export const MAX_FORUM_GUIDELINES = 4096;
+
+/** A Unicode emoji (`name`) or one of the space's custom emoji (`id`). */
+export interface ForumEmoji {
+  id?: string;
+  name?: string;
+}
+
+export interface ForumTag {
+  /** Absent (or unknown to the server) for a tag being created. */
+  id: string;
+  name: string;
+  emoji?: ForumEmoji;
+  /** Only members with Manage Threads may apply or remove it. */
+  moderated?: boolean;
+}
+
+export interface ForumSettings {
+  tags: ForumTag[];
+  require_tag?: boolean;
+  default_reaction?: ForumEmoji;
+  /** FORUM_SORT_* */
+  sort_order: number;
+  /** FORUM_LAYOUT_* */
+  layout: number;
+}
+
+export interface PostInfo {
+  tags?: string[];
+  pinned?: boolean;
+}
+
 export interface ThreadInfo {
   archived: boolean;
   archived_at?: string;
@@ -878,6 +934,8 @@ export function patchSpaceRoom(
     bitrate?: number;
     permissions_synced?: boolean;
     announcement?: boolean;
+    link_url?: string;
+    forum?: ForumSettings;
   }
 ) {
   return api<void>(`/spaces/${spaceId}/rooms/${roomId}`, { method: 'PATCH', json: body });

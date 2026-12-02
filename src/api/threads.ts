@@ -33,6 +33,9 @@ export interface UpdateThreadInput {
   invitable?: boolean;
   auto_archive_minutes?: number;
   slowmode_seconds?: number;
+  /** Forum posts only: the tags it applies (ids), and whether it is the forum's pinned post. */
+  applied_tags?: string[];
+  pinned?: boolean;
 }
 
 export interface ThreadMember {
@@ -88,6 +91,46 @@ export function removeThreadMember(threadId: string, userId: string) {
 /** Every active thread in the space the viewer can see. */
 export function listActiveThreads(spaceId: string) {
   return api<{ threads: RawRoom[] }>(`/spaces/${spaceId}/threads/active`);
+}
+
+/** A forum post as GET /rooms/:id/posts lists it: the thread plus its first message. */
+export type ForumPost = RawRoom & {
+  message: {
+    id: string;
+    sender_id: string;
+    plaintext?: string;
+    attachments?: { id: string; url: string; filename?: string; content_type?: string; width?: number; height?: number }[];
+    created_at: string;
+    reactions: { emoji: string; count: number; me: boolean }[];
+  } | null;
+};
+
+/** Start a post in a forum. Its body is sent straight after as the thread's first message. */
+export function createPost(forumId: string, input: { name: string; applied_tags?: string[]; auto_archive_minutes?: number }) {
+  return api<RawRoom>(`/rooms/${forumId}/posts`, { method: 'POST', json: input });
+}
+
+export interface ListPostsOptions {
+  archived?: boolean;
+  sort?: 'activity' | 'creation';
+  /** The last post id of the previous page. */
+  before?: string;
+  tags?: string[];
+  q?: string;
+  limit?: number;
+}
+
+/** A page of a forum's posts (the pinned one first on the first page of active posts). */
+export function listPosts(forumId: string, opts: ListPostsOptions = {}) {
+  const q = new URLSearchParams();
+  if (opts.archived) q.set('archived', 'true');
+  if (opts.sort) q.set('sort', opts.sort);
+  if (opts.before) q.set('before', opts.before);
+  if (opts.tags?.length) q.set('tags', opts.tags.join(','));
+  if (opts.q) q.set('q', opts.q);
+  if (opts.limit) q.set('limit', String(opts.limit));
+  const qs = q.toString();
+  return api<{ posts: ForumPost[]; has_more: boolean }>(`/rooms/${forumId}/posts${qs ? `?${qs}` : ''}`);
 }
 
 /** A channel's archived threads the viewer can see, most recently archived first. */

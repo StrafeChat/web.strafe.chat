@@ -210,11 +210,11 @@ The space's rooms with overrides and, for the caller, read state. Same shape as 
 
 ### `POST` /spaces/:id/rooms — *Manage Rooms*
 
-`{"name", "type": 3 | 4 | 5, "parent_id"?, "e2ee_enabled"?, "user_limit"?, "bitrate"?}`. Type `3` text, `4` voice, `5` section. Returns the room (`201`). A space holds at most 500 rooms and 250 roles (`400` beyond that).
+`{"name", "type": 3 | 4 | 5 | 7 | 8, "parent_id"?, "e2ee_enabled"?, "user_limit"?, "bitrate"?, "link_url"?, "forum"?}`. Type `3` text, `4` voice, `5` section, `7` [forum](#forum-rooms), `8` link. A **link room** has no messages: it is a `link_url` (`http` or `https`, at most 2048 characters, no username or password; `400 invalid_link_url` otherwise) that clients open when it is clicked - an address on the same instance opens inside the client. Returns the room (`201`). A space holds at most 500 rooms and 250 roles (`400` beyond that).
 
 ### `PATCH` /spaces/:id/rooms/:roomId — *Manage Rooms*
 
-`name`, `topic`, `slowmode_seconds`, `e2ee_enabled` (text rooms; turning encryption **on** is one-way for existing history), `user_limit`, `bitrate`, `position`, `permissions_synced`, `announcement` (text rooms: makes it an [announcement room](#announcement-rooms); turning it off ends every follow of it). You must be able to view the room; `permissions_synced` rewrites the room's overrides, so it needs *Manage Roles* as well, and only for overrides you could have written yourself.
+`name`, `topic`, `slowmode_seconds`, `e2ee_enabled` (text rooms; turning encryption **on** is one-way for existing history), `user_limit`, `bitrate`, `position`, `permissions_synced`, `announcement` (text rooms: makes it an [announcement room](#announcement-rooms); turning it off ends every follow of it), `link_url` (link rooms), `forum` (forum rooms, the whole [settings object](#forum-rooms)). A forum's `topic` is its post guidelines and may be 4096 characters. You must be able to view the room; `permissions_synced` rewrites the room's overrides, so it needs *Manage Roles* as well, and only for overrides you could have written yourself.
 
 ### `DELETE` /spaces/:id/rooms/:roomId — *Manage Rooms*
 
@@ -446,6 +446,36 @@ A thread is a room of type `6` inside a text channel (Discord's model): started 
 
 Every active thread in the space the caller can see, and a channel's archived threads (`?before=<RFC3339 archive time>&limit=`, newest first; private ones only for their members and Manage Threads holders). Both answer `{"threads": [...]}`, the archived list with `has_more`.
 
+## Forum rooms
+
+A forum (room type `7`, Discord's forum channel) holds no messages of its own: it holds **posts**, each a public thread (type `6`) whose `parent_id` is the forum, with a title, up to five tags, and its first message as its body. Everything in [Threads](#threads) applies to a post - archiving, locking, members, `/rooms/:post_id/messages` - and posts come in `READY.space_rooms` like other threads, with a `post` block: `{"tags": ["<tag id>", ...], "pinned"?: true}`. The forum carries its settings as `forum`:
+
+```json
+{
+  "tags": [{"id": "…", "name": "Bug", "emoji": {"name": "🐛"}, "moderated": false}],
+  "require_tag": false,
+  "default_reaction": {"id": "<custom emoji id>"},
+  "sort_order": 0,
+  "layout": 1
+}
+```
+
+At most 20 tags, names up to 50 characters and unique; an emoji is `{"id"}` (an emoji of this space) or `{"name"}` (a Unicode emoji). Send a tag without an `id` (or `"0"`) to create it; tags you leave out are deleted, and ids you keep stay on the posts that use them. `moderated` tags can only be applied or removed by someone with Manage Threads. `require_tag` makes every new post choose one. `default_reaction` is the reaction clients offer on each post. `sort_order` is `0` latest activity or `1` creation date; `layout` is `1` list or `2` gallery - both defaults the viewer may change. Errors: `too_many_forum_tags`, `invalid_forum_tag`, `invalid_forum_option`, `invalid_emoji`.
+
+### `POST` /rooms/:id/posts — *Send Messages in the forum*
+
+`{"name", "applied_tags"?: ["<tag id>"], "auto_archive_minutes"?}` (default 4320). `201` with the post; then send its body with `POST /rooms/:post_id/messages` like any message. The forum's slowmode limits how often one member may start a post (`429 slowmode`). Errors: `400 tag_required`, `too_many_tags`, `unknown_tag`; `403 moderated_tag`.
+
+### `GET` /rooms/:id/posts
+
+The forum's posts the caller can see, pinned post first: `?sort=activity|creation`, `?tags=<id>,<id>` (a post with any of them), `?q=` (title search), `?archived=true`, `?before=<post id>` (the last post of the previous page), `?limit=` (max 50). Answers `{"posts": [...], "has_more"}`; each post carries `message`, its first message with reactions, or `null`.
+
+### Editing a post
+
+`PATCH /rooms/:post_id/thread` also takes `applied_tags` (the post's creator or Manage Threads; moderated tags need Manage Threads) and `pinned` (Manage Threads; one pinned post per forum, so pinning one unpins the other, and archiving a post unpins it).
+
+Sending, listing or pinning messages in a forum, link room or section answers `400 no_messages`.
+
 ## Messages
 
 ### The message object
@@ -655,7 +685,7 @@ The body is JSON, or `multipart/form-data` with a `payload_json` part and `files
 | `files[n]`, `attachments` | Uploads, stored like any room upload (same per-file limit), up to 10 |
 | `flags` | `4096` (SUPPRESS_NOTIFICATIONS: no mention badges, no push) and `4` (SUPPRESS_EMBEDS, accepted and ignored - link previews are drawn by clients). Anything else is `400 unsupported_field` |
 | `tts`, `components` | Accepted and ignored |
-| `poll`, `thread_name`, `applied_tags` | `400 unsupported_field` (no polls or forum rooms) |
+| `poll`, `thread_name`, `applied_tags` | `400 unsupported_field` (no polls; a webhook cannot start a forum post) |
 
 At least one of `content`, `embeds` or a file (`400 empty_message`). A webhook is the room manager's own integration, so - as on Discord - it skips slowmode, verification levels and automod; it still cannot post into an encrypted room.
 

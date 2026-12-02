@@ -1,5 +1,5 @@
 import type { JSX } from 'solid-js';
-import type { SpaceRoom } from '../../../api/spaces';
+import { ROOM_TYPE_FORUM, ROOM_TYPE_LINK, type SpaceRoom } from '../../../api/spaces';
 import { t } from '../../../i18n';
 
 const ROOM_TYPE_VOICE = 4;
@@ -34,14 +34,32 @@ const AnnouncementIcon = () => (
   </span>
 );
 
+/** A forum room: speech bubbles where a text room has its hash. */
+const ForumIcon = () => (
+  <span class="flex size-4 shrink-0 items-center justify-center text-muted-foreground" title={t('forum.roomBadge')}>
+    <i class="fa-solid fa-comments text-[12px]" aria-hidden="true" />
+  </span>
+);
+
+/** A link room: it opens somewhere else. */
+const LinkIcon = () => (
+  <span class="flex size-4 shrink-0 items-center justify-center text-muted-foreground" title={t('linkRoom.roomBadge')}>
+    <i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true" />
+  </span>
+);
+
 /**
- * Hash, megaphone (announcement room) or speaker by room type, with a small lock badge when the room is end-to-end encrypted
+ * Hash, megaphone (announcement room), speech bubbles (forum), an arrow (link room) or speaker by room type, with a small lock badge when the room is end-to-end encrypted
  * (brand-colored) or restricted from @everyone (muted). E2EE takes the color when both apply.
  */
 export function roomTypeIcon(room: SpaceRoom, opts?: { private?: boolean }): JSX.Element {
   const base =
     room.type === ROOM_TYPE_VOICE ? (
       <SpeakerIcon />
+    ) : room.type === ROOM_TYPE_FORUM ? (
+      <ForumIcon />
+    ) : room.type === ROOM_TYPE_LINK ? (
+      <LinkIcon />
     ) : room.announcement === true ? (
       <AnnouncementIcon />
     ) : (

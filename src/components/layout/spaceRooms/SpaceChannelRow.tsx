@@ -1,3 +1,5 @@
+import { isLinkRoom } from '../../../lib/forum';
+import { openLinkRoom } from '../../../lib/linkRooms';
 import type { Component } from 'solid-js';
 import { createMemo, Show } from 'solid-js';
 import { A } from '@solidjs/router';
@@ -45,7 +47,7 @@ export interface SpaceChannelRowProps {
   onInvite?: (room: SpaceRoom) => void;
 }
 
-/** Text/voice row (shared by top-level channels and channels inside sections). */
+/** Text/voice/forum/link row (shared by top-level channels and channels inside sections). */
 export const SpaceChannelRow: Component<SpaceChannelRowProps> = (props) => {
 
   const list = () => messages.byRoom[props.room.id] ?? [];
@@ -128,7 +130,15 @@ export const SpaceChannelRow: Component<SpaceChannelRowProps> = (props) => {
       onPointerDown={handleReorderPointerDown}
       onDragOver={handleReorderDragOver}
       onDrop={handleReorderDrop}
-      onClick={() => handleVoiceClick()}
+      onClick={(e) => {
+        if (isLinkRoom(props.room)) {
+          // A link room goes where it points, not to a page of its own.
+          e.preventDefault();
+          openLinkRoom(props.room);
+          return;
+        }
+        handleVoiceClick();
+      }}
       onContextMenu={(e) => props.onContextMenu(e, props.room)}
     >
       <Show when={baseUnread() > 0 && mentions() === 0 && !muted()}>
