@@ -1,7 +1,7 @@
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createSignal, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import { contextMenuState, closeContextMenu } from '../stores/contextMenu';
+import { contextMenuState, closeContextMenu, menuGroup } from '../stores/contextMenu';
 import type { ContextMenuItem } from '../stores/contextMenu';
 import { appMenuItemDanger, appMenuItemDefault, appMenuItemDisabled, appMenuPanel, zLayer } from '../theme/appChrome';
 
@@ -157,7 +157,11 @@ export const ContextMenu: Component = () => {
         >
           <div class="flex flex-col gap-0.5">
             <For each={state().items}>
-              {(item) => (
+              {(item, i) => (
+                <>
+                <Show when={i() > 0 && menuGroup(state().items[i() - 1]!) !== menuGroup(item)}>
+                  <div class="mx-1 my-1 h-px bg-border/70" role="separator" />
+                </Show>
                 <button
                   type="button"
                   role="menuitem"
@@ -183,6 +187,7 @@ export const ContextMenu: Component = () => {
                     <i class="fa-solid fa-chevron-right ms-auto text-[10px] text-muted-foreground" aria-hidden="true" />
                   </Show>
                 </button>
+                </>
               )}
             </For>
           </div>

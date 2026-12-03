@@ -48,6 +48,7 @@ import { sendTyping } from '../api/rooms';
 import { getTypingUserIds, removeTyping } from '../stores/typing';
 import { auth } from '../stores/auth';
 import { stargate } from '../stores/stargate';
+import { createDismissOnOutside } from '../lib/dismissOnOutside';
 import { readState, ackRoomOptimistic, messageIdGt, getUnreadBannerInfo } from '../stores/readState';
 import { createViewportAck } from '../lib/viewportAck';
 import { MessageList } from '../components/MessageListView';
@@ -60,6 +61,7 @@ import {
   RoomSearchPanel,
   RoomPinnedPanel,
   UnreadBanner,
+  createReachedBottom,
 } from '../components/room';
 import { MobileRailsOpenButton } from '../components/layout/MobileRailsOpenButton';
 import { RoomBridgeBadge } from '../components/room/RoomBridgeBadge';
@@ -159,6 +161,8 @@ const SpacePage: Component = () => {
   const [searchDraft, setSearchDraft] = createSignal('');
   const [searchQuery, setSearchQuery] = createSignal('');
   const [pinnedOpen, setPinnedOpen] = createSignal(false);
+  const [pinnedPanelEl, setPinnedPanelEl] = createSignal<HTMLElement>();
+  createDismissOnOutside(pinnedOpen, pinnedPanelEl, () => setPinnedOpen(false));
   /** Measured height of the floating composer; the list pads itself by this much. */
   const [composerHeight, setComposerHeight] = createSignal(0);
 
@@ -279,6 +283,7 @@ const SpacePage: Component = () => {
    * button uses) so the banner only shows once there's unread content actually scrolled out
    * of view - not for a couple of messages already visible at the bottom of the list. */
   const [isNearBottom, setIsNearBottom] = createSignal(true);
+  const reachedBottom = createReachedBottom(roomId, isNearBottom);
   let lastTypingSent = 0;
 
   const roomMessages = () => (roomId() ? messages.byRoom[roomId()!] ?? [] : []);
@@ -287,7 +292,7 @@ const SpacePage: Component = () => {
   const unreadBannerInfo = () => {
     const id = roomId();
     if (!id || newHeaderDismissed.byRoom[id]) return null;
-    if (isNearBottom()) return null;
+    if (isNearBottom() || reachedBottom()) return null;
     const uid = auth.user?.id;
     if (!uid) return null;
     return getUnreadBannerInfo(
@@ -702,6 +707,8 @@ const SpacePage: Component = () => {
     return spaceRooms().filter((r) => r.type === ROOM_TYPE_THREAD && r.parent_id === rid && !r.thread?.archived);
   });
   const [threadsOpen, setThreadsOpen] = createSignal(false);
+  const [threadsPanelEl, setThreadsPanelEl] = createSignal<HTMLElement>();
+  createDismissOnOutside(threadsOpen, threadsPanelEl, () => setThreadsOpen(false));
   const [createThreadFor, setCreateThreadFor] = createSignal<{ starter?: { id: string; preview: string }; privateDefault?: boolean } | null>(null);
   function handleToggleThreads() {
     const next = !threadsOpen();
@@ -1214,7 +1221,6 @@ const SpacePage: Component = () => {
             if (rid) void unmuteRoom(rid).catch((err) => console.error('Unmute room failed:', err));
           }}
         />
-        <UnreadBanner info={unreadBannerInfo()} onMarkAsRead={handleMarkAsRead} />
       </Show>
 
       {/* Content: space overview when no room, text channel when room is text, voice placeholder when voice */}
@@ -1270,7 +1276,7 @@ const SpacePage: Component = () => {
       </Show>
 
       <Show when={roomId() && isTextChannel() && !isThread() && currentRoom() && threadsOpen()}>
-        <div class={`fixed md:absolute top-14 end-4 ${zLayer.drawer}`}>
+        <div ref={setThreadsPanelEl} class={`fixed md:absolute top-14 end-4 ${zLayer.drawer}`}>
           <RoomThreadsPanel
             spaceId={spaceId()!}
             roomId={roomId()!}
@@ -1295,7 +1301,7 @@ const SpacePage: Component = () => {
       />
 
       <Show when={roomId() && isTextChannel() && currentRoom() && pinnedOpen()}>
-        <div class={`fixed md:absolute top-14 end-4 ${zLayer.drawer}`}>
+        <div ref={setPinnedPanelEl} class={`fixed md:absolute top-14 end-4 ${zLayer.drawer}`}>
           <RoomPinnedPanel
             roomId={roomId()!}
             messages={pinnedMessagesForRoom()}
@@ -1334,6 +1340,12 @@ const SpacePage: Component = () => {
                   {currentRoom()?.thread?.locked ? t('threads.archivedBannerLocked') : t('threads.archivedBanner')}
                 </div>
               </Show>
+              <div class="relative flex min-h-0 flex-1 flex-col">
+              <UnreadBanner
+                info={unreadBannerInfo()}
+                onMarkAsRead={handleMarkAsRead}
+                onJump={(messageId) => void jumpToMessage(roomId()!, messageId)}
+              />
               <Show when={!isLoading()} fallback={<MessageSkeleton />}>
                 <MessageList
                   messages={roomMessages()}
@@ -1382,6 +1394,7 @@ const SpacePage: Component = () => {
                 onNearBottomChange={setIsNearBottom}
                 />
               </Show>
+              </div>
               <RoomComposerDock onHeightChange={setComposerHeight}>
               {/* Keyed on the room so the composer's own state (a voice recording in progress, an
                   open picker, the completion list) ends with the room instead of following you. */}

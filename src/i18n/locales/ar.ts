@@ -379,6 +379,8 @@ export default {
       edit: 'تعديل الرسالة',
       delete: 'حذف الرسالة',
       addReaction: 'إضافة تفاعل',
+      more: 'المزيد',
+      reactWith: 'التفاعل بـ {{emoji}}',
       report: 'الإبلاغ عن الرسالة',
     },
     reactions: {

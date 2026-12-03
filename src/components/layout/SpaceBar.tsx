@@ -555,7 +555,7 @@ export const SpaceBar: Component = () => {
         },
       },
       {
-        label: t('contextMenu.copySpaceId'),
+        label: t('contextMenu.copySpaceId'), kind: 'copyId' as const,
         icon: 'fa-copy',
         onClick: () => navigator.clipboard.writeText(spaceId),
       },

@@ -53,31 +53,78 @@
 
 @import './theme/tokens.css';
 
+/* Scrollbars, Discord's way: thin, and invisible until the pointer is over the scroller or
+   focus is inside it. The gutter is always reserved (scrollbar-gutter on the overflow
+   utilities), so a scrollbar appearing never changes a component's width. A scroller that
+   should always show its bar (the message list) adds `scrollbar-visible`. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: hsl(0 0% 28% / 0.6) transparent;
+  scrollbar-color: transparent transparent;
+}
+*:hover,
+*:focus-within,
+.scrollbar-visible {
+  scrollbar-color: hsl(0 0% 40% / 0.55) transparent;
+}
+.overflow-y-auto,
+.overflow-y-scroll,
+.overflow-auto {
+  scrollbar-gutter: stable;
+}
+/* Menus and pickers size to their items and rarely scroll: a reserved gutter would only read as
+   a gap on their right edge. */
+[role='menu'],
+[role='listbox'] {
+  scrollbar-gutter: auto;
+}
+/* Reserve nothing where a bar never shows. */
+.scrollbar-none {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
 }
 
+/* Engines without the standard properties (older WebKit, which the desktop shell's macOS
+   webview can be) read these instead. */
 *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
-
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: hsl(0 0% 28% / 0.5);
-  border-radius: 4px;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: hsl(0 0% 35% / 0.6);
-}
-
+*::-webkit-scrollbar-track,
 *::-webkit-scrollbar-corner {
   background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 4px;
+}
+*:hover::-webkit-scrollbar-thumb,
+*:focus-within::-webkit-scrollbar-thumb,
+.scrollbar-visible::-webkit-scrollbar-thumb {
+  background: hsl(0 0% 40% / 0.55);
+}
+
+/* Anything that does something on click shows the hand (Tailwind's preflight gives buttons the
+   default arrow). In the base layer so a `cursor-*` utility still wins. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='menuitem']:not([aria-disabled='true']),
+  [role='menuitemcheckbox'],
+  [role='menuitemradio'],
+  [role='option']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='switch'],
+  [role='checkbox'],
+  summary,
+  select:not(:disabled),
+  label:has(> input[type='checkbox']:not(:disabled)),
+  label:has(> input[type='radio']:not(:disabled)) {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
 }
 
 /* Message jumped to via a reply reference / pinned panel / search result: a tinted row with

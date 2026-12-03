@@ -31,10 +31,12 @@ import {
   RoomPinnedPanel,
   RenameGroupModal,
   UnreadBanner,
+  createReachedBottom,
 } from '../components/room';
 import { settings, setMessageCompact, setMembersPanelOpen } from '../stores/settings';
 import type { SettingsData } from '../stores/settings';
 import { stargate } from '../stores/stargate';
+import { createDismissOnOutside } from '../lib/dismissOnOutside';
 import { messageIdGt, readState, ackRoomOptimistic, getUnreadBannerInfo } from '../stores/readState';
 import { createViewportAck } from '../lib/viewportAck';
 import { dismissNewHeader, clearNewHeaderDismissed, newHeaderDismissed } from '../stores/newHeaderDismissed';
@@ -91,6 +93,7 @@ const RoomPage: Component = () => {
    * button uses) so the banner only shows once there's unread content actually scrolled out
    * of view - not for a couple of messages already visible at the bottom of the list. */
   const [isNearBottom, setIsNearBottom] = createSignal(true);
+  const reachedBottom = createReachedBottom(() => params.roomId, isNearBottom);
   const [showAddPeople, setShowAddPeople] = createSignal(false);
   const [searchOpen, setSearchOpen] = createSignal(false);
   /** Raw text in the header search box vs. the query the results panel is showing - typing
@@ -98,6 +101,8 @@ const RoomPage: Component = () => {
   const [searchDraft, setSearchDraft] = createSignal('');
   const [searchQuery, setSearchQuery] = createSignal('');
   const [pinnedOpen, setPinnedOpen] = createSignal(false);
+  const [pinnedPanelEl, setPinnedPanelEl] = createSignal<HTMLElement>();
+  createDismissOnOutside(pinnedOpen, pinnedPanelEl, () => setPinnedOpen(false));
   /** Measured height of the floating composer; the list pads itself by this much. */
   const [composerHeight, setComposerHeight] = createSignal(0);
   const [renameModalOpen, setRenameModalOpen] = createSignal(false);
@@ -195,7 +200,7 @@ const RoomPage: Component = () => {
   });
   const unreadBannerInfo = () => {
     if (newHeaderDismissed.byRoom[params.roomId]) return null;
-    if (isNearBottom()) return null;
+    if (isNearBottom() || reachedBottom()) return null;
     const uid = auth.user?.id;
     if (!uid) return null;
     return getUnreadBannerInfo(
@@ -509,7 +514,6 @@ const RoomPage: Component = () => {
           />
         </div>
       </Show>
-      <UnreadBanner info={unreadBannerInfo()} onMarkAsRead={handleMarkAsRead} />
       <RenameGroupModal
         open={renameModalOpen()}
         currentName={room()?.name ?? ''}
@@ -524,7 +528,7 @@ const RoomPage: Component = () => {
         onClose={() => setShowAddPeople(false)}
       />
       <Show when={pinnedOpen()}>
-        <div class={`fixed md:absolute top-14 end-4 ${zLayer.drawer}`}>
+        <div ref={setPinnedPanelEl} class={`fixed md:absolute top-14 end-4 ${zLayer.drawer}`}>
           <RoomPinnedPanel
             roomId={params.roomId}
             messages={pinnedMessagesForRoom()}
@@ -545,6 +549,12 @@ const RoomPage: Component = () => {
             </div>
           </Show>
           <Show when={room()}>
+            <div class="relative flex min-h-0 flex-1 flex-col">
+            <UnreadBanner
+              info={unreadBannerInfo()}
+              onMarkAsRead={handleMarkAsRead}
+              onJump={(messageId) => void jumpToMessage(params.roomId, messageId)}
+            />
             <Show when={isLoading()} fallback={
               <MessageList
                 messages={roomMessages()}
@@ -572,6 +582,7 @@ const RoomPage: Component = () => {
             }>
               <MessageSkeleton />
             </Show>
+            </div>
             <RoomComposerDock onHeightChange={setComposerHeight}>
             {/* Keyed on the room so the composer's own state (a voice recording in progress, an
                 open picker, the completion list) ends with the room instead of following you. */}

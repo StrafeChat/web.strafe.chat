@@ -277,7 +277,7 @@ export const SpaceRoomsBar: Component = () => {
             console.error('Toggle mute failed:', err)
           ),
       },
-      { label: t('contextMenu.copyRoomId'), icon: 'fa-copy', onClick: () => navigator.clipboard.writeText(thread.id) },
+      { label: t('contextMenu.copyRoomId'), kind: 'copyId' as const, icon: 'fa-copy', onClick: () => navigator.clipboard.writeText(thread.id) },
     ]);
   }
 
@@ -380,7 +380,7 @@ export const SpaceRoomsBar: Component = () => {
         onClick: () => navigator.clipboard.writeText(`${publicWebOrigin()}/spaces/${sid}/rooms/${room.id}`),
       },
       {
-        label: t('contextMenu.copyRoomId'),
+        label: t('contextMenu.copyRoomId'), kind: 'copyId' as const,
         icon: 'fa-copy',
         onClick: () => navigator.clipboard.writeText(room.id),
       },
@@ -473,7 +473,7 @@ export const SpaceRoomsBar: Component = () => {
       items.push({ label: t('space.sectionSettings'), icon: 'fa-gear', onClick: () => setEditingRoom(section) });
     }
     items.push({
-      label: t('contextMenu.copySectionId'),
+      label: t('contextMenu.copySectionId'), kind: 'copyId' as const,
       icon: 'fa-copy',
       onClick: () => navigator.clipboard.writeText(section.id),
     });

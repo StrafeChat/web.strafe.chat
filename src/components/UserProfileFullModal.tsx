@@ -471,8 +471,6 @@ export const UserProfileFullModal: Component = () => {
                     </div>
                   </Show>
 
-                  <ProfileConnections userId={subject()?.userId} class="border-t border-border pt-4" />
-
                   <Show when={showRolesSection()}>
                     <div class="border-t border-border pt-4">
                       <div class="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -515,6 +513,9 @@ export const UserProfileFullModal: Component = () => {
                       <span>{subject()!.joinedAtLabel}</span>
                     </p>
                   </Show>
+
+                  {/* Accounts elsewhere come last, below everything about them here. */}
+                  <ProfileConnections userId={subject()?.userId} class="border-t border-border pt-4" />
                 </div>
               </Match>
 

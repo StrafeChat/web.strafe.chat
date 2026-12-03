@@ -266,6 +266,8 @@ export interface UnreadBannerInfo {
   capped: boolean;
   /** created_at of the oldest unread message - the "since" timestamp for the banner. */
   since: string;
+  /** Id of the oldest unread message loaded, where the banner's text jumps to. */
+  firstId: string;
 }
 
 /**
@@ -296,7 +298,7 @@ export function getUnreadBannerInfo(
   const capped =
     hasMoreOlder &&
     (lastReadMessageIdWhenEntered == null || messageIdGt(oldestOverall.id, lastReadMessageIdWhenEntered));
-  return { count: unread.length, capped, since: sortedUnread[0]!.created_at };
+  return { count: unread.length, capped, since: sortedUnread[0]!.created_at, firstId: sortedUnread[0]!.id };
 }
 
 /** Register MESSAGE_ACK handler. Call once on app init. */

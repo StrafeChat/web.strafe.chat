@@ -355,6 +355,8 @@ export default {
       edit: 'Editar mensagem',
       delete: 'Excluir mensagem',
       addReaction: 'Adicionar reação',
+      more: 'Mais',
+      reactWith: 'Reagir com {{emoji}}',
       report: 'Denunciar mensagem',
     },
     reactions: {

@@ -64,6 +64,10 @@ import { MessageEmbeds } from './messageList/MessageEmbed';
 import { attachmentsBesideEmbeds, safeHttpUrl } from '../lib/embeds/messageEmbeds';
 import { EmojiPicker, type EmojiPick } from './emoji/EmojiPicker';
 import { IconButton } from './ui/IconButton';
+import { Emoji } from './emoji/Emoji';
+import { resolveCustomEmoji } from '../stores/customEmojis';
+import { pushRecentEmoji, quickReactionKeys } from '../lib/emoji/recent';
+import { shiftHeld } from '../lib/shiftHeld';
 import { pinMessage, unpinMessage } from '../stores/pinnedMessages';
 import { openUserProfilePopover } from '../stores/userProfilePopover';
 import { popoverSubjectFromSender } from '../lib/userProfilePopoverHelpers';
@@ -176,6 +180,18 @@ export interface MessageListProps {
   onMessageUser?: (userId: string) => void;
 }
 
+/** A quick reaction in the hover bar: a Unicode emoji, or a space's custom emoji image. */
+const QuickReactionGlyph: Component<{ emoji: string }> = (props) => {
+  const custom = () => (props.emoji.startsWith('custom:') ? resolveCustomEmoji(props.emoji.slice(7)) : undefined);
+  return (
+    <Show when={props.emoji.startsWith('custom:')} fallback={<Emoji emoji={props.emoji} noTitle class="!m-0 !size-5" />}>
+      <Show when={custom()} fallback={<span class="size-5" />}>
+        <img src={custom()!.url} alt={custom()!.name} class="size-5 object-contain" draggable={false} />
+      </Show>
+    </Show>
+  );
+};
+
 export const MessageList: Component<MessageListProps> = (props) => {
   const listRef = createSignal<HTMLDivElement>();
   const contentRef = createSignal<HTMLDivElement>();
@@ -245,6 +261,25 @@ export const MessageList: Component<MessageListProps> = (props) => {
     const mine = msg.reactions?.find((r) => r.emoji === emoji)?.me ?? false;
     toggleReaction(roomId, msg.id, emoji, mine).catch((err) => console.error('Toggle reaction failed:', err));
     setReactionPickerFor(null);
+  }
+
+  /** A custom emoji may be a quick reaction only where it could be picked: any known one, or
+   * just this space's without Use External Emojis. */
+  function allowQuickCustom(id: string): boolean {
+    const e = resolveCustomEmoji(id);
+    return !!e && (!props.customEmojiSpaceId || e.space_id === props.customEmojiSpaceId);
+  }
+
+  function quickReactionName(key: string): string {
+    return key.startsWith('custom:') ? `:${resolveCustomEmoji(key.slice(7))?.name ?? '?'}:` : key;
+  }
+
+  function quickReact(msg: DecryptedMessage, key: string) {
+    const roomId = props.roomId;
+    if (!roomId) return;
+    const mine = msg.reactions?.find((r) => r.emoji === key)?.me ?? false;
+    toggleReaction(roomId, msg.id, key, mine).catch((err) => console.error('Toggle reaction failed:', err));
+    if (!mine) pushRecentEmoji(key.startsWith('custom:') ? `c:${key.slice(7)}` : `u:${key}`);
   }
 
   function doDelete(roomId: string, msgId: string) {
@@ -383,7 +418,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
       // Nothing a person's menu has (message, add friend, nickname, roles, kick) applies. A
       // bridged person can be blocked from the bridge by a moderator, and the bot behind it
       // is one click away.
-      showContextMenu(e, [...bridgedPersonMenuItems(msg, e), ...(s.webhook.bridge ? [] : [{ label: t('webhooks.copyId'), icon: 'fa-copy', onClick: () => navigator.clipboard.writeText(id) }])]);
+      showContextMenu(e, [...bridgedPersonMenuItems(msg, e), ...(s.webhook.bridge ? [] : [{ label: t('webhooks.copyId'), kind: 'copyId' as const, icon: 'fa-copy', onClick: () => navigator.clipboard.writeText(id) }])]);
       return;
     }
     openUserMenu(msg.sender_id, e);
@@ -1095,7 +1130,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
     <div class="relative flex-1 min-h-0">
     <div
       ref={(el) => listRef[1](el)}
-      class="absolute inset-0 overflow-y-auto overflow-x-hidden"
+      class="scrollbar-visible absolute inset-0 overflow-y-auto overflow-x-hidden"
     >
       {/* Bottom padding tracks the floating composer (see RoomComposerDock) so the
           newest message clears it; 0 when the page doesn't dock a composer at all. */}
@@ -1146,6 +1181,186 @@ export const MessageList: Component<MessageListProps> = (props) => {
               }`;
             const senderNameStyle = () =>
               senderNameColor() ? { color: senderNameColor() } : undefined;
+
+            // Discord's order: react, edit, reply, forward, thread, copy, pin, link, then the
+            // destructive ones, and the message's id last. The hover bar's More opens this too.
+            const openMessageMenu = (e: MouseEvent) => {
+              const roomId = props.roomId;
+              const bodyText = getMessageBodyText(msg);
+              const isOwn = !msg.webhook_id && msg.sender_id === currentUserId();
+              const pinned = msg.pinned === true;
+              showContextMenu(e, [
+                ...(props.roomId && canReact()
+                  ? [
+                      {
+                        label: t('messages.actions.addReaction'),
+                        icon: 'fa-face-smile',
+                        onClick: () => setReactionPickerFor(msg.id),
+                      },
+                    ]
+                  : []),
+                ...(isOwn && roomId
+                  ? [
+                      {
+                        label: t('messages.actions.edit'),
+                        icon: 'fa-pencil',
+                        onClick: () => {
+                          setEditDraft(getMessageBodyText(msg));
+                          setEditingMessageId(msg.id);
+                        },
+                      },
+                    ]
+                  : []),
+                ...(props.onReply && props.canReply !== false
+                  ? [
+                      {
+                        label: t('messages.actions.reply'),
+                        icon: 'fa-reply',
+                        onClick: () => props.onReply?.(msg),
+                      },
+                    ]
+                  : []),
+                ...(canForward(msg)
+                  ? [
+                      {
+                        label: t('forward.action'),
+                        icon: 'fa-share',
+                        onClick: () => forward(msg),
+                      },
+                    ]
+                  : []),
+                ...(canPublish(msg)
+                  ? [
+                      {
+                        label: t('announcements.publish'),
+                        icon: 'fa-bullhorn',
+                        onClick: () => publish(msg),
+                      },
+                    ]
+                  : []),
+                ...(props.onCreateThread && !msg.thread_id
+                  ? [
+                      {
+                        label: t('threads.createFromMessage'),
+                        icon: 'fa-comments',
+                        onClick: () => props.onCreateThread?.(msg),
+                      },
+                    ]
+                  : []),
+                {
+                  label: t('messages.actions.copyText'),
+                  icon: 'fa-copy',
+                  onClick: () => navigator.clipboard.writeText(bodyText),
+                },
+                ...(props.roomId && props.canManageMessages !== false
+                  ? [
+                      {
+                        label: pinned ? t('messages.actions.unpin') : t('messages.actions.pin'),
+                        icon: 'fa-thumbtack',
+                        onClick: () =>
+                          void (pinned ? unpinMessage(props.roomId, msg.id) : pinMessage(props.roomId, msg.id)).catch(
+                            (err) => console.error('Pin toggle failed:', err)
+                          ),
+                      },
+                    ]
+                  : []),
+                ...(roomId && /^\d+$/.test(msg.id)
+                  ? [
+                      {
+                        label: t('messages.actions.copyLink'),
+                        icon: 'fa-link',
+                        // Opens this message in the app for anyone who can see the room
+                        // (lib/roomLinks): this instance's address, or a federated
+                        // space's origin's.
+                        onClick: () => navigator.clipboard.writeText(messageLinkUrl(roomId, msg.id)),
+                      },
+                    ]
+                  : []),
+                // A moderator may block a bridged person from the bridge.
+                ...(msg.webhook_id ? bridgedPersonMenuItems(msg, e).filter((x) => x.danger) : []),
+                ...(!isOwn && roomId && msg.webhook_id && props.spaceId
+                  ? [
+                      {
+                        // A webhook is the space's own integration, not an account: the
+                        // report goes to the instance about the space. A bot-driven
+                        // bridge's message is the bot's doing: the report names the bot.
+                        label: t('messages.actions.report'),
+                        icon: 'fa-flag',
+                        danger: true,
+                        onClick: () => {
+                          const sid = props.spaceId!;
+                          const via = sender().webhook?.bridge?.via;
+                          if (via) {
+                            openReportDialog({
+                              targetType: 'user',
+                              targetId: via.id,
+                              targetName: via.name || getSenderDisplay(via.id, resolvedParticipants(), currentUserId()).name,
+                              spaceId: sid,
+                              roomId,
+                              messageId: msg.id,
+                              messageText: bodyText,
+                            });
+                            return;
+                          }
+                          openReportDialog({
+                            targetType: 'space',
+                            targetId: sid,
+                            targetName: spacesStore.spaces.find((x) => x.id === sid)?.name ?? '',
+                            spaceId: sid,
+                            roomId,
+                            messageId: msg.id,
+                            messageText: bodyText,
+                          });
+                        },
+                      },
+                    ]
+                  : []),
+                ...(!isOwn && roomId && !msg.webhook_id
+                  ? [
+                      {
+                        label: t('messages.actions.report'),
+                        icon: 'fa-flag',
+                        danger: true,
+                        onClick: () => {
+                          const s = getSenderDisplay(msg.sender_id, resolvedParticipants(), currentUserId());
+                          openReportDialog({
+                            targetType: 'user',
+                            targetId: msg.sender_id,
+                            targetName: s.name,
+                            spaceId: props.spaceId,
+                            roomId,
+                            messageId: msg.id,
+                            messageText: bodyText,
+                          });
+                        },
+                      },
+                    ]
+                  : []),
+                // Delete: your own message anywhere, or anyone's here with Manage Messages
+                // (the backend enforces the same - PermManageMessages in a space text room).
+                ...((isOwn || props.canManageMessages === true) && roomId
+                  ? [
+                      {
+                        label: t('messages.actions.delete'),
+                        icon: 'fa-trash',
+                        danger: true,
+                        onClick: (e?: MouseEvent) => {
+                          if (e?.shiftKey) {
+                            doDelete(roomId, msg.id);
+                          } else {
+                            setPendingDelete({ roomId, msgId: msg.id, message: msg });
+                          }
+                        },
+                      },
+                    ]
+                  : []),
+                {
+                  label: t('messages.actions.copyId'), kind: 'copyId' as const,
+                  icon: 'fa-hashtag',
+                  onClick: () => navigator.clipboard.writeText(msg.id),
+                },
+              ]);
+            };
 
             const showUnreadHeader = () => isFirstUnreadMessage(msg, i());
             const showDateHeader = () => needsDateHeader();
@@ -1212,183 +1427,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                   } ${
                     showHeader() ? (prev() ? 'mt-[var(--space-message-group)]' : '') : compact() ? '-mt-0.5' : '-mt-1'
                   }`}
-                  onContextMenu={(e) => {
-                    const roomId = props.roomId;
-                    const bodyText = getMessageBodyText(msg);
-                    const isOwn = !msg.webhook_id && msg.sender_id === currentUserId();
-                    const pinned = msg.pinned === true;
-                    showContextMenu(e, [
-                      ...(props.roomId && canReact()
-                        ? [
-                            {
-                              label: t('messages.actions.addReaction'),
-                              icon: 'fa-face-smile',
-                              onClick: () => setReactionPickerFor(msg.id),
-                            },
-                          ]
-                        : []),
-                      {
-                        label: t('messages.actions.copyText'),
-                        icon: 'fa-copy',
-                        onClick: () => navigator.clipboard.writeText(bodyText),
-                      },
-                      {
-                        label: t('messages.actions.copyId'),
-                        icon: 'fa-hashtag',
-                        onClick: () => navigator.clipboard.writeText(msg.id),
-                      },
-                      ...(roomId && /^\d+$/.test(msg.id)
-                        ? [
-                            {
-                              label: t('messages.actions.copyLink'),
-                              icon: 'fa-link',
-                              // Opens this message in the app for anyone who can see the room
-                              // (lib/roomLinks): this instance's address, or a federated
-                              // space's origin's.
-                              onClick: () => navigator.clipboard.writeText(messageLinkUrl(roomId, msg.id)),
-                            },
-                          ]
-                        : []),
-                      ...(props.onReply && props.canReply !== false
-                        ? [
-                            {
-                              label: t('messages.actions.reply'),
-                              icon: 'fa-reply',
-                              onClick: () => props.onReply?.(msg),
-                            },
-                          ]
-                        : []),
-                      ...(canForward(msg)
-                        ? [
-                            {
-                              label: t('forward.action'),
-                              icon: 'fa-share',
-                              onClick: () => forward(msg),
-                            },
-                          ]
-                        : []),
-                      ...(canPublish(msg)
-                        ? [
-                            {
-                              label: t('announcements.publish'),
-                              icon: 'fa-bullhorn',
-                              onClick: () => publish(msg),
-                            },
-                          ]
-                        : []),
-                      ...(props.onCreateThread && !msg.thread_id
-                        ? [
-                            {
-                              label: t('threads.createFromMessage'),
-                              icon: 'fa-comments',
-                              onClick: () => props.onCreateThread?.(msg),
-                            },
-                          ]
-                        : []),
-                      ...(props.roomId && props.canManageMessages !== false
-                        ? [
-                            {
-                              label: pinned ? t('messages.actions.unpin') : t('messages.actions.pin'),
-                              icon: 'fa-thumbtack',
-                              onClick: () =>
-                                void (pinned ? unpinMessage(props.roomId, msg.id) : pinMessage(props.roomId, msg.id)).catch(
-                                  (err) => console.error('Pin toggle failed:', err)
-                                ),
-                            },
-                          ]
-                        : []),
-                      // A moderator may block a bridged person from the bridge.
-                      ...(msg.webhook_id ? bridgedPersonMenuItems(msg, e).filter((x) => x.danger) : []),
-                      ...(!isOwn && roomId && msg.webhook_id && props.spaceId
-                        ? [
-                            {
-                              // A webhook is the space's own integration, not an account: the
-                              // report goes to the instance about the space. A bot-driven
-                              // bridge's message is the bot's doing: the report names the bot.
-                              label: t('messages.actions.report'),
-                              icon: 'fa-flag',
-                              danger: true,
-                              onClick: () => {
-                                const sid = props.spaceId!;
-                                const via = sender().webhook?.bridge?.via;
-                                if (via) {
-                                  openReportDialog({
-                                    targetType: 'user',
-                                    targetId: via.id,
-                                    targetName: via.name || getSenderDisplay(via.id, resolvedParticipants(), currentUserId()).name,
-                                    spaceId: sid,
-                                    roomId,
-                                    messageId: msg.id,
-                                    messageText: bodyText,
-                                  });
-                                  return;
-                                }
-                                openReportDialog({
-                                  targetType: 'space',
-                                  targetId: sid,
-                                  targetName: spacesStore.spaces.find((x) => x.id === sid)?.name ?? '',
-                                  spaceId: sid,
-                                  roomId,
-                                  messageId: msg.id,
-                                  messageText: bodyText,
-                                });
-                              },
-                            },
-                          ]
-                        : []),
-                      ...(!isOwn && roomId && !msg.webhook_id
-                        ? [
-                            {
-                              label: t('messages.actions.report'),
-                              icon: 'fa-flag',
-                              danger: true,
-                              onClick: () => {
-                                const s = getSenderDisplay(msg.sender_id, resolvedParticipants(), currentUserId());
-                                openReportDialog({
-                                  targetType: 'user',
-                                  targetId: msg.sender_id,
-                                  targetName: s.name,
-                                  spaceId: props.spaceId,
-                                  roomId,
-                                  messageId: msg.id,
-                                  messageText: bodyText,
-                                });
-                              },
-                            },
-                          ]
-                        : []),
-                      ...(isOwn && roomId
-                        ? [
-                            {
-                              label: t('messages.actions.edit'),
-                              icon: 'fa-pencil',
-                              onClick: () => {
-                                setEditDraft(getMessageBodyText(msg));
-                                setEditingMessageId(msg.id);
-                              },
-                            },
-                          ]
-                        : []),
-                      // Delete: your own message anywhere, or anyone's here with Manage Messages
-                      // (the backend enforces the same - PermManageMessages in a space text room).
-                      ...((isOwn || props.canManageMessages === true) && roomId
-                        ? [
-                            {
-                              label: t('messages.actions.delete'),
-                              icon: 'fa-trash',
-                              danger: true,
-                              onClick: (e?: MouseEvent) => {
-                                if (e?.shiftKey) {
-                                  doDelete(roomId, msg.id);
-                                } else {
-                                  setPendingDelete({ roomId, msgId: msg.id, message: msg });
-                                }
-                              },
-                            },
-                          ]
-                        : []),
-                    ]);
-                  }}
+                  onContextMenu={openMessageMenu}
                 >
                 <Show when={!compact()}>
                   <div class="relative flex w-10 shrink-0 flex-col items-center">
@@ -1630,154 +1669,255 @@ export const MessageList: Component<MessageListProps> = (props) => {
                   </Show>
                 </div>
                 <div class={`absolute end-2 top-0 hidden shrink-0 -translate-y-1/2 items-center gap-0.5 p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 md:flex ${appFloatToolbar}`}>
-                  <Show when={props.roomId && canReact()}>
-                    <Tooltip label={t('messages.actions.addReaction')} inline side="top">
+                  {/* Discord's hover bar: quick reactions, then the common actions and More (the
+                      context menu). Holding Shift shows every action instead. */}
+                  <Show when={shiftHeld()} fallback={<>
+                    <Show when={props.roomId && canReact()}>
+                      <For each={quickReactionKeys(3, allowQuickCustom)}>
+                        {(key) => (
+                          <Tooltip label={t('messages.actions.reactWith', { emoji: quickReactionName(key) })} inline side="top">
+                            <button
+                              type="button"
+                              class="flex size-8 items-center justify-center rounded-md transition-transform hover:scale-110 hover:bg-accent/60"
+                              aria-label={t('messages.actions.reactWith', { emoji: quickReactionName(key) })}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                quickReact(msg, key);
+                              }}
+                            >
+                              <QuickReactionGlyph emoji={key} />
+                            </button>
+                          </Tooltip>
+                        )}
+                      </For>
+                    </Show>
+                    <Show when={props.roomId && canReact()}>
+                      <Tooltip label={t('messages.actions.addReaction')} inline side="top">
+                        <IconButton
+                          size="sm"
+                          icon="fa-solid fa-face-smile"
+                          label={t('messages.actions.addReaction')}
+                          title=""
+                          active={reactionPickerFor() === msg.id}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setReactionPickerFor((v) => (v === msg.id ? null : msg.id));
+                          }}
+                        />
+                      </Tooltip>
+                    </Show>
+                    <span class="mx-0.5 h-5 w-px bg-border/70" aria-hidden="true" />
+                    <Show
+                      when={!msg.webhook_id && msg.sender_id === currentUserId() && props.roomId}
+                      fallback={
+                        <Show when={props.onReply && props.canReply !== false}>
+                          <Tooltip label={t('messages.actions.reply')} inline side="top">
+                            <IconButton
+                              size="sm"
+                              icon="fa-solid fa-reply"
+                              label={t('messages.actions.reply')}
+                              title=""
+                              onClick={(e) => {
+                                e.preventDefault();
+                                props.onReply?.(msg);
+                              }}
+                            />
+                          </Tooltip>
+                        </Show>
+                      }
+                    >
+                        <Tooltip label={t('messages.actions.edit')} inline side="top">
+                          <IconButton
+                            size="sm"
+                            icon="fa-solid fa-pencil"
+                            label={t('messages.actions.edit')}
+                            title=""
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setEditDraft(getMessageBodyText(msg));
+                              setEditingMessageId(msg.id);
+                            }}
+                          />
+                        </Tooltip>
+                    </Show>
+                    <Show when={canForward(msg)}>
+                      <Tooltip label={t('forward.action')} inline side="top">
+                        <IconButton
+                          size="sm"
+                          icon="fa-solid fa-share"
+                          label={t('forward.action')}
+                          title=""
+                          onClick={(e) => {
+                            e.preventDefault();
+                            forward(msg);
+                          }}
+                        />
+                      </Tooltip>
+                    </Show>
+                    <Tooltip label={t('messages.actions.more')} inline side="top">
                       <IconButton
                         size="sm"
-                        icon="fa-solid fa-face-smile"
-                        label={t('messages.actions.addReaction')}
-                        title=""
-                        active={reactionPickerFor() === msg.id}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setReactionPickerFor((v) => (v === msg.id ? null : msg.id));
-                        }}
-                      />
-                    </Tooltip>
-                  </Show>
-                  <Show when={props.onReply && props.canReply !== false}>
-                    <Tooltip label={t('messages.actions.reply')} inline side="top">
-                      <IconButton
-                        size="sm"
-                        icon="fa-solid fa-reply"
-                        label={t('messages.actions.reply')}
-                        title=""
-                        onClick={(e) => {
-                          e.preventDefault();
-                          props.onReply?.(msg);
-                        }}
-                      />
-                    </Tooltip>
-                  </Show>
-                  <Show when={canPublish(msg)}>
-                    <Tooltip label={t('announcements.publish')} inline side="top">
-                      <IconButton
-                        size="sm"
-                        icon="fa-solid fa-bullhorn"
-                        label={t('announcements.publish')}
-                        title=""
-                        data-publish-message
-                        onClick={(e) => {
-                          e.preventDefault();
-                          publish(msg);
-                        }}
-                      />
-                    </Tooltip>
-                  </Show>
-                  <Show when={canForward(msg)}>
-                    <Tooltip label={t('forward.action')} inline side="top">
-                      <IconButton
-                        size="sm"
-                        icon="fa-solid fa-share"
-                        label={t('forward.action')}
-                        title=""
-                        onClick={(e) => {
-                          e.preventDefault();
-                          forward(msg);
-                        }}
-                      />
-                    </Tooltip>
-                  </Show>
-                  <Show when={props.onCreateThread && !msg.thread_id}>
-                    <Tooltip label={t('threads.createFromMessage')} inline side="top">
-                      <IconButton
-                        size="sm"
-                        icon="fa-solid fa-comments"
-                        label={t('threads.createFromMessage')}
-                        title=""
-                        onClick={(e) => {
-                          e.preventDefault();
-                          props.onCreateThread?.(msg);
-                        }}
-                      />
-                    </Tooltip>
-                  </Show>
-                  <Show when={props.roomId && props.canManageMessages !== false}>
-                    <Tooltip label={msg.pinned === true ? t('messages.actions.unpin') : t('messages.actions.pin')} inline side="top">
-                      <IconButton
-                        size="sm"
-                        icon="fa-solid fa-thumbtack"
-                        label={msg.pinned === true ? t('messages.actions.unpin') : t('messages.actions.pin')}
-                        title=""
-                        active={msg.pinned === true}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          if (!props.roomId) return;
-                          void (msg.pinned ? unpinMessage(props.roomId, msg.id) : pinMessage(props.roomId, msg.id)).catch(
-                            (err) => console.error('Pin toggle failed:', err)
-                          );
-                        }}
-                      />
-                    </Tooltip>
-                  </Show>
-                  <Tooltip label={t('messages.actions.copyText')} inline side="top">
-                    <IconButton
-                      size="sm"
-                      icon="fa-solid fa-copy"
-                      label={t('messages.actions.copyText')}
-                      title=""
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigator.clipboard.writeText(getMessageBodyText(msg));
-                      }}
-                    />
-                  </Tooltip>
-                  <Tooltip label={t('messages.actions.copyId')} inline side="top">
-                    <IconButton
-                      size="sm"
-                      icon="fa-solid fa-hashtag"
-                      label={t('messages.actions.copyId')}
-                      title=""
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigator.clipboard.writeText(msg.id);
-                      }}
-                    />
-                  </Tooltip>
-                  <Show when={!msg.webhook_id && msg.sender_id === currentUserId() && props.roomId}>
-                    <Tooltip label={t('messages.actions.edit')} inline side="top">
-                      <IconButton
-                        size="sm"
-                        icon="fa-solid fa-pencil"
-                        label={t('messages.actions.edit')}
+                        icon="fa-solid fa-ellipsis"
+                        label={t('messages.actions.more')}
                         title=""
                         onClick={(e) => {
                           e.preventDefault();
-                          setEditDraft(getMessageBodyText(msg));
-                          setEditingMessageId(msg.id);
+                          openMessageMenu(e);
                         }}
                       />
                     </Tooltip>
-                  </Show>
-                  <Show when={props.roomId && (msg.sender_id === currentUserId() || props.canManageMessages === true)}>
-                    <Tooltip label={t('messages.actions.delete')} inline side="top">
+                  </>}>
+                    <Tooltip label={t('messages.actions.copyId')} inline side="top">
                       <IconButton
                         size="sm"
-                        tone="danger"
-                        icon="fa-solid fa-trash"
-                        label={t('messages.actions.delete')}
+                        icon="fa-solid fa-id-card"
+                        label={t('messages.actions.copyId')}
                         title=""
                         onClick={(e) => {
                           e.preventDefault();
-                          const roomId = props.roomId!;
-                          if (e.shiftKey) {
-                            doDelete(roomId, msg.id);
-                          } else {
-                            setPendingDelete({ roomId, msgId: msg.id, message: msg });
-                          }
+                          navigator.clipboard.writeText(msg.id);
                         }}
                       />
                     </Tooltip>
+                    <Show when={props.roomId && /^\d+$/.test(msg.id)}>
+                      <Tooltip label={t('messages.actions.copyLink')} inline side="top">
+                        <IconButton
+                          size="sm"
+                          icon="fa-solid fa-link"
+                          label={t('messages.actions.copyLink')}
+                          title=""
+                          onClick={(e) => {
+                            e.preventDefault();
+                            void navigator.clipboard.writeText(messageLinkUrl(props.roomId!, msg.id));
+                          }}
+                        />
+                      </Tooltip>
+                    </Show>
+                    <Show when={props.onCreateThread && !msg.thread_id}>
+                      <Tooltip label={t('threads.createFromMessage')} inline side="top">
+                        <IconButton
+                          size="sm"
+                          icon="fa-solid fa-comments"
+                          label={t('threads.createFromMessage')}
+                          title=""
+                          onClick={(e) => {
+                            e.preventDefault();
+                            props.onCreateThread?.(msg);
+                          }}
+                        />
+                      </Tooltip>
+                    </Show>
+                    <Show when={props.roomId && props.canManageMessages !== false}>
+                      <Tooltip label={msg.pinned === true ? t('messages.actions.unpin') : t('messages.actions.pin')} inline side="top">
+                        <IconButton
+                          size="sm"
+                          icon="fa-solid fa-thumbtack"
+                          label={msg.pinned === true ? t('messages.actions.unpin') : t('messages.actions.pin')}
+                          title=""
+                          active={msg.pinned === true}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            if (!props.roomId) return;
+                            void (msg.pinned ? unpinMessage(props.roomId, msg.id) : pinMessage(props.roomId, msg.id)).catch(
+                              (err) => console.error('Pin toggle failed:', err)
+                            );
+                          }}
+                        />
+                      </Tooltip>
+                    </Show>
+                    <Show when={canPublish(msg)}>
+                      <Tooltip label={t('announcements.publish')} inline side="top">
+                        <IconButton
+                          size="sm"
+                          icon="fa-solid fa-bullhorn"
+                          label={t('announcements.publish')}
+                          title=""
+                          data-publish-message
+                          onClick={(e) => {
+                            e.preventDefault();
+                            publish(msg);
+                          }}
+                        />
+                      </Tooltip>
+                    </Show>
+                    <Show when={props.onReply && props.canReply !== false}>
+                      <Tooltip label={t('messages.actions.reply')} inline side="top">
+                        <IconButton
+                          size="sm"
+                          icon="fa-solid fa-reply"
+                          label={t('messages.actions.reply')}
+                          title=""
+                          onClick={(e) => {
+                            e.preventDefault();
+                            props.onReply?.(msg);
+                          }}
+                        />
+                      </Tooltip>
+                    </Show>
+                    <Show when={props.roomId && canReact()}>
+                      <Tooltip label={t('messages.actions.addReaction')} inline side="top">
+                        <IconButton
+                          size="sm"
+                          icon="fa-solid fa-face-smile"
+                          label={t('messages.actions.addReaction')}
+                          title=""
+                          active={reactionPickerFor() === msg.id}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setReactionPickerFor((v) => (v === msg.id ? null : msg.id));
+                          }}
+                        />
+                      </Tooltip>
+                    </Show>
+                    <Show when={!msg.webhook_id && msg.sender_id === currentUserId() && props.roomId}>
+                      <Tooltip label={t('messages.actions.edit')} inline side="top">
+                        <IconButton
+                          size="sm"
+                          icon="fa-solid fa-pencil"
+                          label={t('messages.actions.edit')}
+                          title=""
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setEditDraft(getMessageBodyText(msg));
+                            setEditingMessageId(msg.id);
+                          }}
+                        />
+                      </Tooltip>
+                    </Show>
+                    <Show when={canForward(msg)}>
+                      <Tooltip label={t('forward.action')} inline side="top">
+                        <IconButton
+                          size="sm"
+                          icon="fa-solid fa-share"
+                          label={t('forward.action')}
+                          title=""
+                          onClick={(e) => {
+                            e.preventDefault();
+                            forward(msg);
+                          }}
+                        />
+                      </Tooltip>
+                    </Show>
+                    <Show when={props.roomId && (msg.sender_id === currentUserId() || props.canManageMessages === true)}>
+                      <Tooltip label={t('messages.actions.delete')} inline side="top">
+                        <IconButton
+                          size="sm"
+                          tone="danger"
+                          icon="fa-solid fa-trash"
+                          label={t('messages.actions.delete')}
+                          title=""
+                          onClick={(e) => {
+                            e.preventDefault();
+                            const roomId = props.roomId!;
+                            if (e.shiftKey) {
+                              doDelete(roomId, msg.id);
+                            } else {
+                              setPendingDelete({ roomId, msgId: msg.id, message: msg });
+                            }
+                          }}
+                        />
+                      </Tooltip>
+                    </Show>
                   </Show>
                 </div>
                 <Show when={reactionPickerFor() === msg.id && reactionAnchor()}>
