@@ -5,6 +5,8 @@ import { Input } from '../ui/Input';
 import { ResponsiveDialog } from '../ui/ResponsiveDialog';
 import { t } from '../../i18n';
 import { translateCaughtApiError } from '../../lib/formatApiError';
+import { SsoConfirmButton } from './SsoConfirmButton';
+import { ssoOnlyAccount } from '../../stores/sso';
 
 function apiErrorText(err: unknown): string {
   return translateCaughtApiError(err, t).join(' ');
@@ -41,6 +43,19 @@ export const PasswordPromptDialog: Component<{
   const [ownError, setOwnError] = createSignal<string | null>(null);
   const error = () => ownError() ?? props.error ?? '';
 
+  // An account linked to the instance's identity provider can confirm there instead: the
+  // step-up token it brings back goes where the password would.
+  async function confirmWithSso(token: string) {
+    setOwnError('');
+    setBusy(true);
+    try {
+      await props.onConfirm(token);
+    } catch (err) {
+      setOwnError(apiErrorText(err));
+      setBusy(false);
+    }
+  }
+
   async function handleSubmit(e: Event) {
     e.preventDefault();
     setOwnError('');
@@ -61,29 +76,39 @@ export const PasswordPromptDialog: Component<{
       onClose={props.onClose}
       closeButton
       dismissible={!busy()}
-      title={props.title}
+      // An account with no password confirms with its identity provider: same question, the
+      // caller's description says why it is asked.
+      title={ssoOnlyAccount() ? t('sso.confirm.title') : props.title}
       description={props.description}
       icon="fa-solid fa-lock"
       tone={props.tone ?? 'default'}
     >
       <form onSubmit={handleSubmit} class="space-y-3">
-        <Input
-          type="password"
-          label={t('settings.security.passwordPromptLabel')}
-          value={password()}
-          onInput={(e) => {
-            setOwnError('');
-            setPassword(e.currentTarget.value);
-          }}
-          autocomplete="current-password"
-          autofocus
-        />
+        <Show when={!ssoOnlyAccount()}>
+          <Input
+            type="password"
+            label={t('settings.security.passwordPromptLabel')}
+            value={password()}
+            onInput={(e) => {
+              setOwnError('');
+              setPassword(e.currentTarget.value);
+            }}
+            autocomplete="current-password"
+            autofocus
+          />
+        </Show>
         <Show when={error()}>
           <p class="text-xs text-destructive">{error()}</p>
         </Show>
-        <Button type="submit" class="w-full" variant={props.tone === 'danger' ? 'destructive' : 'primary'} loading={busy()}>
-          {props.confirmLabel}
-        </Button>
+        <Show when={!ssoOnlyAccount()}>
+          <Button type="submit" class="w-full" variant={props.tone === 'danger' ? 'destructive' : 'primary'} loading={busy()}>
+            {props.confirmLabel}
+          </Button>
+        </Show>
+        <Show when={ssoOnlyAccount()}>
+          <p class="text-xs text-muted-foreground">{t('sso.confirm.hint')}</p>
+        </Show>
+        <SsoConfirmButton onToken={confirmWithSso} disabled={busy()} divider={!ssoOnlyAccount()} />
       </form>
     </ResponsiveDialog>
   );

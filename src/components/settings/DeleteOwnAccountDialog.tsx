@@ -13,6 +13,8 @@ import { settingsGroupFrame, settingsSectionTitle } from './settingsChrome';
 import { appDialogActions, zLayer } from '../../theme/appChrome';
 import { translateCaughtApiError } from '../../lib/formatApiError';
 import { t } from '../../i18n';
+import { SsoConfirmButton } from './SsoConfirmButton';
+import { ssoOnlyAccount } from '../../stores/sso';
 
 /** Preview count field -> its line in settings.security.deleteAccount.count.*. */
 const COUNT_LINES: { field: keyof DeletionCounts; key: string; icon: string }[] = [
@@ -39,6 +41,9 @@ export const DeleteOwnAccountDialog: Component<{ onClose: () => void }> = (props
   const [deleteApps, setDeleteApps] = createSignal(false);
   const [typed, setTyped] = createSignal('');
   const [password, setPassword] = createSignal('');
+  // Confirmed at the instance's identity provider instead: password() then holds the
+  // step-up token it brought back, which the server takes in the password's place.
+  const [ssoConfirmed, setSsoConfirmed] = createSignal(false);
   const [code, setCode] = createSignal('');
   const [useRecovery, setUseRecovery] = createSignal<boolean | null>(null);
   const [mfaRevealed, setMfaRevealed] = createSignal(false);
@@ -288,17 +293,38 @@ export const DeleteOwnAccountDialog: Component<{ onClose: () => void }> = (props
                   disabled={busy()}
                   autofocus
                 />
-                <Input
-                  type="password"
-                  autocomplete="current-password"
-                  label={t('settings.security.email.change.passwordLabel')}
-                  value={password()}
-                  onInput={(e) => {
-                    setError('');
-                    setPassword(e.currentTarget.value);
-                  }}
-                  disabled={busy()}
-                />
+                <Show
+                  when={!ssoConfirmed()}
+                  fallback={
+                    <p class="flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm text-foreground">
+                      <i class="fa-solid fa-circle-check text-primary" aria-hidden="true" />
+                      {t('sso.confirm.done')}
+                    </p>
+                  }
+                >
+                  <Show when={!ssoOnlyAccount()}>
+                    <Input
+                      type="password"
+                      autocomplete="current-password"
+                      label={t('settings.security.email.change.passwordLabel')}
+                      value={password()}
+                      onInput={(e) => {
+                        setError('');
+                        setPassword(e.currentTarget.value);
+                      }}
+                      disabled={busy()}
+                    />
+                  </Show>
+                  <SsoConfirmButton
+                    divider={!ssoOnlyAccount()}
+                    disabled={busy()}
+                    onToken={(token) => {
+                      setError('');
+                      setPassword(token);
+                      setSsoConfirmed(true);
+                    }}
+                  />
+                </Show>
                 <Show when={showCode()}>
                   <div class="space-y-1.5">
                     <Input

@@ -1,5 +1,5 @@
 import type { Component } from 'solid-js';
-import { formatHandle } from '../stores/instance';
+import { formatHandle, instance } from '../stores/instance';
 import { createEffect, createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import { A, Navigate, useNavigate } from '@solidjs/router';
 import { BADGES } from '../lib/badges';
@@ -313,7 +313,26 @@ const Overview: Component<{
                   tone: 'violet',
                   onClick: () => openUserSettings('instance'),
                 })}
+                {stat({
+                  label: t('sso.admin.title'),
+                  value:
+                    instance.sso.mode === 'required'
+                      ? t('sso.admin.modeRequired')
+                      : instance.sso.mode === 'optional'
+                        ? t('sso.admin.modeOptional')
+                        : t('sso.admin.modeOff'),
+                  icon: 'fa-right-to-bracket',
+                  tone: 'violet',
+                })}
               </div>
+              {/* What to register at the identity provider (deploy/docs/SSO.md); the setting
+                  itself lives in the instance's .env, never here. */}
+              <p class="mt-2 px-0.5 text-xs text-muted-foreground">
+                <Show when={instance.sso.mode !== 'off'} fallback={t('sso.admin.offHint')}>
+                  {t('sso.admin.redirect')}{' '}
+                  <code class="select-all rounded bg-muted px-1 py-0.5 font-mono text-foreground">{`${window.location.origin}/auth/sso/callback`}</code>
+                </Show>
+              </p>
             </div>
           </div>
         )}

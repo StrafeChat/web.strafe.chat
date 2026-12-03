@@ -21,6 +21,8 @@ What this instance is and what it has switched on. Clients read it before anyone
 
 `features.gifs.providers` lists the GIF providers (`giphy`, `heypster`) this instance has an API key for, and `enabled` is true when there is at least one; see [GIFs](#gifs). The keys themselves never leave the server.
 
+`features.sso` is `{"mode": "off" | "optional" | "required", "button_label"}`: whether the instance signs people in through its own identity provider; see [Single sign-on](#single-sign-on-session-only).
+
 `features.activities.enabled` is true when the instance takes activities ("Playing …") over the gateway's `op 9` and shows them on presences; see [Gateway › Activity](/docs/gateway/#activity). Clients send none to an instance without it.
 
 ## Users
@@ -138,6 +140,44 @@ How a change goes:
 - The old address is told that a change was asked for and, once confirmed, that it happened - with the new address masked (`j***@g***.com`), never in full.
 - **Without email**, the change applies as soon as the request is re-authenticated, and the new address is unverified. A taken address answers `409 email_in_use`.
 - **Re-authentication** on every request: `password`, plus either `code` (from the authenticator app) or `recovery_code` (consumed) when the account has two-factor authentication or a passkey. Passkeys cannot be used for this; an account with only passkeys sends a recovery code.
+
+### Single sign-on (session only)
+
+For first-party clients: an instance with `features.sso.mode` other than `off` signs people in through its OpenID Connect provider. Bots and OAuth2 tokens never use these endpoints. The provider sends every sign-in back to `<web>/auth/sso/callback`, which forwards it to the app that started it according to the `state` (`<client>.<intent>.<port>.<random>`: client `w` web, `m` mobile → `strafe://auth/sso?code&state`, `d` desktop → `http://127.0.0.1:<port>/sso?code&state`; intent `l` sign in, `k` link, `r` re-authenticate).
+
+| Method and path | |
+| --- | --- |
+| `POST` /auth/sso/start `{"client": "web" \| "mobile" \| "desktop", "loopback_port"?}` — *no auth* | `{"authorization_url", "state", "client_binding"}`. Keep `client_binding`; send the person to `authorization_url` |
+| `POST` /auth/sso/complete `{"code", "state", "client_binding"}` — *no auth* | A session `{"token", "user"}`, an MFA challenge as from `/auth/login`, `{"registration_required": true, "registration_ticket", "email", "suggested_username", "expires_in"}`, or `409 sso_link_required {"link_ticket", "email"}` |
+| `POST` /auth/sso/register `{"registration_ticket", "username", "date_of_birth"}` — *no auth* | `201` with a session: the new account, which has no password and the provider's verified email |
+| `POST` /auth/login `{"email", "password", "sso_link_ticket"}` | Sign in to link: as a normal sign-in, and the one password sign-in an SSO-only instance takes from non-administrators |
+| `POST` /users/@me/sso/link `{"link_ticket"}` | Link the identity the ticket carries to this account |
+| `GET` /users/@me/sso | `{"linked", "linked_at"?, "has_password"}` |
+| `POST` /users/@me/sso/start `{"client", "intent": "link" \| "reauth", "loopback_port"?}` | As `/auth/sso/start`, for the signed-in account |
+| `POST` /users/@me/sso/complete `{"code", "state", "client_binding"}` | `{"linked": true, "linked_at"}` or `{"step_up_token", "expires_in"}` |
+| `DELETE` /users/@me/sso | Disconnect (only while the account has a password and the instance does not require SSO) |
+
+- **A step-up token** (`ssostep_…`, five minutes, this account only) goes wherever a request asks for `password` to confirm something: the key backup, two-factor changes, an email change, deleting the account. The account's own `code` or `recovery_code` is still asked for when it has a second factor.
+- A completed sign-in must present the `client_binding` its start returned, and a `state` finishes one sign-in at most.
+- With `mode` `required`, `/auth/login` (except for instance administrators, or with an `sso_link_ticket`), `/auth/register`, the password reset and the email change answer `403 sso_required`.
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `sso_state_invalid` | Unknown, expired or used `state`, or the wrong `client_binding` |
+| 400 | `sso_ticket_invalid` | The registration or link ticket expired (15 minutes) or was used |
+| 400 | `invalid_date_of_birth` | Missing, in the future, or under 13 |
+| 403 | `sso_required` | The instance signs in with SSO only |
+| 403 | `sso_email_unverified` / `sso_email_domain` | The provider shared no verified email, or one outside `SSO_ALLOWED_EMAIL_DOMAINS` |
+| 403 | `sso_no_account` | Nobody here has this identity and the instance creates no accounts through SSO |
+| 403 | `sso_identity_blocked` | The identity's account was banned and deleted |
+| 403 | `sso_wrong_account` / `sso_identity_mismatch` | A link or re-authentication finished by another account, or with another identity |
+| 403 | `banned` | As for `/auth/login` |
+| 404 | `sso_disabled` | SSO is off |
+| 409 | `sso_identity_taken` / `sso_already_linked` | The identity is another account's, or this account has a different one |
+| 409 | `sso_no_password` | Disconnecting an account whose only way in is SSO |
+| 409 | `username_taken` | Pick another on the finish-account step (the ticket survives) |
+| 502 | `sso_provider_error` | The provider refused the code, or its tokens did not check out |
+| 503 | `sso_unavailable` | The provider can't be reached right now |
 
 ### Deleting your account (session only)
 

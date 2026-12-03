@@ -20,7 +20,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification';
 import { disable as autostartDisable, enable as autostartEnable, isEnabled as autostartIsEnabled } from '@tauri-apps/plugin-autostart';
 import { desktopPlatform } from './env';
-import { electronBridge, type ScreenSource } from './electronBridge';
+import { electronBridge, type ScreenSource, type SsoLoopbackResult } from './electronBridge';
 import { badgeOverlayPng, trayIconRgba, type AppBadgeState } from '../lib/appBadge';
 
 export type { ScreenSource } from './electronBridge';
@@ -543,4 +543,40 @@ export async function gamesRemove(key: string): Promise<void> {
 export async function onActivityChanged(cb: (activity: GameActivity | null) => void): Promise<() => void> {
   if (electron) return bridged(() => electronGames().onActivityChanged((v) => cb(toGameActivity(v))));
   return getCurrentWebviewWindow().listen<unknown>('activity-changed', (e) => cb(toGameActivity(e.payload)));
+}
+
+// ---- single sign-on ---------------------------------------------------------------------------
+
+/**
+ * The loopback listener single sign-on returns through (both shells): `listen` opens a
+ * one-shot listener on 127.0.0.1 and gives its port, `wait` resolves with the code and state
+ * the instance's callback page forwarded there (null after ten minutes or a cancel). Rejects
+ * with `sso_unsupported` in a shell from before it.
+ */
+export async function ssoLoopbackListen(): Promise<number> {
+  if (electron) {
+    if (!electron.sso) throw new Error('sso_unsupported');
+    return electron.sso.listen();
+  }
+  try {
+    return await invoke<number>('sso_listen');
+  } catch (e) {
+    throw new Error(String(e).includes('not found') ? 'sso_unsupported' : String(e));
+  }
+}
+
+export async function ssoLoopbackWait(port: number): Promise<SsoLoopbackResult | null> {
+  if (electron) {
+    if (!electron.sso) throw new Error('sso_unsupported');
+    return electron.sso.wait(port);
+  }
+  return invoke<SsoLoopbackResult | null>('sso_wait', { port });
+}
+
+export async function ssoLoopbackCancel(port: number): Promise<void> {
+  if (electron) {
+    await electron.sso?.cancel(port);
+    return;
+  }
+  await invoke('sso_cancel', { port }).catch(() => undefined);
 }

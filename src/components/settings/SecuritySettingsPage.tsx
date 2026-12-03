@@ -29,6 +29,7 @@ import { Input } from '../ui/Input';
 import { EmptyState } from '../ui/EmptyState';
 import { ResponsiveDialog } from '../ui/ResponsiveDialog';
 import { PasswordPromptDialog } from './PasswordPromptDialog';
+import { SsoSettingsSection } from './SsoSettingsSection';
 import { ChangeEmailDialog } from './ChangeEmailDialog';
 import { DeleteOwnAccountDialog } from './DeleteOwnAccountDialog';
 import { settingsRowShell, settingsRowIcon, settingsSectionTitle } from './settingsChrome';
@@ -518,6 +519,7 @@ export const SecuritySettingsPage: Component = () => {
       <Show when={error()}>
         <p class="px-0.5 text-sm text-destructive">{error()}</p>
       </Show>
+      <SsoSettingsSection />
       <Show when={!loading() && status()} fallback={<p class="px-0.5 text-sm text-muted-foreground">…</p>}>
         {(s) => (
           <>

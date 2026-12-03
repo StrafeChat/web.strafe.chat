@@ -37,7 +37,12 @@ export interface InstanceState {
   /** The instance shows game activity ("Playing X") and accepts it over the gateway (op 9).
    * The desktop app reports nothing to an instance without it. */
   activitiesEnabled: boolean;
+  /** Single sign-on through the operator's identity provider: 'off', 'optional' (a button
+   * beside the password form) or 'required' (the only way in, administrators aside). */
+  sso: { mode: SsoMode; buttonLabel: string };
 }
+
+export type SsoMode = 'off' | 'optional' | 'required';
 
 export const [instance, setInstance] = createStore<InstanceState>({
   loaded: false,
@@ -51,6 +56,7 @@ export const [instance, setInstance] = createStore<InstanceState>({
   instanceAdmin: false,
   gifProviders: [],
   activitiesEnabled: false,
+  sso: { mode: 'off', buttonLabel: '' },
 });
 
 interface IndexResponse {
@@ -63,6 +69,7 @@ interface IndexResponse {
     email?: { enabled?: boolean; verification_required?: boolean };
     gifs?: { enabled?: boolean; providers?: unknown };
     activities?: { enabled?: boolean };
+    sso?: { mode?: string; button_label?: string };
   };
 }
 
@@ -81,6 +88,11 @@ function parseGifProviders(v: unknown): GifProviderId[] {
     if (!out.includes(p as GifProviderId)) out.push(p as GifProviderId);
   }
   return out;
+}
+
+function parseSso(v: { mode?: string; button_label?: string } | undefined): InstanceState['sso'] {
+  const mode: SsoMode = v?.mode === 'optional' || v?.mode === 'required' ? v.mode : 'off';
+  return { mode, buttonLabel: mode === 'off' ? '' : (v?.button_label ?? '') };
 }
 
 let inflight: Promise<void> | null = null;
@@ -104,6 +116,7 @@ export function resetInstanceInfo(): void {
     instanceAdmin: false,
     gifProviders: [],
     activitiesEnabled: false,
+    sso: { mode: 'off', buttonLabel: '' },
   });
 }
 
@@ -150,6 +163,7 @@ export function loadInstanceInfo(): Promise<void> {
           },
           gifProviders: parseGifProviders(res.features?.gifs?.providers),
           activitiesEnabled: res.features?.activities?.enabled === true,
+          sso: parseSso(res.features?.sso),
         });
       })
       .catch((e) => {
