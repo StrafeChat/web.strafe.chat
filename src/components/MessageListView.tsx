@@ -1130,7 +1130,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
     <div class="relative flex-1 min-h-0">
     <div
       ref={(el) => listRef[1](el)}
-      class="scrollbar-visible absolute inset-0 overflow-y-auto overflow-x-hidden"
+      class="absolute inset-0 overflow-y-auto overflow-x-hidden"
     >
       {/* Bottom padding tracks the floating composer (see RoomComposerDock) so the
           newest message clears it; 0 when the page doesn't dock a composer at all. */}

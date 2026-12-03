@@ -53,54 +53,48 @@
 
 @import './theme/tokens.css';
 
-/* Scrollbars, Discord's way: thin, and invisible until the pointer is over the scroller or
-   focus is inside it. The gutter is always reserved (scrollbar-gutter on the overflow
-   utilities), so a scrollbar appearing never changes a component's width. A scroller that
-   should always show its bar (the message list) adds `scrollbar-visible`. */
+/* Scrollbars never take room from their element: on a mouse or trackpad the native bars are
+   hidden and lib/overlayScrollbars.ts draws a thin thumb over the scroller while it is hovered
+   or scrolled, so content stays centred and nothing shifts when a bar appears. Touch devices
+   keep their own overlay bars. `.scrollbar-none` means no bar at all. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-*:hover,
-*:focus-within,
-.scrollbar-visible {
   scrollbar-color: hsl(0 0% 40% / 0.55) transparent;
 }
-.overflow-y-auto,
-.overflow-y-scroll,
-.overflow-auto {
-  scrollbar-gutter: stable;
-}
-/* Menus and pickers size to their items and rarely scroll: a reserved gutter would only read as
-   a gap on their right edge. */
-[role='menu'],
-[role='listbox'] {
-  scrollbar-gutter: auto;
-}
-/* Reserve nothing where a bar never shows. */
-.scrollbar-none {
+.scrollbar-none,
+html.overlay-scrollbars,
+html.overlay-scrollbars * {
   scrollbar-width: none;
-  scrollbar-gutter: auto;
 }
-
-/* Engines without the standard properties (older WebKit, which the desktop shell's macOS
-   webview can be) read these instead. */
-*::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+.scrollbar-none::-webkit-scrollbar,
+html.overlay-scrollbars::-webkit-scrollbar,
+html.overlay-scrollbars *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
-*::-webkit-scrollbar-track,
-*::-webkit-scrollbar-corner {
-  background: transparent;
+.overlay-scrollbar-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-foreground) 32%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    width 0.12s ease,
+    height 0.12s ease,
+    background-color 0.12s ease;
+  will-change: transform;
 }
-*::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 4px;
+.overlay-scrollbar-thumb.is-visible {
+  opacity: 1;
+  pointer-events: auto;
 }
-*:hover::-webkit-scrollbar-thumb,
-*:focus-within::-webkit-scrollbar-thumb,
-.scrollbar-visible::-webkit-scrollbar-thumb {
-  background: hsl(0 0% 40% / 0.55);
+.overlay-scrollbar-thumb:hover,
+.overlay-scrollbar-thumb.is-dragging {
+  background: color-mix(in srgb, var(--color-foreground) 50%, transparent);
 }
 
 /* Anything that does something on click shows the hand (Tailwind's preflight gives buttons the

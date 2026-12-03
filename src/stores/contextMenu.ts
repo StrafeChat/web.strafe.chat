@@ -11,6 +11,12 @@ export interface ContextMenuItem {
   /** Copies the thing's id: always the last item, under its own divider, with the id icon. */
   kind?: 'copyId';
   submenu?: ContextMenuItem[];
+  /** A choice among siblings (notification level, playback speed): a check shows when set. */
+  checked?: boolean;
+  /** A small heading drawn above the first item of each run that shares it. */
+  section?: string;
+  /** Leave the menu open after the click (a toggle the person may flip again). */
+  keepOpen?: boolean;
 }
 
 /** Which block of a menu an item sits in: actions, then destructive ones, then the id. */
@@ -29,11 +35,21 @@ export function normalizeMenu(items: ContextMenuItem[]): ContextMenuItem[] {
     .map((x) => x.item);
 }
 
+export interface MenuAnchor {
+  el: HTMLElement;
+  /** Which edge of the trigger the menu lines up with. */
+  align: 'start' | 'end';
+  /** At least as wide as the trigger (a header dropdown). */
+  matchWidth: boolean;
+}
+
 const [state, setState] = createSignal<{
   open: boolean;
   x: number;
   y: number;
   items: ContextMenuItem[];
+  anchor?: MenuAnchor;
+  label?: string;
 }>({ open: false, x: 0, y: 0, items: [] });
 
 export const contextMenuState = state;
@@ -41,12 +57,56 @@ export const contextMenuState = state;
 export function showContextMenu(e: MouseEvent, items: ContextMenuItem[]) {
   e.preventDefault();
   e.stopPropagation();
+  // Opened by clicking a button (a "more" button), not by right-clicking: drop down from the
+  // button like any other dropdown instead of appearing wherever the cursor was.
+  const trigger = e.type === 'click' ? e.currentTarget : null;
+  if (trigger instanceof HTMLElement && trigger.matches('button, [role="button"]')) {
+    showMenuAt(trigger, items, { align: 'end' });
+    return;
+  }
   setState({
     open: true,
     x: e.clientX,
     y: e.clientY,
     items: normalizeMenu(items),
   });
+}
+
+/**
+ * The same menu as a dropdown under a button (space header, notification bell, "more"
+ * buttons), so every menu in the app looks and orders alike. Calling it again for the
+ * trigger that opened it closes it.
+ */
+export function showMenuAt(
+  el: HTMLElement,
+  items: ContextMenuItem[],
+  opts: { align?: 'start' | 'end'; matchWidth?: boolean; label?: string } = {},
+) {
+  if (isMenuOpenFor(el)) {
+    closeContextMenu();
+    return;
+  }
+  const r = el.getBoundingClientRect();
+  setState({
+    open: true,
+    x: opts.align === 'end' ? r.right : r.left,
+    y: r.bottom,
+    items: normalizeMenu(items),
+    anchor: { el, align: opts.align ?? 'start', matchWidth: !!opts.matchWidth },
+    label: opts.label,
+  });
+}
+
+/** Whether the open menu is the dropdown of `el` (for aria-expanded and chevrons). */
+export function isMenuOpenFor(el: HTMLElement | undefined): boolean {
+  const s = state();
+  return !!el && s.open && s.anchor?.el === el;
+}
+
+/** Re-render an open dropdown's items in place (a check moved), keeping its position. */
+export function updateMenuItems(el: HTMLElement, items: ContextMenuItem[]) {
+  if (!isMenuOpenFor(el)) return;
+  setState((s) => ({ ...s, items: normalizeMenu(items) }));
 }
 
 export function closeContextMenu() {

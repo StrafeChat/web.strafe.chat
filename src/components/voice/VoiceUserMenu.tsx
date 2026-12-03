@@ -15,7 +15,7 @@ import {
 } from '../../stores/voice';
 import { spaces } from '../../stores/spaces';
 import { voicePermsFor, voiceParticipantName } from '../../lib/voice/perms';
-import { appMenuItemDanger, appMenuItemDefault, appMenuPanel, appMenuSeparator, zLayer } from '../../theme/appChrome';
+import { appMenuIcon, appMenuItemDanger, appMenuItemDefault, appMenuLabel, appMenuPanel, appMenuSeparator, zLayer } from '../../theme/appChrome';
 import { t } from '../../i18n';
 
 const ROOM_TYPE_VOICE = 4;
@@ -153,7 +153,7 @@ export const VoiceUserMenu: Component = () => {
             <div class="px-3 pb-1 pt-1.5 text-sm font-semibold text-foreground">{name()}</div>
             <Show when={!isSelf()}>
               <div class="px-3 py-1.5">
-                <label class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <label class={`flex items-center justify-between !px-0 !pt-0 ${appMenuLabel}`}>
                   <span>{t('voice.menu.volume')}</span>
                   <span class="font-mono text-[11px] normal-case tracking-normal">{volume()}%</span>
                 </label>
@@ -169,7 +169,7 @@ export const VoiceUserMenu: Component = () => {
                 />
               </div>
               <button type="button" role="menuitemcheckbox" aria-checked={localMuted()} class={appMenuItemDefault} onClick={() => setUserLocalMuted(tg().userId, !localMuted())}>
-                <i class={`fa-solid ${localMuted() ? 'fa-volume-high' : 'fa-volume-xmark'} w-4 text-center text-muted-foreground`} aria-hidden="true" />
+                <i class={`fa-solid ${localMuted() ? 'fa-volume-high' : 'fa-volume-xmark'} ${appMenuIcon}`} aria-hidden="true" />
                 {localMuted() ? t('voice.menu.unmuteLocal') : t('voice.menu.muteLocal')}
               </button>
             </Show>
@@ -183,7 +183,7 @@ export const VoiceUserMenu: Component = () => {
                   disabled={busy()}
                   onClick={() => void run(() => serverMute(tg().spaceId!, tg().userId, !state()?.mute))}
                 >
-                  <i class="fa-solid fa-microphone-slash w-4 text-center text-muted-foreground" aria-hidden="true" />
+                  <i class={`fa-solid fa-microphone-slash ${appMenuIcon}`} aria-hidden="true" />
                   {state()?.mute ? t('voice.menu.serverUnmute') : t('voice.menu.serverMute')}
                 </button>
               </Show>
@@ -195,14 +195,14 @@ export const VoiceUserMenu: Component = () => {
                   disabled={busy()}
                   onClick={() => void run(() => serverDeafen(tg().spaceId!, tg().userId, !state()?.deaf))}
                 >
-                  <i class="fa-solid fa-volume-xmark w-4 text-center text-muted-foreground" aria-hidden="true" />
+                  <i class={`fa-solid fa-volume-xmark ${appMenuIcon}`} aria-hidden="true" />
                   {state()?.deaf ? t('voice.menu.serverUndeafen') : t('voice.menu.serverDeafen')}
                 </button>
               </Show>
               <Show when={perms().moveMembers && otherVoiceRooms().length > 0}>
                 <button type="button" role="menuitem" aria-expanded={moveOpen()} class={`${appMenuItemDefault} justify-between`} onClick={() => setMoveOpen((o) => !o)}>
-                  <span class="flex items-center gap-2.5">
-                    <i class="fa-solid fa-arrow-right-arrow-left w-4 text-center text-muted-foreground" aria-hidden="true" />
+                  <span class="flex min-w-0 flex-1 items-center gap-2.5">
+                    <i class={`fa-solid fa-arrow-right-arrow-left ${appMenuIcon}`} aria-hidden="true" />
                     {t('voice.menu.move')}
                   </span>
                   <i class={`fa-solid fa-chevron-right text-xs text-muted-foreground transition-transform ${moveOpen() ? 'rotate-90' : ''}`} aria-hidden="true" />
@@ -212,7 +212,7 @@ export const VoiceUserMenu: Component = () => {
                     <For each={otherVoiceRooms()}>
                       {(r) => (
                         <button type="button" role="menuitem" class={appMenuItemDefault} disabled={busy()} onClick={() => void run(() => moveMember(tg().spaceId!, tg().userId, r.id))}>
-                          <i class="fa-solid fa-volume-high w-4 text-center text-muted-foreground" aria-hidden="true" />
+                          <i class={`fa-solid fa-volume-high ${appMenuIcon}`} aria-hidden="true" />
                           <span class="truncate">{r.name}</span>
                         </button>
                       )}
@@ -222,7 +222,7 @@ export const VoiceUserMenu: Component = () => {
               </Show>
               <Show when={perms().moveMembers}>
                 <button type="button" role="menuitem" class={appMenuItemDanger} disabled={busy()} onClick={() => void run(() => disconnectMember(tg().spaceId!, tg().userId))}>
-                  <i class="fa-solid fa-phone-slash w-4 text-center" aria-hidden="true" />
+                  <i class={`fa-solid fa-phone-slash ${appMenuIcon}`} aria-hidden="true" />
                   {t('voice.menu.disconnect')}
                 </button>
               </Show>

@@ -3,10 +3,20 @@ import { For, Show, createEffect, createSignal, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { contextMenuState, closeContextMenu, menuGroup } from '../stores/contextMenu';
 import type { ContextMenuItem } from '../stores/contextMenu';
-import { appMenuItemDanger, appMenuItemDefault, appMenuItemDisabled, appMenuPanel, zLayer } from '../theme/appChrome';
+import {
+  appMenuIcon,
+  appMenuItemDanger,
+  appMenuItemDefault,
+  appMenuItemDisabled,
+  appMenuLabel,
+  appMenuPanel,
+  appMenuSeparator,
+  zLayer,
+} from '../theme/appChrome';
 
 const EDGE = 8;
 const SUBMENU_GAP = 4;
+const DROPDOWN_GAP = 6;
 
 interface OpenSubmenu {
   label: string;
@@ -38,6 +48,25 @@ export const ContextMenu: Component = () => {
     const s = state();
     const el = menuEl;
     if (!s.open || !el) return;
+    const anchor = s.anchor;
+    el.style.minWidth = '';
+    if (anchor) {
+      // A dropdown: under its trigger, lined up with the chosen edge, above it when there is
+      // no room below.
+      const r = anchor.el.getBoundingClientRect();
+      if (anchor.matchWidth) el.style.minWidth = `${r.width}px`;
+      const { width, height } = el.getBoundingClientRect();
+      let top = r.bottom + DROPDOWN_GAP;
+      if (top + height > window.innerHeight - EDGE && r.top - DROPDOWN_GAP - height >= EDGE) {
+        top = r.top - DROPDOWN_GAP - height;
+      }
+      const left = anchor.align === 'end' ? r.right - width : r.left;
+      setPos({
+        left: Math.max(EDGE, Math.min(left, window.innerWidth - width - EDGE)),
+        top: Math.max(EDGE, Math.min(top, window.innerHeight - height - EDGE)),
+      });
+      return;
+    }
     const { width, height } = el.getBoundingClientRect();
     setPos({
       left: Math.max(EDGE, Math.min(s.x, window.innerWidth - width - EDGE)),
@@ -87,7 +116,7 @@ export const ContextMenu: Component = () => {
       return;
     }
     item.onClick(e);
-    closeContextMenu();
+    if (!item.keepOpen) closeContextMenu();
   };
 
   createEffect(() => {
@@ -104,6 +133,8 @@ export const ContextMenu: Component = () => {
     const handleClick = (e: MouseEvent) => {
       const target = e.target as Node | null;
       if (target && (menuEl?.contains(target) || submenuEl?.contains(target))) return;
+      // The trigger of a dropdown toggles it itself.
+      if (target && state().anchor?.el.contains(target)) return;
       closeContextMenu();
     };
     const handleKey = (e: KeyboardEvent) => {
@@ -137,6 +168,61 @@ export const ContextMenu: Component = () => {
   const itemClass = (item: ContextMenuItem) =>
     item.disabled ? appMenuItemDisabled : item.danger ? appMenuItemDanger : appMenuItemDefault;
 
+  /** The rows of a menu: dividers between its blocks, a heading over each named section. */
+  const rows = (items: () => ContextMenuItem[], nested: boolean) => (
+    <div class="flex flex-col gap-0.5">
+      <For each={items()}>
+        {(item, i) => {
+          const prev = () => (i() > 0 ? items()[i() - 1] : undefined);
+          const newBlock = () => !!prev() && menuGroup(prev()!) !== menuGroup(item);
+          const newSection = () => !!item.section && prev()?.section !== item.section;
+          const checkable = item.checked !== undefined;
+          return (
+            <>
+              <Show when={newBlock() || (newSection() && !!prev())}>
+                <div class={appMenuSeparator} role="separator" />
+              </Show>
+              <Show when={newSection()}>
+                <p class={appMenuLabel} role="presentation">
+                  {item.section}
+                </p>
+              </Show>
+              <button
+                type="button"
+                role={checkable ? 'menuitemradio' : 'menuitem'}
+                aria-checked={checkable ? !!item.checked : undefined}
+                disabled={item.disabled}
+                aria-haspopup={!nested && item.submenu?.length ? 'menu' : undefined}
+                aria-expanded={!nested && item.submenu?.length ? submenu()?.items === item.submenu : undefined}
+                class={itemClass(item)}
+                onPointerEnter={nested ? undefined : (e) => openSubmenu(item, e.currentTarget)}
+                onPointerLeave={() => {
+                  if (!nested && item.submenu?.length) scheduleHide();
+                }}
+                onClick={(e) => activate(item, e, e.currentTarget)}
+              >
+                {item.icon && (
+                  <i
+                    class={`fa-solid ${item.icon} ${appMenuIcon}`}
+                    style={item.color ? { color: item.color } : undefined}
+                    aria-hidden="true"
+                  />
+                )}
+                <span class="min-w-0 flex-1 truncate">{item.label}</span>
+                <Show when={item.checked}>
+                  <i class="fa-solid fa-check text-xs text-primary" aria-hidden="true" />
+                </Show>
+                <Show when={!nested && item.submenu?.length}>
+                  <i class="fa-solid fa-chevron-right text-[10px] text-muted-foreground" aria-hidden="true" />
+                </Show>
+              </button>
+            </>
+          );
+        }}
+      </For>
+    </div>
+  );
+
   return (
     <Show when={state().open}>
       <Portal mount={document.body}>
@@ -147,6 +233,7 @@ export const ContextMenu: Component = () => {
           }}
           id="context-menu-portal"
           role="menu"
+          aria-label={state().label}
           class={`fixed ${zLayer.menu} min-w-[180px] max-h-[min(70vh,24rem)] overflow-y-auto ${appMenuPanel}`}
           style={{
             left: `${pos()?.left ?? state().x}px`,
@@ -155,42 +242,7 @@ export const ContextMenu: Component = () => {
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          <div class="flex flex-col gap-0.5">
-            <For each={state().items}>
-              {(item, i) => (
-                <>
-                <Show when={i() > 0 && menuGroup(state().items[i() - 1]!) !== menuGroup(item)}>
-                  <div class="mx-1 my-1 h-px bg-border/70" role="separator" />
-                </Show>
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={item.disabled}
-                  aria-haspopup={item.submenu?.length ? 'menu' : undefined}
-                  aria-expanded={item.submenu?.length ? submenu()?.items === item.submenu : undefined}
-                  class={itemClass(item)}
-                  onPointerEnter={(e) => openSubmenu(item, e.currentTarget)}
-                  onPointerLeave={() => {
-                    if (item.submenu?.length) scheduleHide();
-                  }}
-                  onClick={(e) => activate(item, e, e.currentTarget)}
-                >
-                  {item.icon && (
-                    <i
-                      class={`fa-solid ${item.icon} w-4 shrink-0 text-center text-[13px]`}
-                      style={item.color ? { color: item.color } : undefined}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span class="truncate">{item.label}</span>
-                  <Show when={item.submenu?.length}>
-                    <i class="fa-solid fa-chevron-right ms-auto text-[10px] text-muted-foreground" aria-hidden="true" />
-                  </Show>
-                </button>
-                </>
-              )}
-            </For>
-          </div>
+          {rows(() => state().items, false)}
         </div>
         <Show when={submenu()}>
           {(current) => (
@@ -211,28 +263,7 @@ export const ContextMenu: Component = () => {
               onPointerLeave={scheduleHide}
               onClick={(e) => e.stopPropagation()}
             >
-              <div class="flex flex-col gap-0.5">
-                <For each={current().items}>
-                  {(item) => (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      disabled={item.disabled}
-                      class={itemClass(item)}
-                      onClick={(e) => activate(item, e, e.currentTarget)}
-                    >
-                      {item.icon && (
-                        <i
-                          class={`fa-solid ${item.icon} w-4 shrink-0 text-center text-[13px]`}
-                          style={item.color ? { color: item.color } : undefined}
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span class="truncate">{item.label}</span>
-                    </button>
-                  )}
-                </For>
-              </div>
+              {rows(() => current().items, true)}
             </div>
           )}
         </Show>

@@ -14,17 +14,13 @@ import { VoiceDock } from '../voice/VoiceDock';
 import {
   appChannelRail,
   appHeaderBar,
-  appMenuItemDanger,
-  appMenuItemDefault,
-  appMenuPanel,
-  appMenuSeparator,
   appSectionLabel,
   zLayer,
 } from '../../theme/appChrome';
 import { confirmDialog } from '../../stores/confirmDialog';
 import { isMdViewport } from '../../stores/mobileShellLayout';
 import { IconButton } from '../ui/IconButton';
-import { showContextMenu } from '../../stores/contextMenu';
+import { isMenuOpenFor, showContextMenu, showMenuAt, type ContextMenuItem } from '../../stores/contextMenu';
 import { isRoomMuted, muteRoom, unmuteRoom } from '../../lib/roomNotify';
 import { spaceMembers, loadSpaceMembers } from '../../stores/spaceMembers';
 import { consumeSpaceAction } from '../../stores/spaceQuickActions';
@@ -117,8 +113,6 @@ export const SpaceRoomsBar: Component = () => {
   /** Section id to parent new text room under, or null for default / menu create */
   const [createRoomParentSectionId, setCreateRoomParentSectionId] = createSignal<string | null>(null);
   const [createSectionOpen, setCreateSectionOpen] = createSignal(false);
-  const [spaceMenuOpen, setSpaceMenuOpen] = createSignal(false);
-  const [spaceMenuPos, setSpaceMenuPos] = createSignal<{ top: number; left: number; width: number } | null>(null);
 
   // The server rail's right-click menu can ask to open this space's Invite or Settings modal;
   // once this bar is the mounted space, honour the request (navigating here first if needed).
@@ -131,7 +125,6 @@ export const SpaceRoomsBar: Component = () => {
   });
 
   let spaceMenuTriggerEl: HTMLButtonElement | undefined;
-  let spaceMenuPanelEl: HTMLDivElement | undefined;
   let roomsScrollEl: HTMLDivElement | undefined;
   const [roomsRes] = createResource(spaceId, async (id) => {
     if (!id) return [];
@@ -508,53 +501,58 @@ export const SpaceRoomsBar: Component = () => {
     showContextMenu(e, items);
   }
 
-  function updateSpaceMenuPosition() {
-    if (!spaceMenuOpen() || !spaceMenuTriggerEl) return;
-    const rect = spaceMenuTriggerEl.getBoundingClientRect();
-    const minW = 220;
-    const maxW = 300;
-    const width = Math.min(Math.max(rect.width, minW), maxW);
-    let left = rect.left;
-    if (left + width > window.innerWidth - 8) {
-      left = Math.max(8, window.innerWidth - width - 8);
+  /** The space header dropdown: the shared menu, so it reads like every other menu. */
+  function openSpaceMenu() {
+    const el = spaceMenuTriggerEl;
+    const sid = spaceId();
+    if (!el || !sid) return;
+    const sp = space();
+    const items: ContextMenuItem[] = [];
+    // Gated like every other entry: the server requires Create invite / Administrator /
+    // owner, so offering it to everyone just produced a 403.
+    if (canCreateInvite()) {
+      items.push({ label: t('space.inviteMembers'), icon: 'fa-user-plus', onClick: () => setInviteOpen(true) });
     }
-    setSpaceMenuPos({ top: rect.bottom + 6, left, width });
+    // Every member has a space profile; only the nickname inside it is permission-gated,
+    // and the page itself says so.
+    items.push({ label: t('spaceProfile.edit'), icon: 'fa-id-badge', onClick: () => openUserSettings('spaceProfiles', { spaceId: sid }) });
+    // Every member decides whether bridges here copy their messages to other platforms
+    // (spec 5.9), bridged rooms or not yet.
+    items.push({ label: t('bridges.consent.menuItem'), icon: 'fa-bridge', onClick: () => openSpaceBridgeConsent(sid) });
+    if (showSpaceSettings()) {
+      items.push({ label: t('space.settings'), icon: 'fa-sliders', onClick: () => setSpaceSettingsOpen(true) });
+    }
+    if (canManageRooms()) {
+      items.push({
+        label: t('createRoom.submit'),
+        icon: 'fa-hashtag',
+        onClick: () => {
+          setCreateRoomParentSectionId(null);
+          setCreateRoomOpen(true);
+        },
+      });
+      items.push({ label: t('createSection.submit'), icon: 'fa-folder', onClick: () => setCreateSectionOpen(true) });
+    }
+    if (!isSpaceOwner()) {
+      items.push({
+        label: t('space.report'),
+        icon: 'fa-flag',
+        danger: true,
+        onClick: () => {
+          if (sp) openReportDialog({ targetType: 'space', targetId: sp.id, targetName: sp.name, spaceId: sp.id });
+        },
+      });
+      items.push({
+        label: t('space.leave'),
+        icon: 'fa-right-from-bracket',
+        danger: true,
+        disabled: leaveBusy(),
+        onClick: () => void handleLeaveSpace(),
+      });
+    }
+    items.push({ label: t('contextMenu.copySpaceId'), kind: 'copyId', onClick: () => void navigator.clipboard.writeText(sid).catch(() => {}) });
+    showMenuAt(el, items, { matchWidth: true, label: sp?.name });
   }
-
-  createEffect(() => {
-    if (!spaceMenuOpen()) {
-      setSpaceMenuPos(null);
-      return;
-    }
-    updateSpaceMenuPosition();
-    const onScrollOrResize = () => updateSpaceMenuPosition();
-    window.addEventListener('resize', onScrollOrResize);
-    window.addEventListener('scroll', onScrollOrResize, true);
-    onCleanup(() => {
-      window.removeEventListener('resize', onScrollOrResize);
-      window.removeEventListener('scroll', onScrollOrResize, true);
-    });
-  });
-
-  createEffect(() => {
-    if (!spaceMenuOpen()) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSpaceMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    onCleanup(() => window.removeEventListener('keydown', onKey));
-  });
-
-  onMount(() => {
-    function onDocClick(e: MouseEvent) {
-      if (!spaceMenuOpen()) return;
-      const t = e.target as Node;
-      if (spaceMenuTriggerEl?.contains(t) || spaceMenuPanelEl?.contains(t)) return;
-      setSpaceMenuOpen(false);
-    }
-    document.addEventListener('click', onDocClick);
-    onCleanup(() => document.removeEventListener('click', onDocClick));
-  });
 
   onMount(() => {
     const clearReorderUi = () => reorder.setReorderDragActive(null);
@@ -598,15 +596,11 @@ export const SpaceRoomsBar: Component = () => {
             }}
             id="space-header-menu-trigger"
             aria-haspopup="menu"
-            aria-expanded={spaceMenuOpen()}
+            aria-expanded={isMenuOpenFor(spaceMenuTriggerEl)}
             class="relative flex items-center gap-2 min-w-0 flex-1 rounded-lg hover:bg-accent/50 px-2 py-1.5 text-left transition-colors active:scale-[0.99]"
             onClick={(e) => {
               e.stopPropagation();
-              setSpaceMenuOpen((o) => {
-                const next = !o;
-                if (next) queueMicrotask(() => updateSpaceMenuPosition());
-                return next;
-              });
+              openSpaceMenu();
             }}
           >
             <span class="size-8 shrink-0 overflow-hidden rounded-lg border border-border/80 bg-muted/40 flex items-center justify-center">
@@ -644,151 +638,10 @@ export const SpaceRoomsBar: Component = () => {
             </span>
             <ChevronDownIcon
               class={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ${
-                spaceMenuOpen() ? 'rotate-180' : ''
+                isMenuOpenFor(spaceMenuTriggerEl) ? 'rotate-180' : ''
               }`}
             />
           </button>
-          <Show when={spaceMenuOpen() && spaceMenuPos()}>
-            <Portal mount={document.body}>
-              <div
-                ref={(el) => {
-                  spaceMenuPanelEl = el;
-                }}
-                id="space-header-dropdown"
-                role="menu"
-                aria-labelledby="space-header-menu-trigger"
-                class={`fixed ${zLayer.popover} ${appMenuPanel}`}
-                style={{
-                  top: `${spaceMenuPos()!.top}px`,
-                  left: `${spaceMenuPos()!.left}px`,
-                  width: `${spaceMenuPos()!.width}px`,
-                }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div class="flex flex-col gap-0.5">
-                  {/* Gated like every other entry: the server requires Create invite /
-                      Administrator / owner, so offering it to everyone just produced a 403. */}
-                  <Show when={canCreateInvite()}>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      class={`${appMenuItemDefault} justify-between`}
-                      onClick={() => {
-                        setSpaceMenuOpen(false);
-                        setInviteOpen(true);
-                      }}
-                    >
-                      <span>{t('space.inviteMembers')}</span>
-                      <i class="fa-solid fa-user-plus text-[13px] text-muted-foreground" aria-hidden />
-                    </button>
-                  </Show>
-                  {/* Every member has a space profile; only the nickname inside it is
-                      permission-gated, and the page itself says so. */}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    class={`${appMenuItemDefault} justify-between`}
-                    onClick={() => {
-                      setSpaceMenuOpen(false);
-                      const sid = spaceId();
-                      if (sid) openUserSettings('spaceProfiles', { spaceId: sid });
-                    }}
-                  >
-                    <span>{t('spaceProfile.edit')}</span>
-                    <i class="fa-solid fa-id-badge text-[13px] text-muted-foreground" aria-hidden />
-                  </button>
-                  {/* Every member decides whether bridges here copy their messages to other
-                      platforms (spec 5.9), bridged rooms or not yet. */}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    class={`${appMenuItemDefault} justify-between`}
-                    data-space-bridge-privacy
-                    onClick={() => {
-                      setSpaceMenuOpen(false);
-                      const sid = spaceId();
-                      if (sid) openSpaceBridgeConsent(sid);
-                    }}
-                  >
-                    <span>{t('bridges.consent.menuItem')}</span>
-                    <i class="fa-solid fa-bridge text-[13px] text-muted-foreground" aria-hidden />
-                  </button>
-                  <Show when={showSpaceSettings()}>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      class={`${appMenuItemDefault} justify-between`}
-                      onClick={() => {
-                        setSpaceMenuOpen(false);
-                        setSpaceSettingsOpen(true);
-                      }}
-                    >
-                      <span>{t('space.settings')}</span>
-                      <i class="fa-solid fa-sliders text-[13px] text-muted-foreground" aria-hidden />
-                    </button>
-                  </Show>
-                  <Show when={canManageRooms()}>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      class={`${appMenuItemDefault} justify-between`}
-                      onClick={() => {
-                        setSpaceMenuOpen(false);
-                        setCreateRoomParentSectionId(null);
-                        setCreateRoomOpen(true);
-                      }}
-                    >
-                      <span>{t('createRoom.submit')}</span>
-                      <i class="fa-solid fa-hashtag text-[13px] text-muted-foreground" aria-hidden />
-                    </button>
-                  </Show>
-                  <Show when={canManageRooms()}>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      class={`${appMenuItemDefault} justify-between`}
-                      onClick={() => {
-                        setSpaceMenuOpen(false);
-                        setCreateSectionOpen(true);
-                      }}
-                    >
-                      <span>{t('createSection.submit')}</span>
-                      <i class="fa-solid fa-folder text-[13px] text-muted-foreground" aria-hidden />
-                    </button>
-                  </Show>
-                  <Show when={!isSpaceOwner()}>
-                    <div class={appMenuSeparator} role="separator" />
-                    <button
-                      type="button"
-                      role="menuitem"
-                      class={`${appMenuItemDanger} justify-between`}
-                      onClick={() => {
-                        setSpaceMenuOpen(false);
-                        const sp = space();
-                        if (sp) openReportDialog({ targetType: 'space', targetId: sp.id, targetName: sp.name, spaceId: sp.id });
-                      }}
-                    >
-                      <span>{t('space.report')}</span>
-                      <i class="fa-solid fa-flag text-[13px]" aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      disabled={leaveBusy()}
-                      class={`${appMenuItemDanger} justify-between disabled:opacity-50`}
-                      onClick={() => {
-                        setSpaceMenuOpen(false);
-                        void handleLeaveSpace();
-                      }}
-                    >
-                      <span>{t('space.leave')}</span>
-                      <i class="fa-solid fa-right-from-bracket text-[13px]" aria-hidden />
-                    </button>
-                  </Show>
-                </div>
-              </div>
-            </Portal>
-          </Show>
         </div>
 
         {/* No Members row here: the member list is toggled from the channel header, the

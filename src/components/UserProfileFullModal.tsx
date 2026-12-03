@@ -105,7 +105,7 @@ const ProfileTabBar: Component<{
         ref={list}
         role="tablist"
         aria-label={t('profile.tabs.aria')}
-        class="relative flex gap-5 overflow-x-auto border-b border-border md:gap-6"
+        class="scrollbar-none relative flex gap-5 overflow-x-auto overflow-y-hidden border-b border-border md:gap-6"
       >
         <For each={props.items}>
           {(item) => (
@@ -419,7 +419,7 @@ export const UserProfileFullModal: Component = () => {
           </div>
         </div>
 
-        <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 md:pb-6">
+        <div class="px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 md:pb-6">
           <div class="flex flex-col gap-4">
             <div>
               <ProfileIdentity
@@ -450,7 +450,9 @@ export const UserProfileFullModal: Component = () => {
               </div>
             </Show>
 
-            <div class={isSelf() ? '' : 'h-[clamp(14rem,30dvh,18rem)] overflow-y-auto overscroll-contain'}>
+            {/* One scroller for the whole modal (the dialog's body): a tab keeps a minimum height so
+                switching tabs does not make the modal jump, but never scrolls on its own. */}
+            <div class={isSelf() ? '' : 'min-h-[clamp(14rem,30dvh,18rem)]'}>
               <Switch>
                 <Match when={activeTab() === 'profile'}>
                 <div class="flex flex-col gap-4">
