@@ -80,6 +80,7 @@ export function notificationItems(): NotificationItem[] {
   for (const space of spaces.spaces) {
     for (const room of spaces.spaceRoomsBySpaceId[space.id] ?? []) {
       if (room.type !== ROOM_TYPE_TEXT && room.type !== ROOM_TYPE_THREAD) continue;
+      if (room.type === ROOM_TYPE_THREAD && !room.thread?.joined) continue;
       // The rooms store copy carries this user's own mute/notify settings.
       const stored = rooms.rooms.find((r) => r.id === room.id);
       if (isRoomMuted(stored ?? room)) continue;
