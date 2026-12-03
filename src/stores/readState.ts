@@ -24,18 +24,23 @@ export const [readState, setReadState] = createStore<ReadStateStore>({
  */
 export function ackRoomOptimistic(roomId: string, messageId: string): void {
   const previous = readState.byRoom[roomId];
-  setReadState('byRoom', roomId, { lastReadMessageId: messageId, mentionCount: 0 });
-  ackRoom(roomId, messageId)
+  const previousRead = previous?.lastReadMessageId ?? null;
+  const previousMentions = previous?.mentionCount ?? 0;
+  const nextRead = previousRead && !messageIdGt(messageId, previousRead) ? previousRead : messageId;
+  setReadState('byRoom', roomId, { lastReadMessageId: nextRead, mentionCount: 0 });
+  ackRoom(roomId, nextRead)
     .then(() => {
       // Re-assert on success: an authoritative snapshot (REST room list, reconnect READY)
       // that raced this request could have landed with the pre-ack cursor in between.
       const cur = readState.byRoom[roomId];
-      if (!cur || messageIdGt(messageId, cur.lastReadMessageId ?? '0')) {
-        setReadState('byRoom', roomId, { lastReadMessageId: messageId, mentionCount: 0 });
+      if (!cur || messageIdGt(nextRead, cur.lastReadMessageId ?? '0')) {
+        setReadState('byRoom', roomId, { lastReadMessageId: nextRead, mentionCount: 0 });
       }
     })
     .catch(() => {
-      setReadState('byRoom', roomId, previous ?? { lastReadMessageId: null, mentionCount: 0 });
+      const cur = readState.byRoom[roomId];
+      if (cur && messageIdGt(cur.lastReadMessageId ?? '0', nextRead)) return;
+      setReadState('byRoom', roomId, { lastReadMessageId: previousRead, mentionCount: previousMentions });
     });
 }
 

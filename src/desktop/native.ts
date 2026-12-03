@@ -12,6 +12,8 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
+import { Image } from '@tauri-apps/api/image';
+import { TrayIcon } from '@tauri-apps/api/tray';
 import { getCurrentWindow, UserAttentionType } from '@tauri-apps/api/window';
 import { WebviewWindow, getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -19,7 +21,7 @@ import { isPermissionGranted, requestPermission, sendNotification } from '@tauri
 import { disable as autostartDisable, enable as autostartEnable, isEnabled as autostartIsEnabled } from '@tauri-apps/plugin-autostart';
 import { desktopPlatform } from './env';
 import { electronBridge, type ScreenSource } from './electronBridge';
-import { badgeOverlayPng, type AppBadgeState } from '../lib/appBadge';
+import { badgeOverlayPng, trayIconRgba, type AppBadgeState } from '../lib/appBadge';
 
 export type { ScreenSource } from './electronBridge';
 
@@ -180,8 +182,36 @@ export async function flashWindow(): Promise<void> {
 
 // ---- badge ------------------------------------------------------------------------------------
 
-let overlayIcon: Uint8Array | null = null;
 let badgeRequest = 0;
+let trayHandle: Promise<TrayIcon | null> | null = null;
+let trayActive: boolean | null = null;
+let trayRequest = 0;
+
+function mainTray(): Promise<TrayIcon | null> {
+  if (!trayHandle) trayHandle = TrayIcon.getById('main').catch(() => null);
+  return trayHandle;
+}
+
+async function updateTray(active: boolean): Promise<void> {
+  if (trayActive === active) return;
+  trayActive = active;
+  const request = ++trayRequest;
+  try {
+    const tray = await mainTray();
+    if (!tray) return;
+    const { rgba, width, height } = await trayIconRgba(active);
+    if (request !== trayRequest) return;
+    const image = await Image.new(rgba, width, height);
+    try {
+      if (request !== trayRequest) return;
+      await tray.setIcon(image);
+    } finally {
+      void image.close().catch(() => undefined);
+    }
+  } catch {
+    if (request === trayRequest) trayActive = null;
+  }
+}
 
 export async function setUnreadBadge(state: AppBadgeState): Promise<void> {
   const request = ++badgeRequest;
@@ -191,6 +221,7 @@ export async function setUnreadBadge(state: AppBadgeState): Promise<void> {
     electron.setBadgeCount(mentions > 0 ? mentions : notifications ? 1 : 0);
     return;
   }
+  void updateTray(mentions > 0 || notifications);
   const w = getCurrentWindow();
   const mac = desktopPlatform() === 'mac';
   if (desktopPlatform() === 'windows') {
@@ -198,18 +229,9 @@ export async function setUnreadBadge(state: AppBadgeState): Promise<void> {
       await w.setOverlayIcon(undefined);
       return;
     }
-    if (mentions > 0) {
-      const icon = await badgeOverlayPng(mentions);
-      if (request !== badgeRequest) return;
-      await w.setOverlayIcon(icon);
-      return;
-    }
-    if (!overlayIcon) {
-      const res = await fetch('/icons/badge-overlay.png');
-      overlayIcon = new Uint8Array(await res.arrayBuffer());
-    }
+    const icon = await badgeOverlayPng(mentions);
     if (request !== badgeRequest) return;
-    await w.setOverlayIcon(overlayIcon);
+    await w.setOverlayIcon(icon);
     return;
   }
   if (mentions > 0) {

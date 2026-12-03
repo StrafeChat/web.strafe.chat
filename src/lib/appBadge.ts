@@ -1,6 +1,6 @@
 import { createEffect, createRoot } from 'solid-js';
 import { auth } from '../stores/auth';
-import { readState, getUnreadCountForDisplay } from '../stores/readState';
+import { readState, getUnreadCountForDisplay, type RoomUnreadMeta } from '../stores/readState';
 import { rooms, isNotesRoom } from '../stores/rooms';
 import { spaces } from '../stores/spaces';
 import { messages } from '../stores/messages';
@@ -9,6 +9,7 @@ import { notificationBadgeCount } from './mobileNotifications';
 
 const FAVICON_SIZE = 64;
 const OVERLAY_SIZE = 32;
+const TRAY_SIZE = 64;
 const BASE_ICON = '/icons/icon-192.png';
 const BADGE_COLOR = '#f23f43';
 const ROOM_TYPE_TEXT = 3;
@@ -19,42 +20,70 @@ export interface AppBadgeState {
   hasNotifications: boolean;
 }
 
-function hasUnreadMessages(): boolean {
-  const uid = auth.user?.id;
-  if (!uid) return false;
+interface BadgeRoom extends RoomUnreadMeta {
+  id: string;
+  type: number;
+  muted?: boolean;
+  muted_until?: string;
+  notify_mode?: number;
+  thread?: { joined?: boolean };
+}
+
+type BadgeAnchor = 'bottom-right' | 'top-right' | 'center';
+
+function badgeRooms(uid: string): BadgeRoom[] {
+  const out = new Map<string, BadgeRoom>();
+  const stored = new Map(rooms.rooms.map((room) => [room.id, room]));
+  const addSpaceRoom = (room: BadgeRoom, spaceId: string): void => {
+    if (room.type !== ROOM_TYPE_TEXT && room.type !== ROOM_TYPE_THREAD) return;
+    if (room.type === ROOM_TYPE_THREAD && !room.thread?.joined) return;
+    if (isRoomMuted(stored.get(room.id) ?? room)) return;
+    out.set(room.id, { ...room, space_id: room.space_id ?? spaceId });
+  };
   for (const room of rooms.rooms) {
     if (room.space_id || isNotesRoom(room, uid) || isRoomMuted(room)) continue;
-    if (getUnreadCountForDisplay(room.id, room, messages.byRoom[room.id] ?? [], uid) > 0) return true;
+    out.set(room.id, room);
   }
   for (const space of spaces.spaces) {
     for (const room of spaces.spaceRoomsBySpaceId[space.id] ?? []) {
-      if (room.type !== ROOM_TYPE_TEXT && room.type !== ROOM_TYPE_THREAD) continue;
-      const stored = rooms.rooms.find((r) => r.id === room.id);
-      if (isRoomMuted(stored ?? room)) continue;
-      const meta = { ...room, space_id: room.space_id ?? space.id };
-      if (getUnreadCountForDisplay(room.id, meta, messages.byRoom[room.id] ?? [], uid) > 0) return true;
+      addSpaceRoom(room, space.id);
     }
   }
-  return false;
+  for (const room of rooms.rooms) {
+    if (room.space_id) addSpaceRoom(room, room.space_id);
+  }
+  return [...out.values()];
 }
 
 export function appBadgeState(): AppBadgeState {
-  if (!auth.user?.id) return { mentions: 0, hasNotifications: false };
-  return {
-    mentions: Object.values(readState.byRoom).reduce((total, room) => total + (room.mentionCount || 0), 0),
-    hasNotifications: notificationBadgeCount() > 0 || hasUnreadMessages(),
-  };
+  const uid = auth.user?.id;
+  if (!uid) return { mentions: 0, hasNotifications: false };
+  let mentions = 0;
+  let hasNotifications = notificationBadgeCount() > 0;
+  for (const room of badgeRooms(uid)) {
+    mentions += readState.byRoom[room.id]?.mentionCount ?? 0;
+    if (hasNotifications) continue;
+    if (getUnreadCountForDisplay(room.id, room, messages.byRoom[room.id] ?? [], uid) > 0) hasNotifications = true;
+  }
+  return { mentions, hasNotifications };
 }
 
 function badgeLabel(mentions: number): string {
   return mentions > 99 ? '99+' : String(mentions);
 }
 
-function paintBadge(ctx: CanvasRenderingContext2D, size: number, mentions: number, full: boolean): void {
+function paintBadge(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  mentions: number,
+  full: boolean,
+  anchor: BadgeAnchor,
+): void {
   const radius = full ? size * 0.46 : size * 0.3;
   const margin = full ? 0 : size * 0.025;
-  const cx = full ? size / 2 : size - radius - margin;
-  const cy = full ? size / 2 : size - radius - margin;
+  const cx = anchor === 'center' ? size / 2 : size - radius - margin;
+  const cy =
+    anchor === 'center' ? size / 2 : anchor === 'bottom-right' ? size - radius - margin : radius + margin;
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.fillStyle = BADGE_COLOR;
@@ -116,27 +145,40 @@ function loadBaseIcon(): Promise<HTMLImageElement> {
   return baseIconLoad;
 }
 
-async function faviconUrl(mentions: number | null): Promise<string> {
+async function iconCanvas(size: number): Promise<[HTMLCanvasElement, CanvasRenderingContext2D]> {
   const image = await loadBaseIcon();
-  const [element, ctx] = canvasOf(FAVICON_SIZE);
+  const [element, ctx] = canvasOf(size);
   ctx.save();
   ctx.beginPath();
-  ctx.arc(FAVICON_SIZE / 2, FAVICON_SIZE / 2, FAVICON_SIZE / 2, 0, Math.PI * 2);
+  ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
   ctx.clip();
   const source = image.naturalWidth * 0.62;
   const offset = (image.naturalWidth - source) / 2;
-  ctx.drawImage(image, offset, offset, source, source, 0, 0, FAVICON_SIZE, FAVICON_SIZE);
+  ctx.drawImage(image, offset, offset, source, source, 0, 0, size, size);
   ctx.restore();
-  if (mentions !== null) paintBadge(ctx, FAVICON_SIZE, mentions, false);
+  return [element, ctx];
+}
+
+async function faviconUrl(mentions: number | null): Promise<string> {
+  const [element, ctx] = await iconCanvas(FAVICON_SIZE);
+  if (mentions !== null) paintBadge(ctx, FAVICON_SIZE, mentions, false, 'bottom-right');
   return element.toDataURL('image/png');
 }
 
 export async function badgeOverlayPng(mentions: number): Promise<Uint8Array> {
   const [element, ctx] = canvasOf(OVERLAY_SIZE);
-  paintBadge(ctx, OVERLAY_SIZE, mentions, true);
+  if (mentions > 0) paintBadge(ctx, OVERLAY_SIZE, mentions, true, 'center');
+  else paintBadge(ctx, OVERLAY_SIZE, 0, false, 'top-right');
   const blob = await new Promise<Blob | null>((resolve) => element.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('Could not draw the app badge.');
   return new Uint8Array(await blob.arrayBuffer());
+}
+
+export async function trayIconRgba(active: boolean): Promise<{ rgba: Uint8Array; width: number; height: number }> {
+  const [, ctx] = await iconCanvas(TRAY_SIZE);
+  if (active) paintBadge(ctx, TRAY_SIZE, 0, false, 'top-right');
+  const image = ctx.getImageData(0, 0, TRAY_SIZE, TRAY_SIZE);
+  return { rgba: new Uint8Array(image.data), width: TRAY_SIZE, height: TRAY_SIZE };
 }
 
 type BadgeNavigator = Navigator & {
