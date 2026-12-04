@@ -97,6 +97,19 @@ html.overlay-scrollbars *::-webkit-scrollbar {
   background: color-mix(in srgb, var(--color-foreground) 50%, transparent);
 }
 
+/* iOS: a long press opens the app's menu (lib/touchInput.ts), so Safari's callout and text
+   selection are off outside text fields. */
+html.long-press-menus body {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.long-press-menus :is(input, textarea, [contenteditable='true']) {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* Anything that does something on click shows the hand (Tailwind's preflight gives buttons the
    default arrow). In the base layer so a `cursor-*` utility still wins. */
 @layer base {

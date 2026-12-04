@@ -1184,6 +1184,18 @@ export const MessageList: Component<MessageListProps> = (props) => {
 
             // Discord's order: react, edit, reply, forward, thread, copy, pin, link, then the
             // destructive ones, and the message's id last. The hover bar's More opens this too.
+            /** The inline editor, drawn where the message's text is. */
+            const editBox = () => (
+              <MessageEditBox
+                initialValue={editDraft()}
+                onCancel={() => setEditingMessageId(null)}
+                onSave={(text) => {
+                  editMessageInStore(props.roomId!, msg.id, text)
+                    .then(() => setEditingMessageId(null))
+                    .catch((err) => console.error('Edit failed:', err));
+                }}
+              />
+            );
             const openMessageMenu = (e: MouseEvent) => {
               const roomId = props.roomId;
               const bodyText = getMessageBodyText(msg);
@@ -1471,18 +1483,6 @@ export const MessageList: Component<MessageListProps> = (props) => {
                   </div>
                 </Show>
                 <div class="flex-1 min-w-0">
-                  <Show when={editingMessageId() === msg.id}>
-                    <MessageEditBox
-                      initialValue={editDraft()}
-                      onCancel={() => setEditingMessageId(null)}
-                      onSave={(text) => {
-                        editMessageInStore(props.roomId!, msg.id, text)
-                          .then(() => setEditingMessageId(null))
-                          .catch((err) => console.error('Edit failed:', err));
-                      }}
-                    />
-                  </Show>
-                  <Show when={editingMessageId() !== msg.id}>
                   <Show when={msg.reply_to_id}>
                     {(replyToId) => (
                       <ReplyReference
@@ -1498,6 +1498,10 @@ export const MessageList: Component<MessageListProps> = (props) => {
                     )}
                   </Show>
                   <Show when={compact()}>
+                    {/* Editing replaces only the text: the message's files, embeds and reactions
+                        stay in view, as Discord does - hiding them read as the edit losing them. */}
+                    <Show when={editingMessageId() === msg.id}>{editBox()}</Show>
+                    <Show when={editingMessageId() !== msg.id}>
                     <div class="flex items-baseline gap-x-2 gap-y-0.5 flex-wrap">
                       <span
                         role="button"
@@ -1551,6 +1555,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         <span class="text-[10px] text-amber-500/90 shrink-0">Not encrypted</span>
                       </Show> */}
                     </div>
+                    </Show>
                     <Show when={visibleAttachments(msg).length}>
                       <MessageAttachments attachments={visibleAttachments(msg)} />
                     </Show>
@@ -1612,6 +1617,8 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         </span>
                       </div>
                     </Show>
+                    <Show when={editingMessageId() === msg.id}>{editBox()}</Show>
+                    <Show when={editingMessageId() !== msg.id}>
                     <div
                       class={`text-sm leading-relaxed break-words transition-colors duration-200 ${
                         msg.pending ? 'text-muted-foreground/70' : 'text-foreground/90'
@@ -1636,6 +1643,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         <span class="text-[10px] text-amber-500/90">Not encrypted</span>
                       </Show> */}
                     </div>
+                    </Show>
                     <Show when={visibleAttachments(msg).length}>
                       <MessageAttachments attachments={visibleAttachments(msg)} />
                     </Show>
@@ -1665,7 +1673,6 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         onToggle={(emoji, mine) => toggleReaction(props.roomId!, msg.id, emoji, mine).catch((err) => console.error('Toggle reaction failed:', err))}
                       />
                     </Show>
-                  </Show>
                   </Show>
                 </div>
                 <div class={`absolute end-2 top-0 hidden shrink-0 -translate-y-1/2 items-center gap-0.5 p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 md:flex ${appFloatToolbar}`}>

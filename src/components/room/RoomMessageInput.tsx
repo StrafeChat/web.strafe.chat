@@ -1,3 +1,4 @@
+import { isTouchKeyboard, returnSends } from '../../lib/touchInput';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, Show, onCleanup, onMount } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -515,7 +516,8 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
       props.replyTo.onCancel();
       return;
     }
-    if (e.key === 'Enter' && !e.shiftKey) {
+    // On a phone's keyboard Return starts a new line and the send button sends.
+    if (returnSends(e)) {
       e.preventDefault();
       if (canSend()) {
         (e.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
@@ -820,6 +822,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                   }}
                   placeholder={props.placeholder}
                   rows={1}
+                  enterkeyhint={isTouchKeyboard() ? 'enter' : 'send'}
                   spellcheck={settings.spellcheck}
                   class={`relative box-border block min-h-12 w-full resize-none overflow-hidden rounded-lg border border-input bg-transparent text-transparent caret-foreground placeholder:text-muted-foreground transition-colors focus:border-input focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed ${composerTextClass(slowmodeLeft() > 0)} ${
                     hasTopStrip() ? 'rounded-t-none' : ''

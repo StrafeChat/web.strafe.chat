@@ -18,6 +18,7 @@ import { bindI18nReactivity } from './i18n/t';
 import { isDesktop } from './desktop/env';
 import { restoreDesktopSession } from './desktop/accounts';
 import { installOverlayScrollbars } from './lib/overlayScrollbars';
+import { installLongPressContextMenu, preventIOSFocusZoom } from './lib/touchInput';
 
 const root = document.getElementById('root');
 
@@ -31,6 +32,8 @@ const initialLng = getInitialLanguage();
 applyDocumentLangDir(initialLng);
 bindI18nReactivity();
 installOverlayScrollbars();
+preventIOSFocusZoom();
+installLongPressContextMenu();
 
 const i18nResources = {
   en: { translation: en },

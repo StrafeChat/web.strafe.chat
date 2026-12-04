@@ -477,6 +477,8 @@ export const SpaceBar: Component = () => {
       // Threads count once joined (Discord: unjoined threads never light the space up).
       if ((r.type === 3 || (r.type === 6 && r.thread?.joined)) && r.id !== viewing) {
         const roomMeta = rooms.rooms.find((x) => x.id === r.id) ?? r;
+        // A muted room never lights its space up (Discord); its mentions still count below.
+        if (isRoomMuted(roomMeta) || isRoomMuted(r)) continue;
         const list = messages.byRoom[r.id] ?? [];
         total += getUnreadCountForDisplay(r.id, { ...roomMeta, space_id: roomMeta.space_id ?? spaceId }, list, uid);
       }

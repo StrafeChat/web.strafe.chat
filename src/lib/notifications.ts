@@ -85,7 +85,8 @@ function roomContext(roomId: string, senderName: string): RoomContext | null {
       title: `${senderName} (#${room.name}${space ? ` · ${space.name}` : ''})`,
       spaceDefaultMentionsOnly: space?.default_message_notifications === 1,
       isSpace: true,
-      muted: isRoomMuted(stored ?? room),
+      // Either copy may be the one a mute was last patched into.
+      muted: isRoomMuted(stored) || isRoomMuted(room),
       notifyModeOverride: stored?.notify_mode ?? room.notify_mode ?? 0,
     };
   }

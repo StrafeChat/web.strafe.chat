@@ -457,6 +457,10 @@ function spaceRoomFromReady(d: Record<string, unknown>): SpaceRoom | null {
     ...(d.last_message_id != null && { last_message_id: String(d.last_message_id) }),
     ...(d.last_read_message_id != null && { last_read_message_id: String(d.last_read_message_id) }),
     ...(typeof d.mention_count === 'number' && { mention_count: d.mention_count }),
+    // The viewer's own mute / notify-mode override (READY, SPACE_CREATE, GET /spaces/:id/rooms).
+    ...(d.muted === true && { muted: true }),
+    ...(typeof d.muted_until === 'string' && { muted_until: d.muted_until }),
+    ...(typeof d.notify_mode === 'number' && { notify_mode: d.notify_mode }),
   };
 }
 

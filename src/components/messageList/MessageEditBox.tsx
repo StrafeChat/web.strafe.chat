@@ -2,6 +2,7 @@ import type { Component } from 'solid-js';
 import { createSignal, onMount } from 'solid-js';
 import { settings } from '../../stores/settings';
 import { t } from '../../i18n';
+import { returnSends } from '../../lib/touchInput';
 
 export interface MessageEditBoxProps {
   initialValue: string;
@@ -64,7 +65,8 @@ export const MessageEditBox: Component<MessageEditBoxProps> = (props) => {
           if (e.key === 'Escape') {
             e.preventDefault();
             props.onCancel();
-          } else if (e.key === 'Enter' && !e.shiftKey) {
+          } else if (returnSends(e)) {
+            // A phone's Return starts a new line; the Save link below saves.
             e.preventDefault();
             save();
           }
