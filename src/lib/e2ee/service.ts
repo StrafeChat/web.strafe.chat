@@ -15,7 +15,8 @@ import {
 export { getOwnFingerprint, getPeerDevices, markDeviceVerified, clearDeviceVerification } from './safety';
 export type { DeviceSafetyInfo } from './safety';
 
-// Key backup: asymmetric, opened only by the user's recovery code. See keyBackup.ts.
+// Key backup: asymmetric, opened by the user's recovery code (or their passphrase, if they
+// set one). See keyBackup.ts and passphrase.ts.
 export {
   prepareKeyBackup,
   commitKeyBackup,
@@ -28,8 +29,12 @@ export {
   stopBackupSync,
   NoBackupError,
   RecoveryCodeMismatchError,
+  NoPassphraseError,
+  setKeyBackupPassphrase,
+  removeKeyBackupPassphrase,
+  verifyBackupSecret,
 } from './keyBackup';
-export type { BackupStatus, PreparedKeyBackup } from './keyBackup';
+export type { BackupSecret, BackupStatus, PreparedKeyBackup } from './keyBackup';
 export {
   hasLegacyPinBackup,
   importLegacyPinBackup,

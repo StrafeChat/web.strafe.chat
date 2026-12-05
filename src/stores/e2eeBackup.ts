@@ -28,7 +28,12 @@ import {
   LegacyPinMismatchError,
   NoBackupError,
   NoLegacyBackupError,
+  NoPassphraseError,
   prepareKeyBackup,
+  removeKeyBackupPassphrase,
+  setKeyBackupPassphrase,
+  verifyBackupSecret,
+  type BackupSecret,
   RecoveryCodeMismatchError,
   resetKeyBackup,
   restoreKeyBackup,
@@ -46,7 +51,9 @@ import { E2eeStoreUnusableError } from '../lib/e2ee/machine';
 import {
   cancelRecoveryPrompt,
   promptLegacyPin,
-  promptRecoveryCode,
+  promptChoosePassphrase,
+  promptRecoverySecret,
+  promptSetupIntro,
   promptShowRecoveryCode,
   RecoveryPromptCancelled,
   setRecoveryPrompt,
@@ -235,10 +242,14 @@ async function restoreIfThisDeviceHasNothing(userId: string, version: string, ba
  * or null if the user declined.
  */
 export async function restoreWithPrompt(userId: string, version?: string): Promise<number | null> {
+  // Whether the backup has a passphrase: the dialog then offers it first, as the thing people
+  // remember, with the recovery code one click away.
+  const withPassphrase = (await getBackupVersion().catch(() => null))?.has_passphrase === true;
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+    let answer: BackupSecret | null = null;
     try {
-      const code = await promptRecoveryCode({ retainSubmitError: attempt > 0 });
-      const imported = await restoreKeyBackup(userId, code);
+      answer = await promptRecoverySecret({ withPassphrase, retainSubmitError: attempt > 0 });
+      const imported = await restoreKeyBackup(userId, answer);
       console.info('[e2ee] restored', imported, 'room keys from the key backup');
       // Messages already on screen showing "waiting for keys" can be read now.
       await retryPendingDecrypts();
@@ -253,8 +264,8 @@ export async function restoreWithPrompt(userId: string, version?: string): Promi
         if (version) markRestoreDeclined(userId, version);
         return null;
       }
-      if (e instanceof RecoveryCodeMismatchError) {
-        setRecoveryPromptError(t('recovery.codeIncorrect'));
+      if (e instanceof RecoveryCodeMismatchError || e instanceof NoPassphraseError) {
+        setRecoveryPromptError(answer?.kind === 'passphrase' ? t('recovery.passphraseIncorrect') : t('recovery.codeIncorrect'));
         continue;
       }
       if (e instanceof NoBackupError) return null;
@@ -282,7 +293,30 @@ async function startOverWithNewBackup(userId: string): Promise<void> {
   if (!ok) return;
   const reset = await withPassword((password) => resetKeyBackup(password));
   if (!reset) return;
-  await createBackupWithPrompt(userId, reset.password);
+  const passphrase = await chooseUnlockMethod(true);
+  if (passphrase === null) return;
+  await createBackupWithPrompt(userId, reset.password, passphrase || undefined);
+}
+
+/**
+ * Ask how the backup should open: a passphrase plus the recovery code as its spare, or the
+ * recovery code alone. '' means code only; null means the person closed the dialog.
+ * `startAtChoice` skips the welcome a brand-new account gets.
+ */
+async function chooseUnlockMethod(startAtChoice: boolean): Promise<string | null> {
+  try {
+    return await promptSetupIntro({ startAtChoice });
+  } catch (e) {
+    if (e instanceof RecoveryPromptCancelled) return null;
+    throw e;
+  }
+}
+
+/** Set up a backup the way settings and the first-run welcome do: explain, choose, save. */
+export async function setupBackupWithIntro(userId: string, opts: { startAtChoice?: boolean } = {}): Promise<boolean> {
+  const passphrase = await chooseUnlockMethod(opts.startAtChoice === true);
+  if (passphrase === null) return false;
+  return createBackupWithPrompt(userId, undefined, passphrase || undefined);
 }
 
 /**
@@ -299,15 +333,15 @@ async function startOverWithNewBackup(userId: string): Promise<void> {
  * commit can check it, which is why a wrong one is asked for again afterwards. `password` is
  * one an earlier step of the same flow already proved.
  */
-export async function createBackupWithPrompt(userId: string, password?: string): Promise<boolean> {
+export async function createBackupWithPrompt(userId: string, password?: string, passphrase?: string): Promise<boolean> {
   if (password === undefined) {
     const entered = await askPassword(false);
     if (entered === null) return false;
     password = entered;
   }
-  const prepared = await prepareKeyBackup();
+  const prepared = await prepareKeyBackup(passphrase);
   try {
-    await promptShowRecoveryCode(prepared.code);
+    await promptShowRecoveryCode(prepared.code, { withPassphrase: !!passphrase });
   } catch (e) {
     if (e instanceof RecoveryPromptCancelled) {
       console.info('[e2ee] recovery code was not saved; nothing was changed');
@@ -323,7 +357,9 @@ export async function createBackupWithPrompt(userId: string, password?: string):
  * just isn't recoverable on a new device, and settings offers it again later. */
 async function offerToCreateBackup(userId: string): Promise<void> {
   try {
-    await createBackupWithPrompt(userId);
+    // A new account gets the whole story first - what is encrypted, why the backup exists,
+    // and the choice of a passphrase - instead of a password prompt out of nowhere.
+    await setupBackupWithIntro(userId);
   } catch (e) {
     // Generating a code needs Web Crypto too, so an insecure context fails here as well -
     // with an explanation worth showing rather than a line in the console.
@@ -340,7 +376,7 @@ async function offerToCreateBackup(userId: string): Promise<void> {
 async function upgradeFromLegacyBackup(userId: string): Promise<void> {
   const imported = await importLegacyWithPrompt(userId);
   if (imported === null) return; // declined - asked again next session
-  const created = await createBackupWithPrompt(userId);
+  const created = await setupBackupWithIntro(userId, { startAtChoice: true });
   if (!created) return; // no code in the user's hands yet; keep the old backup as the fallback
   await dropLegacyBackup();
 }
@@ -428,5 +464,55 @@ export async function regenerateBackupWithPrompt(userId: string): Promise<boolea
     icon: 'fa-solid fa-key',
   });
   if (!ok) return false;
-  return createBackupWithPrompt(userId);
+  return setupBackupWithIntro(userId, { startAtChoice: true });
+}
+
+/**
+ * Add or change the backup's passphrase (settings). Unlocks with the recovery code or the
+ * current passphrase first - checked before anything else is asked - then takes the new
+ * passphrase and the account password. The backup and its recovery code are unchanged.
+ */
+export async function setPassphraseWithPrompt(userId: string): Promise<boolean> {
+  void userId;
+  const withPassphrase = (await getBackupVersion().catch(() => null))?.has_passphrase === true;
+  let unlock: BackupSecret | null = null;
+  for (let attempt = 0; attempt < ATTEMPTS && !unlock; attempt++) {
+    let answer: BackupSecret;
+    try {
+      answer = await promptRecoverySecret({ withPassphrase, retainSubmitError: attempt > 0, purpose: 'unlock' });
+    } catch (e) {
+      if (e instanceof RecoveryPromptCancelled) return false;
+      throw e;
+    }
+    if (await verifyBackupSecret(answer).catch(() => false)) {
+      unlock = answer;
+    } else {
+      setRecoveryPromptError(answer.kind === 'passphrase' ? t('recovery.passphraseIncorrect') : t('recovery.codeIncorrect'));
+    }
+  }
+  if (!unlock) return false;
+  let next: string;
+  try {
+    next = await promptChoosePassphrase();
+  } catch (e) {
+    if (e instanceof RecoveryPromptCancelled) return false;
+    throw e;
+  }
+  const done = await withPassword((password) => setKeyBackupPassphrase(unlock!, next, password));
+  return done !== null;
+}
+
+/** Remove the backup's passphrase (settings); the recovery code keeps working. */
+export async function removePassphraseWithPrompt(userId: string): Promise<boolean> {
+  void userId;
+  const ok = await confirmDialog({
+    title: t('recovery.removePassphraseTitle'),
+    body: t('recovery.removePassphraseBody'),
+    confirmLabel: t('recovery.removePassphraseConfirm'),
+    tone: 'danger',
+    icon: 'fa-solid fa-key',
+  });
+  if (!ok) return false;
+  const done = await withPassword((password) => removeKeyBackupPassphrase(password));
+  return done !== null;
 }

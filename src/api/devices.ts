@@ -108,6 +108,8 @@ export interface BackupVersionResponse {
    * what happens when someone else replaced the backup.
    */
   previous?: { version: string; created_at: string };
+  /** A passphrase opens this backup as well as the recovery code. */
+  has_passphrase?: boolean;
 }
 
 /** Public parameters. Safe and cheap to read; carries no recovery material. */
@@ -123,6 +125,16 @@ export interface BackupRecoveryResponse {
   /** The backup's private key, encrypted under the user's recovery code. */
   wrapped_private_key?: string;
   salt?: string;
+  /** The same private key wrapped under the user's passphrase, when they set one. */
+  passphrase?: BackupPassphraseCopy | null;
+}
+
+/** The passphrase copy of a backup's private key: AES-256-GCM under PBKDF2-SHA-512 of the
+ * passphrase (`iterations` rounds over `salt`). */
+export interface BackupPassphraseCopy {
+  wrapped_private_key: string;
+  salt: string;
+  iterations: number;
 }
 
 /**
@@ -145,9 +157,26 @@ export function createBackupVersion(input: {
   auth_data: Record<string, unknown>;
   wrapped_private_key: string;
   salt: string;
+  passphrase?: BackupPassphraseCopy;
   password: string;
 }) {
   return api<{ version: string }>('/devices/backup/version', { method: 'POST', json: input });
+}
+
+/** Add or replace the passphrase that opens a backup version (password-checked). */
+export function setBackupPassphrase(version: string, copy: BackupPassphraseCopy, password: string) {
+  return api<void>(`/devices/backup/passphrase?version=${encodeURIComponent(version)}`, {
+    method: 'PUT',
+    json: { ...copy, password },
+  });
+}
+
+/** Remove a backup version's passphrase, leaving the recovery code as the only way in. */
+export function removeBackupPassphrase(version: string, password: string) {
+  return api<void>(`/devices/backup/passphrase?version=${encodeURIComponent(version)}`, {
+    method: 'DELETE',
+    json: { password },
+  });
 }
 
 export function deleteBackupVersion(version: string, password: string) {

@@ -46,12 +46,16 @@ import {
   getBackupRecovery,
   getBackupVersion,
   putBackupKeys,
+  removeBackupPassphrase,
+  setBackupPassphrase,
+  type BackupPassphraseCopy,
   type BackupRecoveryResponse,
   type BackupVersionResponse,
 } from '../../api/devices';
 import { ApiError } from '../../api/ApiError';
 import { getMachine } from './machine';
 import { generateRecoveryCode, unwrapBackupKey, wrapBackupKey } from './recoveryCode';
+import { unwrapWithPassphrase, wrapWithPassphrase } from './passphrase';
 import { E2eeUnavailableError } from './subtle';
 
 /** The recovery code did not open this backup: wrong code, or the wrong account's code. */
@@ -60,6 +64,20 @@ export class RecoveryCodeMismatchError extends Error {
     super('recovery code does not match this backup');
     this.name = 'RecoveryCodeMismatchError';
   }
+}
+
+/** The backup has no passphrase, so only its recovery code opens it. */
+export class NoPassphraseError extends Error {
+  constructor() {
+    super('this backup has no passphrase');
+    this.name = 'NoPassphraseError';
+  }
+}
+
+/** What a user typed to open the backup: the generated recovery code, or their passphrase. */
+export interface BackupSecret {
+  kind: 'code' | 'passphrase';
+  secret: string;
 }
 
 /** The account has no backup to restore from. */
@@ -227,6 +245,8 @@ export interface BackupStatus {
    * that it is on. Surfaced rather than hidden so the UI can offer the fix.
    */
   outOfSync: boolean;
+  /** A passphrase opens the backup as well as the recovery code. */
+  hasPassphrase: boolean;
 }
 
 /** What to show in settings: whether a backup exists and how far behind it is. */
@@ -242,6 +262,7 @@ export async function getBackupStatus(userId: string): Promise<BackupStatus> {
     pending,
     untrusted: info.exists && !!info.version && pinnedBackup(userId)?.publicKey !== info.auth_data?.public_key,
     outOfSync: info.exists && pending === 0 && (info.count ?? 0) < counts.total,
+    hasPassphrase: info.exists && info.has_passphrase === true,
   };
 }
 
@@ -254,6 +275,8 @@ export interface PreparedKeyBackup {
   publicKey: string;
   wrapped: string;
   salt: string;
+  /** The private key wrapped a second way, under the passphrase the user chose. */
+  passphrase?: BackupPassphraseCopy;
 }
 
 /**
@@ -265,15 +288,20 @@ export interface PreparedKeyBackup {
  * A new device can restore your message history", and which had already replaced whatever
  * backup they had before. Now backing out of the dialog leaves the account exactly as it was.
  */
-export async function prepareKeyBackup(): Promise<PreparedKeyBackup> {
+export async function prepareKeyBackup(passphrase?: string): Promise<PreparedKeyBackup> {
   const decryptionKey = BackupDecryptionKey.createRandomKey();
   try {
     const publicKey = decryptionKey.megolmV1PublicKey.publicKeyBase64;
     const code = await generateRecoveryCode();
-    const { wrapped, salt } = await wrapBackupKey(decryptionKey.toBase64(), code);
+    const privateKey = decryptionKey.toBase64();
+    const { wrapped, salt } = await wrapBackupKey(privateKey, code);
+    // A passphrase is a second copy of the same key, never a replacement for the code: the
+    // code is still made and shown, as the spare (see passphrase.ts).
+    const passphraseCopy = passphrase ? await wrapWithPassphrase(privateKey, passphrase) : undefined;
     // Note the absence of saveBackupDecryptionKey: see the module comment. Past this point the
-    // decryption key exists only inside `wrapped`, and only the code opens it.
-    return { code, publicKey, wrapped, salt };
+    // decryption key exists only inside `wrapped` (and the passphrase copy), and only the code
+    // (or the passphrase) opens it.
+    return { code, publicKey, wrapped, salt, ...(passphraseCopy ? { passphrase: passphraseCopy } : {}) };
   } finally {
     // Release the wasm handle rather than leaving the private key sitting in linear memory
     // for the rest of the page's life. Wasm allocations are not garbage collected.
@@ -298,6 +326,7 @@ export async function commitKeyBackup(userId: string, prepared: PreparedKeyBacku
     auth_data: { public_key: prepared.publicKey },
     wrapped_private_key: prepared.wrapped,
     salt: prepared.salt,
+    ...(prepared.passphrase ? { passphrase: prepared.passphrase } : {}),
     password,
   });
   // This device made it: the one proof that needs no code.
@@ -414,11 +443,13 @@ function isRecoverable(info: BackupRecoveryResponse): info is RecoverableVersion
  *
  * Returns how many sessions were new to this device.
  */
-export async function restoreKeyBackup(userId: string, code: string): Promise<number> {
+export async function restoreKeyBackup(userId: string, code: string | BackupSecret): Promise<number> {
+  const secret: BackupSecret = typeof code === 'string' ? { kind: 'code', secret: code } : code;
   const info = await getBackupRecovery();
   if (!isRecoverable(info)) throw new NoBackupError();
+  if (secret.kind === 'passphrase' && !info.passphrase) throw new NoPassphraseError();
 
-  const decryptionKey = await unwrapWithCode(info, code);
+  const decryptionKey = await unwrapWithSecret(info, secret);
   if (decryptionKey) {
     try {
       return await importFromBackup(userId, info, decryptionKey, true);
@@ -431,7 +462,7 @@ export async function restoreKeyBackup(userId: string, code: string): Promise<nu
   }
 
   const previous = await retainedPreviousRecovery(info.version);
-  const previousKey = previous && (await unwrapWithCode(previous, code));
+  const previousKey = previous && (await unwrapWithSecret(previous, secret));
   if (!previous || !previousKey) throw new RecoveryCodeMismatchError();
   console.info('[e2ee] the recovery code opens the retained previous backup version, not the current one; restoring from it');
   try {
@@ -441,10 +472,14 @@ export async function restoreKeyBackup(userId: string, code: string): Promise<nu
   }
 }
 
-/** The version's private key if `code` opens its wrapped copy, else null. */
-async function unwrapWithCode(info: RecoverableVersion, code: string): Promise<BackupDecryptionKey | null> {
+/** The version's private key if the code or passphrase opens its copy of it, else null. */
+async function unwrapWithSecret(info: RecoverableVersion, secret: BackupSecret): Promise<BackupDecryptionKey | null> {
   try {
-    return BackupDecryptionKey.fromBase64(await unwrapBackupKey(info.wrapped_private_key, info.salt, code));
+    if (secret.kind === 'passphrase') {
+      if (!info.passphrase) return null;
+      return BackupDecryptionKey.fromBase64(await unwrapWithPassphrase(info.passphrase, secret.secret));
+    }
+    return BackupDecryptionKey.fromBase64(await unwrapBackupKey(info.wrapped_private_key, info.salt, secret.secret));
   } catch (e) {
     // Web Crypto missing (an insecure context) is not a wrong code, and must not be reported
     // as one - that tells someone their code is bad when the problem is how they reached the
@@ -573,6 +608,50 @@ async function importFromBackup(
  * Immediate, unlike a replacement: there is no code left that could ever open it. Needs the
  * account password again (see createBackupVersion).
  */
+/**
+ * Whether `secret` opens the current backup - checked against its public key, here, without
+ * importing anything. Lets a flow confirm the code or passphrase before asking for more.
+ */
+export async function verifyBackupSecret(secret: BackupSecret): Promise<boolean> {
+  const info = await getBackupRecovery();
+  if (!isRecoverable(info)) throw new NoBackupError();
+  const key = await unwrapWithSecret(info, secret);
+  if (!key) return false;
+  try {
+    return key.megolmV1PublicKey.publicKeyBase64 === info.auth_data.public_key;
+  } finally {
+    key.free();
+  }
+}
+
+/**
+ * Add or change the passphrase that opens the current backup. `unlock` (the recovery code or
+ * the current passphrase) opens the backup's private key here, on this device; it is wrapped
+ * again under the new passphrase and only that copy goes to the server. The key is checked
+ * against the backup's public key first, so a wrong unlock never stores a copy of nothing.
+ */
+export async function setKeyBackupPassphrase(unlock: BackupSecret, newPassphrase: string, password: string): Promise<void> {
+  const info = await getBackupRecovery();
+  if (!isRecoverable(info)) throw new NoBackupError();
+  if (unlock.kind === 'passphrase' && !info.passphrase) throw new NoPassphraseError();
+  const key = await unwrapWithSecret(info, unlock);
+  if (!key) throw new RecoveryCodeMismatchError();
+  try {
+    if (key.megolmV1PublicKey.publicKeyBase64 !== info.auth_data.public_key) throw new RecoveryCodeMismatchError();
+    const copy = await wrapWithPassphrase(key.toBase64(), newPassphrase);
+    await setBackupPassphrase(info.version, copy, password);
+  } finally {
+    key.free();
+  }
+}
+
+/** Remove the current backup's passphrase; the recovery code still opens it. */
+export async function removeKeyBackupPassphrase(password: string): Promise<void> {
+  const info = await getBackupVersion();
+  if (!info.exists || !info.version) throw new NoBackupError();
+  await removeBackupPassphrase(info.version, password);
+}
+
 export async function resetKeyBackup(password: string): Promise<void> {
   const info = await getBackupVersion();
   if (!info.exists || !info.version) return;

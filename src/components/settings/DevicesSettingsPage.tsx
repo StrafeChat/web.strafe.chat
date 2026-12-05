@@ -5,10 +5,12 @@ import { E2eeStoreUnusableError, getMachine, getCurrentDeviceId } from '../../li
 import { setRecoveryPrompt } from '../../stores/recoveryPrompt';
 import { getOwnFingerprint, getBackupStatus, hasLegacyPinBackup, type BackupStatus } from '../../lib/e2ee';
 import {
-  createBackupWithPrompt,
   importLegacyWithPrompt,
   regenerateBackupWithPrompt,
+  removePassphraseWithPrompt,
   restoreWithPrompt,
+  setPassphraseWithPrompt,
+  setupBackupWithIntro,
 } from '../../stores/e2eeBackup';
 import { confirmDialog } from '../../stores/confirmDialog';
 import { auth } from '../../stores/auth';
@@ -218,6 +220,12 @@ export const DevicesSettingsPage: Component = () => {
               </Show>
             </Show>
             {backupError() && <p class="mt-1 text-xs text-destructive">{backupError()}</p>}
+            <Show when={backup()?.exists}>
+              <p class="mt-1 text-xs leading-snug text-muted-foreground" data-backup-unlock>
+                <i class={`fa-solid ${backup()?.hasPassphrase ? 'fa-brain' : 'fa-key'} me-1 text-[10px]`} aria-hidden="true" />
+                {backup()?.hasPassphrase ? t('settings.devices.backupOpensWithBoth') : t('settings.devices.backupOpensWithCode')}
+              </p>
+            </Show>
           </div>
           <div class="flex shrink-0 flex-wrap justify-end gap-2">
             <Show when={backup()?.exists}>
@@ -226,13 +234,23 @@ export const DevicesSettingsPage: Component = () => {
               <Button size="sm" variant="ghost" loading={backupBusy()} onClick={() => runBackupAction(restore)}>
                 {t('settings.devices.backupRestore')}
               </Button>
+              {/* A passphrase is a second way into the same backup: adding, changing or removing
+                  it never touches the backup or its recovery code. */}
+              <Button size="sm" variant="ghost" loading={backupBusy()} onClick={() => runBackupAction(setPassphraseWithPrompt)} data-backup-passphrase>
+                {backup()?.hasPassphrase ? t('settings.devices.backupChangePassphrase') : t('settings.devices.backupSetPassphrase')}
+              </Button>
+              <Show when={backup()?.hasPassphrase}>
+                <Button size="sm" variant="ghost" loading={backupBusy()} onClick={() => runBackupAction(removePassphraseWithPrompt)}>
+                  {t('settings.devices.backupRemovePassphrase')}
+                </Button>
+              </Show>
             </Show>
             <Button
               size="sm"
               variant="outline"
               loading={backupBusy()}
               onClick={() =>
-                runBackupAction(backup()?.exists ? regenerateBackupWithPrompt : createBackupWithPrompt)
+                runBackupAction(backup()?.exists ? regenerateBackupWithPrompt : (id) => setupBackupWithIntro(id, { startAtChoice: true }))
               }
             >
               {backup()?.exists ? t('settings.devices.backupReplace') : t('settings.devices.backupSetup')}
