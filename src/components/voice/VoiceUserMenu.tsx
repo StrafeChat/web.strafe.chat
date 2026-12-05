@@ -9,6 +9,7 @@ import {
   serverDeafen,
   serverMute,
   setStreamMuted,
+  setStreamWatching,
   setStreamVolume,
   setUserLocalMuted,
   setUserVolume,
@@ -179,7 +180,7 @@ export const VoiceUserMenu: Component = () => {
             </Show>
             {/* Their screen share's sound, apart from their voice: turn a loud game down, or
                 mute it, and still hear them talk. */}
-            <Show when={!isSelf() && !!voice.media[tg().userId]?.screen}>
+            <Show when={!isSelf() && (!!voice.media[tg().userId]?.screen || !!state()?.self_stream)}>
               <div class={appMenuSeparator} role="separator" />
               <div class="px-3 py-1.5" data-stream-volume>
                 <label class={`flex items-center justify-between !px-0 !pt-0 ${appMenuLabel}`}>
@@ -201,6 +202,16 @@ export const VoiceUserMenu: Component = () => {
               <button type="button" role="menuitemcheckbox" aria-checked={streamMuted()} class={appMenuItemDefault} onClick={() => setStreamMuted(tg().userId, !streamMuted())}>
                 <i class={`fa-solid ${streamMuted() ? 'fa-volume-high' : 'fa-volume-xmark'} ${appMenuIcon}`} aria-hidden="true" />
                 {streamMuted() ? t('voice.menu.unmuteStream') : t('voice.menu.muteStream')}
+              </button>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={!!voice.unwatched[tg().userId]}
+                class={appMenuItemDefault}
+                onClick={() => setStreamWatching(tg().userId, !!voice.unwatched[tg().userId])}
+              >
+                <i class={`fa-solid ${voice.unwatched[tg().userId] ? 'fa-eye' : 'fa-eye-slash'} ${appMenuIcon}`} aria-hidden="true" />
+                {voice.unwatched[tg().userId] ? t('voice.watchStream') : t('voice.stopWatching')}
               </button>
             </Show>
             <Show when={showModeration()}>

@@ -1,7 +1,7 @@
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, onCleanup, Show } from 'solid-js';
 import type { VoiceState } from '../../api/voice';
-import { hasStreamAudio, setStreamMuted, trackFor, voice } from '../../stores/voice';
+import { hasStreamAudio, setStreamMuted, setStreamWatching, trackFor, voice } from '../../stores/voice';
 import { voiceSettings } from '../../stores/voiceSettings';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { Tooltip } from '../ui/Tooltip';
@@ -54,6 +54,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
 
   const muted = () => props.state.self_mute || props.state.mute;
   const streamMuted = () => !!voice.streamMuted[props.state.user_id];
+  const unwatched = () => props.kind === 'screen' && !props.isLocal && !!voice.unwatched[props.state.user_id];
   const showStreamMute = () => props.kind === 'screen' && !props.isLocal && hasStreamAudio(props.state.user_id);
   function toggleFullscreen(e: MouseEvent) {
     e.stopPropagation();
@@ -98,10 +99,33 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
         <Show
           when={props.kind === 'user'}
           fallback={
-            <div class="flex flex-col items-center gap-2 text-muted-foreground">
-              <i class="fa-solid fa-display text-2xl" aria-hidden="true" />
-              <span class="text-xs">{t('voice.streamLoading')}</span>
-            </div>
+            <Show
+              when={unwatched()}
+              fallback={
+                <div class="flex flex-col items-center gap-2 text-muted-foreground">
+                  <i class="fa-solid fa-display text-2xl" aria-hidden="true" />
+                  <span class="text-xs">{t('voice.streamLoading')}</span>
+                </div>
+              }
+            >
+              {/* Stopped watching: nothing is downloaded, and one click brings it back. */}
+              <div class="flex flex-col items-center gap-2 px-3 text-center text-muted-foreground" data-stream-unwatched>
+                <i class="fa-solid fa-eye-slash text-2xl" aria-hidden="true" />
+                <Show when={!props.compact}>
+                  <span class="text-xs">{t('voice.notWatching', { name: props.name })}</span>
+                </Show>
+                <button
+                  type="button"
+                  class="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setStreamWatching(props.state.user_id, true);
+                  }}
+                >
+                  {t('voice.watchStream')}
+                </button>
+              </div>
+            </Show>
           }
         >
           <MessageAvatar
@@ -176,6 +200,23 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
                 }}
               >
                 <i class={`fa-solid ${streamMuted() ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs`} aria-hidden="true" />
+              </button>
+            </Tooltip>
+          </Show>
+          <Show when={!props.isLocal}>
+            <Tooltip label={t('voice.stopWatching')} inline side="bottom">
+              <button
+                type="button"
+                class="flex size-8 items-center justify-center rounded-md bg-black/60 text-white opacity-0 backdrop-blur transition-opacity hover:bg-black/80 group-hover:opacity-100 focus-visible:opacity-100"
+                aria-label={t('voice.stopWatching')}
+                data-stream-stop-watching
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+                  setStreamWatching(props.state.user_id, false);
+                }}
+              >
+                <i class="fa-solid fa-eye-slash text-xs" aria-hidden="true" />
               </button>
             </Tooltip>
           </Show>

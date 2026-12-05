@@ -130,6 +130,9 @@ interface VoiceStoreState {
   streamVolumes: Record<string, number>;
   /** Screen shares whose audio is muted here while their voice still plays. Persisted. */
   streamMuted: Record<string, boolean>;
+  /** Screen shares this device stopped watching (not subscribed: neither video nor its audio
+   * is downloaded). For this call only; cleared when that person stops sharing. */
+  unwatched: Record<string, boolean>;
   /** Microphone input level while connected (dBFS), for meters. */
   micLevel: number;
   /** True while a VoiceStage is on screen (the dock hides its duplicate controls). */
@@ -218,6 +221,7 @@ export const [voice, setVoice] = createStore<VoiceStoreState>({
   localMuted: loadJSON<Record<string, boolean>>(LOCAL_MUTED_KEY, {}),
   streamVolumes: clampVolumes(loadJSON<Record<string, number>>(STREAM_VOLUMES_KEY, {})),
   streamMuted: loadJSON<Record<string, boolean>>(STREAM_MUTED_KEY, {}),
+  unwatched: {},
   micLevel: -100,
   stageVisible: false,
 });
@@ -536,6 +540,12 @@ function wireRoom(room: Room, gen: number) {
       markUnencrypted(uid, true);
       return;
     }
+    // A stream this device stopped watching: LiveKit subscribes on its own (on publish, or
+    // after a reconnect), so the choice is applied again here.
+    if ((pub.source === Track.Source.ScreenShare || pub.source === Track.Source.ScreenShareAudio) && voice.unwatched[uid]) {
+      void pub.setSubscribed(false);
+      return;
+    }
     if (track.kind === Track.Kind.Audio) {
       live.audioElements.get(pub.trackSid)?.remove();
       const el = track.attach();
@@ -815,6 +825,7 @@ function teardownLocal() {
       produce((s) => {
         s.speaking = {};
         s.media = {};
+        s.unwatched = {};
         s.focus = null;
         s.micLevel = -100;
       })
@@ -1477,6 +1488,31 @@ export function setStreamMuted(userId: string, muted: boolean): void {
   applyAllVolumes();
 }
 
+/**
+ * Stop or resume watching someone's screen share. Stopping unsubscribes from its video and
+ * its audio, so neither is downloaded (Discord's "Stop watching"); their voice and camera
+ * are untouched. The tile stays, with a button to watch again.
+ */
+export function setStreamWatching(userId: string, watching: boolean): void {
+  setVoice(
+    produce((s) => {
+      if (watching) delete s.unwatched[userId];
+      else s.unwatched[userId] = true;
+      if (!watching && s.focus === `${userId}:screen`) s.focus = null;
+    })
+  );
+  const room = live.room;
+  if (!room) return;
+  for (const p of room.remoteParticipants.values()) {
+    if (userIdOf(p) !== userId) continue;
+    for (const pub of p.trackPublications.values()) {
+      if (pub.source === Track.Source.ScreenShare || pub.source === Track.Source.ScreenShareAudio) {
+        void pub.setSubscribed(watching);
+      }
+    }
+  }
+}
+
 /** Whether a user's screen share is coming through with audio. */
 export function hasStreamAudio(userId: string): boolean {
   void trackVersion();
@@ -1884,6 +1920,14 @@ export function initVoiceHandlers(): () => void {
         const inMyCall = voice.session.status === 'connected' && voice.session.roomId === st.room_id && st.user_id !== auth.user?.id;
         const wasHere = inMyCall && !!voice.byRoom[st.room_id]?.some((x) => x.user_id === st.user_id);
         const applied = applyStateEvent(st);
+        // They stopped sharing (or left): their next share starts out watched.
+        if ((st.left || st.self_stream === false) && voice.unwatched[st.user_id]) {
+          setVoice(
+            produce((s) => {
+              delete s.unwatched[st.user_id];
+            })
+          );
+        }
         if (inMyCall && applied) {
           if (st.left && wasHere) playVoiceSound('leave');
           else if (!st.left && !wasHere) playVoiceSound('join');
