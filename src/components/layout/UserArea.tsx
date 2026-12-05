@@ -269,7 +269,7 @@ export const UserArea: Component = () => {
                     name={displayName()}
                     avatar={auth.user?.avatar}
                     user={auth.user?.id}
-                    class="size-20 border-4 border-popover bg-primary text-2xl font-semibold text-primary-foreground shadow-lg shadow-black/30"
+                    class="size-20 border-4 border-popover text-2xl font-semibold shadow-lg shadow-black/30"
                   />
                   <span class="absolute bottom-0.5 right-0.5">
                     <PresenceDot userId={userId()} class="size-5" borderClass="border-popover" />

@@ -370,6 +370,7 @@ const MemberRow: Component<{
 
   return (
     <div
+      data-avatar-hover
       class={`group/member flex items-center gap-1 rounded-lg px-2 py-[var(--density-member-py)] transition-colors hover:bg-accent/50`}
       onContextMenu={(e) => {
         const extraItems = buildSpaceModerationItems(moderationContext());
@@ -400,6 +401,7 @@ const MemberRow: Component<{
             avatar={profile().avatar}
             user={props.p}
             class={`size-8 text-[13px] ${props.dim ? 'opacity-60 transition-opacity group-hover/member:opacity-100' : ''}`}
+            hoverPlay
           />
           <span class="absolute -bottom-px -end-px">
             <PresenceDot userId={props.p.id} class="size-3.5" />

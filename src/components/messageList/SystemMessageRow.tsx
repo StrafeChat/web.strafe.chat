@@ -160,6 +160,7 @@ export const SystemMessageRow: Component<SystemMessageRowProps> = (props) => {
   return (
     <div
       data-msg-id={props.msg.id}
+      data-avatar-hover
       class={`my-1 rounded-xl border ${meta().tone.card}`}
       onContextMenu={(e) => props.onContextMenu?.(e)}
     >
@@ -187,7 +188,7 @@ export const SystemMessageRow: Component<SystemMessageRowProps> = (props) => {
           }
         >
           <span class="relative shrink-0">
-            <MessageAvatar name={person()?.name ?? '?'} avatar={person()?.avatar} user={person()} class="size-8 text-xs" />
+            <MessageAvatar name={person()?.name ?? '?'} avatar={person()?.avatar} user={person()} class="size-8 text-xs" hoverPlay />
             <Show when={personId()}>
               <button
                 type="button"
