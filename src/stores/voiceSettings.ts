@@ -51,6 +51,10 @@ export interface VoiceSettings {
   pttReleaseMs: number;
   /** Mirror your own camera preview (does not affect what others see). */
   mirrorCamera: boolean;
+  /** Sounds for people joining / leaving your call and your own mute / deafen. */
+  callSounds: boolean;
+  /** Their loudness, 0..100 (percent). */
+  callSoundsVolume: number;
 }
 
 const DEFAULTS: VoiceSettings = {
@@ -73,6 +77,8 @@ const DEFAULTS: VoiceSettings = {
   pttKey: '`',
   pttReleaseMs: 200,
   mirrorCamera: true,
+  callSounds: true,
+  callSoundsVolume: 60,
 };
 
 function clamp(v: unknown, lo: number, hi: number, d: number): number {
@@ -116,6 +122,8 @@ function load(): VoiceSettings {
         pttKey: typeof p.pttKey === 'string' ? p.pttKey : DEFAULTS.pttKey,
         pttReleaseMs: clamp(p.pttReleaseMs, 0, 2000, DEFAULTS.pttReleaseMs),
         mirrorCamera: p.mirrorCamera ?? DEFAULTS.mirrorCamera,
+        callSounds: p.callSounds ?? DEFAULTS.callSounds,
+        callSoundsVolume: clamp(p.callSoundsVolume, 0, 100, DEFAULTS.callSoundsVolume),
       };
     }
   } catch {

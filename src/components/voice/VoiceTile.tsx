@@ -1,7 +1,7 @@
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, onCleanup, Show } from 'solid-js';
 import type { VoiceState } from '../../api/voice';
-import { trackFor, voice } from '../../stores/voice';
+import { hasStreamAudio, setStreamMuted, trackFor, voice } from '../../stores/voice';
 import { voiceSettings } from '../../stores/voiceSettings';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { Tooltip } from '../ui/Tooltip';
@@ -32,6 +32,7 @@ export interface VoiceTileProps {
  */
 export const VoiceTile: Component<VoiceTileProps> = (props) => {
   let videoEl: HTMLVideoElement | undefined;
+  let tileEl: HTMLDivElement | undefined;
   const media = () => voice.media[props.state.user_id];
   const sid = () => (props.kind === 'screen' ? media()?.screen : media()?.camera);
   // A memo, so the attach effect below only re-runs when the Track object itself
@@ -52,10 +53,20 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
   });
 
   const muted = () => props.state.self_mute || props.state.mute;
+  const streamMuted = () => !!voice.streamMuted[props.state.user_id];
+  const showStreamMute = () => props.kind === 'screen' && !props.isLocal && hasStreamAudio(props.state.user_id);
+  function toggleFullscreen(e: MouseEvent) {
+    e.stopPropagation();
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void tileEl?.requestFullscreen?.().catch(() => undefined);
+  }
   const deafened = () => props.state.self_deaf || props.state.deaf;
 
   return (
     <div
+      ref={(el) => {
+        tileEl = el;
+      }}
       role={props.onClick ? 'button' : undefined}
       tabIndex={props.onClick ? 0 : undefined}
       class={`group relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black/55 ring-2 transition-[box-shadow,ring-color] duration-150 ${
@@ -142,6 +153,42 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
               <i class="fa-solid fa-volume-xmark text-[11px]" aria-hidden="true" />
             </span>
           </Show>
+        </div>
+      </Show>
+
+      {/* A stream's own controls: mute its sound (the sharer's voice keeps playing) and
+          fullscreen. On hover, and the mute stays up while it is on so it is never forgotten. */}
+      <Show when={props.kind === 'screen' && track() && !props.compact}>
+        <div class="absolute end-2 top-2 flex items-center gap-1">
+          <Show when={showStreamMute()}>
+            <Tooltip label={streamMuted() ? t('voice.menu.unmuteStream') : t('voice.menu.muteStream')} inline side="bottom">
+              <button
+                type="button"
+                class={`flex size-8 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur transition-opacity hover:bg-black/80 ${
+                  streamMuted() ? 'opacity-100 text-red-300' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+                }`}
+                aria-label={streamMuted() ? t('voice.menu.unmuteStream') : t('voice.menu.muteStream')}
+                aria-pressed={streamMuted()}
+                data-stream-mute
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setStreamMuted(props.state.user_id, !streamMuted());
+                }}
+              >
+                <i class={`fa-solid ${streamMuted() ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs`} aria-hidden="true" />
+              </button>
+            </Tooltip>
+          </Show>
+          <Tooltip label={t('voice.fullscreen')} inline side="bottom">
+            <button
+              type="button"
+              class="flex size-8 items-center justify-center rounded-md bg-black/60 text-white opacity-0 backdrop-blur transition-opacity hover:bg-black/80 group-hover:opacity-100 focus-visible:opacity-100"
+              aria-label={t('voice.fullscreen')}
+              onClick={toggleFullscreen}
+            >
+              <i class="fa-solid fa-expand text-xs" aria-hidden="true" />
+            </button>
+          </Tooltip>
         </div>
       </Show>
 

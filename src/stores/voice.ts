@@ -41,6 +41,7 @@ import { auth } from './auth';
 import { registerUserIdentity } from './federationIds';
 import { onStargateEvent } from '../services/stargate/client';
 import { audioConstraints, setVoiceSettings, voiceSettings } from './voiceSettings';
+import { playVoiceSound } from '../lib/voice/sounds';
 import { comboFromEvent, hasStrongModifier, isTextEntry } from './keybinds';
 import { createMicPipeline, createVadGate, createVoiceAudioContext, type MicPipeline } from '../lib/voice/micPipeline';
 import { screenShareCaptureOptions, screenShareEncoding } from '../lib/voice/screenShare';
@@ -125,6 +126,10 @@ interface VoiceStoreState {
   userVolumes: Record<string, number>;
   /** Locally muted users (this device only). Persisted. */
   localMuted: Record<string, boolean>;
+  /** Per-user volume of their screen share's audio, 0..200 (%), apart from their voice. Persisted. */
+  streamVolumes: Record<string, number>;
+  /** Screen shares whose audio is muted here while their voice still plays. Persisted. */
+  streamMuted: Record<string, boolean>;
   /** Microphone input level while connected (dBFS), for meters. */
   micLevel: number;
   /** True while a VoiceStage is on screen (the dock hides its duplicate controls). */
@@ -139,6 +144,8 @@ interface VoiceStoreState {
 
 const VOLUMES_KEY = 'strafe_voice_volumes';
 const LOCAL_MUTED_KEY = 'strafe_voice_local_muted';
+const STREAM_VOLUMES_KEY = 'strafe_voice_stream_volumes';
+const STREAM_MUTED_KEY = 'strafe_voice_stream_muted';
 /** How long an incoming call rings before the prompt gives up. */
 export const RING_TIMEOUT_MS = 45_000;
 /** How long LiveKit may say someone left before we believe it: a resume or a reconnect under
@@ -209,6 +216,8 @@ export const [voice, setVoice] = createStore<VoiceStoreState>({
   focus: null,
   userVolumes: clampVolumes(loadJSON<Record<string, number>>(VOLUMES_KEY, {})),
   localMuted: loadJSON<Record<string, boolean>>(LOCAL_MUTED_KEY, {}),
+  streamVolumes: clampVolumes(loadJSON<Record<string, number>>(STREAM_VOLUMES_KEY, {})),
+  streamMuted: loadJSON<Record<string, boolean>>(STREAM_MUTED_KEY, {}),
   micLevel: -100,
   stageVisible: false,
 });
@@ -241,6 +250,12 @@ export function isConnectedTo(roomId: string): boolean {
 export function effectiveUserVolume(userId: string): number {
   if (voice.localMuted[userId]) return 0;
   return ((voice.userVolumes[userId] ?? 100) / 100) * (voiceSettings.outputVolume / 100);
+}
+
+/** What a user's screen-share audio plays at: its own volume and mute, never their voice's. */
+export function effectiveStreamVolume(userId: string): number {
+  if (voice.streamMuted[userId]) return 0;
+  return ((voice.streamVolumes[userId] ?? 100) / 100) * (voiceSettings.outputVolume / 100);
 }
 
 // ---- LiveKit session -----------------------------------------------------------------------
@@ -356,13 +371,14 @@ function audioSink(): HTMLElement {
  */
 function applyVolume(p: RemoteParticipant) {
   const uid = userIdOf(p);
-  let v = effectiveUserVolume(uid);
-  if (voice.session.selfDeaf || voice.session.serverDeaf) v = 0;
+  const deaf = voice.session.selfDeaf || voice.session.serverDeaf;
   const st = voice.byRoom[voice.session.roomId ?? '']?.find((s) => s.user_id === uid);
-  if (live.ducked && !st?.priority_speaker) v *= 0.35;
-  const vol = Math.min(2, Math.max(0, v));
-  p.setVolume(vol, Track.Source.Microphone);
-  p.setVolume(vol, Track.Source.ScreenShareAudio);
+  const duck = live.ducked && !st?.priority_speaker ? 0.35 : 1;
+  const clampGain = (v: number) => Math.min(2, Math.max(0, deaf ? 0 : v * duck));
+  // Voice and screen-share audio are set apart: a stream can be turned down or muted while
+  // its sharer is still heard, and muting the person leaves what they share alone.
+  p.setVolume(clampGain(effectiveUserVolume(uid)), Track.Source.Microphone);
+  p.setVolume(clampGain(effectiveStreamVolume(uid)), Track.Source.ScreenShareAudio);
 }
 
 function applyAllVolumes() {
@@ -1159,6 +1175,7 @@ export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = 
   flushPendingKeys();
 
   setVoice('session', 'status', 'connected');
+  playVoiceSound('join');
   if (voiceSettings.outputDeviceId) {
     void room.switchActiveDevice('audiooutput', voiceSettings.outputDeviceId).catch(() => undefined);
   }
@@ -1190,6 +1207,8 @@ export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = 
 export async function leaveVoiceRoom(): Promise<void> {
   live.movingTo = null;
   const pending = live.joinRequest;
+  const leftRoom = voice.session.status !== 'idle' ? voice.session.roomId : null;
+  if (leftRoom) playVoiceSound('leave');
   teardownLocal();
   // Hung up while the join request was still out: a leave sent now reaches the server
   // first, finds nothing, and the join then creates the state anyway - in a PM, ringing
@@ -1210,6 +1229,35 @@ export async function leaveVoiceRoom(): Promise<void> {
   } catch {
     /* the webhook / reconciler clean up regardless */
   }
+  // We have hung up, so we are in no voice room: take ourselves off every list now rather
+  // than wait for our own "left" to come back over the gateway. When that event never
+  // arrived (a lost subscription, a gateway hiccup) the room went on listing us after the
+  // call had ended, with our status already cleared. A moment later the room is read back
+  // from the server, which settles anything else the event would have told us.
+  if (voice.session.status === 'idle') {
+    forgetOwnVoiceStates();
+    if (leftRoom) {
+      window.setTimeout(() => {
+        if (voice.session.status === 'idle') void refreshVoiceStates(leftRoom).catch(() => undefined);
+      }, 1500);
+    }
+  }
+}
+
+/** Remove the signed-in user from every room's voice list (they have no voice state). */
+function forgetOwnVoiceStates() {
+  const me = auth.user?.id;
+  if (!me) return;
+  setVoice(
+    produce((s) => {
+      for (const [rid, list] of Object.entries(s.byRoom)) {
+        const i = list.findIndex((x) => x.user_id === me);
+        if (i < 0) continue;
+        list.splice(i, 1);
+        if (list.length === 0) delete s.byRoom[rid];
+      }
+    })
+  );
 }
 
 // ---- self controls ---------------------------------------------------------------------
@@ -1230,6 +1278,7 @@ async function syncMicMute() {
 }
 
 export async function setMuted(muted: boolean): Promise<void> {
+  if (voice.session.status !== 'idle' && voice.session.selfMute !== muted) playVoiceSound(muted ? 'mute' : 'unmute');
   setVoice('session', 'selfMute', muted);
   await syncMicMute();
   if (voice.session.roomId) void patchVoiceState({ self_mute: muted }).catch(() => undefined);
@@ -1246,6 +1295,7 @@ export function toggleMute(): void {
 }
 
 export async function setDeafened(deaf: boolean): Promise<void> {
+  if (voice.session.status !== 'idle' && voice.session.selfDeaf !== deaf) playVoiceSound(deaf ? 'deafen' : 'undeafen');
   batch(() => {
     setVoice('session', 'selfDeaf', deaf);
     // Deafen implies mute; undeafen restores the mic (Discord semantics).
@@ -1407,6 +1457,36 @@ export function setUserLocalMuted(userId: string, muted: boolean): void {
   );
   saveJSON(LOCAL_MUTED_KEY, { ...voice.localMuted });
   applyAllVolumes();
+}
+
+export function setStreamVolume(userId: string, percent: number): void {
+  const v = Math.min(MAX_USER_VOLUME, Math.max(0, Math.round(percent)));
+  setVoice('streamVolumes', userId, v);
+  saveJSON(STREAM_VOLUMES_KEY, { ...voice.streamVolumes });
+  applyAllVolumes();
+}
+
+export function setStreamMuted(userId: string, muted: boolean): void {
+  setVoice(
+    produce((s) => {
+      if (muted) s.streamMuted[userId] = true;
+      else delete s.streamMuted[userId];
+    })
+  );
+  saveJSON(STREAM_MUTED_KEY, { ...voice.streamMuted });
+  applyAllVolumes();
+}
+
+/** Whether a user's screen share is coming through with audio. */
+export function hasStreamAudio(userId: string): boolean {
+  void trackVersion();
+  const room = live.room;
+  if (!room) return false;
+  for (const p of room.remoteParticipants.values()) {
+    if (userIdOf(p) !== userId) continue;
+    if (p.getTrackPublication(Track.Source.ScreenShareAudio)) return true;
+  }
+  return false;
 }
 
 export function setVoiceFocus(key: string | null): void {
@@ -1800,7 +1880,14 @@ export function initVoiceHandlers(): () => void {
         const st = payload as unknown as VoiceStateEvent;
         if (!st.room_id || !st.user_id) return;
         for (const events of live.snapshotEvents) events.push(st);
+        // A join or leave in the call we are in (not our own: those play on our side).
+        const inMyCall = voice.session.status === 'connected' && voice.session.roomId === st.room_id && st.user_id !== auth.user?.id;
+        const wasHere = inMyCall && !!voice.byRoom[st.room_id]?.some((x) => x.user_id === st.user_id);
         const applied = applyStateEvent(st);
+        if (inMyCall && applied) {
+          if (st.left && wasHere) playVoiceSound('leave');
+          else if (!st.left && !wasHere) playVoiceSound('join');
+        }
         if (st.user_id === auth.user?.id) applyOwnState(st);
         // Someone answering ends the ring for them; someone leaving may end the call.
         const call = voice.calls[st.room_id];
@@ -1873,11 +1960,15 @@ export function clearVoice(): void {
       // Keyed by the people this account has been in calls with: not for whoever signs in next.
       s.userVolumes = {};
       s.localMuted = {};
+      s.streamVolumes = {};
+      s.streamMuted = {};
     })
   );
   try {
     localStorage.removeItem(VOLUMES_KEY);
     localStorage.removeItem(LOCAL_MUTED_KEY);
+    localStorage.removeItem(STREAM_VOLUMES_KEY);
+    localStorage.removeItem(STREAM_MUTED_KEY);
   } catch {
     /* ignore */
   }

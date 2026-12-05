@@ -8,6 +8,8 @@ import {
   moveMember,
   serverDeafen,
   serverMute,
+  setStreamMuted,
+  setStreamVolume,
   setUserLocalMuted,
   setUserVolume,
   voice,
@@ -77,6 +79,8 @@ export const VoiceUserMenu: Component = () => {
   });
   const volume = () => voice.userVolumes[target()?.userId ?? ''] ?? 100;
   const localMuted = () => !!voice.localMuted[target()?.userId ?? ''];
+  const streamVolume = () => voice.streamVolumes[target()?.userId ?? ''] ?? 100;
+  const streamMuted = () => !!voice.streamMuted[target()?.userId ?? ''];
 
   function place() {
     const tg = target();
@@ -171,6 +175,32 @@ export const VoiceUserMenu: Component = () => {
               <button type="button" role="menuitemcheckbox" aria-checked={localMuted()} class={appMenuItemDefault} onClick={() => setUserLocalMuted(tg().userId, !localMuted())}>
                 <i class={`fa-solid ${localMuted() ? 'fa-volume-high' : 'fa-volume-xmark'} ${appMenuIcon}`} aria-hidden="true" />
                 {localMuted() ? t('voice.menu.unmuteLocal') : t('voice.menu.muteLocal')}
+              </button>
+            </Show>
+            {/* Their screen share's sound, apart from their voice: turn a loud game down, or
+                mute it, and still hear them talk. */}
+            <Show when={!isSelf() && !!voice.media[tg().userId]?.screen}>
+              <div class={appMenuSeparator} role="separator" />
+              <div class="px-3 py-1.5" data-stream-volume>
+                <label class={`flex items-center justify-between !px-0 !pt-0 ${appMenuLabel}`}>
+                  <span>{t('voice.menu.streamVolume')}</span>
+                  <span class="font-mono text-[11px] normal-case tracking-normal">{streamMuted() ? t('voice.menu.streamMutedShort') : `${streamVolume()}%`}</span>
+                </label>
+                <input
+                  type="range"
+                  min={0}
+                  max={MAX_USER_VOLUME}
+                  step={1}
+                  value={streamVolume()}
+                  disabled={streamMuted()}
+                  class="mt-1.5 w-full accent-primary disabled:opacity-40"
+                  aria-label={t('voice.menu.streamVolume')}
+                  onInput={(e) => setStreamVolume(tg().userId, Number(e.currentTarget.value))}
+                />
+              </div>
+              <button type="button" role="menuitemcheckbox" aria-checked={streamMuted()} class={appMenuItemDefault} onClick={() => setStreamMuted(tg().userId, !streamMuted())}>
+                <i class={`fa-solid ${streamMuted() ? 'fa-volume-high' : 'fa-volume-xmark'} ${appMenuIcon}`} aria-hidden="true" />
+                {streamMuted() ? t('voice.menu.unmuteStream') : t('voice.menu.muteStream')}
               </button>
             </Show>
             <Show when={showModeration()}>
