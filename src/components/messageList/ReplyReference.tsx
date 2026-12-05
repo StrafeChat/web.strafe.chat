@@ -87,7 +87,7 @@ export const ReplyReference: Component<ReplyReferenceProps> = (props) => {
             if (props.roomId) void jumpToMessage(props.roomId, props.replyToId);
           }}
         >
-          <MessageAvatar name={sender()!.name} avatar={sender()!.avatar} user={sender()} class="size-4 text-[9px] ring-0" />
+          <MessageAvatar name={sender()!.name} avatar={sender()!.avatar} user={sender()} class="size-4 text-[9px] ring-0" hoverPlay />
           <span
             class={`shrink-0 font-semibold group-hover/reply:underline ${senderNameColor() ? '' : 'text-foreground/90'}`}
             style={senderNameStyle()}

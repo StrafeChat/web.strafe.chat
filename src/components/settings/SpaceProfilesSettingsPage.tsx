@@ -439,7 +439,7 @@ export const SpaceProfilesSettingsPage: Component<SpaceProfilesSettingsPageProps
                       name={preview().name}
                       avatar={preview().avatar}
                       user={myId()}
-                      class="size-20 border-4 border-popover bg-primary text-2xl font-semibold text-primary-foreground shadow-lg shadow-black/30"
+                      class="size-20 border-4 border-popover text-2xl font-semibold shadow-lg shadow-black/30"
                     />
                   </div>
                   <div class="px-4 pb-4 pt-2.5">

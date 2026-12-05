@@ -734,7 +734,7 @@ export const DevelopersSettingsPage: Component = () => {
                             name={bName() || bot().display_name || bot().username}
                             avatar={bot().avatar}
                             user={bot()}
-                            class="pointer-events-none size-16 border-[3px] border-card bg-primary text-lg text-primary-foreground shadow-md"
+                            class="pointer-events-none size-16 border-[3px] border-card text-lg shadow-md"
                           />
                           <span class="pointer-events-none absolute inset-0 rounded-full bg-black/0 transition-colors group-hover/avatar:bg-black/55 group-focus-visible/avatar:bg-black/50" />
                           <span class="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full px-2 text-center text-[10px] font-semibold leading-tight text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100">
