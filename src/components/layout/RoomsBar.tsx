@@ -337,7 +337,7 @@ export const RoomsBar: Component = () => {
                             ]
                           : []),
                         {
-                          label: t('contextMenu.copyRoomId'),
+                          label: t('contextMenu.copyRoomId'), kind: 'copyId' as const,
                           icon: 'fa-copy',
                           onClick: () => navigator.clipboard.writeText(room.id),
                         },

@@ -123,6 +123,28 @@ export interface ElectronDesktopBridge {
     /** strafe:games:activity, pushed to the main window on change; returns the unsubscribe. */
     onActivityChanged(cb: (activity: GameActivity | null) => void): () => void;
   };
+
+  /**
+   * Single sign-on's way back into the app (RFC 8252 loopback): the system browser finishes
+   * at the instance's /auth/sso/callback page, which forwards the code to
+   * http://127.0.0.1:<port>/sso. Optional: a shell from before it has none, and the page then
+   * asks for an update. Additive, so `version` stays 1.
+   */
+  sso?: {
+    /** strafe:sso:listen - a one-shot listener on 127.0.0.1; resolves with its port. */
+    listen(): Promise<number>;
+    /** strafe:sso:wait - what the browser brought back (or null after ten minutes / cancel). */
+    wait(port: number): Promise<SsoLoopbackResult | null>;
+    /** strafe:sso:cancel - stop listening; a pending wait resolves null. */
+    cancel(port: number): Promise<void>;
+  };
+}
+
+/** The query the callback page forwarded to the loopback listener. */
+export interface SsoLoopbackResult {
+  code?: string;
+  state?: string;
+  error?: string;
 }
 
 declare global {

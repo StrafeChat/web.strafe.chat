@@ -157,6 +157,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => (
           icon="fa-solid fa-comments"
           label={t('threads.title')}
           active={props.threadsOpen}
+          data-panel-toggle
           onClick={() => props.onToggleThreads?.()}
         />
       </Show>
@@ -172,6 +173,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => (
         label={t('room.pinned')}
         title={props.hasPinned ? t('room.pinned') : t('room.noPinned')}
         active={props.pinnedOpen}
+        data-panel-toggle
         tone={props.hasPinned ? 'default' : 'subtle'}
         onClick={props.onTogglePinned}
       />

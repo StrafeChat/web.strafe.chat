@@ -10,7 +10,7 @@ import { appCompactRow, appCompactRowActive, appCompactRowIdle } from '../../../
 
 /**
  * A thread nested under its channel in the sidebar, the way Discord lists the active threads
- * you are in: indented, a thread icon instead of the hash, the same unread and mention
+ * you are in: indented under a curve from its room, the same unread and mention
  * treatment as a channel row.
  */
 export const SpaceThreadRow: Component<{
@@ -33,29 +33,36 @@ export const SpaceThreadRow: Component<{
   };
   const muted = () => isRoomMuted(props.room);
   const highlight = () => !active() && !muted() && (unread() > 0 || mentions() > 0);
+  // A padded wrapper rather than a margin on the full-width row, so the thread ends where its
+  // room does; the curve joins it to the room above, as Discord draws it.
   return (
-    <A
-      href={`/spaces/${props.spaceId}/rooms/${props.room.id}`}
-      class={`relative ms-4 ${appCompactRow} ${active() ? appCompactRowActive : appCompactRowIdle}`}
-      onContextMenu={(e) => props.onContextMenu(e, props.room)}
-      title={props.room.name}
-    >
-      <Show when={highlight()}>
-        <span class="pointer-events-none absolute -left-3 top-1/2 h-2 w-1 -translate-y-1/2 rounded-r-full bg-foreground" aria-hidden="true" />
-      </Show>
-      <i class="fa-solid fa-comments shrink-0 text-[11px] text-muted-foreground/80" aria-hidden="true" />
-      <span class={`min-w-0 flex-1 truncate text-[13px] ${highlight() ? 'font-semibold text-foreground' : ''}`}>{props.room.name}</span>
-      <Show when={props.room.thread?.locked}>
-        <i class="fa-solid fa-lock shrink-0 text-[9px] text-muted-foreground/70" aria-hidden="true" />
-      </Show>
-      <Show when={muted()}>
-        <i class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground/70" aria-hidden="true" />
-      </Show>
-      <Show when={mentions() > 0 && !active()}>
-        <span class="flex h-[16px] min-w-[16px] shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-          {mentions()}
-        </span>
-      </Show>
-    </A>
+    <div class="relative ps-6">
+      <span
+        class="pointer-events-none absolute start-3 -top-0.5 h-[calc(50%+0.125rem)] w-2.5 rounded-es-md border-b border-s border-muted-foreground/35"
+        aria-hidden="true"
+      />
+      <A
+        href={`/spaces/${props.spaceId}/rooms/${props.room.id}`}
+        class={`relative ${appCompactRow} ${active() ? appCompactRowActive : appCompactRowIdle}`}
+        onContextMenu={(e) => props.onContextMenu(e, props.room)}
+        title={props.room.name}
+      >
+        <Show when={highlight()}>
+          <span class="pointer-events-none absolute -left-7 top-1/2 h-2 w-1 -translate-y-1/2 rounded-r-full bg-foreground" aria-hidden="true" />
+        </Show>
+        <span class={`min-w-0 flex-1 truncate text-[13px] ${highlight() ? 'font-semibold text-foreground' : ''}`}>{props.room.name}</span>
+        <Show when={props.room.thread?.locked}>
+          <i class="fa-solid fa-lock shrink-0 text-[9px] text-muted-foreground/70" aria-hidden="true" />
+        </Show>
+        <Show when={muted()}>
+          <i class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground/70" aria-hidden="true" />
+        </Show>
+        <Show when={mentions() > 0 && !active()}>
+          <span class="flex h-[16px] min-w-[16px] shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+            {mentions()}
+          </span>
+        </Show>
+      </A>
+    </div>
   );
 };

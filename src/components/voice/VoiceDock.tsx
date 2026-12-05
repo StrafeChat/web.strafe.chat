@@ -1,10 +1,11 @@
 import type { Component } from 'solid-js';
-import { createMemo, For, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { useNavigate } from '@solidjs/router';
 import { auth } from '../../stores/auth';
 import {
   leaveVoiceRoom,
+  myVoiceState,
   noiseSuppressionEnabled,
   setScreenShareEnabled,
   toggleCamera,
@@ -100,6 +101,25 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
     }
   };
   const statusTone = () => (s().status === 'connected' ? 'text-emerald-500' : 'text-amber-500');
+
+  // How long you have been in the call, from your voice state (it survives a reload of the
+  // page, since the state is the server's). Ticks once a second only while connected.
+  const [now, setNow] = createSignal(Date.now());
+  createEffect(() => {
+    if (s().status !== 'connected') return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    onCleanup(() => window.clearInterval(timer));
+  });
+  const elapsed = () => {
+    const joined = myVoiceState()?.joined_at;
+    if (s().status !== 'connected' || !joined) return '';
+    const secs = Math.max(0, Math.floor((now() - Date.parse(joined)) / 1000));
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const sec = String(secs % 60).padStart(2, '0');
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+  };
   const qualityIcon = () => {
     switch (s().quality) {
       case 'poor':
@@ -138,6 +158,11 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
             <span class={`flex w-full min-w-0 items-center gap-1.5 text-sm font-semibold leading-tight ${statusTone()}`}>
               <i class={`fa-solid ${qualityIcon()} shrink-0 text-[11px]`} aria-hidden="true" />
               <span class="truncate">{statusText()}</span>
+              <Show when={elapsed()}>
+                <span class="ms-auto shrink-0 font-mono text-[11px] font-medium tabular-nums text-muted-foreground" data-voice-elapsed>
+                  {elapsed()}
+                </span>
+              </Show>
             </span>
           </button>
           <IconButton

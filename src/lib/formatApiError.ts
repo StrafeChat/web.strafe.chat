@@ -210,6 +210,26 @@ const VERIFICATION_REQUIREMENT_KEY: Record<string, string> = {
  * sends no code), so it can say "Incorrect password" rather than "Invalid email or password".
  */
 const CODE_TO_KEY: Record<string, string> = {
+  // Single sign-on (equinox internal/modules/sso, and the auth guards of SSO_MODE=required).
+  sso_required: 'sso.errors.required',
+  sso_disabled: 'sso.errors.disabled',
+  sso_unavailable: 'sso.errors.unavailable',
+  sso_state_invalid: 'sso.errors.state',
+  sso_ticket_invalid: 'sso.errors.ticket',
+  sso_wrong_account: 'sso.errors.wrongAccount',
+  sso_provider_error: 'sso.errors.provider',
+  sso_email_unverified: 'sso.errors.emailUnverified',
+  sso_email_domain: 'sso.errors.emailDomain',
+  sso_no_account: 'sso.errors.noAccount',
+  sso_identity_blocked: 'sso.errors.blocked',
+  sso_identity_taken: 'sso.errors.taken',
+  sso_already_linked: 'sso.errors.alreadyLinked',
+  sso_not_linked: 'sso.errors.notLinked',
+  sso_identity_mismatch: 'sso.errors.mismatch',
+  sso_no_password: 'sso.errors.noPassword',
+  invalid_date_of_birth: 'auth.register.errors.dobAge',
+  invalid_username: 'errors.api.invalidUsername',
+  username_taken: 'errors.api.usernameTaken',
   invalid_password: 'errors.api.wrongPassword',
   mfa_required: 'errors.api.mfaRequired',
   reauth_locked: 'errors.api.reauthLocked',

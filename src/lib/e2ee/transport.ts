@@ -103,7 +103,32 @@ export function noteOneTimeKeyCounts(counts: Record<string, number>): void {
  * standard Matrix Client-Server API shape the machine itself produces/expects; equinox's
  * /devices/* endpoints speak that same shape, so this is pure relay, not translation.
  */
-export async function processOutgoingRequests(machine: OlmMachine): Promise<void> {
+let running: Promise<void> | null = null;
+let queued: Promise<void> | null = null;
+
+/**
+ * Send whatever the engine has queued. One run at a time for every caller: a send, a page
+ * load and a live message each used to start their own, so the same keys query went out two
+ * or three times at once. A call made while a run is under way waits for one more run after
+ * it (so a request queued meanwhile is sent), shared by everyone who asked in between.
+ */
+export function processOutgoingRequests(machine: OlmMachine): Promise<void> {
+  if (!running) {
+    running = sendOutgoingRequests(machine).finally(() => {
+      running = null;
+    });
+    return running;
+  }
+  if (!queued) {
+    queued = running.then(() => {
+      queued = null;
+      return processOutgoingRequests(machine);
+    });
+  }
+  return queued;
+}
+
+async function sendOutgoingRequests(machine: OlmMachine): Promise<void> {
   const requests = await machine.outgoingRequests();
   // The union type's `id` is typed optional on some request kinds even though every
   // variant we actually handle always sets it - `any` here matches dispatchRequest's own

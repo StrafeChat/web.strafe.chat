@@ -48,7 +48,7 @@ export function buildUserMenuItems(ctx: UserMenuContext): ContextMenuItem[] {
   if (ctx.deleted && !isSelf) {
     return [
       {
-        label: t('userArea.copyUserId'),
+        label: t('userArea.copyUserId'), kind: 'copyId' as const,
         icon: 'fa-id-card',
         onClick: () => void navigator.clipboard?.writeText(ctx.userId),
       },
@@ -113,7 +113,7 @@ export function buildUserMenuItems(ctx: UserMenuContext): ContextMenuItem[] {
     onClick: () => void navigator.clipboard?.writeText(formatHandle({ username: ctx.username, home_domain: ctx.homeDomain })),
   });
   items.push({
-    label: t('userArea.copyUserId'),
+    label: t('userArea.copyUserId'), kind: 'copyId' as const,
     icon: 'fa-id-card',
     onClick: () => void navigator.clipboard?.writeText(ctx.userId),
   });

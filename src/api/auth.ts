@@ -5,6 +5,9 @@ import type { PasskeyAssertionResponse } from '../lib/webauthn';
 export interface LoginInput {
   email: string;
   password: string;
+  /** Signing in to link the single sign-on identity just proven (a `sso_link_required`
+   * answer): the one password sign-in an SSO-only instance takes from everyone. */
+  sso_link_ticket?: string;
 }
 
 export interface LoginResponse {

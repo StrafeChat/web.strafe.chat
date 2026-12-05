@@ -21,6 +21,8 @@ import ResetPasswordPage from '../pages/ResetPasswordPage';
 import ConfirmEmailPage from '../pages/ConfirmEmailPage';
 import DeleteAccountPage from '../pages/DeleteAccountPage';
 import PublicProfilePage from '../pages/PublicProfilePage';
+import SsoCallbackPage from '../pages/SsoCallbackPage';
+import SsoFinishPage from '../pages/SsoFinishPage';
 import { setConnectionsCallback } from '../stores/connections';
 import { openUserSettings } from '../stores/userSettingsModal';
 import { StargateProvider } from '../components/StargateProvider';
@@ -143,6 +145,11 @@ export function AppRouter() {
     <Router root={RootLayout}>
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+      {/* Single sign-on: where the identity provider sends every sign-in back (forwarded on
+          to the mobile or desktop app when one of them started it), and the step that
+          creates the account on someone's first sign-in. */}
+      <Route path="/auth/sso/callback" component={SsoCallbackPage} />
+      <Route path="/auth/sso/finish" component={SsoFinishPage} />
       {/* Where the links in emails land. Top-level, not under Home: the person may well be
           signed out, or in a different browser than the one they registered in. */}
       <Route path="/verify-email" component={VerifyEmailPage} />

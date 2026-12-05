@@ -9,6 +9,8 @@ import { EMAIL_RE } from '../../lib/emailChange';
 import { isApiError } from '../../api/ApiError';
 import type { EmailChangeInput, EmailState } from '../../api/users';
 import { submitEmailChange } from '../../stores/accountEmail';
+import { SsoConfirmButton } from './SsoConfirmButton';
+import { ssoOnlyAccount } from '../../stores/sso';
 
 /**
  * Settings → Security → Email → Change. Asks for the new address and re-authenticates: the
@@ -30,6 +32,8 @@ export const ChangeEmailDialog: Component<{
 }> = (props) => {
   const [email, setEmail] = createSignal('');
   const [password, setPassword] = createSignal('');
+  // Confirmed at the instance's identity provider instead (password() holds the token).
+  const [ssoConfirmed, setSsoConfirmed] = createSignal(false);
   const [code, setCode] = createSignal('');
   // A passkey-only account has no authenticator codes, only recovery codes. The starting
   // mode only; the toggle owns it from then on.
@@ -129,18 +133,39 @@ export const ChangeEmailDialog: Component<{
           disabled={busy()}
           autofocus
         />
-        <Input
-          type="password"
-          autocomplete="current-password"
-          label={t('settings.security.email.change.passwordLabel')}
-          value={password()}
-          onInput={(e) => {
-            clearErrors();
-            setPassword(e.currentTarget.value);
-          }}
-          error={passwordErr()}
-          disabled={busy()}
-        />
+        <Show
+          when={!ssoConfirmed()}
+          fallback={
+            <p class="flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm text-foreground">
+              <i class="fa-solid fa-circle-check text-primary" aria-hidden="true" />
+              {t('sso.confirm.done')}
+            </p>
+          }
+        >
+          <Show when={!ssoOnlyAccount()}>
+            <Input
+              type="password"
+              autocomplete="current-password"
+              label={t('settings.security.email.change.passwordLabel')}
+              value={password()}
+              onInput={(e) => {
+                clearErrors();
+                setPassword(e.currentTarget.value);
+              }}
+              error={passwordErr()}
+              disabled={busy()}
+            />
+          </Show>
+          <SsoConfirmButton
+            divider={!ssoOnlyAccount()}
+            disabled={busy()}
+            onToken={(token) => {
+              clearErrors();
+              setPassword(token);
+              setSsoConfirmed(true);
+            }}
+          />
+        </Show>
         <Show when={showCode()}>
           <div class="space-y-1.5">
             <Input

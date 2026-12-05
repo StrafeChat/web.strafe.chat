@@ -1,4 +1,15 @@
 import { createSignal, onMount, Show } from 'solid-js';
+import { linkSsoWithTicket } from '../api/sso';
+import {
+  beginBrowserSsoLogin,
+  claimSsoAutostart,
+  desktopSsoLogin,
+  finishSsoLogin,
+  setSsoHandoff,
+  ssoHandoff,
+  SsoCancelled,
+  ssoClientErrorKey,
+} from '../lib/sso';
 import { useNavigate, useSearchParams, A } from '@solidjs/router';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -70,10 +81,62 @@ export default function Login() {
   // is not: when the account has one, only the other factors are offered there.
   const [passkeyHidden, setPasskeyHidden] = createSignal(false);
 
+  // Single sign-on. linkTicket is set when the person came back from the provider with an
+  // identity whose email already has an account here: they sign in with its password once
+  // and the identity is linked. passwordOpen shows the password form on an SSO-only instance
+  // (instance administrators keep their password there).
+  const [linkTicket, setLinkTicket] = createSignal('');
+  const [linkEmail, setLinkEmail] = createSignal('');
+  const [ssoBusy, setSsoBusy] = createSignal(false);
+  const [passwordOpen, setPasswordOpen] = createSignal(false);
+  const ssoMode = () => instance.sso.mode;
+  const ssoLabel = () => instance.sso.buttonLabel || t('sso.defaultButton');
+  const showPasswordForm = () => ssoMode() !== 'required' || passwordOpen() || !!linkTicket();
+  // Where to land: a hand-off carries the redirect the round trip started with.
+  const [handoffRedirect, setHandoffRedirect] = createSignal<string | null>(null);
+  const landing = () => handoffRedirect() ?? redirectTo();
+
   // Whether this instance can send email decides if "forgot your password?" exists.
   onMount(() => {
-    if (instanceReady()) void loadInstanceInfo();
+    const handoff = ssoHandoff();
+    if (handoff) {
+      setSsoHandoff(null);
+      setHandoffRedirect(handoff.redirect);
+      if (handoff.kind === 'mfa') handleLoginResult(handoff.challenge);
+      else {
+        setLinkTicket(handoff.ticket);
+        setLinkEmail(handoff.email);
+        setEmail(handoff.email);
+      }
+    }
+    if (!instanceReady()) return;
+    void loadInstanceInfo().then(() => {
+      // An SSO-only instance sends the person to the provider by itself - in a browser, once
+      // per tab, and not when something here needs them first (a hand-off, a ban notice).
+      if (ssoMode() === 'required' && !isDesktop() && !handoff && !arrivalNotice() && claimSsoAutostart()) {
+        void startSso();
+      }
+    });
   });
+
+  async function startSso() {
+    setErrorLines([]);
+    setSsoBusy(true);
+    try {
+      if (!isDesktop()) {
+        await beginBrowserSsoLogin(redirectTo());
+        return; // leaving the page
+      }
+      const input = await desktopSsoLogin();
+      await finishSsoLogin(input, redirectTo(), navigate);
+    } catch (err) {
+      if (err instanceof SsoCancelled) return;
+      const own = ssoClientErrorKey(err);
+      setErrorLines(own ? [t(own.key, own.vars)] : translateCaughtApiError(err, t));
+    } finally {
+      setSsoBusy(false);
+    }
+  }
 
   // Second factor, once a password check comes back with mfa_required instead of a session;
   // or 'unverified', when the password was right but the instance wants the address
@@ -89,7 +152,7 @@ export default function Login() {
   const [mfaCode, setMfaCode] = createSignal('');
   const [webauthnBusy, setWebauthnBusy] = createSignal(false);
 
-  function completeLogin(res: LoginResponse) {
+  async function completeLogin(res: LoginResponse) {
     setAuthToken(res.token);
     setAuth({
       user: res.user,
@@ -98,7 +161,15 @@ export default function Login() {
       loading: false,
       hydrated: true,
     });
-    navigate(redirectTo(), { replace: true });
+    const ticket = linkTicket();
+    if (ticket) {
+      // Signed in with the password: now the identity from the provider is linked. If that
+      // fails (the ticket ran out meanwhile) the person is still signed in and can link from
+      // Settings -> Security.
+      setLinkTicket('');
+      await linkSsoWithTicket(ticket).catch((err) => console.warn('[sso] link after sign-in failed', err));
+    }
+    navigate(landing(), { replace: true });
   }
 
   async function handleSubmit(e: Event) {
@@ -112,7 +183,7 @@ export default function Login() {
     }
     setLoading(true);
     try {
-      handleLoginResult(await login({ email: eVal, password: pVal }));
+      handleLoginResult(await login({ email: eVal, password: pVal, ...(linkTicket() ? { sso_link_ticket: linkTicket() } : {}) }));
     } catch (err) {
       if (!handleUnverified(err)) setErrorLines(translateCaughtApiError(err, t));
     } finally {
@@ -133,7 +204,7 @@ export default function Login() {
       setStep('mfa');
       return;
     }
-    completeLogin(res);
+    void completeLogin(res);
   }
 
   /** The password was right but the address is not verified: show that state (with whether
@@ -196,7 +267,7 @@ export default function Login() {
       const res = useRecovery()
         ? await verifyRecoveryCode({ mfa_token: mfaToken(), code })
         : await verifyTotp({ mfa_token: mfaToken(), code });
-      completeLogin(res);
+      await completeLogin(res);
     } catch (err) {
       failMfa(err);
     } finally {
@@ -211,7 +282,7 @@ export default function Login() {
       const { publicKey } = await beginWebauthnLogin(mfaToken());
       const credential = await getPasskeyAssertion(publicKey);
       const res = await finishWebauthnLogin(mfaToken(), credential);
-      completeLogin(res);
+      await completeLogin(res);
     } catch (err) {
       if (!isWebauthnCancellation(err)) failMfa(err);
     } finally {
@@ -306,40 +377,88 @@ export default function Login() {
                     <Show when={isDesktop()}>
                       <InstancePicker disabled={loading()} onReady={setInstanceReady} />
                     </Show>
-                    <Input
-                      type="email"
-                      label={t('auth.login.emailLabel')}
-                      placeholder={t('auth.login.emailPlaceholder')}
-                      value={email()}
-                      onInput={(e) => {
-                        setErrorLines([]);
-                        setEmail(e.currentTarget.value);
-                      }}
-                      autocomplete="email"
-                      disabled={loading()}
-                    />
-                    <Input
-                      type="password"
-                      label={t('auth.login.passwordLabel')}
-                      placeholder={t('auth.login.passwordPlaceholder')}
-                      value={password()}
-                      onInput={(e) => {
-                        setErrorLines([]);
-                        setPassword(e.currentTarget.value);
-                      }}
-                      autocomplete="current-password"
-                      disabled={loading()}
-                    />
+                    <Show when={linkTicket()}>
+                      <p role="status" class="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm text-foreground">
+                        {t('sso.login.linkNotice', { email: linkEmail() })}
+                      </p>
+                    </Show>
+                    <Show when={ssoMode() !== 'off' && !linkTicket()}>
+                      <Button
+                        type="button"
+                        variant={ssoMode() === 'required' ? 'primary' : 'outline'}
+                        class="w-full font-semibold"
+                        loading={ssoBusy()}
+                        disabled={!instanceReady() || loading()}
+                        onClick={() => void startSso()}
+                      >
+                        <i class="fa-solid fa-right-to-bracket mr-2" aria-hidden="true" />
+                        {ssoLabel()}
+                      </Button>
+                      <Show when={showPasswordForm()}>
+                        <div class="flex items-center gap-3 text-xs uppercase tracking-wide text-muted-foreground" aria-hidden="true">
+                          <span class="h-px flex-1 bg-border" />
+                          {t('sso.login.or')}
+                          <span class="h-px flex-1 bg-border" />
+                        </div>
+                      </Show>
+                    </Show>
+                    <Show when={showPasswordForm()}>
+                      <Input
+                        type="email"
+                        label={t('auth.login.emailLabel')}
+                        placeholder={t('auth.login.emailPlaceholder')}
+                        value={email()}
+                        onInput={(e) => {
+                          setErrorLines([]);
+                          setEmail(e.currentTarget.value);
+                        }}
+                        autocomplete="email"
+                        disabled={loading()}
+                      />
+                      <Input
+                        type="password"
+                        label={t('auth.login.passwordLabel')}
+                        placeholder={t('auth.login.passwordPlaceholder')}
+                        value={password()}
+                        onInput={(e) => {
+                          setErrorLines([]);
+                          setPassword(e.currentTarget.value);
+                        }}
+                        autocomplete="current-password"
+                        disabled={loading()}
+                      />
+                    </Show>
                     <FormApiErrors messages={errorLines()} id="login-api-errors" />
                   </CardContent>
                   <CardFooter class={authCardFooterClass}>
-                    <Button type="submit" class="w-full font-semibold" loading={loading()} disabled={!instanceReady()}>
-                      {t('auth.login.submit')}
-                    </Button>
-                    <A href={withRedirect('/register')} class={authFooterLinkClass}>
-                      {t('auth.login.registerLink')}
-                    </A>
-                    <Show when={instance.email.enabled}>
+                    <Show when={showPasswordForm()}>
+                      <Button type="submit" class="w-full font-semibold" loading={loading()} disabled={!instanceReady() || ssoBusy()}>
+                        {linkTicket() ? t('sso.login.linkSubmit') : t('auth.login.submit')}
+                      </Button>
+                    </Show>
+                    <Show when={linkTicket()}>
+                      <button
+                        type="button"
+                        class={authFooterLinkClass}
+                        onClick={() => {
+                          setLinkTicket('');
+                          setErrorLines([]);
+                        }}
+                      >
+                        {t('sso.login.linkCancel')}
+                      </button>
+                    </Show>
+                    <Show when={ssoMode() === 'required' && !showPasswordForm()}>
+                      <button type="button" class={authFooterLinkClass} onClick={() => setPasswordOpen(true)}>
+                        {t('sso.login.adminPassword')}
+                      </button>
+                    </Show>
+                    <Show when={ssoMode() !== 'required'}>
+                      <A href={withRedirect('/register')} class={authFooterLinkClass}>
+                        {t('auth.login.registerLink')}
+                      </A>
+                    </Show>
+                    <Show when={instance.email.enabled && showPasswordForm()}>
                       <A href="/forgot-password" class={authFooterLinkClass}>
                         {t('auth.login.forgotPassword')}
                       </A>

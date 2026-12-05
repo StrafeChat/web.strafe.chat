@@ -6,6 +6,6 @@ export { RoomMembersSidebar } from './RoomMembersSidebar';
 export { RoomSearchPanel } from './RoomSearchPanel';
 export { RoomPinnedPanel } from './RoomPinnedPanel';
 export { RenameGroupModal } from './RenameGroupModal';
-export { UnreadBanner } from './UnreadBanner';
+export { UnreadBanner, createReachedBottom } from './UnreadBanner';
 export { TypingIndicator } from './TypingIndicator';
 export type { TypingPerson } from './TypingIndicator';

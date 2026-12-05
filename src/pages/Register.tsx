@@ -115,7 +115,12 @@ export default function Register() {
   // The desktop app asks which instance first (InstancePicker); see Login.
   const [instanceReady, setInstanceReady] = createSignal(!isDesktop() || !!getDesktopInstance());
   onMount(() => {
-    if (instanceReady()) void loadInstanceInfo();
+    if (!instanceReady()) return;
+    // An SSO-only instance creates accounts through its identity provider: the sign-in
+    // page's button does both.
+    void loadInstanceInfo().then(() => {
+      if (instance.sso.mode === 'required') navigate(loginHref(), { replace: true });
+    });
   });
 
   function clearStep1Errors() {

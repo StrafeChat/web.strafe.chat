@@ -53,31 +53,85 @@
 
 @import './theme/tokens.css';
 
+/* Scrollbars never take room from their element: on a mouse or trackpad the native bars are
+   hidden and lib/overlayScrollbars.ts draws a thin thumb over the scroller while it is hovered
+   or scrolled, so content stays centred and nothing shifts when a bar appears. Touch devices
+   keep their own overlay bars. `.scrollbar-none` means no bar at all. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: hsl(0 0% 28% / 0.6) transparent;
+  scrollbar-color: hsl(0 0% 40% / 0.55) transparent;
+}
+.scrollbar-none,
+html.overlay-scrollbars,
+html.overlay-scrollbars * {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar,
+html.overlay-scrollbars::-webkit-scrollbar,
+html.overlay-scrollbars *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.overlay-scrollbar-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-foreground) 32%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    width 0.12s ease,
+    height 0.12s ease,
+    background-color 0.12s ease;
+  will-change: transform;
+}
+.overlay-scrollbar-thumb.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.overlay-scrollbar-thumb:hover,
+.overlay-scrollbar-thumb.is-dragging {
+  background: color-mix(in srgb, var(--color-foreground) 50%, transparent);
 }
 
-*::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* iOS: a long press opens the app's menu (lib/touchInput.ts), so Safari's callout and text
+   selection are off outside text fields. */
+html.long-press-menus body {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.long-press-menus :is(input, textarea, [contenteditable='true']) {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: hsl(0 0% 28% / 0.5);
-  border-radius: 4px;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: hsl(0 0% 35% / 0.6);
-}
-
-*::-webkit-scrollbar-corner {
-  background: transparent;
+/* Anything that does something on click shows the hand (Tailwind's preflight gives buttons the
+   default arrow). In the base layer so a `cursor-*` utility still wins. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='menuitem']:not([aria-disabled='true']),
+  [role='menuitemcheckbox'],
+  [role='menuitemradio'],
+  [role='option']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='switch'],
+  [role='checkbox'],
+  summary,
+  select:not(:disabled),
+  label:has(> input[type='checkbox']:not(:disabled)),
+  label:has(> input[type='radio']:not(:disabled)) {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
 }
 
 /* Message jumped to via a reply reference / pinned panel / search result: a tinted row with

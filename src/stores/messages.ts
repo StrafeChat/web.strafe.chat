@@ -556,7 +556,28 @@ function trimIdleRoom(roomId: string, around: { anchorId: string | null; atBotto
  * anchored across the change (prepended rows, the top skeleton, a trimmed tail) so nothing
  * moves on screen. Entering a room doesn't scroll from here - the list lands itself.
  */
-export async function loadMessages(
+/** A room's first-page load in flight, shared by everyone who asks for it meanwhile. */
+const initialLoads = new Map<string, Promise<void>>();
+
+export function loadMessages(
+  roomId: string,
+  before?: string,
+  getScrollContainer?: () => HTMLDivElement | undefined,
+  opts?: { quiet?: boolean }
+): Promise<void> {
+  if (before) return loadMessagesPage(roomId, before, getScrollContainer, opts);
+  // Opening a room asked for its first page twice whenever the page's effect re-ran before
+  // the first answer arrived (the room object updating, say): one request does for both.
+  const running = initialLoads.get(roomId);
+  if (running) return running;
+  const load = loadMessagesPage(roomId, undefined, getScrollContainer, opts).finally(() => {
+    initialLoads.delete(roomId);
+  });
+  initialLoads.set(roomId, load);
+  return load;
+}
+
+async function loadMessagesPage(
   roomId: string,
   before?: string,
   getScrollContainer?: () => HTMLDivElement | undefined,
@@ -586,13 +607,10 @@ export async function loadMessages(
 
   const live = trackLiveChanges(roomId);
   try {
-    try {
-      await ensureDevice(currentUserId);
-    } catch (e) {
-      console.warn('ensureDevice failed, decryption may fail:', e);
-    }
+    const device = deviceReady(currentUserId);
     const loadedBefore = new Set((messages.byRoom[roomId] ?? []).map((m) => m.id));
     const list = await listMessages(roomId, { before, limit: MESSAGES_PAGE_SIZE });
+    if (list.some(needsKeys)) await device;
     const page = await decryptPage(list, currentUserId);
     // Fetch this page's link previews before showing it, so the cards are in place when the
     // messages appear instead of popping in one by one and shoving the conversation around
@@ -682,12 +700,9 @@ export async function loadMessagesAround(roomId: string, messageId: string): Pro
   // throw away its scroll state and land the remount at the bottom.
   if ((messages.byRoom[roomId]?.length ?? 0) === 0) setMessages('loading', roomId, true);
   try {
-    try {
-      await ensureDevice(currentUserId);
-    } catch (e) {
-      console.warn('ensureDevice failed, decryption may fail:', e);
-    }
+    const device = deviceReady(currentUserId);
     const list = await listMessages(roomId, { around: messageId, limit: MESSAGES_PAGE_SIZE });
+    if (list.some(needsKeys)) await device;
     const decrypted = await decryptPage(list, currentUserId);
     await warmPagePreviews(roomId, decrypted, PREVIEW_WARM_INITIAL_MS);
     const sorted = sortByCreatedAt(decrypted);
@@ -801,12 +816,9 @@ export async function jumpToPresent(roomId: string): Promise<void> {
   // Live messages append from here on; they join the tail fetched below.
   setMessages('hasMoreNewer', roomId, false);
   try {
-    try {
-      await ensureDevice(currentUserId);
-    } catch (e) {
-      console.warn('ensureDevice failed, decryption may fail:', e);
-    }
+    const device = deviceReady(currentUserId);
     const list = await listMessages(roomId, { limit: MESSAGES_PAGE_SIZE });
+    if (list.some(needsKeys)) await device;
     const decrypted = await decryptPage(list, currentUserId);
     await warmPagePreviews(roomId, decrypted, PREVIEW_WARM_INITIAL_MS);
     const newest = newestRealId(decrypted);
@@ -908,10 +920,12 @@ export async function sendMessage(
 
   setMessages('sending', roomId, true);
   try {
-    await ensureDevice(currentUserId);
+    const e2eeOff = roomE2EEOff(room, isGroupRoom, isSpaceTextRoom);
+    // A plain room only needs this device's id; waiting on the engine's pending key traffic
+    // (a keys query across every member's devices) held every plain send back by it.
+    if (!e2eeOff || !getCurrentDeviceId()) await ensureDevice(currentUserId);
     const deviceId = getCurrentDeviceId();
     if (!deviceId) throw new Error('E2EE device not initialized');
-    const e2eeOff = roomE2EEOff(room, isGroupRoom, isSpaceTextRoom);
 
     // Never Number() either id: snowflakes are > 2^53, so a numeric id arrives at the
     // server rounded to the nearest 8 (every reply used to point at a message that
@@ -1054,7 +1068,7 @@ export async function forwardMessage(targetRoomId: string, src: DecryptedMessage
   const isSpaceTextRoom = room.type === 3 || room.type === 6;
   const e2eeOff = roomE2EEOff(room, isGroupRoom, isSpaceTextRoom);
   if (e2eeOff && src.notEncrypted !== true) throw new Error(t('forward.encryptedToPlain'));
-  await ensureDevice(currentUserId);
+  if (!e2eeOff || !getCurrentDeviceId()) await ensureDevice(currentUserId);
   const deviceId = getCurrentDeviceId();
   if (!deviceId) throw new Error('E2EE device not initialized');
   if (e2eeOff) {
@@ -1172,7 +1186,8 @@ export async function addMessageFromEvent(payload: {
   }
   removeTyping(roomId, String(payload.sender_id));
   const currentUserId = auth.user?.id;
-  if (currentUserId) {
+  // Only a message the engine has to read waits for it: a plain room's messages show at once.
+  if (currentUserId && needsKeys(payload)) {
     try {
       await ensureDevice(currentUserId);
     } catch {
@@ -1214,6 +1229,21 @@ export async function addMessageFromEvent(payload: {
     // An echo of our own send that came after the send confirmed replaced its attachments.
     releaseSentPreviews(roomId);
   }
+}
+
+/**
+ * Whether the E2EE engine has to read a message: it has ciphertext and no server plaintext.
+ * Everything else - a plain room's messages, attachment- or embed-only ones - needs no keys,
+ * so loading or receiving it never waits on the engine's network traffic.
+ */
+function needsKeys(m: { plaintext?: string | null; ciphertext?: string | null }): boolean {
+  return !m.plaintext && !!m.ciphertext;
+}
+
+/** Starts getting the device ready without holding anyone up; awaited only when a page turns
+ * out to need keys. Its failure is logged, as the awaited form's was. */
+function deviceReady(userId: string): Promise<unknown> {
+  return ensureDevice(userId).catch((e) => console.warn('ensureDevice failed, decryption may fail:', e));
 }
 
 /** Update a message from Stargate MESSAGE_UPDATE event */
@@ -1437,8 +1467,8 @@ export async function editMessage(
   if (room.type === 1 && otherParticipant?.deleted) throw new Error(t('room.recipientDeleted'));
 
   try {
-    await ensureDevice(currentUserId);
     const e2eeOff = roomE2EEOff(room, isGroupRoom, isSpaceTextRoom);
+    if (!e2eeOff) await ensureDevice(currentUserId);
     const existing = messages.byRoom[roomId]?.find((m) => m.id === msgId);
     // An E2EE edit re-encrypts the whole body, so the attachment metadata/keys that live
     // in it have to be carried over or every other reader would lose the files.

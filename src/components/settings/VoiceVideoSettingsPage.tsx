@@ -14,6 +14,7 @@ import {
 import { comboFromEvent, comboParts } from '../../stores/keybinds';
 import { onInputModeChanged } from '../../stores/voice';
 import { createMicPipeline, type MicPipeline } from '../../lib/voice/micPipeline';
+import { playVoiceSound } from '../../lib/voice/sounds';
 import { Button } from '../ui/Button';
 import { RangeField } from '../ui/RangeField';
 import { MenuSelect } from '../ui/MenuSelect';
@@ -470,6 +471,41 @@ export const VoiceVideoSettingsPage: Component = () => {
           />
           <p class="text-xs text-muted-foreground sm:col-span-2">{t('settings.voice.screenShareHint')}</p>
         </div>
+      </section>
+
+      <section class="space-y-3">
+        <h3 class={settingsSectionTitle}>{t('settings.voice.soundsTitle')}</h3>
+        <Row
+          icon="fa-bell"
+          title={t('settings.voice.callSounds')}
+          description={t('settings.voice.callSoundsHint')}
+          control={
+            <Toggle
+              label={t('settings.voice.callSounds')}
+              checked={voiceSettings.callSounds}
+              onChange={(on) => {
+                setVoiceSettings({ callSounds: on });
+                if (on) playVoiceSound('join');
+              }}
+            />
+          }
+        />
+        <Show when={voiceSettings.callSounds}>
+          <div class={settingsGroupFrame}>
+            <RangeField
+              label={t('settings.voice.callSoundsVolume')}
+              min={0}
+              max={100}
+              value={voiceSettings.callSoundsVolume}
+              valueLabel={`${voiceSettings.callSoundsVolume}%`}
+              onChange={(v) => {
+                setVoiceSettings({ callSoundsVolume: v });
+                // A preview while dragging; the sound module plays one at most every 150 ms.
+                playVoiceSound('join');
+              }}
+            />
+          </div>
+        </Show>
       </section>
 
       <section class="space-y-3">
