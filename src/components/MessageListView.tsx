@@ -1203,6 +1203,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                   fallback={(
                 <div
                   data-msg-id={msg.id}
+                  data-avatar-hover
                   class={`flex gap-3 -mx-2 px-2 rounded-md group relative transition-colors ${
                     mentionsCurrentUser(msg)
                       ? 'bg-primary/10 md:hover:bg-primary/15 shadow-[inset_2px_0_0_0_var(--color-primary)]'
@@ -1426,7 +1427,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                           }
                         }}
                       >
-                        <MessageAvatar name={sender().name} avatar={sender().avatar} user={sender()} />
+                        <MessageAvatar name={sender().name} avatar={sender().avatar} user={sender()} hoverPlay />
                       </div>
                     </Show>
                   </div>
