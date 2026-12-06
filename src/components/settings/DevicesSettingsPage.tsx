@@ -107,7 +107,8 @@ export const DevicesSettingsPage: Component = () => {
   const backupSummary = () => {
     const status = backup();
     if (!status) return loading() ? t('settings.devices.backupChecking') : t('settings.devices.backupUnknown');
-    return status.exists ? t('settings.devices.backupOn') : t('settings.devices.backupMissing');
+    // The badge says On or Off; the sentence says what that means.
+    return status.exists ? t('settings.devices.backupOnDetail') : t('settings.devices.backupOffDetail');
   };
 
   async function handleRevoke(device: DeviceInfo) {
@@ -182,61 +183,91 @@ export const DevicesSettingsPage: Component = () => {
 
       <section class="space-y-3">
         <h3 class={sectionTitle}>{t('settings.devices.backupTitle')}</h3>
-        <div class={rowShell}>
-          <div class={rowIcon}>
-            <i class="fa-solid fa-key text-sm" aria-hidden="true" />
-          </div>
-          <div class="min-w-0 flex-1">
-            <p class="text-[15px] font-semibold text-foreground">{t('settings.devices.backupName')}</p>
-            <p class="mt-0.5 text-xs leading-snug text-muted-foreground">{backupSummary()}</p>
-            <Show when={backup()?.exists}>
-              {/* `n`, not `count`: i18next reads `count` as a plural selector, and these are
-                  label-plus-number lines that need no agreement in any locale. */}
-              <p class="mt-0.5 text-xs leading-snug text-muted-foreground">
-                {t('settings.devices.backupSaved', { n: backup()?.backedUp ?? 0 })}
-                <Show when={(backup()?.pending ?? 0) > 0}>
-                  {' · '}
-                  {t('settings.devices.backupPending', { n: backup()?.pending ?? 0 })}
+        {/* A card rather than a settings row: the backup has several lines to say and up to
+            four actions, and squeezed into one row the actions took the width and left the text a
+            word wide. Text on top at full width, actions on their own line underneath. */}
+        <div class="rounded-xl border border-border bg-muted/20" data-backup-card>
+          <div class="flex items-start gap-4 px-4 pt-4">
+            <div class={rowIcon}>
+              <i class="fa-solid fa-key text-sm" aria-hidden="true" />
+            </div>
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="text-[15px] font-semibold text-foreground">{t('settings.devices.backupName')}</p>
+                <Show when={backup()}>
+                  {(b) => (
+                    <span
+                      class={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        b().exists ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'
+                      }`}
+                    >
+                      {b().exists ? t('settings.devices.backupBadgeOn') : t('settings.devices.backupBadgeOff')}
+                    </span>
+                  )}
                 </Show>
-              </p>
-            </Show>
-            {/* The device thinks it has uploaded more than the backup holds. Saying so beats
-                reporting "On" over a backup that is quietly missing history. */}
-            <Show when={backup()?.outOfSync}>
-              <p class="mt-1 text-xs leading-snug text-amber-500">{t('settings.devices.backupOutOfSync')}</p>
-            </Show>
-            {/* The server's backup was set up elsewhere and this device has no proof of whose
-                key it is; it uploads nothing until the recovery code confirms it. */}
-            <Show when={backup()?.untrusted}>
-              <Show
-                when={restoredPreviousAt()}
-                fallback={<p class="mt-1 text-xs leading-snug text-amber-500">{t('settings.devices.backupUntrusted')}</p>}
-              >
-                {(at) => (
-                  <p class="mt-1 text-xs leading-snug text-amber-500">
-                    {t('settings.devices.backupPreviousRestored', { date: formatDate(at(), { dateStyle: 'medium' }) || at() })}
-                  </p>
-                )}
+              </div>
+              <p class="text-sm leading-snug text-muted-foreground">{backupSummary()}</p>
+              <Show when={backup()?.exists}>
+                <ul class="space-y-1 pt-0.5 text-xs text-muted-foreground">
+                  {/* `n`, not `count`: i18next reads `count` as a plural selector, and these are
+                      label-plus-number lines that need no agreement in any locale. */}
+                  <li class="flex items-center gap-2">
+                    <i class="fa-solid fa-box-archive w-3.5 text-center text-[11px]" aria-hidden="true" />
+                    <span>
+                      {t('settings.devices.backupSaved', { n: backup()?.backedUp ?? 0 })}
+                      <Show when={(backup()?.pending ?? 0) > 0}>
+                        {' · '}
+                        {t('settings.devices.backupPending', { n: backup()?.pending ?? 0 })}
+                      </Show>
+                    </span>
+                  </li>
+                  <li class="flex items-center gap-2" data-backup-unlock>
+                    <i class={`fa-solid ${backup()?.hasPassphrase ? 'fa-brain' : 'fa-key'} w-3.5 text-center text-[11px]`} aria-hidden="true" />
+                    <span>{backup()?.hasPassphrase ? t('settings.devices.backupOpensWithBoth') : t('settings.devices.backupOpensWithCode')}</span>
+                  </li>
+                </ul>
               </Show>
-            </Show>
-            {backupError() && <p class="mt-1 text-xs text-destructive">{backupError()}</p>}
-            <Show when={backup()?.exists}>
-              <p class="mt-1 text-xs leading-snug text-muted-foreground" data-backup-unlock>
-                <i class={`fa-solid ${backup()?.hasPassphrase ? 'fa-brain' : 'fa-key'} me-1 text-[10px]`} aria-hidden="true" />
-                {backup()?.hasPassphrase ? t('settings.devices.backupOpensWithBoth') : t('settings.devices.backupOpensWithCode')}
-              </p>
-            </Show>
+              {/* The device thinks it has uploaded more than the backup holds. Saying so beats
+                  reporting "On" over a backup that is quietly missing history. */}
+              <Show when={backup()?.outOfSync}>
+                <p class="text-xs leading-snug text-amber-500">{t('settings.devices.backupOutOfSync')}</p>
+              </Show>
+              {/* The server's backup was set up elsewhere and this device has no proof of whose
+                  key it is; it uploads nothing until the recovery code confirms it. */}
+              <Show when={backup()?.untrusted}>
+                <Show
+                  when={restoredPreviousAt()}
+                  fallback={<p class="text-xs leading-snug text-amber-500">{t('settings.devices.backupUntrusted')}</p>}
+                >
+                  {(at) => (
+                    <p class="text-xs leading-snug text-amber-500">
+                      {t('settings.devices.backupPreviousRestored', { date: formatDate(at(), { dateStyle: 'medium' }) || at() })}
+                    </p>
+                  )}
+                </Show>
+              </Show>
+              {backupError() && <p class="text-xs text-destructive">{backupError()}</p>}
+            </div>
           </div>
-          <div class="flex shrink-0 flex-wrap justify-end gap-2">
-            <Show when={backup()?.exists}>
+          <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 px-4 py-3">
+            <Show
+              when={backup()?.exists}
+              fallback={
+                <Button size="sm" loading={backupBusy()} onClick={() => runBackupAction((id) => setupBackupWithIntro(id, { startAtChoice: true }))}>
+                  {t('settings.devices.backupSetup')}
+                </Button>
+              }
+            >
               {/* Only useful on a device missing history the backup has - so it stays a
                   deliberate action here rather than a prompt the flow raises on its own. */}
-              <Button size="sm" variant="ghost" loading={backupBusy()} onClick={() => runBackupAction(restore)}>
+              <Button size="sm" variant="outline" loading={backupBusy()} onClick={() => runBackupAction(restore)}>
+                <i class="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true" />
                 {t('settings.devices.backupRestore')}
               </Button>
               {/* A passphrase is a second way into the same backup: adding, changing or removing
                   it never touches the backup or its recovery code. */}
-              <Button size="sm" variant="ghost" loading={backupBusy()} onClick={() => runBackupAction(setPassphraseWithPrompt)} data-backup-passphrase>
+              <Button size="sm" variant="outline" loading={backupBusy()} onClick={() => runBackupAction(setPassphraseWithPrompt)} data-backup-passphrase>
+                <i class="fa-solid fa-brain text-xs" aria-hidden="true" />
                 {backup()?.hasPassphrase ? t('settings.devices.backupChangePassphrase') : t('settings.devices.backupSetPassphrase')}
               </Button>
               <Show when={backup()?.hasPassphrase}>
@@ -244,17 +275,11 @@ export const DevicesSettingsPage: Component = () => {
                   {t('settings.devices.backupRemovePassphrase')}
                 </Button>
               </Show>
+              {/* Last and set apart: it starts a new backup with a new code. */}
+              <Button size="sm" variant="ghost" class="ms-auto" loading={backupBusy()} onClick={() => runBackupAction(regenerateBackupWithPrompt)}>
+                {t('settings.devices.backupReplace')}
+              </Button>
             </Show>
-            <Button
-              size="sm"
-              variant="outline"
-              loading={backupBusy()}
-              onClick={() =>
-                runBackupAction(backup()?.exists ? regenerateBackupWithPrompt : (id) => setupBackupWithIntro(id, { startAtChoice: true }))
-              }
-            >
-              {backup()?.exists ? t('settings.devices.backupReplace') : t('settings.devices.backupSetup')}
-            </Button>
           </div>
         </div>
 
