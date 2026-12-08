@@ -226,6 +226,27 @@ A change reaches the account's own sessions as [`USER_EMAIL_UPDATE`](/docs/gatew
 
 Every space the account is in, each with `roles`. Same shape as `READY.spaces`.
 
+### `POST` /spaces
+
+Create a space owned by the account: `{"name", "description"?}`. It starts with a text and a voice section, each holding a General room. Limited to 5 a minute.
+
+With `"template": {"source": "discord", "code": "…"}` it is built from a Discord server template instead (`code` is the template code or its `discord.new/…` link): the template's sections, rooms, roles, role permissions and room overrides, its verification level, default notifications and system and inactive voice rooms. `name` and `description` fall back to the template's. Discord channel types map to rooms (announcement → announcement room, stage → voice, forum and media → forum); kinds Strafe has no room for are left out, as are Discord permissions with no Strafe counterpart and forum tags' custom emoji. Rooms start unencrypted. Errors carry a `code`: `template_invalid` (`400`), `template_not_found` (`404`), `template_unavailable` (`502`, Discord did not answer) and `templates_off` (`403`, the operator turned it off with `DISCORD_TEMPLATES=false`; `GET /` says so in `features.discord_templates`).
+
+### `GET` /spaces/templates/discord/:code
+
+What a space made from that template would hold, without making it - the same conversion `POST /spaces` uses. The instance fetches the template from Discord and keeps it for ten minutes. Limited to 10 a minute.
+
+```json
+{
+  "source": "discord", "code": "hgM48av5Q69A", "name": "Friends & Family", "description": "", "usage_count": 69502,
+  "roles": [ { "name": "Moderator", "color": 15158332, "hoist": true } ],
+  "rooms": [ { "name": "Text Channels", "type": 5 }, { "name": "general", "type": 3, "parent": 0 }, { "name": "staff", "type": 3, "parent": 0, "private": true } ],
+  "skipped": 0
+}
+```
+
+`roles` are highest first without `@everyone`; `rooms` are in room-list order, `parent` is the index of the room's section, `private` means `@everyone` cannot view it, `announcement` marks an announcement room, and `skipped` counts channels left out.
+
 ### `GET` /spaces/:id
 
 One space (member only) with `roles`.

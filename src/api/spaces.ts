@@ -97,6 +97,51 @@ export interface CreateSpaceInput {
   name: string;
   description?: string;
   icon?: string;
+  /** Build the space's sections, rooms and roles from a Discord server template. */
+  template?: { source: 'discord'; code: string };
+}
+
+/** What a space made from a Discord template would hold (GET /spaces/templates/discord/:code). */
+export interface DiscordTemplatePreview {
+  source: 'discord';
+  code: string;
+  name: string;
+  description: string;
+  usage_count: number;
+  /** Highest first, @everyone left out. */
+  roles: { name: string; color: number; hoist: boolean }[];
+  /** In the order the room list will show them; parent is the index of the room's section. */
+  rooms: { name: string; type: number; parent?: number; announcement?: boolean; private?: boolean }[];
+  /** Channels of a kind Strafe has no room for (directories and the like). */
+  skipped: number;
+}
+
+const DISCORD_TEMPLATE_CODE = /^[A-Za-z0-9]{2,64}$/;
+const DISCORD_HOSTS = ['discord.com', 'discordapp.com', 'ptb.discord.com', 'canary.discord.com'];
+
+/**
+ * The template code in what someone pasted: a bare code, discord.new/CODE, or a
+ * discord.com/template/CODE link. Null when it is none of those. The server checks again.
+ */
+export function discordTemplateCode(input: string): string | null {
+  const s = input.trim();
+  if (DISCORD_TEMPLATE_CODE.test(s)) return s;
+  let url: URL;
+  try {
+    url = new URL(s.includes('://') ? s : `https://${s}`);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.toLowerCase().replace(/^www\./, '');
+  const parts = url.pathname.split('/').filter(Boolean);
+  let code = '';
+  if (host === 'discord.new' && parts.length === 1) code = parts[0]!;
+  else if (DISCORD_HOSTS.includes(host) && parts.length === 2 && parts[0] === 'template') code = parts[1]!;
+  return DISCORD_TEMPLATE_CODE.test(code) ? code : null;
+}
+
+export function previewDiscordTemplate(code: string) {
+  return api<DiscordTemplatePreview>(`/spaces/templates/discord/${encodeURIComponent(code)}`);
 }
 
 export function listSpaces() {
@@ -160,6 +205,7 @@ export function createSpace(input: CreateSpaceInput) {
       name: input.name.trim(),
       ...(input.description != null && input.description !== '' && { description: input.description.trim() }),
       ...(input.icon != null && input.icon !== '' && { icon: input.icon }),
+      ...(input.template && { template: input.template }),
     },
   });
 }

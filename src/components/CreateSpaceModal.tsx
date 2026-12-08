@@ -1,8 +1,10 @@
 import type { Component } from 'solid-js';
 import { createSignal, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
-import { createSpace, inviteCodeFromInput } from '../api/spaces';
+import { createSpace, inviteCodeFromInput, type DiscordTemplatePreview } from '../api/spaces';
 import { addOrUpdateSpace } from '../stores/spaces';
+import { instance } from '../stores/instance';
+import { DiscordTemplatePicker } from './DiscordTemplatePicker';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { ResponsiveDialog } from './ui/ResponsiveDialog';
@@ -24,6 +26,20 @@ export const CreateSpaceModal: Component<CreateSpaceModalProps> = (props) => {
   // instance - all land on the invite page, which previews and joins.
   const [invite, setInvite] = createSignal('');
   const [inviteError, setInviteError] = createSignal('');
+  // Starting from a Discord template: the picker is open, and the preview it settled on.
+  const [useTemplate, setUseTemplate] = createSignal(false);
+  const [template, setTemplate] = createSignal<DiscordTemplatePreview | null>(null);
+
+  function onTemplate(p: DiscordTemplatePreview | null) {
+    setTemplate(p);
+    // The template's own name fills an empty name field, and is still the person's to change.
+    if (p && !name().trim()) setName(p.name);
+  }
+
+  function closeTemplate() {
+    setUseTemplate(false);
+    setTemplate(null);
+  }
 
   function handleJoin(e: Event) {
     e.preventDefault();
@@ -48,14 +64,17 @@ export const CreateSpaceModal: Component<CreateSpaceModalProps> = (props) => {
     }
     setLoading(true);
     try {
+      const tpl = useTemplate() ? template() : null;
       const space = await createSpace({
         name: n,
         description: description().trim() || undefined,
+        ...(tpl && { template: { source: 'discord' as const, code: tpl.code } }),
       });
       addOrUpdateSpace(space);
       props.onClose();
       setName('');
       setDescription('');
+      closeTemplate();
       navigate(`/spaces/${space.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('createSpace.failed'));
@@ -70,6 +89,7 @@ export const CreateSpaceModal: Component<CreateSpaceModalProps> = (props) => {
       setError('');
       setName('');
       setDescription('');
+      closeTemplate();
     }
   }
 
@@ -108,11 +128,40 @@ export const CreateSpaceModal: Component<CreateSpaceModalProps> = (props) => {
             maxLength={500}
             disabled={loading()}
           />
+          <Show when={instance.discordTemplates}>
+            <Show
+              when={useTemplate()}
+              fallback={
+                <button
+                  type="button"
+                  class="flex items-center gap-2 self-start text-sm font-medium text-primary hover:underline disabled:opacity-50"
+                  onClick={() => setUseTemplate(true)}
+                  disabled={loading()}
+                  data-discord-template-open
+                >
+                  <i class="fa-brands fa-discord" aria-hidden="true" />
+                  {t('createSpace.template.start')}
+                </button>
+              }
+            >
+              <div class="flex flex-col gap-2 rounded-lg border border-border p-3">
+                <DiscordTemplatePicker disabled={loading()} onChange={onTemplate} />
+                <button
+                  type="button"
+                  class="self-start text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-50"
+                  onClick={closeTemplate}
+                  disabled={loading()}
+                >
+                  {t('createSpace.template.remove')}
+                </button>
+              </div>
+            </Show>
+          </Show>
           <div class={appDialogActions}>
             <Button type="button" variant="outline" onClick={handleClose} disabled={loading()}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" loading={loading()} disabled={!name().trim()}>
+            <Button type="submit" loading={loading()} disabled={!name().trim() || (useTemplate() && !template())}>
               {t('createSpace.submit')}
             </Button>
           </div>

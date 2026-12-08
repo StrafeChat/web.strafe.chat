@@ -40,6 +40,9 @@ export interface InstanceState {
   /** Single sign-on through the operator's identity provider: 'off', 'optional' (a button
    * beside the password form) or 'required' (the only way in, administrators aside). */
   sso: { mode: SsoMode; buttonLabel: string };
+  /** A space can start from a Discord server template, which the instance fetches from
+   * Discord (the browser never contacts Discord). Operators can turn it off. */
+  discordTemplates: boolean;
 }
 
 export type SsoMode = 'off' | 'optional' | 'required';
@@ -57,6 +60,7 @@ export const [instance, setInstance] = createStore<InstanceState>({
   gifProviders: [],
   activitiesEnabled: false,
   sso: { mode: 'off', buttonLabel: '' },
+  discordTemplates: false,
 });
 
 interface IndexResponse {
@@ -70,6 +74,7 @@ interface IndexResponse {
     gifs?: { enabled?: boolean; providers?: unknown };
     activities?: { enabled?: boolean };
     sso?: { mode?: string; button_label?: string };
+    discord_templates?: { enabled?: boolean };
   };
 }
 
@@ -117,6 +122,7 @@ export function resetInstanceInfo(): void {
     gifProviders: [],
     activitiesEnabled: false,
     sso: { mode: 'off', buttonLabel: '' },
+    discordTemplates: false,
   });
 }
 
@@ -164,6 +170,7 @@ export function loadInstanceInfo(): Promise<void> {
           gifProviders: parseGifProviders(res.features?.gifs?.providers),
           activitiesEnabled: res.features?.activities?.enabled === true,
           sso: parseSso(res.features?.sso),
+          discordTemplates: res.features?.discord_templates?.enabled === true,
         });
       })
       .catch((e) => {
