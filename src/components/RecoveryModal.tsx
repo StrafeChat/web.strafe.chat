@@ -226,7 +226,7 @@ const EnterCodeView: Component<{ error?: string; withPassphrase?: boolean; mode:
 
 /** Strength meter labels, by passphraseStrength's 0..4. */
 const STRENGTH_KEYS = ['recovery.strength0', 'recovery.strength1', 'recovery.strength2', 'recovery.strength3', 'recovery.strength4'] as const;
-const STRENGTH_TONE = ['bg-destructive', 'bg-destructive', 'bg-amber-500', 'bg-emerald-500', 'bg-emerald-500'];
+const STRENGTH_TONE = ['bg-destructive', 'bg-destructive', 'bg-warning', 'bg-emerald-500', 'bg-emerald-500'];
 
 /**
  * Choose a passphrase, twice, with the rules said up front and checked as you type. Used by the
@@ -285,7 +285,7 @@ const PassphraseForm: Component<{ onDone: (passphrase: string) => void; onBack: 
         onInput={(e) => setSecond((e.target as HTMLInputElement).value)}
         error={mismatch() && (touched() || second().length >= first().length) ? t('recovery.passphraseMismatch') : undefined}
       />
-      <p class="flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-snug text-amber-200/90">
+      <p class="flex gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs leading-snug text-amber-200/90">
         <i class="fa-solid fa-triangle-exclamation mt-0.5 text-amber-400" aria-hidden="true" />
         <span>{t('recovery.passphraseWarning')}</span>
       </p>

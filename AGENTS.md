@@ -131,6 +131,15 @@ new i18n keys.
   `activityOf(userId)`, never from a snapshot, and render the name as plain text in a
   `<bdi>` (`SentenceWithName` in `src/components/ActivityStatus.tsx`). Shared, non-JSX rules
   (name cleaning, the duration formatter) live in `src/lib/activity.ts`.
+- **Themes** (`src/theme/`): a theme is its colour tokens (`THEME_TOKENS`, each a
+  `--color-*` variable in `index.css`'s `@theme`) plus optional CSS of its own, exported and
+  imported as one CSS file (`themeCss.ts`) and shared through Discover's Themes tab. Use the
+  tokens instead of fixed palette colours for anything a theme should reach (presence dots are
+  `bg-status-*`, cautions `text-warning`). Theme CSS may style anything but load nothing:
+  `cssSafety.ts` mirrors the server's rule (equinox `internal/themecss`), checked before a
+  theme is kept *and* before it is applied, with the shared vectors in
+  `npm run check:theme-css`. The personal Custom CSS box stays unrestricted - it is the
+  person's own, not something they installed.
 - **Solid.js `<select>` gotcha**: the native `value` prop can silently fail to apply if
   set before/independent of its `<option>` children rendering. `src/components/ui/
   Select.tsx` already works around this with a `ref` + `createEffect` re-assert — don't

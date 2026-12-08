@@ -3,9 +3,9 @@ import { presence } from '../stores/presence';
 import { t } from '../i18n';
 
 const STATUS_COLORS: Record<string, string> = {
-  online: 'bg-primary',
-  idle: 'bg-yellow-500',
-  dnd: 'bg-red-500',
+  online: 'bg-status-online',
+  idle: 'bg-status-idle',
+  dnd: 'bg-status-dnd',
   offline: 'bg-muted-foreground',
   invisible: 'bg-muted-foreground',
 };

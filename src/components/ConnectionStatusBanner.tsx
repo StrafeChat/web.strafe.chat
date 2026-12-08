@@ -28,7 +28,7 @@ export const ConnectionStatusBanner: Component = () => {
           role="status"
           class="pointer-events-auto flex items-center gap-2 rounded-full border border-border bg-card/95 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-lg shadow-black/20 backdrop-blur-md"
         >
-          <i class="fa-solid fa-arrows-rotate animate-spin text-[11px] text-amber-500" aria-hidden="true" />
+          <i class="fa-solid fa-arrows-rotate animate-spin text-[11px] text-warning" aria-hidden="true" />
           {t('connection.reconnecting')}
         </div>
       </div>

@@ -228,7 +228,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
       <Show when={connected() && (s().audioBlocked || s().videoBlocked)}>
         <button
           type="button"
-          class="flex items-center justify-center gap-2 bg-amber-500/90 px-3 py-2 text-sm font-medium text-black"
+          class="flex items-center justify-center gap-2 bg-warning/90 px-3 py-2 text-sm font-medium text-black"
           onClick={() => void enableAudioPlayback()}
         >
           <i class={`fa-solid ${s().videoBlocked ? 'fa-play' : 'fa-volume-high'}`} aria-hidden="true" />

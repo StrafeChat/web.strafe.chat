@@ -431,7 +431,7 @@ export const SecuritySettingsPage: Component = () => {
                   <Show when={instance.email.enabled}>
                     <span
                       class={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        info().verified_email ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'
+                        info().verified_email ? 'bg-emerald-500/15 text-emerald-500' : 'bg-warning/15 text-warning'
                       }`}
                     >
                       {info().verified_email ? t('settings.security.email.verified') : t('settings.security.email.unverified')}

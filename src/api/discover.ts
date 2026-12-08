@@ -6,7 +6,7 @@ import { api } from './client';
  * and approved listings are what the Discover page shows.
  */
 
-export type DiscoverKind = 'space' | 'bot';
+export type DiscoverKind = 'space' | 'bot' | 'theme';
 export type DiscoverStatus = 'pending' | 'approved' | 'denied';
 
 export interface DiscoverListing {
@@ -56,9 +56,23 @@ export interface DiscoverBotCard {
   bot?: DiscoverUser;
 }
 
+/** A theme someone made. The directory leaves `css` out (only `has_css`); fetching the one
+ * theme, the author's own list and the review queue include it. */
+export interface DiscoverThemeCard {
+  id: string;
+  name: string;
+  appearance: 'dark' | 'light';
+  colors: Record<string, string>;
+  has_css: boolean;
+  css?: string;
+  author?: DiscoverUser;
+  updated_at: string;
+}
+
 export interface DiscoverEntry extends DiscoverListing {
   space?: DiscoverSpaceCard;
   bot?: DiscoverBotCard;
+  theme?: DiscoverThemeCard;
   /** Who applied; present in the review queue only. */
   requested_by_user?: DiscoverUser;
 }
@@ -89,6 +103,42 @@ export function listDiscoverBots(q = '') {
 export function joinDiscoverSpace(spaceId: string, originDomain?: string) {
   const ref = originDomain ? `${spaceId}@${originDomain}` : spaceId;
   return api<{ id: string; name: string }>(`/discover/spaces/${encodeURIComponent(ref)}/join`, { method: 'POST' });
+}
+
+// ---- themes ----
+
+export interface ThemeSubmission {
+  name: string;
+  appearance: 'dark' | 'light';
+  colors: Record<string, string>;
+  css: string;
+  description: string;
+  tags: string[];
+}
+
+export function listDiscoverThemes(q = '') {
+  return api<DiscoverEntry[]>(withQuery('/discover/themes', q));
+}
+
+export function getDiscoverTheme(id: string) {
+  return api<DiscoverEntry>(`/discover/themes/${encodeURIComponent(id)}`);
+}
+
+export function listMyThemes() {
+  return api<DiscoverEntry[]>('/discover/themes/mine');
+}
+
+export function submitTheme(input: ThemeSubmission) {
+  return api<DiscoverEntry>('/discover/themes', { method: 'POST', json: input });
+}
+
+/** Changing the name, colours or CSS sends an approved theme back for review. */
+export function updateTheme(id: string, input: ThemeSubmission) {
+  return api<DiscoverEntry>(`/discover/themes/${encodeURIComponent(id)}`, { method: 'PUT', json: input });
+}
+
+export function deleteTheme(id: string) {
+  return api<void>(`/discover/themes/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 // ---- the applicant's side (Manage Space, or the application's owner) ----

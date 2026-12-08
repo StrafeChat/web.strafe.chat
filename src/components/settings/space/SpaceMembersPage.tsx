@@ -284,7 +284,7 @@ export const SpaceMembersPage: Component<Props> = (props) => {
                           <Show when={isOwner(m.id)}>
                             <i class="fa-solid fa-crown text-[11px] text-amber-400" title={t('room.members.owner')} aria-hidden="true" />
                           </Show>
-                          <span class={`ms-auto size-2 shrink-0 rounded-full ${online() ? 'bg-emerald-500' : 'bg-muted-foreground/40'}`} title={status() ?? 'offline'} />
+                          <span class={`ms-auto size-2 shrink-0 rounded-full ${online() ? 'bg-status-online' : 'bg-muted-foreground/40'}`} title={status() ?? 'offline'} />
                         </div>
                       </td>
                       <td class={appTableCell}>

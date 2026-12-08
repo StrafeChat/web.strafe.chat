@@ -236,7 +236,7 @@ const STAT_TONE: Record<StatTone, { chip: string; accent: string }> = {
   green: { chip: 'bg-primary/15 text-primary', accent: 'from-primary/25' },
   blue: { chip: 'bg-blue-500/15 text-blue-400', accent: 'from-blue-500/25' },
   violet: { chip: 'bg-violet-500/15 text-violet-400', accent: 'from-violet-500/25' },
-  amber: { chip: 'bg-amber-500/15 text-amber-400', accent: 'from-amber-500/25' },
+  amber: { chip: 'bg-warning/15 text-amber-400', accent: 'from-warning/25' },
   red: { chip: 'bg-destructive/15 text-destructive', accent: 'from-destructive/25' },
   sky: { chip: 'bg-sky-500/15 text-sky-400', accent: 'from-sky-500/25' },
 };
@@ -1778,7 +1778,7 @@ const FederationPanel: Component = () => {
             <div
               class={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-xs ${
                 allowlistActive()
-                  ? 'border-amber-500/40 bg-amber-500/10 text-foreground'
+                  ? 'border-warning/40 bg-warning/10 text-foreground'
                   : 'border-primary/30 bg-primary/5 text-foreground'
               }`}
             >

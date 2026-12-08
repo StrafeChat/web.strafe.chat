@@ -334,10 +334,10 @@ export const InviteSpaceModal: Component<InviteSpaceModalProps> = (props) => {
 
           <Show when={settingsDirty()}>
             <div
-              class="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-start"
+              class="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2.5 text-start"
               role="status"
             >
-              <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0 text-sm text-amber-500" aria-hidden="true" />
+              <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0 text-sm text-warning" aria-hidden="true" />
               <div class="min-w-0">
                 <p class="text-sm font-medium text-foreground">{t('invite.settingsChangedTitle')}</p>
                 <p class="mt-0.5 text-xs text-muted-foreground">{t('invite.settingsChangedBody')}</p>

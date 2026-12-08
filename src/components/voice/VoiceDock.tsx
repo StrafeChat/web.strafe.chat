@@ -100,7 +100,7 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
         return t('voice.connected');
     }
   };
-  const statusTone = () => (s().status === 'connected' ? 'text-emerald-500' : 'text-amber-500');
+  const statusTone = () => (s().status === 'connected' ? 'text-emerald-500' : 'text-warning');
 
   // How long you have been in the call, from your voice state (it survives a reload of the
   // page, since the state is the server's). Ticks once a second only while connected.

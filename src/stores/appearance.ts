@@ -9,6 +9,7 @@ import {
   type ThemeColors,
   type ThemeDefinition,
 } from '../theme/themes';
+import { checkThemeCss } from '../theme/cssSafety';
 import { DEFAULT_EMOJI_PROVIDER, isEmojiProviderId, type EmojiProviderId } from '../lib/emoji/providers';
 import { DEFAULT_GIF_PROVIDER, isGifProviderId, type GifProviderId } from '../lib/gif/providers';
 import { t } from '../i18n';
@@ -84,12 +85,27 @@ function sanitizeTheme(raw: unknown): ThemeDefinition | null {
     const v = colorsIn[t.key];
     if (isHexColor(v)) colors[t.key] = normalizeHex(v);
   }
-  return {
+  const out: ThemeDefinition = {
     id: d.id,
     name: d.name.slice(0, 60) || t('settings.appearance.theme.customName'),
     appearance: d.appearance === 'light' ? 'light' : 'dark',
     colors,
   };
+  return withExtras(out, d.css, d.source);
+}
+
+/** A theme's CSS and Discover origin, kept only when they pass the same checks a new one
+ * does: CSS that loads something is dropped rather than applied. */
+function withExtras(theme: ThemeDefinition, css: unknown, source: unknown): ThemeDefinition {
+  if (typeof css === 'string' && css.trim() && !checkThemeCss(css)) theme.css = css.trim();
+  if (source && typeof source === 'object') {
+    const s = source as Record<string, unknown>;
+    if (typeof s.discoverId === 'string' && /^\d{1,20}$/.test(s.discoverId)) {
+      theme.source = { discoverId: s.discoverId };
+      if (typeof s.author === 'string' && s.author) theme.source.author = s.author.slice(0, 60);
+    }
+  }
+  return theme;
 }
 
 function load(): AppearanceState {
@@ -162,12 +178,16 @@ export function newCustomThemeId(): string {
 
 /** Insert or replace a custom theme, then select it. */
 export function saveCustomTheme(theme: ThemeDefinition) {
-  const clean: ThemeDefinition = {
-    id: theme.id,
-    name: theme.name.trim().slice(0, 60) || t('settings.appearance.theme.customName'),
-    appearance: theme.appearance,
-    colors: { ...theme.colors },
-  };
+  const clean = withExtras(
+    {
+      id: theme.id,
+      name: theme.name.trim().slice(0, 60) || t('settings.appearance.theme.customName'),
+      appearance: theme.appearance,
+      colors: { ...theme.colors },
+    },
+    theme.css,
+    theme.source
+  );
   setAppearance('customThemes', (list) => {
     const idx = list.findIndex((t) => t.id === clean.id);
     if (idx >= 0) return list.map((t, i) => (i === idx ? clean : t));
@@ -270,13 +290,15 @@ const RADII: Record<CornerStyle, Record<string, string> | null> = {
 const RADIUS_VARS = ['--radius-sm', '--radius-md', '--radius-lg', '--radius-xl', '--radius-2xl', '--radius-3xl'];
 
 const THEME_STYLE_ID = 'strafe-theme';
+const THEME_CSS_STYLE_ID = 'strafe-theme-css';
 const CUSTOM_CSS_STYLE_ID = 'strafe-custom-css';
 
 /**
- * Both blocks are ordinary <style> elements appended to <head> in this order, so:
- *  - they come after the app stylesheet and win over its `:root` token defaults, and
- *  - the user's custom CSS comes after the theme block and can override any token with a
- *    plain `:root { --color-primary: … }` (an inline style on <html> would have beaten it).
+ * The three blocks are ordinary <style> elements appended to <head> in this order, so:
+ *  - they come after the app stylesheet and win over its `:root` token defaults,
+ *  - a theme's own CSS comes after its colours and can build on or override them, and
+ *  - the user's custom CSS comes last and can override any token with a plain
+ *    `:root { --color-primary: … }` (an inline style on <html> would have beaten it).
  */
 function styleEl(id: string): HTMLStyleElement {
   let el = document.getElementById(id) as HTMLStyleElement | null;
@@ -311,6 +333,11 @@ function applyThemeStyles(
   root.classList.toggle('reduce-motion', s.reduceMotion);
 }
 
+function applyThemeCss(css: string | undefined) {
+  // Checked again here: the preview path hands the editor's draft straight in.
+  styleEl(THEME_CSS_STYLE_ID).textContent = css && !checkThemeCss(css) ? css : '';
+}
+
 function applyCustomCss(css: string, enabled: boolean) {
   styleEl(CUSTOM_CSS_STYLE_ID).textContent = enabled ? css : '';
 }
@@ -323,6 +350,7 @@ export function initAppearance() {
   initialized = true;
   // Create in cascade order before any effect runs (see styleEl comment).
   styleEl(THEME_STYLE_ID);
+  styleEl(THEME_CSS_STYLE_ID);
   styleEl(CUSTOM_CSS_STYLE_ID);
   createRoot(() => {
     createEffect(() =>
@@ -336,6 +364,7 @@ export function initAppearance() {
         messageGroupSpacing: appearance.messageGroupSpacing,
       })
     );
+    createEffect(() => applyThemeCss(activeTheme().css));
     createEffect(() => applyCustomCss(appearance.customCss, appearance.customCssEnabled));
   });
 }

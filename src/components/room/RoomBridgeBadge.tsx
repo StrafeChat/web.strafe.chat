@@ -167,7 +167,7 @@ export const RoomBridgeBadge: Component<{ spaceId: string | undefined; roomId: s
                       </Show>
                     </p>
                     <Show when={stateText(b)}>
-                      <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">{stateText(b)}</p>
+                      <p class="mt-1 text-xs text-warning">{stateText(b)}</p>
                     </Show>
                   </div>
                 )}

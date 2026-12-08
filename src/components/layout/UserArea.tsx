@@ -19,9 +19,9 @@ import { isDesktop } from '../../desktop/env';
 import { DesktopAccountSection } from '../desktop/AccountSwitcher';
 
 const STATUS_OPTIONS: { id: UserPresence['status']; labelKey: string; color: string }[] = [
-  { id: 'online', labelKey: 'presence.online', color: 'bg-primary' },
-  { id: 'idle', labelKey: 'presence.idle', color: 'bg-yellow-500' },
-  { id: 'dnd', labelKey: 'presence.dnd', color: 'bg-red-500' },
+  { id: 'online', labelKey: 'presence.online', color: 'bg-status-online' },
+  { id: 'idle', labelKey: 'presence.idle', color: 'bg-status-idle' },
+  { id: 'dnd', labelKey: 'presence.dnd', color: 'bg-status-dnd' },
   { id: 'invisible', labelKey: 'presence.invisible', color: 'bg-muted-foreground/50' },
 ];
 

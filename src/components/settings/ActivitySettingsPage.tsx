@@ -212,7 +212,7 @@ export const ActivitySettingsPage: Component = () => {
         <p class="px-0.5 text-xs leading-relaxed text-muted-foreground">{t('settings.activity.audience')}</p>
         <p class="px-0.5 text-xs leading-relaxed text-muted-foreground">{t('settings.activity.perAccount')}</p>
         <Show when={state()?.share && !instance.activitiesEnabled}>
-          <p class="px-0.5 text-xs leading-relaxed text-amber-500" role="status">
+          <p class="px-0.5 text-xs leading-relaxed text-warning" role="status">
             {t('settings.activity.unsupported')}
           </p>
         </Show>

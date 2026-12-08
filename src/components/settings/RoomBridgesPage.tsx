@@ -279,7 +279,7 @@ export const RoomBridgesPage: Component<Props> = (props) => {
                       </Show>
                     </p>
                     <Show when={stateReason(b)}>
-                      <p class="mt-1 text-xs text-amber-600 dark:text-amber-400" data-bridge-reason>{stateReason(b)}</p>
+                      <p class="mt-1 text-xs text-warning" data-bridge-reason>{stateReason(b)}</p>
                     </Show>
                   </div>
                 </div>

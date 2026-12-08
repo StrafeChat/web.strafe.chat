@@ -140,7 +140,7 @@ export const appDialogDescription = 'text-sm text-muted-foreground';
 export const appDialogIconChip = 'flex shrink-0 items-center justify-center rounded-full';
 export const appDialogIconTone = {
   default: 'bg-primary/15 text-primary',
-  warning: 'bg-amber-500/15 text-amber-500',
+  warning: 'bg-warning/15 text-warning',
   danger: 'bg-destructive/15 text-destructive',
 } as const;
 

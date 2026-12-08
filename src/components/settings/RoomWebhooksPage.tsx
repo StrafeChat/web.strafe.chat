@@ -298,7 +298,7 @@ export const RoomWebhooksPage: Component<Props> = (props) => {
                     <span class="min-w-0 max-w-full truncate text-sm font-semibold text-foreground">{w.name}</span>
                     <WebhookTag webhook={w.type === 2 ? { kind: 'follow', followRoom: w.source?.label } : true} size="xs" />
                     <Show when={w.mass_mentions}>
-                      <span class="ms-1.5 shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                      <span class="ms-1.5 shrink-0 rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-warning">
                         {t('webhooks.massMentionsOn')}
                       </span>
                     </Show>
@@ -424,8 +424,8 @@ export const RoomWebhooksPage: Component<Props> = (props) => {
             tone="warning"
           >
             <div class="space-y-3" data-webhook-url-dialog>
-              <div class="flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-sm text-foreground" role="alert">
-                <i class="fa-solid fa-triangle-exclamation mt-0.5 text-amber-500" aria-hidden="true" />
+              <div class="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5 text-sm text-foreground" role="alert">
+                <i class="fa-solid fa-triangle-exclamation mt-0.5 text-warning" aria-hidden="true" />
                 <span>{t('webhooks.urlOnce', { room: props.roomLabel })}</span>
               </div>
               <div class="flex items-center gap-2">

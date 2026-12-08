@@ -228,7 +228,7 @@ export const VoiceVideoSettingsPage: Component = () => {
   return (
     <div class="max-w-3xl space-y-8">
       <Show when={!supported}>
-        <p class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-500">{t('settings.voice.unsupported')}</p>
+        <p class="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">{t('settings.voice.unsupported')}</p>
       </Show>
       <Show when={permError()}>
         <p class="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{permError()}</p>

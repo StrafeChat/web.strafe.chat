@@ -13,6 +13,7 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:default-avatar": "node scripts/check-default-avatar.mjs",
     "check:perm-bits": "node scripts/check-perm-bits.mjs",
+    "check:theme-css": "node scripts/check-theme-css.mjs",
     "serve": "vite preview"
   },
   "license": "MIT",

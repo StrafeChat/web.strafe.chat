@@ -19,7 +19,7 @@ interface Props {
 }
 
 const STATUS_ICON: Record<DiscoverListing['status'], string> = {
-  pending: 'fa-hourglass-half text-amber-500',
+  pending: 'fa-hourglass-half text-warning',
   approved: 'fa-circle-check text-emerald-500',
   denied: 'fa-circle-xmark text-destructive',
 };

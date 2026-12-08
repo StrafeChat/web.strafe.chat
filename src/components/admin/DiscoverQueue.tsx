@@ -18,9 +18,12 @@ import { settingsRowShell } from '../settings/settingsChrome';
 import { appDialogActions, zLayer } from '../../theme/appChrome';
 import { formatDate, t } from '../../i18n';
 import type { AvatarUser } from '../../lib/userAvatar';
+import { ThemePreview } from '../themes/ThemePreview';
+import { ThemeDetailsDialog } from '../themes/ThemeDetailsDialog';
+import { themeOfEntry } from '../../lib/themeInstall';
 
 const when = (iso?: string) => (iso ? formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' }) || iso : '');
-const nameOf = (e: DiscoverEntry) => e.space?.name ?? e.bot?.name ?? e.id;
+const nameOf = (e: DiscoverEntry) => e.space?.name ?? e.bot?.name ?? e.theme?.name ?? e.id;
 const avatarOf = (e: DiscoverEntry) => e.space?.icon ?? e.bot?.bot?.avatar ?? e.bot?.icon;
 // A bot listing pictures its bot user (default avatar from its id, which is the client id); a
 // space keeps its initials.
@@ -40,6 +43,8 @@ export const DiscoverQueue: Component<{ onOpenUser: (id: string) => void; onOpen
   const [note, setNote] = createSignal('');
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal('');
+  /** A theme opened to read its CSS and try it on before deciding. */
+  const [viewing, setViewing] = createSignal<DiscoverEntry | null>(null);
 
   async function approve(e: DiscoverEntry) {
     const ok = await confirmDialog({
@@ -102,7 +107,16 @@ export const DiscoverQueue: Component<{ onOpenUser: (id: string) => void; onOpen
                     class={`admin-row-in ${settingsRowShell}`}
                     data-discover-row={`${e.kind}:${e.id}`}
                   >
-                    <MessageAvatar name={nameOf(e)} avatar={avatarOf(e)} {...avatarIdentity(e)} class="size-10 text-sm" />
+                    <Show
+                      when={e.theme && themeOfEntry(e)}
+                      fallback={<MessageAvatar name={nameOf(e)} avatar={avatarOf(e)} {...avatarIdentity(e)} class="size-10 text-sm" />}
+                    >
+                      {(th) => (
+                        <button type="button" class="w-16 shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setViewing(e)} aria-label={t('admin.discover.viewTheme', { name: nameOf(e) })}>
+                          <ThemePreview colors={th().colors} class="h-10" badge={e.theme?.has_css} />
+                        </button>
+                      )}
+                    </Show>
                     <div class="min-w-0 flex-1">
                       <div class="flex flex-wrap items-center gap-2 text-sm font-medium">
                         <Show when={e.kind === 'space'} fallback={<span class="truncate">{nameOf(e)}</span>}>
@@ -111,7 +125,7 @@ export const DiscoverQueue: Component<{ onOpenUser: (id: string) => void; onOpen
                           </button>
                         </Show>
                         <span class="rounded-md bg-muted/50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                          {e.kind === 'space' ? t('admin.discover.kindSpace') : t('admin.discover.kindBot')}
+                          {e.kind === 'space' ? t('admin.discover.kindSpace') : e.kind === 'theme' ? t('admin.discover.kindTheme') : t('admin.discover.kindBot')}
                         </span>
                         <Show when={e.space}>{(s) => <span class="text-xs font-normal text-muted-foreground">{t('discover.members', { count: s().member_count })}</span>}</Show>
                       </div>
@@ -136,6 +150,9 @@ export const DiscoverQueue: Component<{ onOpenUser: (id: string) => void; onOpen
                       </div>
                     </div>
                     <div class="flex shrink-0 items-center gap-1.5">
+                      <Show when={e.kind === 'theme'}>
+                        <Button size="sm" variant="ghost" onClick={() => setViewing(e)}>{t('admin.discover.viewThemeShort')}</Button>
+                      </Show>
                       <Show when={e.status !== 'approved'}>
                         <Button size="sm" onClick={() => void approve(e)}>{t('admin.discover.approve')}</Button>
                       </Show>
@@ -153,6 +170,8 @@ export const DiscoverQueue: Component<{ onOpenUser: (id: string) => void; onOpen
           </Show>
         )}
       </Show>
+
+      <Show when={viewing()}>{(e) => <ThemeDetailsDialog entry={e()} onClose={() => setViewing(null)} />}</Show>
 
       <Show when={declining()}>
         {(e) => (

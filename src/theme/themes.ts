@@ -6,6 +6,7 @@
 
 // The plain t() module rather than the i18n index, which re-exports Solid components.
 import { t } from '../i18n/t';
+import { checkThemeCss } from './cssSafety';
 
 export type ThemeTokenKey =
   | 'background'
@@ -27,9 +28,13 @@ export type ThemeTokenKey =
   | 'destructiveForeground'
   | 'border'
   | 'input'
-  | 'ring';
+  | 'ring'
+  | 'statusOnline'
+  | 'statusIdle'
+  | 'statusDnd'
+  | 'warning';
 
-export type ThemeTokenGroup = 'Surfaces' | 'Text' | 'Brand' | 'Controls' | 'Feedback';
+export type ThemeTokenGroup = 'Surfaces' | 'Text' | 'Brand' | 'Controls' | 'Feedback' | 'Status';
 
 export interface ThemeTokenDef {
   key: ThemeTokenKey;
@@ -64,9 +69,14 @@ export const THEME_TOKENS: ThemeTokenDef[] = [
 
   { key: 'destructive', cssVar: '--color-destructive', label: 'Danger', hint: 'Delete, errors, mention badge', group: 'Feedback' },
   { key: 'destructiveForeground', cssVar: '--color-destructive-foreground', label: 'Danger text', hint: 'Text on danger buttons', group: 'Feedback' },
+  { key: 'warning', cssVar: '--color-warning', label: 'Warning', hint: 'Unencrypted labels and cautions', group: 'Feedback' },
+
+  { key: 'statusOnline', cssVar: '--color-status-online', label: 'Online', hint: 'Online presence dot', group: 'Status' },
+  { key: 'statusIdle', cssVar: '--color-status-idle', label: 'Idle', hint: 'Idle presence dot', group: 'Status' },
+  { key: 'statusDnd', cssVar: '--color-status-dnd', label: 'Do not disturb', hint: 'Do Not Disturb presence dot', group: 'Status' },
 ];
 
-export const THEME_TOKEN_GROUPS: ThemeTokenGroup[] = ['Surfaces', 'Text', 'Brand', 'Controls', 'Feedback'];
+export const THEME_TOKEN_GROUPS: ThemeTokenGroup[] = ['Surfaces', 'Text', 'Brand', 'Controls', 'Feedback', 'Status'];
 
 export type ThemeColors = Record<ThemeTokenKey, string>;
 
@@ -82,6 +92,12 @@ export interface ThemeDefinition {
    * `settings.appearance.theme.descriptions.<id>` (in all six locale files); this is only
    * the fallback for a built-in that has no key there yet. */
   description?: string;
+  /** Advanced styling that rides with the theme, applied after its colours. It may style
+   * anything but load nothing (checked by `checkThemeCss` in ./themeCss before it is kept
+   * or applied), unlike the personal Custom CSS box, which is the person's own. */
+  css?: string;
+  /** Set when the theme was installed from Discover: the listing it came from and who made it. */
+  source?: { discoverId: string; author?: string };
 }
 
 const STRAFE_DARK: ThemeColors = {
@@ -105,6 +121,10 @@ const STRAFE_DARK: ThemeColors = {
   border: '#2f3237',
   input: '#26282c',
   ring: '#57a875',
+  statusOnline: '#509b6b',
+  statusIdle: '#eab308',
+  statusDnd: '#ef4444',
+  warning: '#f59e0b',
 };
 
 const STRAFE_LIGHT: ThemeColors = {
@@ -128,6 +148,10 @@ const STRAFE_LIGHT: ThemeColors = {
   border: '#d6dce3',
   input: '#cfd6de',
   ring: '#3f8a5a',
+  statusOnline: '#3f8a5a',
+  statusIdle: '#ca8a04',
+  statusDnd: '#dc2626',
+  warning: '#d97706',
 };
 
 const MIDNIGHT: ThemeColors = {
@@ -164,6 +188,10 @@ const OCEAN: ThemeColors = {
   border: '#24304a',
   input: '#1c2536',
   ring: '#5c9be0',
+  statusOnline: '#3fae74',
+  statusIdle: '#eab308',
+  statusDnd: '#ef4444',
+  warning: '#f59e0b',
 };
 
 const DUSK: ThemeColors = {
@@ -187,6 +215,10 @@ const DUSK: ThemeColors = {
   border: '#2e2740',
   input: '#251f33',
   ring: '#b088e0',
+  statusOnline: '#4fae78',
+  statusIdle: '#eab308',
+  statusDnd: '#ef4444',
+  warning: '#f59e0b',
 };
 
 export const BUILTIN_THEMES: ThemeDefinition[] = [
@@ -214,15 +246,17 @@ export function normalizeHex(v: string): string {
   return s;
 }
 
-/** Portable JSON shape for sharing themes. */
+/** Portable JSON shape for sharing themes (the CSS file in ./themeCss is the other one). */
 export interface ThemeExport {
   name: string;
   appearance: 'dark' | 'light';
   colors: Partial<ThemeColors>;
+  css?: string;
 }
 
 export function exportTheme(theme: ThemeDefinition): string {
   const out: ThemeExport = { name: theme.name, appearance: theme.appearance, colors: theme.colors };
+  if (theme.css) out.css = theme.css;
   return JSON.stringify(out, null, 2);
 }
 
@@ -255,5 +289,10 @@ export function parseThemeJson(
     if (!isHexColor(v)) return { ok: false, error: t('themeEditor.importErrors.badColor', { key: tok.key }) };
     colors[tok.key] = normalizeHex(v);
   }
-  return { ok: true, theme: { name, appearance, colors } };
+  const theme: Omit<ThemeDefinition, 'id'> = { name, appearance, colors };
+  if (typeof d.css === 'string' && d.css.trim()) {
+    if (checkThemeCss(d.css)) return { ok: false, error: t('themeEditor.cssErrors.forbidden') };
+    theme.css = d.css.trim();
+  }
+  return { ok: true, theme };
 }

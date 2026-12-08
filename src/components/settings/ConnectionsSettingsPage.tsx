@@ -398,7 +398,7 @@ export const ConnectionsSettingsPage: Component = () => {
                     <Show
                       when={c.verified}
                       fallback={
-                        <span class="text-amber-500" title={t('connections.notVerifiedHint')}>
+                        <span class="text-warning" title={t('connections.notVerifiedHint')}>
                           <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true" />
                           {t('connections.notVerified')}
                         </span>

@@ -13,10 +13,10 @@ import {
   exportTheme,
   isHexColor,
   normalizeHex,
-  parseThemeJson,
   type ThemeDefinition,
   type ThemeTokenKey,
 } from '../../theme/themes';
+import { THEME_CSS_MAX, checkThemeCss, downloadThemeCss, parseThemeCss, themeCssProblemText, themeToCss } from '../../theme/themeCss';
 import { newCustomThemeId, saveCustomTheme, setPreviewTheme } from '../../stores/appearance';
 import { appDialogActions, appSectionLabel, zLayer } from '../../theme/appChrome';
 import { t } from '../../i18n';
@@ -27,6 +27,11 @@ function tokenLabel(tok: { key: string; label: string }): string {
 function tokenHint(tok: { key: string; hint: string }): string {
   return t(`themeEditor.tokens.${tok.key}.hint`, { defaultValue: tok.hint });
 }
+
+/** Variables beyond the colour tokens that a theme's CSS can set or read. */
+const EXTRA_VARS = ['--radius-sm … --radius-3xl', '--font-sans', '--font-brand', '--space-message-group'];
+/** Attributes on <html> a theme can key styles on. */
+const HOOKS = ['html[data-theme="dark" | "light"]', 'html[data-density="compact" | "spacious"]', 'html.reduce-motion', 'html.no-glass'];
 
 export interface ThemeEditorDialogProps {
   open: boolean;
@@ -50,7 +55,11 @@ export const ThemeEditorDialog: Component<ThemeEditorDialogProps> = (props) => {
   const [importOpen, setImportOpen] = createSignal(false);
   const [importText, setImportText] = createSignal('');
   const [importError, setImportError] = createSignal('');
-  const [copied, setCopied] = createSignal(false);
+  const [copied, setCopied] = createSignal<'' | 'json' | 'css'>('');
+  const [section, setSection] = createSignal<'colors' | 'css'>('colors');
+  const [showVars, setShowVars] = createSignal(false);
+  let fileInput: HTMLInputElement | undefined;
+  const cssProblem = () => (draft.css ? checkThemeCss(draft.css) : null);
 
   const isEditingCustom = () => !!props.base && !props.base.builtin;
 
@@ -67,7 +76,12 @@ export const ThemeEditorDialog: Component<ThemeEditorDialogProps> = (props) => {
           name: editing ? base.name : base ? t('themeEditor.copyName', { name: base.name }) : t('themeEditor.defaultName'),
           appearance: base?.appearance ?? 'dark',
           colors: { ...(base?.colors ?? draft.colors) },
+          css: base?.css ?? '',
+          // Editing someone's installed theme keeps its credit; a copy is the person's own.
+          source: editing ? base.source : undefined,
         });
+        setSection('colors');
+        setShowVars(false);
         setHexDrafts({});
         setImportOpen(false);
         setImportText('');
@@ -87,6 +101,7 @@ export const ThemeEditorDialog: Component<ThemeEditorDialogProps> = (props) => {
       name: draft.name,
       appearance: draft.appearance,
       colors: { ...draft.colors },
+      css: draft.css,
     });
   });
   onCleanup(() => setPreviewTheme(null));
@@ -117,6 +132,7 @@ export const ThemeEditorDialog: Component<ThemeEditorDialogProps> = (props) => {
     if (!props.base) return;
     setDraft('colors', { ...props.base.colors });
     setDraft('appearance', props.base.appearance);
+    setDraft('css', props.base.css ?? '');
     setHexDrafts({});
   }
 
@@ -126,35 +142,62 @@ export const ThemeEditorDialog: Component<ThemeEditorDialogProps> = (props) => {
       name: draft.name,
       appearance: draft.appearance,
       colors: { ...draft.colors },
+      css: draft.css?.trim() || undefined,
+      source: draft.source,
     });
     props.onClose();
   }
 
-  async function copyJson() {
+  const snapshot = (): ThemeDefinition => ({
+    id: draft.id,
+    name: draft.name,
+    appearance: draft.appearance,
+    colors: { ...draft.colors },
+    css: draft.css?.trim() || undefined,
+    source: draft.source,
+  });
+
+  async function copyAs(kind: 'json' | 'css') {
     try {
-      await navigator.clipboard.writeText(
-        exportTheme({ id: draft.id, name: draft.name, appearance: draft.appearance, colors: draft.colors })
-      );
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      await navigator.clipboard.writeText(kind === 'css' ? themeToCss(snapshot()) : exportTheme(snapshot()));
+      setCopied(kind);
+      setTimeout(() => setCopied(''), 1500);
     } catch {
       return;
     }
   }
 
-  function applyImport() {
-    const res = parseThemeJson(importText(), draft.colors);
+  /** Load a theme file (CSS, or the older JSON) into the editor. */
+  function loadText(text: string): boolean {
+    const res = parseThemeCss(text, draft.colors);
     if (!res.ok) {
       setImportError(res.error);
-      return;
+      setImportOpen(true);
+      return false;
     }
     setImportError('');
     setDraft('name', res.theme.name);
     setDraft('appearance', res.theme.appearance);
     setDraft('colors', { ...res.theme.colors });
+    setDraft('css', res.theme.css ?? '');
     setHexDrafts({});
+    return true;
+  }
+
+  function applyImport() {
+    if (!loadText(importText())) return;
     setImportOpen(false);
     setImportText('');
+  }
+
+  async function onFile(file: File | undefined) {
+    if (!file) return;
+    if (file.size > THEME_CSS_MAX + 20_000) {
+      setImportError(themeCssProblemText('too_long'));
+      setImportOpen(true);
+      return;
+    }
+    if (loadText(await file.text())) setImportOpen(false);
   }
 
   return (
@@ -190,6 +233,59 @@ export const ThemeEditorDialog: Component<ThemeEditorDialogProps> = (props) => {
               </div>
             </div>
 
+            <Tabs
+              size="sm"
+              aria-label={t('themeEditor.sections')}
+              value={section()}
+              onChange={setSection}
+              items={[
+                { id: 'colors', label: t('themeEditor.colorsTab') },
+                { id: 'css', label: t('themeEditor.cssTab') },
+              ]}
+            />
+
+            <Show when={section() === 'css'}>
+              <div class="space-y-3" data-theme-css-editor>
+                <p class="text-xs text-muted-foreground">{t('themeEditor.cssIntro')}</p>
+                <Textarea
+                  rows={12}
+                  value={draft.css ?? ''}
+                  spellcheck={false}
+                  dir="ltr"
+                  onInput={(e) => setDraft('css', e.currentTarget.value)}
+                  placeholder={':root {\n  --radius-lg: 4px;\n}\n[data-theme="dark"] .message:hover {\n  background: var(--color-accent);\n}'}
+                  class="font-mono text-xs"
+                  error={cssProblem() ? themeCssProblemText(cssProblem()!) : undefined}
+                />
+                <button type="button" class="text-xs font-medium text-primary hover:underline" onClick={() => setShowVars((v) => !v)} aria-expanded={showVars()}>
+                  <i class={`fa-solid ${showVars() ? 'fa-chevron-down' : 'fa-chevron-right'} text-[10px]`} aria-hidden="true" /> {t('themeEditor.varsTitle')}
+                </button>
+                <Show when={showVars()}>
+                  <div class="space-y-2 rounded-xl border border-border/70 bg-card/20 p-3 text-xs" dir="ltr">
+                    <p class="text-muted-foreground">{t('themeEditor.varsIntro')}</p>
+                    <div class="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                      <For each={THEME_TOKENS}>
+                        {(tk) => (
+                          <div class="flex items-center gap-2">
+                            <span class="size-3 shrink-0 rounded-sm border border-border" style={{ 'background-color': draft.colors[tk.key] }} />
+                            <code class="truncate font-mono text-foreground">{tk.cssVar}</code>
+                          </div>
+                        )}
+                      </For>
+                      <For each={EXTRA_VARS}>
+                        {(v) => <code class="truncate font-mono text-foreground">{v}</code>}
+                      </For>
+                    </div>
+                    <p class="text-muted-foreground">{t('themeEditor.hooksIntro')}</p>
+                    <ul class="space-y-0.5 font-mono text-foreground">
+                      <For each={HOOKS}>{(h) => <li>{h}</li>}</For>
+                    </ul>
+                  </div>
+                </Show>
+              </div>
+            </Show>
+
+            <Show when={section() === 'colors'}>
             <For each={THEME_TOKEN_GROUPS}>
               {(group) => (
                 <div>
@@ -226,16 +322,39 @@ export const ThemeEditorDialog: Component<ThemeEditorDialogProps> = (props) => {
                 </div>
               )}
             </For>
+            </Show>
 
             <div class="rounded-xl border border-border/70 bg-card/20 p-3">
               <div class="flex flex-wrap items-center gap-2">
                 <Button size="sm" variant="outline" onClick={() => setImportOpen((o) => !o)}>
-                  <i class="fa-solid fa-file-import text-xs" aria-hidden="true" />
-                  {t('themeEditor.importJson')}
+                  <i class="fa-solid fa-paste text-xs" aria-hidden="true" />
+                  {t('themeEditor.importPaste')}
                 </Button>
-                <Button size="sm" variant="outline" onClick={copyJson}>
-                  <i class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'} text-xs`} aria-hidden="true" />
-                  {copied() ? t('common.copied') : t('themeEditor.copyJson')}
+                <Button size="sm" variant="outline" onClick={() => fileInput?.click()}>
+                  <i class="fa-solid fa-file-import text-xs" aria-hidden="true" />
+                  {t('themeEditor.importFile')}
+                </Button>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept=".css,.json,text/css,application/json"
+                  class="hidden"
+                  onChange={(e) => {
+                    void onFile(e.currentTarget.files?.[0]);
+                    e.currentTarget.value = '';
+                  }}
+                />
+                <Button size="sm" variant="outline" onClick={() => downloadThemeCss(snapshot())} disabled={!!cssProblem()}>
+                  <i class="fa-solid fa-download text-xs" aria-hidden="true" />
+                  {t('themeEditor.downloadCss')}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => void copyAs('css')} disabled={!!cssProblem()}>
+                  <i class={`fa-solid ${copied() === 'css' ? 'fa-check' : 'fa-copy'} text-xs`} aria-hidden="true" />
+                  {copied() === 'css' ? t('common.copied') : t('themeEditor.copyCss')}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => void copyAs('json')}>
+                  <i class={`fa-solid ${copied() === 'json' ? 'fa-check' : 'fa-code'} text-xs`} aria-hidden="true" />
+                  {copied() === 'json' ? t('common.copied') : t('themeEditor.copyJson')}
                 </Button>
                 <Show when={props.base}>
                   <Button size="sm" variant="ghost" class="ms-auto" onClick={resetToBase}>
@@ -252,7 +371,7 @@ export const ThemeEditorDialog: Component<ThemeEditorDialogProps> = (props) => {
                       setImportText(e.currentTarget.value);
                       setImportError('');
                     }}
-                    placeholder='{"name": "…", "appearance": "dark", "colors": { "primary": "#509b6b" }}'
+                    placeholder={'/*! strafe-theme\n name: …\n appearance: dark\n*/\n:root {\n  --color-primary: #509b6b;\n}'}
                     class="font-mono text-xs"
                     error={importError() || undefined}
                   />
@@ -270,7 +389,7 @@ export const ThemeEditorDialog: Component<ThemeEditorDialogProps> = (props) => {
             <Button variant="outline" onClick={props.onClose}>
               {t('common.cancel')}
             </Button>
-            <Button onClick={handleSave} disabled={!draft.name.trim()}>
+            <Button onClick={handleSave} disabled={!draft.name.trim() || !!cssProblem()}>
               {isEditingCustom() ? t('common.saveChanges') : t('themeEditor.saveTheme')}
             </Button>
           </div>

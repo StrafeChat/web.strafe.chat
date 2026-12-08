@@ -30,9 +30,9 @@ const TONES = {
     card: 'border-rose-500/20 bg-rose-500/5',
   },
   amber: {
-    chip: 'bg-amber-500/10 text-amber-500 ring-amber-500/20',
-    badge: 'bg-amber-500',
-    card: 'border-amber-500/20 bg-amber-500/5',
+    chip: 'bg-warning/10 text-warning ring-warning/20',
+    badge: 'bg-warning',
+    card: 'border-warning/20 bg-warning/5',
   },
   sky: {
     chip: 'bg-sky-500/10 text-sky-500 ring-sky-500/20',

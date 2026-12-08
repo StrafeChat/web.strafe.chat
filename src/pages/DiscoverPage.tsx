@@ -2,7 +2,8 @@ import type { Component } from 'solid-js';
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { MobileRailsOpenButton } from '../components/layout/MobileRailsOpenButton';
-import { joinDiscoverSpace, listDiscoverBots, listDiscoverSpaces, type DiscoverEntry } from '../api/discover';
+import { joinDiscoverSpace, listDiscoverBots, listDiscoverSpaces, listDiscoverThemes, type DiscoverEntry } from '../api/discover';
+import { DiscoverThemeDetails, MyThemesPanel, ThemeCard } from '../components/themes/DiscoverThemes';
 import { authorizeUrl } from '../api/developers';
 import { getSpace } from '../api/spaces';
 import { spaces, addOrUpdateSpace } from '../stores/spaces';
@@ -15,11 +16,11 @@ import { Tabs } from '../components/ui/Tabs';
 import { appContentBand, appPageHeader, appPageTitle } from '../theme/appChrome';
 import { t } from '../i18n';
 
-type TabId = 'spaces' | 'bots';
+type TabId = 'spaces' | 'bots' | 'themes';
 
 function matches(e: DiscoverEntry, q: string): boolean {
   if (!q) return true;
-  const hay = [e.tagline, ...e.tags, e.space?.name, e.space?.description, e.bot?.name, e.bot?.description, e.bot?.bot?.username, e.bot?.bot?.display_name];
+  const hay = [e.tagline, ...e.tags, e.space?.name, e.space?.description, e.bot?.name, e.bot?.description, e.bot?.bot?.username, e.bot?.bot?.display_name, e.theme?.name, e.theme?.author?.username, e.theme?.author?.display_name];
   return hay.some((h) => h && h.toLowerCase().includes(q));
 }
 
@@ -37,11 +38,16 @@ const DiscoverPage: Component = () => {
   const [query, setQuery] = createSignal('');
   const [spaceList] = createResource(() => listDiscoverSpaces());
   const [botList] = createResource(() => listDiscoverBots());
+  // Themes load the first time their tab opens, and again after the person changes their own.
+  const [themeList, { refetch: refetchThemes }] = createResource(() => tab() === 'themes' || undefined, () => listDiscoverThemes());
+  const [openTheme, setOpenTheme] = createSignal<DiscoverEntry | null>(null);
   // Read the listings through these, never the resources directly: a failed resource rethrows
   // its error when read, and with nothing above the page to catch it the update was dropped
   // before the "could not load" state below (`failed`) could ever render.
   const spacesLoaded = () => (spaceList.state === 'errored' ? undefined : spaceList());
   const botsLoaded = () => (botList.state === 'errored' ? undefined : botList());
+  const themesLoaded = () => (themeList.state === 'errored' ? undefined : themeList.latest);
+  const listFor = (id: TabId) => (id === 'spaces' ? spacesLoaded() : id === 'bots' ? botsLoaded() : themesLoaded());
   const [joining, setJoining] = createSignal('');
   const [error, setError] = createSignal('');
 
@@ -50,12 +56,12 @@ const DiscoverPage: Component = () => {
   const [scope, setScope] = createSignal<'all' | 'local'>('all');
   const anyRemote = createMemo(() => (spacesLoaded() ?? []).some((e) => e.space?.origin_domain));
   const visible = createMemo(() => {
-    const list = (tab() === 'spaces' ? spacesLoaded() : botsLoaded()) ?? [];
+    const list = listFor(tab()) ?? [];
     const scoped = tab() === 'spaces' && scope() === 'local' ? list.filter((e) => !e.space?.origin_domain) : list;
     return scoped.filter((e) => matches(e, q()));
   });
-  const loading = () => (tab() === 'spaces' ? spaceList.loading : botList.loading);
-  const failed = () => (tab() === 'spaces' ? spaceList.error : botList.error);
+  const loading = () => (tab() === 'spaces' ? spaceList.loading : tab() === 'bots' ? botList.loading : themeList.loading && !themeList.latest);
+  const failed = () => (tab() === 'spaces' ? spaceList.error : tab() === 'bots' ? botList.error : themeList.error);
   const isMember = (id: string) => spaces.spaces.some((s) => s.id === id);
 
   async function join(e: DiscoverEntry) {
@@ -102,6 +108,7 @@ const DiscoverPage: Component = () => {
             items={[
               { id: 'spaces', label: t('discover.tabs.spaces') },
               { id: 'bots', label: t('discover.tabs.bots') },
+            { id: 'themes', label: t('discover.tabs.themes') },
             ]}
           />
         </div>
@@ -114,12 +121,13 @@ const DiscoverPage: Component = () => {
           items={[
             { id: 'spaces', label: t('discover.tabs.spaces') },
             { id: 'bots', label: t('discover.tabs.bots') },
+            { id: 'themes', label: t('discover.tabs.themes') },
           ]}
         />
       </div>
       <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <div class="w-full space-y-4 p-4">
-          <p class="text-sm text-muted-foreground">{t('discover.subtitle')}</p>
+          <p class="text-sm text-muted-foreground">{tab() === 'themes' ? t('discover.themes.subtitle') : t('discover.subtitle')}</p>
           <Show when={tab() === 'spaces' && anyRemote()}>
             <Tabs<'all' | 'local'>
               size="sm"
@@ -130,6 +138,9 @@ const DiscoverPage: Component = () => {
                 { id: 'local', label: t('discover.scope.local') },
               ]}
             />
+          </Show>
+          <Show when={tab() === 'themes'}>
+            <MyThemesPanel onChanged={() => void refetchThemes()} />
           </Show>
           <Input
             value={query()}
@@ -147,7 +158,7 @@ const DiscoverPage: Component = () => {
                 fallback={
                   <EmptyState
                     icon="fa-compass"
-                    title={q() ? t('discover.noResults') : tab() === 'spaces' ? t('discover.emptySpaces') : t('discover.emptyBots')}
+                    title={q() ? t('discover.noResults') : tab() === 'spaces' ? t('discover.emptySpaces') : tab() === 'bots' ? t('discover.emptyBots') : t('discover.themes.empty')}
                     size="inline"
                   />
                 }
@@ -155,6 +166,7 @@ const DiscoverPage: Component = () => {
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4">
                   <For each={visible()}>
                     {(e) => (
+                      <Show when={!e.theme} fallback={<ThemeCard entry={e} onOpen={() => setOpenTheme(e)} />}>
                       <Show when={e.space} fallback={<BotCard entry={e} onAdd={() => addBot(e)} />}>
                         {(card) => (
                           <article class="flex flex-col overflow-hidden rounded-xl border border-border bg-card/60" data-discover-card={card().id}>
@@ -180,7 +192,7 @@ const DiscoverPage: Component = () => {
                                   )}
                                 </Show>
                                 <p class="text-xs text-muted-foreground">
-                                  <span class="inline-block size-2 rounded-full bg-emerald-500 align-middle" aria-hidden="true" /> {t('discover.online', { count: card().online_count })} · {t('discover.members', { count: card().member_count })}
+                                  <span class="inline-block size-2 rounded-full bg-status-online align-middle" aria-hidden="true" /> {t('discover.online', { count: card().online_count })} · {t('discover.members', { count: card().member_count })}
                                 </p>
                               </div>
                               <p class="line-clamp-2 text-sm text-muted-foreground">{e.tagline || card().description}</p>
@@ -196,6 +208,7 @@ const DiscoverPage: Component = () => {
                           </article>
                         )}
                       </Show>
+                      </Show>
                     )}
                   </For>
                 </div>
@@ -204,6 +217,7 @@ const DiscoverPage: Component = () => {
           </Show>
         </div>
       </div>
+      <Show when={openTheme()}>{(e) => <DiscoverThemeDetails entry={e()} onClose={() => setOpenTheme(null)} />}</Show>
     </div>
   );
 };

@@ -78,7 +78,7 @@ export const ProfileConnections: Component<{ userId: string | undefined; compact
                   </div>
                   <Show
                     when={c.verified}
-                    fallback={<i class="fa-solid fa-triangle-exclamation text-sm text-amber-500" title={t('connections.notVerified')} aria-label={t('connections.notVerified')} />}
+                    fallback={<i class="fa-solid fa-triangle-exclamation text-sm text-warning" title={t('connections.notVerified')} aria-label={t('connections.notVerified')} />}
                   >
                     <i class="fa-solid fa-circle-check text-sm text-primary" title={describe(c)} aria-label={t('connections.verified')} />
                   </Show>

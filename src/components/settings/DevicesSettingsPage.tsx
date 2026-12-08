@@ -198,7 +198,7 @@ export const DevicesSettingsPage: Component = () => {
                   {(b) => (
                     <span
                       class={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        b().exists ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'
+                        b().exists ? 'bg-emerald-500/15 text-emerald-400' : 'bg-warning/15 text-amber-400'
                       }`}
                     >
                       {b().exists ? t('settings.devices.backupBadgeOn') : t('settings.devices.backupBadgeOff')}
@@ -230,17 +230,17 @@ export const DevicesSettingsPage: Component = () => {
               {/* The device thinks it has uploaded more than the backup holds. Saying so beats
                   reporting "On" over a backup that is quietly missing history. */}
               <Show when={backup()?.outOfSync}>
-                <p class="text-xs leading-snug text-amber-500">{t('settings.devices.backupOutOfSync')}</p>
+                <p class="text-xs leading-snug text-warning">{t('settings.devices.backupOutOfSync')}</p>
               </Show>
               {/* The server's backup was set up elsewhere and this device has no proof of whose
                   key it is; it uploads nothing until the recovery code confirms it. */}
               <Show when={backup()?.untrusted}>
                 <Show
                   when={restoredPreviousAt()}
-                  fallback={<p class="text-xs leading-snug text-amber-500">{t('settings.devices.backupUntrusted')}</p>}
+                  fallback={<p class="text-xs leading-snug text-warning">{t('settings.devices.backupUntrusted')}</p>}
                 >
                   {(at) => (
-                    <p class="text-xs leading-snug text-amber-500">
+                    <p class="text-xs leading-snug text-warning">
                       {t('settings.devices.backupPreviousRestored', { date: formatDate(at(), { dateStyle: 'medium' }) || at() })}
                     </p>
                   )}

@@ -145,8 +145,8 @@ const MutualLoadingPanel: Component = () => (
 );
 
 const MutualLoadWarning: Component<{ onRetry: () => void }> = (props) => (
-  <div class="flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
-    <p class="min-w-0 text-xs text-amber-500">{t('profile.mutual.loadFailed')}</p>
+  <div class="flex items-center justify-between gap-3 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2">
+    <p class="min-w-0 text-xs text-warning">{t('profile.mutual.loadFailed')}</p>
     <button
       type="button"
       class="shrink-0 text-xs font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

@@ -1553,7 +1553,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         />
                       </span>
                       {/* <Show when={msg.notEncrypted && !msg.pending && props.e2eeEnabled !== false}>
-                        <span class="text-[10px] text-amber-500/90 shrink-0">Not encrypted</span>
+                        <span class="text-[10px] text-warning/90 shrink-0">Not encrypted</span>
                       </Show> */}
                     </div>
                     </Show>
@@ -1641,7 +1641,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         }
                       />
                       {/* <Show when={msg.notEncrypted && !msg.pending && props.e2eeEnabled !== false}>
-                        <span class="text-[10px] text-amber-500/90">Not encrypted</span>
+                        <span class="text-[10px] text-warning/90">Not encrypted</span>
                       </Show> */}
                     </div>
                     </Show>

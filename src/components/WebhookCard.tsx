@@ -254,8 +254,8 @@ export const WebhookCard: Component = () => {
                 <p class="text-xs leading-snug text-muted-foreground">{t('bridges.card.notAnAccount')}</p>
                 <Show when={namesake()}>
                   {(m) => (
-                    <p class="flex flex-wrap items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs text-foreground" data-bridge-namesake>
-                      <i class="fa-solid fa-circle-info text-amber-500" aria-hidden="true" />
+                    <p class="flex flex-wrap items-center gap-1 rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-foreground" data-bridge-namesake>
+                      <i class="fa-solid fa-circle-info text-warning" aria-hidden="true" />
                       <span>{t('bridges.card.notTheMember')}</span>
                       <button
                         type="button"

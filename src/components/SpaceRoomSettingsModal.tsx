@@ -472,7 +472,7 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
                     {e2eeStored() ? t('announcements.settingEncrypted') : t('announcements.settingHint')}
                   </p>
                   <Show when={props.room?.announcement === true && !announcement()}>
-                    <p class="mt-1.5 text-xs leading-snug text-amber-500" role="note">{t('announcements.settingOffWarning')}</p>
+                    <p class="mt-1.5 text-xs leading-snug text-warning" role="note">{t('announcements.settingOffWarning')}</p>
                   </Show>
                 </div>
                 <Toggle
@@ -561,8 +561,8 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
             </div>
 
             <Show when={e2ee() && !e2eeStored() && (activeWebhookCount() > 0 || activeBridgeCount() > 0)}>
-              <p class="flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-foreground" role="note" data-e2ee-integrations-warning>
-                <i class="fa-solid fa-plug-circle-xmark mt-0.5 text-amber-500" aria-hidden="true" />
+              <p class="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground" role="note" data-e2ee-integrations-warning>
+                <i class="fa-solid fa-plug-circle-xmark mt-0.5 text-warning" aria-hidden="true" />
                 <span>
                   <Show when={activeWebhookCount() > 0}>{t('webhooks.e2eeWarning', { count: activeWebhookCount() })} </Show>
                   <Show when={activeBridgeCount() > 0}>

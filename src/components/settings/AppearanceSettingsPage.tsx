@@ -42,6 +42,9 @@ import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { Textarea } from '../ui/Textarea';
 import { ThemeEditorDialog } from './ThemeEditorDialog';
+import { ThemePreview } from '../themes/ThemePreview';
+import { downloadThemeCss, parseThemeCss, THEME_CSS_MAX, themeCssProblemText } from '../../theme/themeCss';
+import { newCustomThemeId, saveCustomTheme } from '../../stores/appearance';
 import { confirmDialog } from '../../stores/confirmDialog';
 import { settingsGroupFrame, settingsRowIcon, settingsRowShell, settingsSectionTitle } from './settingsChrome';
 import { t } from '../../i18n';
@@ -69,36 +72,12 @@ const SettingRow: Component<{ icon: string; title: string; description: string; 
  * that English rather than showing the key path. Custom themes have no blurb of their own.
  */
 function themeKind(th: ThemeDefinition): string {
+  if (th.source?.author) return t('discover.themes.by', { name: th.source.author });
   if (!th.builtin) return t('settings.appearance.theme.custom');
   return t(`settings.appearance.theme.descriptions.${th.id}`, {
     defaultValue: th.description ?? t('settings.appearance.theme.builtIn'),
   });
 }
-
-/** Miniature of a theme: canvas, a rail, two text lines and a brand button. */
-const ThemePreview: Component<{ theme: ThemeDefinition }> = (props) => (
-  <div
-    class="h-24 w-full overflow-hidden rounded-xl border"
-    style={{ 'background-color': props.theme.colors.background, 'border-color': props.theme.colors.border }}
-    aria-hidden="true"
-  >
-    <div class="flex h-full">
-      <div class="flex w-9 flex-col items-center gap-1.5 py-2" style={{ 'background-color': props.theme.colors.card }}>
-        <span class="size-5 rounded-full" style={{ 'background-color': props.theme.colors.primary }} />
-        <span class="size-5 rounded-full" style={{ 'background-color': props.theme.colors.muted }} />
-      </div>
-      <div class="flex-1 space-y-1.5 p-2.5">
-        <div class="h-2 w-16 rounded-sm" style={{ 'background-color': props.theme.colors.foreground }} />
-        <div class="h-2 w-24 rounded-sm opacity-70" style={{ 'background-color': props.theme.colors.mutedForeground }} />
-        <div class="h-2 w-20 rounded-sm opacity-70" style={{ 'background-color': props.theme.colors.mutedForeground }} />
-        <div class="mt-2.5 flex gap-1.5">
-          <span class="h-5 w-12 rounded-md" style={{ 'background-color': props.theme.colors.primary }} />
-          <span class="h-5 w-8 rounded-md border" style={{ 'border-color': props.theme.colors.border, 'background-color': props.theme.colors.card }} />
-        </div>
-      </div>
-    </div>
-  </div>
-);
 
 export const AppearanceSettingsPage: Component = () => {
   const [editorOpen, setEditorOpen] = createSignal(false);
@@ -107,6 +86,25 @@ export const AppearanceSettingsPage: Component = () => {
 
   const themes = createMemo(() => allThemes());
   const cssDirty = () => cssDraft() !== appearance.customCss;
+
+  const [importError, setImportError] = createSignal('');
+  let importInput: HTMLInputElement | undefined;
+
+  /** Add a theme from a file (the CSS export, or the older JSON) and switch to it. */
+  async function importThemeFile(file: File | undefined) {
+    if (!file) return;
+    setImportError('');
+    if (file.size > THEME_CSS_MAX + 20_000) {
+      setImportError(themeCssProblemText('too_long'));
+      return;
+    }
+    const res = parseThemeCss(await file.text());
+    if (!res.ok) {
+      setImportError(res.error);
+      return;
+    }
+    saveCustomTheme({ ...res.theme, id: newCustomThemeId() });
+  }
 
   function openEditor(base: ThemeDefinition | null) {
     setEditorBase(base);
@@ -123,11 +121,31 @@ export const AppearanceSettingsPage: Component = () => {
       <section class="space-y-3">
         <div class="flex items-center justify-between gap-3">
           <h3 class={sectionTitle}>{t('settings.appearance.theme.title')}</h3>
-          <Button size="sm" variant="outline" onClick={() => openEditor(themes().find((th) => th.id === appearance.themeId) ?? null)}>
-            <i class="fa-solid fa-plus text-xs" aria-hidden="true" />
-            {t('settings.appearance.theme.create')}
-          </Button>
+          <div class="flex gap-2">
+            <Button size="sm" variant="ghost" onClick={() => importInput?.click()}>
+              <i class="fa-solid fa-file-import text-xs" aria-hidden="true" />
+              {t('settings.appearance.theme.import')}
+            </Button>
+            <input
+              ref={importInput}
+              type="file"
+              accept=".css,.json,text/css,application/json"
+              class="hidden"
+              onChange={(e) => {
+                void importThemeFile(e.currentTarget.files?.[0]);
+                e.currentTarget.value = '';
+              }}
+            />
+            <Button size="sm" variant="outline" onClick={() => openEditor(themes().find((th) => th.id === appearance.themeId) ?? null)}>
+              <i class="fa-solid fa-plus text-xs" aria-hidden="true" />
+              {t('settings.appearance.theme.create')}
+            </Button>
+          </div>
         </div>
+        <p class="text-xs text-muted-foreground">{t('settings.appearance.theme.shareHint')}</p>
+        <Show when={importError()}>
+          <p class="text-sm text-destructive" role="alert">{importError()}</p>
+        </Show>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <For each={themes()}>
             {(th) => {
@@ -144,7 +162,7 @@ export const AppearanceSettingsPage: Component = () => {
                     aria-pressed={selected()}
                     onClick={() => setThemeId(th.id)}
                   >
-                    <ThemePreview theme={th} />
+                    <ThemePreview colors={th.colors} badge={!!th.css} />
                     <div class="flex items-center gap-2 px-1 pb-0.5 pt-2.5">
                       <span class="min-w-0 flex-1">
                         <span class="block truncate text-sm font-semibold text-foreground">{th.name}</span>
@@ -167,6 +185,16 @@ export const AppearanceSettingsPage: Component = () => {
                       onClick={(e) => {
                         e.stopPropagation();
                         openEditor(th);
+                      }}
+                    />
+                    <IconButton
+                      size="sm"
+                      icon="fa-solid fa-download"
+                      label={t('settings.appearance.theme.download', { name: th.name })}
+                      class="bg-black/45 text-white/90 backdrop-blur hover:bg-black/65 hover:text-white"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        downloadThemeCss(th);
                       }}
                     />
                     <Show when={!th.builtin}>

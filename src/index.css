@@ -32,6 +32,12 @@
   --color-input: hsl(220 8% 16%);
   --color-ring: hsl(142 32% 50%);
 
+  /* Cautions (unencrypted labels, warnings) and the presence dots - theme tokens too */
+  --color-warning: #f59e0b;
+  --color-status-online: hsl(142 32% 46%);
+  --color-status-idle: #eab308;
+  --color-status-dnd: #ef4444;
+
   /* Slightly softer corners app-wide */
   --radius-sm: 0.5rem;
   --radius-md: 0.625rem;
