@@ -12,6 +12,7 @@ import { resolveSpaceUser } from '../../lib/spaceProfile';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { openVoiceUserMenu } from './VoiceUserMenu';
 import { t } from '../../i18n';
+import { BotTag } from '../BotTag';
 
 export interface VoiceChannelUsersProps {
   roomId: string;
@@ -36,6 +37,7 @@ export const VoiceChannelUsers: Component<VoiceChannelUsersProps> = (props) => {
       username: st.user?.username ?? '',
       display_name: st.user?.display_name ?? '',
       avatar: st.user?.avatar,
+      bot: st.user?.bot,
     };
     openUserProfileFromParticipant({
       participant,
@@ -65,7 +67,10 @@ export const VoiceChannelUsers: Component<VoiceChannelUsersProps> = (props) => {
                 <span class={`shrink-0 rounded-full ring-2 transition-[ring-color] ${speaking() ? 'ring-emerald-400' : 'ring-transparent'}`}>
                   <MessageAvatar name={name(st)} avatar={avatar(st)} user={st.user ?? st.user_id} class="size-6 text-[11px]" />
                 </span>
-                <span class="min-w-0 flex-1 truncate">{name(st)}</span>
+                <span class="flex min-w-0 flex-1 items-center">
+                  <span class="truncate">{name(st)}</span>
+                  <BotTag bot={st.user?.bot ?? member(st)?.bot} size="xs" />
+                </span>
                 <span class="flex shrink-0 items-center gap-1 text-[10px]">
                   <Show when={st.self_stream}>
                     <span class="rounded bg-destructive/90 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-white" title={t('voice.status.streaming')}>

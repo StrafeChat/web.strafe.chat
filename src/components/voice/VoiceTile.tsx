@@ -6,6 +6,7 @@ import { voiceSettings } from '../../stores/voiceSettings';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { Tooltip } from '../ui/Tooltip';
 import { t } from '../../i18n';
+import { BotTag } from '../BotTag';
 
 export interface VoiceTileProps {
   state: VoiceState;
@@ -143,6 +144,9 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
           <i class="fa-solid fa-display text-[10px]" aria-hidden="true" />
         </Show>
         <span class="truncate">{props.kind === 'screen' ? t('voice.screenOf', { name: props.name }) : props.name}</span>
+        <Show when={props.kind === 'user'}>
+          <BotTag bot={props.state.user?.bot} size="xs" />
+        </Show>
         <Show when={props.isLocal && props.kind === 'user'}>
           <span class="text-white/60">· {t('voice.you')}</span>
         </Show>

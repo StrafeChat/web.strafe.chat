@@ -6,6 +6,8 @@ export interface VoiceUserSummary {
   username: string;
   display_name: string;
   avatar?: string;
+  /** An application's bot account (a music bot, say) rather than a person. */
+  bot?: boolean;
   /** Set for someone on another instance (see stores/federationIds). */
   home_domain?: string;
   origin_id?: string;

@@ -991,6 +991,44 @@ A bridge copies a room's messages to a third party, under that platform's terms.
 | `409` | `bridge_limit` (+`max`), `private_room_ack_required` (+`audience`), `external_message_conflict`, `room_encrypted` | |
 | `429` | `rate_limited` (+`retry_after`, `scope`: `bridge`, `puppet`, `room`) | See [Room rules](#room-rules-for-bridged-users) |
 
+## Voice
+
+Present only when the instance runs voice (`features.voice.enabled` on `GET /`). Media goes through the instance's media server ([LiveKit](https://livekit.io)); this API decides who may join and keeps the voice states every client renders. Every call is **end-to-end encrypted**: each participant encrypts their own media with a key of their own and sends it to the others device to device (below), so the media server forwards only ciphertext. There is no unencrypted mode.
+
+### The voice state object
+
+`user_id`, `room_id`, `space_id` (space rooms), `session_id`, `identity` (the participant's media identity, `<user id>.<session id>`, or `@<id>:<domain>.<session id>` on a federating instance), `self_mute`, `self_deaf`, `mute`, `deaf` (by a moderator), `self_video`, `self_stream`, `suppress`, `priority_speaker`, `connected` (the media connection is up), `joined_at`, `token_issued_at`, and `user` (`id`, `username`, `display_name`, `avatar`, `home_domain`, `origin_id`, and `bot: true` for a bot).
+
+### `POST` /rooms/:id/voice/join — *Connect*
+
+`{"self_mute"?, "self_deaf"?}`. Joins a voice room (or starts or answers the call in a PM), leaving any other first: an account is in one voice room at a time. Returns `{"url", "token", "room_name", "state", "states", "bitrate"}`: connect to the media server at `url` with `token`, publish audio at no more than `bitrate` bits per second. `states` is everyone already there. **Speak** is needed to publish audio, and the token only allows what the permissions do. A full room is `409` with code `room_full`.
+
+### `POST` /voice/leave, `PATCH` /voice/state
+
+Leave the current call; change your own `self_mute`, `self_deaf`, `self_video`, `self_stream` (only the fields given).
+
+### `GET` /rooms/:id/voice/states
+
+`{"states": [...], "call"}`: who is in the room now.
+
+### `PATCH` /spaces/:id/members/:userId/voice, `DELETE` /spaces/:id/members/:userId/voice
+
+Server mute and deafen (`{"mute"?, "deaf"?}`, **Mute Members** / **Deafen Members**), move to another voice room of the space (`{"room_id"}`, **Move Members**), and disconnect (`DELETE`, **Move Members**).
+
+### Bots in voice
+
+A bot joins a **space voice room on its own instance** with its bot token, like a person: Connect to join, Speak to be heard, and it counts toward the room's user limit. A PM call, or a voice room of a space hosted on another instance, answers `403` with code `bot_voice_room`. Clients show it with its bot tag.
+
+A bot's media is end-to-end encrypted like everyone's, so it does what a client does:
+
+1. Register an encryption device (`POST /devices`) and upload its Olm identity and one-time keys (`POST /devices/:id/keys/upload`), in the Matrix client-server shapes (`device_keys`, `one_time_keys`, `fallback_keys`). The bot's user id there is `@<bot id>:<domain>`, with `domain` the instance's federation domain, or `strafe.internal` when it does not federate.
+2. Join the room, connect to the media server with frame encryption on: a key per participant (no shared key), HKDF over the raw key with salt `LKFrameEncryptionKey`, a 16-slot key ring, AES-GCM.
+3. Make a random 32-byte media key and send it to every device of everyone else in the room, Olm-encrypted (`POST /devices/keys/query`, `POST /devices/keys/claim`, then `PUT /devices/send_to_device/m.room.encrypted/:txn_id?sender_device_id=`), as an inner event of type `chat.strafe.call_key` with content `{"room": "!<room id>:<domain>", "room_id", "identity", "key_index", "key"}` (`key` in base64).
+4. Read its to-device messages (the gateway's `TO_DEVICE` event says one arrived; `GET /devices/:id/to_device`, then `POST /devices/:id/to_device/ack`), and install each `chat.strafe.call_key` for its `identity` - only if the identity belongs to the user the Olm decryption names as the sender.
+5. Whenever someone joins or leaves (`VOICE_STATE_UPDATE`), make a new key on the next slot, send it, and switch to it once it went out.
+
+The instance lets anyone exchange keys with a bot's device **only while they share a voice room with it**, and clients never give a bot the keys of an encrypted text room, so a bot's device carries call keys and nothing else: it still cannot read an encrypted room. [strafe.js](https://github.com/StrafeChat/strafe.js) does all of this in `@strafechat/strafe.js/voice` (`joinVoiceRoom()`, an audio player, ffmpeg-decoded files and streams).
+
 ## GIFs
 
 The instance proxies GIF search, so the provider's API key stays on the server and the search request comes from the instance, never from the person searching: not their address, cookies or account. The GIFs themselves (`url`, `preview_url`, `still_url`) are served by the provider's CDN, so whatever loads them is seen by the provider. Trending pages are cached for two minutes; searches are passed straight through and not cached.

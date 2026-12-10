@@ -2,7 +2,7 @@ import { ensureSpaceMembers, spaceMembers } from '../../stores/spaceMembers';
 
 /**
  * Who a space room's Megolm session key has to be shared with: every current member of
- * the space (space rooms have no per-room participant list - the backend fans messages
+ * the space except bots (space rooms have no per-room participant list - the backend fans messages
  * out to space membership).
  *
  * Read from the members store, which live SPACE_MEMBER_* events keep current, so a send
@@ -22,5 +22,8 @@ export async function spaceMemberUserIds(spaceId: string): Promise<string[]> {
     // Fall back to whatever is cached rather than failing the send outright.
     if (!spaceMembers.bySpaceId[spaceId]?.length) throw e;
   }
-  return (spaceMembers.bySpaceId[spaceId] ?? []).map((m) => m.id);
+  // Bots never get a room's keys. A bot's device exists only for the media keys of a call it
+  // is in, and the server lets nobody reach it outside that call; sharing with it here would
+  // make an encrypted room readable by whoever runs the bot.
+  return (spaceMembers.bySpaceId[spaceId] ?? []).filter((m) => !m.bot).map((m) => m.id);
 }
