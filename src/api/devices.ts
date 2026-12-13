@@ -10,6 +10,10 @@ import { api } from './client';
 export interface DeviceInfo {
   device_id: string;
   has_keys: boolean;
+  /** The Ed25519 key the server hands peers for this device (servers since 2026-12-13). */
+  ed25519?: string;
+  /** One-time keys peers can still claim (own devices; servers since 2026-12-13). */
+  one_time_key_count?: number;
   created_at: string;
   updated_at: string;
 }

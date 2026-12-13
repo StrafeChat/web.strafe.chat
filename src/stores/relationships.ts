@@ -128,9 +128,10 @@ function applyRelationshipAdd(payload: unknown): void {
   if (!user) return;
   const otherUserId = user.id;
   if (user.presence?.status) setUserPresence(otherUserId, user.presence, { activities: type === RelType.Friend });
+  const nickname = typeof d.nickname === 'string' && d.nickname ? d.nickname : undefined;
   setRelationships('relationships', (rels: Relationship[]) => {
     const filtered = rels.filter((r) => (normId(r.user.id) ?? r.user.id) !== otherUserId);
-    const next = [...filtered, { id: otherUserId, type, user, nickname: undefined, is_spam_request: undefined, stranger_request: undefined, user_ignored: undefined, since: undefined }];
+    const next = [...filtered, { id: otherUserId, type, user, nickname, is_spam_request: undefined, stranger_request: undefined, user_ignored: undefined, since: undefined }];
     return dedupeByUserId(next);
   });
   // No longer a friend (blocked, or back to a request): their game stays shown only if we

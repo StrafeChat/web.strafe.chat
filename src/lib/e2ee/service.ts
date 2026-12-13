@@ -1,6 +1,6 @@
 import type { OlmMachine } from '@matrix-org/matrix-sdk-crypto-wasm';
-import { getMachine, getCurrentDeviceId } from './machine';
-import { processOutgoingRequests, receiveToDeviceMessages, drainPendingToDevice, noteOneTimeKeyCounts } from './transport';
+import { getMachine, getCurrentDeviceId, getCurrentUserId, replaceDeviceIdentity } from './machine';
+import { processOutgoingRequests, receiveToDeviceMessages, drainPendingToDevice, noteOneTimeKeyCounts, noteServerOneTimeKeyCount, onStaleDeviceIdentity } from './transport';
 import { ensureRoomKeyShared, encryptForRoom, decryptForRoom, invalidateRoomSession, type RoomEventMeta, SenderMismatchError } from './rooms';
 import { listOwnDevices, uploadKeys, type DeviceInfo } from '../../api/devices';
 import {
@@ -133,10 +133,33 @@ export async function ensureServerHasDeviceKeys(machine: OlmMachine, userId: str
     return;
   }
   const mine = devices.find((d) => d.device_id === deviceId);
-  if (mine?.has_keys) return;
-  console.warn('[e2ee] server has no keys for device', deviceId, mine ? '(row present)' : '(row missing)', '- re-uploading');
-  await republishDeviceKeys(machine, userId, deviceId);
+  if (!mine?.has_keys) {
+    console.warn('[e2ee] server has no keys for device', deviceId, mine ? '(row present)' : '(row missing)', '- re-uploading');
+    await republishDeviceKeys(machine, userId, deviceId);
+    return;
+  }
+  // Having keys is not enough: they have to be this device's. A row holding some other claim
+  // (one written over by the query-sharing bug fixed on 2026-12-03, say) is one peers reject,
+  // and this device would never receive another key. Older servers don't report the key.
+  if (mine.ed25519 && mine.ed25519 !== machine.identityKeys.ed25519.toBase64()) {
+    console.warn('[e2ee] the server holds another identity for device', deviceId, '- re-publishing this one');
+    await republishDeviceKeys(machine, userId, deviceId);
+    return;
+  }
+  if (typeof mine.one_time_key_count === 'number') {
+    await noteServerOneTimeKeyCount(machine, mine.one_time_key_count);
+  }
 }
+
+// Peers know another identity for this device: move to a fresh device id, keeping the room
+// keys, and sync straight away so the new device's keys are published (see replaceDeviceIdentity).
+onStaleDeviceIdentity(async () => {
+  const userId = getCurrentUserId();
+  if (!userId) return;
+  await replaceDeviceIdentity(userId);
+  lastDeviceSyncAt = 0;
+  await ensureDevice(userId);
+});
 
 /**
  * Encrypt plaintext for a room (PM, group PM, or an E2EE-enabled space channel - all the
@@ -213,13 +236,14 @@ export function isLegacyCiphertext(ciphertext: string): boolean {
   );
 }
 
-/** Feed a live to-device push (from the gateway) into the machine. */
+/** Feed a live to-device push (from the gateway) into the machine. `recipient_device_id` is
+ * set by servers that name the device a push is for; older ones send every device's. */
 export async function handleIncomingToDevice(
   userId: string,
-  message: { id: string; type: string; sender_user_id: string; sender_device_id: string; sender_fid?: string; content: unknown }
+  message: { id: string; type: string; sender_user_id: string; sender_device_id: string; sender_fid?: string; recipient_device_id?: string; content: unknown }
 ): Promise<void> {
   const machine = await getMachine(userId);
   const deviceId = getCurrentDeviceId();
   if (!deviceId) return;
-  await receiveToDeviceMessages(machine, deviceId, [message]);
+  await receiveToDeviceMessages(machine, deviceId, [message], message.recipient_device_id === deviceId);
 }

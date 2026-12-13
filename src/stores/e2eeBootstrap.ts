@@ -10,7 +10,7 @@
  * dialog was still on screen) is gone with it.
  */
 import { ensureDevice } from '../lib/e2ee';
-import { claimBackupBootstrap } from '../lib/e2ee/keyBackup';
+import { claimBackupBootstrap, releaseBackupBootstrap } from '../lib/e2ee/keyBackup';
 import { runBackupFlow, surfaceE2eeEnvironmentFailure } from './e2eeBackup';
 
 /** Runs once per user per session; sign-out clears the claim so a re-login runs it again. */
@@ -23,6 +23,9 @@ export async function bootstrapE2EEDevice(userId: string): Promise<void> {
     // A store this device cannot open, or no Web Crypto: tell the person (with the way out)
     // rather than leaving a blank safety number and unreadable rooms to speak for it.
     if (surfaceE2eeEnvironmentFailure(e)) return;
+    // Transient failure (offline start, brief API error): release the claim so a later
+    // reconnect or retry runs the backup flow instead of staying locked out all session.
+    releaseBackupBootstrap(userId);
     throw e;
   }
 

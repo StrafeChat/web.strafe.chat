@@ -22,8 +22,9 @@ function patchFromPayload(data: Record<string, unknown>): Partial<RoomParticipan
   if (typeof data.bio === 'string') out.bio = data.bio;
   if (typeof data.about_me === 'string') out.about_me = data.about_me;
   if (typeof data.pronouns === 'string') out.pronouns = data.pronouns;
-  if (typeof data.birthday === 'string') out.birthday = data.birthday;
+  if (typeof data.birthday === 'string') out.birthday = data.birthday || undefined;
   if (typeof data.is_birthday === 'boolean') out.is_birthday = data.is_birthday;
+  if (typeof data.public_flags === 'number') out.public_flags = data.public_flags;
   return out;
 }
 
@@ -66,7 +67,8 @@ export function initUserProfileHandler(): () => void {
         bio: typeof data.bio === 'string' ? data.bio : auth.user.bio,
         about_me: typeof data.about_me === 'string' ? data.about_me : auth.user.about_me,
         pronouns: typeof data.pronouns === 'string' ? data.pronouns : auth.user.pronouns,
-        birthday: typeof data.birthday === 'string' ? data.birthday : auth.user.birthday,
+        birthday: typeof data.birthday === 'string' ? data.birthday || undefined : auth.user.birthday,
+        ...(typeof data.public_flags === 'number' ? { public_flags: data.public_flags } : {}),
       });
     }
 
@@ -85,8 +87,9 @@ export function initUserProfileHandler(): () => void {
                 bio: typeof data.bio === 'string' ? data.bio : r.user.bio,
                 about_me: typeof data.about_me === 'string' ? data.about_me : r.user.about_me,
                 pronouns: typeof data.pronouns === 'string' ? data.pronouns : r.user.pronouns,
-                birthday: typeof data.birthday === 'string' ? data.birthday : r.user.birthday,
+                birthday: typeof data.birthday === 'string' ? data.birthday || undefined : r.user.birthday,
                 is_birthday: typeof data.is_birthday === 'boolean' ? data.is_birthday : r.user.is_birthday,
+                ...(typeof data.public_flags === 'number' ? { public_flags: data.public_flags } : {}),
               },
             }
           : r,
@@ -105,8 +108,9 @@ export function initUserProfileHandler(): () => void {
                 bio: typeof data.bio === 'string' ? data.bio : p.bio,
                 about_me: typeof data.about_me === 'string' ? data.about_me : p.about_me,
                 pronouns: typeof data.pronouns === 'string' ? data.pronouns : p.pronouns,
-                birthday: typeof data.birthday === 'string' ? data.birthday : p.birthday,
+                birthday: typeof data.birthday === 'string' ? data.birthday || undefined : p.birthday,
                 is_birthday: typeof data.is_birthday === 'boolean' ? data.is_birthday : p.is_birthday,
+                ...(typeof data.public_flags === 'number' ? { public_flags: data.public_flags } : {}),
               }
             : p,
         ),
@@ -128,8 +132,9 @@ export function initUserProfileHandler(): () => void {
                 bio: typeof data.bio === 'string' ? data.bio : m.bio,
                 about_me: typeof data.about_me === 'string' ? data.about_me : m.about_me,
                 pronouns: typeof data.pronouns === 'string' ? data.pronouns : m.pronouns,
-                birthday: typeof data.birthday === 'string' ? data.birthday : m.birthday,
+                birthday: typeof data.birthday === 'string' ? data.birthday || undefined : m.birthday,
                 is_birthday: typeof data.is_birthday === 'boolean' ? data.is_birthday : m.is_birthday,
+                ...(typeof data.public_flags === 'number' ? { public_flags: data.public_flags } : {}),
               }
             : m,
         );

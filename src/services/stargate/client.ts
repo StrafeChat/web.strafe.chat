@@ -48,6 +48,109 @@ let hiddenAt = 0;
 // subscription. Only the 0->1 transition sends Subscribe; only 1->0 sends Unsubscribe.
 const subRefCounts = new Map<string, number>();
 
+// Outbound Subscribe pacing: older gateways without READY auto-subscribe enforce a
+// per-socket token bucket (60 burst, 10/s refill). Sending up to 40 immediately and
+// trickling any overflow at 1 per 120ms keeps large accounts under the ceiling instead
+// of losing channels 61+ to 4029 errors.
+const SUB_BURST = 40;
+const SUB_REFILL_MS = 120;
+let subBurstTokens = SUB_BURST;
+let subBurstRefilledAt = 0;
+const pendingSubKeys: string[] = [];
+const pendingSubSet = new Set<string>();
+let subDrainTimer: ReturnType<typeof setTimeout> | null = null;
+let rateLimitRetryTimer: ReturnType<typeof setTimeout> | null = null;
+let rateLimitRetries = 0;
+
+function resetSubscribeQueue(): void {
+  pendingSubKeys.length = 0;
+  pendingSubSet.clear();
+  if (subDrainTimer) {
+    clearTimeout(subDrainTimer);
+    subDrainTimer = null;
+  }
+  if (rateLimitRetryTimer) {
+    clearTimeout(rateLimitRetryTimer);
+    rateLimitRetryTimer = null;
+  }
+  rateLimitRetries = 0;
+  subBurstTokens = SUB_BURST;
+  subBurstRefilledAt = Date.now();
+}
+
+function sendSubscribeKey(key: string): void {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  const sep = key.indexOf(SUB_KEY_SEP);
+  const spaceId = key.slice(0, sep);
+  const userId = key.slice(sep + 1);
+  ws.send(
+    JSON.stringify({ op: Op.Subscribe, d: { space_id: spaceId || undefined, user_id: userId || undefined } })
+  );
+}
+
+function refillSubTokens(): void {
+  const now = Date.now();
+  if (!subBurstRefilledAt) {
+    subBurstRefilledAt = now;
+    subBurstTokens = SUB_BURST;
+    return;
+  }
+  const gained = Math.floor((now - subBurstRefilledAt) / SUB_REFILL_MS);
+  if (gained > 0) {
+    subBurstTokens = Math.min(SUB_BURST, subBurstTokens + gained);
+    subBurstRefilledAt = now;
+  }
+}
+
+function drainSubscribeQueue(): void {
+  subDrainTimer = null;
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    pendingSubKeys.length = 0;
+    pendingSubSet.clear();
+    return;
+  }
+  refillSubTokens();
+  while (pendingSubKeys.length > 0 && subBurstTokens > 0) {
+    const key = pendingSubKeys.shift()!;
+    pendingSubSet.delete(key);
+    if (!subRefCounts.has(key)) continue; // unsubscribed while waiting
+    subBurstTokens -= 1;
+    sendSubscribeKey(key);
+  }
+  if (pendingSubKeys.length > 0) {
+    subDrainTimer = setTimeout(drainSubscribeQueue, SUB_REFILL_MS);
+  }
+}
+
+function enqueueSubscribeKey(key: string): void {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  if (pendingSubSet.has(key)) return;
+  refillSubTokens();
+  if (pendingSubKeys.length === 0 && subBurstTokens > 0) {
+    subBurstTokens -= 1;
+    sendSubscribeKey(key);
+    return;
+  }
+  pendingSubKeys.push(key);
+  pendingSubSet.add(key);
+  if (!subDrainTimer) {
+    subDrainTimer = setTimeout(drainSubscribeQueue, SUB_REFILL_MS);
+  }
+}
+
+function scheduleRateLimitRecovery(): void {
+  if (rateLimitRetryTimer || rateLimitRetries >= 5) return;
+  const delay = Math.min(8000, 1000 * 2 ** rateLimitRetries);
+  rateLimitRetries += 1;
+  // Assume the server bucket is empty so queued retries trickle out cleanly.
+  subBurstTokens = 0;
+  subBurstRefilledAt = Date.now();
+  rateLimitRetryTimer = setTimeout(() => {
+    rateLimitRetryTimer = null;
+    resubscribeAll();
+  }, delay);
+}
+
 /** Between the two ids in a key: neither id can contain it. resubscribeAll splits on it too. */
 const SUB_KEY_SEP = '\u0000';
 
@@ -91,6 +194,7 @@ export function connectStargate(token: string): void {
   // subscribe() calls (effects re-running as `ready` flips back true) actually re-sends
   // Subscribe instead of treating it as an already-satisfied duplicate.
   subRefCounts.clear();
+  resetSubscribeQueue();
 
   const url = getUrl(token);
   setStargateStatus('connecting');
@@ -159,6 +263,9 @@ export function connectStargate(token: string): void {
           // close frame, handled by onclose.
           const err = msg.d as { code?: number; message?: string };
           console.warn('Stargate error frame:', err?.code, err?.message);
+          if (err?.code === 4029) {
+            scheduleRateLimitRecovery();
+          }
           break;
         }
       }
@@ -274,6 +381,7 @@ export function disconnectStargate(): void {
     ws.close();
     ws = null;
   }
+  resetSubscribeQueue();
   setStargateStatus('idle');
   setStargateReady(false);
 }
@@ -283,8 +391,7 @@ export function subscribe(spaceId?: string, userId?: string): void {
   const next = (subRefCounts.get(key) ?? 0) + 1;
   subRefCounts.set(key, next);
   if (next > 1) return; // already subscribed on the server for some other caller
-  if (!ws || ws.readyState !== WebSocket.OPEN) return;
-  ws.send(JSON.stringify({ op: Op.Subscribe, d: { space_id: spaceId, user_id: userId } }));
+  enqueueSubscribeKey(key);
 }
 
 /** One entry of `op 9`: the game this connection reports. */
@@ -322,6 +429,12 @@ export function unsubscribe(spaceId?: string, userId?: string): void {
     return; // still wanted by another caller
   }
   subRefCounts.delete(key);
+  if (pendingSubSet.has(key)) {
+    pendingSubSet.delete(key);
+    const idx = pendingSubKeys.indexOf(key);
+    if (idx >= 0) pendingSubKeys.splice(idx, 1);
+    return;
+  }
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   ws.send(JSON.stringify({ op: Op.Unsubscribe, d: { space_id: spaceId, user_id: userId } }));
 }
@@ -338,13 +451,6 @@ export function unsubscribe(spaceId?: string, userId?: string): void {
 export function resubscribeAll(): void {
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   for (const key of subRefCounts.keys()) {
-    // Split where subKey joined. Splitting on a space (as this once did) found none, so every
-    // channel went out again as a bogus user subscription the gateway refused.
-    const sep = key.indexOf(SUB_KEY_SEP);
-    const spaceId = key.slice(0, sep);
-    const userId = key.slice(sep + 1);
-    ws.send(
-      JSON.stringify({ op: Op.Subscribe, d: { space_id: spaceId || undefined, user_id: userId || undefined } })
-    );
+    enqueueSubscribeKey(key);
   }
 }

@@ -36,23 +36,23 @@ const READY_FALLBACK_MS = 5000;
 /** Connects Stargate WebSocket when authenticated; bootstrap from READY (skip REST). */
 export const StargateProvider: Component<{ children?: import('solid-js').JSX.Element }> = (props) => {
   onMount(() => {
-    initStargateMessageHandler();
-    initPresenceHandler();
-    initReadStateHandler();
-    initPinHandlers();
-    initWebhooksHandler();
-    initBridgesHandler();
-    initTypingHandler();
-    initRelationshipHandlers();
-    initRoomHandlers();
-    initSpaceHandlers();
-    initSpaceMembersHandlers();
-    initUserProfileHandler();
-    initConnectionsHandler();
-    initE2EESyncHandlers();
-    initCustomEmojiHandlers();
-    initRoomNotifySettingsHandler();
-    initVoiceHandlers();
+    onCleanup(initStargateMessageHandler());
+    onCleanup(initPresenceHandler());
+    onCleanup(initReadStateHandler());
+    onCleanup(initPinHandlers());
+    onCleanup(initWebhooksHandler());
+    onCleanup(initBridgesHandler());
+    onCleanup(initTypingHandler());
+    onCleanup(initRelationshipHandlers());
+    onCleanup(initRoomHandlers());
+    onCleanup(initSpaceHandlers());
+    onCleanup(initSpaceMembersHandlers());
+    onCleanup(initUserProfileHandler());
+    onCleanup(initConnectionsHandler());
+    onCleanup(initE2EESyncHandlers());
+    onCleanup(initCustomEmojiHandlers());
+    onCleanup(initRoomNotifySettingsHandler());
+    onCleanup(initVoiceHandlers());
     onCleanup(initInstanceHandlers());
     onCleanup(initPushToTalk());
     // Whether this instance has voice (and a captcha, federation...) - decides which
@@ -212,18 +212,14 @@ export const StargateProvider: Component<{ children?: import('solid-js').JSX.Ele
 
   holdSubscriptions(() => spaces.spaces.map((s) => s.id).filter(Boolean));
 
-  // Subscribe to every channel in every space the user belongs to, not just the space
-  // container (which only carries space-wide events like renames/role changes) and not
-  // just whichever single channel RoomPage/SpacePage is actively viewing. Without this,
-  // MESSAGE_CREATE/MESSAGE_ACK for a channel you aren't currently looking at never
-  // reaches this client, so sidebar/space-icon unread badges for it go stale until a
-  // full reload - the "doesn't update in real time" and "doesn't clear after reading"
-  // complaints are the same root cause: no live signal for backgrounded channels.
+  // Subscribe to every event-bearing channel in every space the user belongs to (skip
+  // sections, forums and link rooms: they never carry room-channel events, and skipping
+  // them avoids burning subscribe tokens on older gateways).
   holdSubscriptions(() => {
     const roomIds = new Set<string>();
     for (const list of Object.values(spaces.spaceRoomsBySpaceId)) {
       for (const r of list) {
-        if (r.id) roomIds.add(r.id);
+        if (r.id && r.type !== 5 && r.type !== 7 && r.type !== 8) roomIds.add(r.id);
       }
     }
     return roomIds;
@@ -232,16 +228,16 @@ export const StargateProvider: Component<{ children?: import('solid-js').JSX.Ele
   holdSubscriptions(() => rooms.rooms.map((r) => r.id).filter(Boolean));
 
   // A space joined mid-session (Discover, an invite) has its channels subscribed by the effects
-  // above, but the gateway can briefly reject those subscribes right after the join - the new
-  // membership isn't visible to its authorization read yet - leaving the space with no live
-  // messages/typing until a reconnect. When a new space id appears, re-assert subscriptions a
-  // couple of times to ride out that window; channels already held are cheap no-ops (the gateway
-  // dedupes), only the rejected new ones get re-authorized. A current gateway subscribes the
-  // connection itself when it delivers SPACE_CREATE (and ROOM_CREATE, SPACE_ROOM_CREATE,
-  // THREAD_CREATE), so this only still matters against an older one; it is kept as a backstop.
+  // above, but an older gateway can briefly reject those subscribes right after the join - the new
+  // membership isn't visible to its authorization read yet. Re-assert subscriptions a couple of
+  // times without letting unrelated space updates cancel the timers.
   let knownSpaceIds = new Set<string>();
+  let resubscribeTimers: ReturnType<typeof setTimeout>[] = [];
   createEffect(() => {
-    if (!stargate.ready) return;
+    if (!stargate.ready) {
+      knownSpaceIds = new Set();
+      return;
+    }
     const current = new Set(spaces.spaces.map((s) => s.id).filter((id): id is string => !!id));
     let added = false;
     for (const sid of current) {
@@ -252,12 +248,12 @@ export const StargateProvider: Component<{ children?: import('solid-js').JSX.Ele
     }
     knownSpaceIds = current;
     if (!added) return;
-    const t1 = setTimeout(resubscribeAll, 1500);
-    const t2 = setTimeout(resubscribeAll, 4000);
-    onCleanup(() => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    });
+    resubscribeTimers.forEach(clearTimeout);
+    resubscribeTimers = [setTimeout(resubscribeAll, 1500), setTimeout(resubscribeAll, 4000)];
+  });
+  onCleanup(() => {
+    resubscribeTimers.forEach(clearTimeout);
+    resubscribeTimers = [];
   });
 
   onCleanup(() => disconnectStargate());

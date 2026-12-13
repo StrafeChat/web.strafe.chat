@@ -120,10 +120,16 @@ export function processOutgoingRequests(machine: OlmMachine): Promise<void> {
     return running;
   }
   if (!queued) {
-    queued = running.then(() => {
-      queued = null;
-      return processOutgoingRequests(machine);
-    });
+    queued = running.then(
+      () => {
+        queued = null;
+        return processOutgoingRequests(machine);
+      },
+      () => {
+        queued = null;
+        return processOutgoingRequests(machine);
+      }
+    );
   }
   return queued;
 }
@@ -180,18 +186,48 @@ async function dispatchRequest(req: any): Promise<unknown> {
   }
 }
 
+const OLM_ALGORITHM = 'm.olm.v1.curve25519-aes-sha2';
+
+/**
+ * An Olm message carries its ciphertext keyed by the recipient's Curve25519 identity key. One
+ * on this device's own queue without this device's key in it was encrypted to some other
+ * identity under this device's id: the store was recreated under the id at some point, and
+ * the sender still trusts the identity from before. It refuses the new one, so every key it
+ * shares will keep missing this device.
+ */
+function encryptedForAnotherIdentity(machine: OlmMachine, content: unknown): boolean {
+  if (!content || typeof content !== 'object') return false;
+  const { algorithm, ciphertext } = content as { algorithm?: unknown; ciphertext?: unknown };
+  if (algorithm !== OLM_ALGORITHM || !ciphertext || typeof ciphertext !== 'object') return false;
+  return !Object.prototype.hasOwnProperty.call(ciphertext, machine.identityKeys.curve25519.toBase64());
+}
+
+const staleIdentityHandlers = new Set<() => Promise<void>>();
+
+/** Called when peers turn out to know another identity for this device (see above). */
+export function onStaleDeviceIdentity(handler: () => Promise<void>): () => void {
+  staleIdentityHandlers.add(handler);
+  return () => staleIdentityHandlers.delete(handler);
+}
+
 /**
  * Feed inbound to-device messages (Olm session setup, Megolm room-key distribution,
  * revocation notices) into the machine, then ack them so they aren't redelivered.
  * Called both on the live gateway push and on reconnect (to drain anything that arrived
  * while offline).
+ *
+ * `addressedToThisDevice`: the messages are known to be this device's, not its account's
+ * other devices' (a poll of its own queue, or a live push naming it). Only then does a message
+ * encrypted to another key say anything about this device.
  */
 export async function receiveToDeviceMessages(
   machine: OlmMachine,
   deviceId: string,
-  messages: Array<{ id: string; type: string; sender_user_id: string; sender_device_id: string; sender_fid?: string; content: unknown }>
+  messages: Array<{ id: string; type: string; sender_user_id: string; sender_device_id: string; sender_fid?: string; content: unknown }>,
+  addressedToThisDevice = false
 ): Promise<void> {
   if (messages.length === 0) return;
+  const staleIdentity = addressedToThisDevice && messages.some((m) => encryptedForAnotherIdentity(machine, m.content));
   const events = messages.map((m) => ({
     type: m.type,
     // Prefer the server-provided federated id (exact for senders on other instances);
@@ -209,6 +245,17 @@ export async function receiveToDeviceMessages(
   // media keys) is handed to its own handler with the authenticated sender attached.
   dispatchDecrypted(processed as unknown[]);
   await ackToDevice(deviceId, messages.map((m) => m.id));
+  if (staleIdentity) {
+    console.warn('[e2ee] a to-device message for device', deviceId, 'was encrypted to another identity key - peers know an older identity for this device');
+    for (const handler of staleIdentityHandlers) {
+      try {
+        await handler();
+      } catch (err) {
+        console.error('[e2ee] replacing the device identity failed', err);
+      }
+    }
+    return; // the machine above is closed now; the next caller gets the new one
+  }
   // A room-key (Megolm) to-device message may have just been processed - flush any
   // resulting outgoing requests (e.g. key-claim follow-ups) right away.
   await processOutgoingRequests(machine);
@@ -217,5 +264,20 @@ export async function receiveToDeviceMessages(
 /** Poll for any to-device messages that arrived while this device was offline. */
 export async function drainPendingToDevice(machine: OlmMachine, deviceId: string): Promise<void> {
   const pending = await pollToDevice(deviceId);
-  await receiveToDeviceMessages(machine, deviceId, pending);
+  await receiveToDeviceMessages(machine, deviceId, pending, true);
+}
+
+/**
+ * Tell the engine how many one-time keys the server still holds for this device. It learns
+ * the count nowhere else (there is no sync stream), so after every page load it assumed none
+ * and uploaded another fifty, until the server held thousands, older than the engine keeps.
+ * Peers handed one of those set up an Olm session this device cannot open, and lost the room
+ * key inside it. With the count the engine tops the pool up only when it runs low.
+ */
+export async function noteServerOneTimeKeyCount(machine: OlmMachine, count: number): Promise<void> {
+  lastKnownOtpCounts = new Map([['signed_curve25519', count]]);
+  // No fallback-key report here: this is a count update, not a sync, and the engine should
+  // not rotate its fallback key on it.
+  await machine.receiveSyncChanges('[]', new DeviceLists(), lastKnownOtpCounts);
+  await processOutgoingRequests(machine);
 }

@@ -447,7 +447,6 @@ export async function restoreKeyBackup(userId: string, code: string | BackupSecr
   const secret: BackupSecret = typeof code === 'string' ? { kind: 'code', secret: code } : code;
   const info = await getBackupRecovery();
   if (!isRecoverable(info)) throw new NoBackupError();
-  if (secret.kind === 'passphrase' && !info.passphrase) throw new NoPassphraseError();
 
   const decryptionKey = await unwrapWithSecret(info, secret);
   if (decryptionKey) {
@@ -463,7 +462,12 @@ export async function restoreKeyBackup(userId: string, code: string | BackupSecr
 
   const previous = await retainedPreviousRecovery(info.version);
   const previousKey = previous && (await unwrapWithSecret(previous, secret));
-  if (!previous || !previousKey) throw new RecoveryCodeMismatchError();
+  if (!previous || !previousKey) {
+    if (secret.kind === 'passphrase' && !info.passphrase && !previous?.passphrase) {
+      throw new NoPassphraseError();
+    }
+    throw new RecoveryCodeMismatchError();
+  }
   console.info('[e2ee] the recovery code opens the retained previous backup version, not the current one; restoring from it');
   try {
     return await importFromBackup(userId, previous, previousKey, false);
@@ -701,6 +705,11 @@ export function claimBackupBootstrap(userId: string): boolean {
   return true;
 }
 
+/** Release a bootstrap claim after a transient device-init failure so a retry can run it. */
+export function releaseBackupBootstrap(userId: string): void {
+  bootstrappedUsers.delete(userId);
+}
+
 function runSync(userId: string): void {
   syncKeyBackup(userId).catch((e) => console.warn('[e2ee] key backup sync failed', e));
 }
@@ -708,7 +717,9 @@ function runSync(userId: string): void {
 export function startBackupSync(userId: string): void {
   syncUserId = userId;
   if (syncTimer) return;
-  syncTimer = setInterval(() => runSync(userId), SYNC_INTERVAL_MS);
+  syncTimer = setInterval(() => {
+    if (syncUserId) runSync(syncUserId);
+  }, SYNC_INTERVAL_MS);
 }
 
 /**

@@ -35,16 +35,20 @@ export function initE2EESyncHandlers() {
         type?: string;
         sender_user_id?: string | number;
         sender_device_id?: string | number;
+        recipient_device_id?: string | number;
         sender_fid?: string;
         content?: unknown;
       };
       const currentUserId = auth.user?.id;
       if (!currentUserId || data.id == null || !data.type) return;
+      const myDeviceId = getCurrentDeviceId();
+      if (data.recipient_device_id != null && myDeviceId && String(data.recipient_device_id) !== myDeviceId) return;
       handleIncomingToDevice(currentUserId, {
         id: String(data.id),
         type: data.type,
         sender_user_id: String(data.sender_user_id ?? ''),
         sender_device_id: String(data.sender_device_id ?? ''),
+        recipient_device_id: data.recipient_device_id == null ? undefined : String(data.recipient_device_id),
         // Federated senders are identified by their home instance's naming; the local
         // sender_user_id is only this instance's shadow of them.
         sender_fid: typeof data.sender_fid === 'string' ? data.sender_fid : undefined,

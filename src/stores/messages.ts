@@ -192,6 +192,7 @@ function patchRow(row: DecryptedMessage, fresh: DecryptedMessage, live: LiveChan
     row.notEncrypted = fresh.notEncrypted;
     row.attachments = fresh.attachments;
     row.embeds = fresh.embeds;
+    row.forward = fresh.forward;
     row.mentions = fresh.mentions;
     row.mention_roles = fresh.mention_roles;
     row.mention_everyone = fresh.mention_everyone;
@@ -1279,7 +1280,20 @@ export async function updateMessageFromEvent(payload: {
 /** Remove a message from local store (Stargate MESSAGE_DELETE) */
 export function removeMessageFromEvent(roomId: string, messageId: string) {
   noteLiveChange(roomId, 'deleted', messageId);
-  setMessages('byRoom', roomId, (prev) => (prev ?? []).filter((m) => m.id !== messageId));
+  if (messages.byRoom[roomId] !== undefined) {
+    const next = messages.byRoom[roomId]!.filter((m) => m.id !== messageId);
+    if (next.length === 0 && messages.hasMoreOlder[roomId] === undefined) {
+      // Room history was never loaded (only received live events); drop the key so opening it
+      // still fetches history instead of treating [] as an empty room.
+      setMessages(
+        produce((s) => {
+          delete s.byRoom[roomId];
+        })
+      );
+    } else {
+      setMessages('byRoom', roomId, next);
+    }
+  }
   bumpThreadMessageCount(roomId, -1);
   releaseSentPreviews(roomId);
 }
@@ -1392,6 +1406,7 @@ function patchReaction(roomId: string, messageId: string, emoji: string, userId:
       if (added) {
         if (ri >= 0) {
           const r = reactions[ri]!;
+          if (userId === currentUserId && r.me) return;
           r.count += 1;
           if (userId === currentUserId) r.me = true;
         } else {
@@ -1400,6 +1415,7 @@ function patchReaction(roomId: string, messageId: string, emoji: string, userId:
       } else {
         if (ri < 0) return;
         const r = reactions[ri]!;
+        if (userId === currentUserId && !r.me) return;
         const count = r.count - 1;
         if (count <= 0) {
           msg.reactions = reactions.filter((_, i) => i !== ri);
@@ -1626,9 +1642,9 @@ export function initStargateMessageHandler() {
       const messageId = data?.message_id != null ? String(data.message_id) : '';
       const userId = data?.user_id != null ? String(data.user_id) : '';
       const emoji = typeof data?.emoji === 'string' ? data.emoji : '';
-      // Our own reactions are already applied (optimistically, then reconciled) by
-      // toggleReaction - applying this echo too would double-count them.
-      if (roomId && messageId && userId && emoji && userId !== auth.user?.id) {
+      // patchReaction is idempotent for our own userId (checks r.me), so our own echo
+      // after toggleReaction is a no-op while reactions made on our other devices sync live.
+      if (roomId && messageId && userId && emoji) {
         patchReaction(roomId, messageId, emoji, userId, evt.t === 'MESSAGE_REACTION_ADD');
       }
     }

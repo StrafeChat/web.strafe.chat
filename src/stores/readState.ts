@@ -313,7 +313,15 @@ export function initReadStateHandler() {
       const mRoomId = mRoom != null ? String(mRoom) : '';
       const rawCount = mdata?.mention_count;
       const count = typeof rawCount === 'number' ? rawCount : Number(rawCount);
-      if (mRoomId && Number.isFinite(count)) setRoomMentionCount(mRoomId, count);
+      const rawMsgId = mdata?.message_id;
+      const msgId = rawMsgId != null ? String(rawMsgId) : '';
+      if (mRoomId && Number.isFinite(count)) {
+        // Role-mention updates carry message_id so a late event for a message we already read
+        // past doesn't resurrect a cleared badge.
+        const lastRead = readState.byRoom[mRoomId]?.lastReadMessageId;
+        if (msgId && lastRead && !messageIdGt(msgId, lastRead)) return;
+        setRoomMentionCount(mRoomId, count);
+      }
       return;
     }
     if (evt.t !== 'MESSAGE_ACK') return;

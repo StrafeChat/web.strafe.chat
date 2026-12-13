@@ -65,7 +65,14 @@ export async function loadSpaces(): Promise<void> {
 }
 
 export function clearSpaces() {
-  setSpaces({ spaces: [], spaceRoomsBySpaceId: {}, loading: false, hydrated: false });
+  setSpaces(
+    produce((s) => {
+      s.spaces = [];
+      s.spaceRoomsBySpaceId = {};
+      s.loading = false;
+      s.hydrated = false;
+    })
+  );
   rolesInflight.clear();
   roomsInflight.clear();
 }
@@ -379,13 +386,17 @@ function spaceFromPayload(payload: unknown): Space | null {
     created_at,
     updated_at,
     widget_enabled: d.widget_enabled === true,
-    ...(d.widget_room_id != null && { widget_room_id: String(d.widget_room_id) }),
-    ...(d.afk_room_id != null && { afk_room_id: String(d.afk_room_id) }),
-    ...(d.system_room_id != null && { system_room_id: String(d.system_room_id) }),
-    ...(d.birthday_channel_id != null && { birthday_channel_id: String(d.birthday_channel_id) }),
+    ...('widget_room_id' in d && { widget_room_id: d.widget_room_id != null ? String(d.widget_room_id) : undefined }),
+    ...('afk_room_id' in d && { afk_room_id: d.afk_room_id != null ? String(d.afk_room_id) : undefined }),
+    ...('system_room_id' in d && { system_room_id: d.system_room_id != null ? String(d.system_room_id) : undefined }),
+    ...('birthday_channel_id' in d && {
+      birthday_channel_id: d.birthday_channel_id != null ? String(d.birthday_channel_id) : undefined,
+    }),
     ...(typeof d.birthday_message === 'string' && { birthday_message: d.birthday_message }),
-    ...(d.rules_room_id != null && { rules_room_id: String(d.rules_room_id) }),
-    ...(d.public_updates_room_id != null && { public_updates_room_id: String(d.public_updates_room_id) }),
+    ...('rules_room_id' in d && { rules_room_id: d.rules_room_id != null ? String(d.rules_room_id) : undefined }),
+    ...('public_updates_room_id' in d && {
+      public_updates_room_id: d.public_updates_room_id != null ? String(d.public_updates_room_id) : undefined,
+    }),
     ...(d.everyone_role_id != null && { everyone_role_id: String(d.everyone_role_id) }),
     ...(roles ? { roles } : {}),
     ...(federationFromPayload(d.federation) ? { federation: federationFromPayload(d.federation)! } : {}),
@@ -669,6 +680,7 @@ export function initSpaceHandlers(): () => void {
         const roomID = d.room_id != null ? String(d.room_id) : null;
         if (!roomID) return;
         setSpaces('spaceRoomsBySpaceId', spaceID, (list) => (list ?? []).filter((r) => r.id !== roomID));
+        removeRoom(roomID);
         return;
       }
       // Threads (Discord's THREAD_* events): a thread is a room of type 6 in this same list.
@@ -693,6 +705,21 @@ export function initSpaceHandlers(): () => void {
         const roomID = d.room_id != null ? String(d.room_id) : d.id != null ? String(d.id) : null;
         if (!roomID) return;
         const incoming = threadFromPayload(d.thread);
+        const known = spaces.spaceRoomsBySpaceId[spaceID]?.some((r) => r.id === roomID);
+        if (!known && incoming && !incoming.archived) {
+          // An archived thread (omitted from READY) was just unarchived: add it to the space's
+          // live room list so it appears in the sidebar and subscribes immediately.
+          if (!hasRoomList(spaceID)) {
+            void loadSpaceRoomList(spaceID);
+            return;
+          }
+          const room = spaceRoomFromReady(d);
+          if (room) {
+            if (room.thread) room.thread = { ...room.thread, joined: false };
+            upsertSpaceRoom(spaceID, room);
+          }
+          return;
+        }
         patchRoom(spaceID, roomID, (r) => ({
           ...r,
           ...(typeof d.name === 'string' ? { name: d.name } : {}),
@@ -709,6 +736,7 @@ export function initSpaceHandlers(): () => void {
         const roomID = d.room_id != null ? String(d.room_id) : null;
         if (!roomID) return;
         setSpaces('spaceRoomsBySpaceId', spaceID, (list) => (list ?? []).filter((r) => r.id !== roomID));
+        removeRoom(roomID);
         return;
       }
       case 'THREAD_MEMBERS_UPDATE': {
@@ -797,7 +825,13 @@ export function hydrateSpaceRoomsFromReady(spaceRoomsData: Record<string, unknow
     }
     next[spaceId] = rooms;
   }
-  setSpaces('spaceRoomsBySpaceId', (prev) => ({ ...prev, ...next }));
+  // Replace wholesale (produce), so spaces left while disconnected don't linger and get
+  // re-subscribed on reconnect.
+  setSpaces(
+    produce((s) => {
+      s.spaceRoomsBySpaceId = next;
+    })
+  );
 }
 
 /**

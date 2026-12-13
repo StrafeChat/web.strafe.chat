@@ -73,7 +73,10 @@ function decode(s: string): string {
 }
 
 export function normalizeThemeCss(css: string): string {
-  return stripComments(decode(stripComments(css))).toLowerCase();
+  // CSS Syntax Level 3 §3.3 preprocessing: browsers normalize \r\n, \r, and \f to \n
+  // before tokenizing, so hex-escape terminators and line continuations consume them too.
+  const pre = css.replace(/\r\n|\r|\f/g, '\n');
+  return stripComments(decode(stripComments(pre))).toLowerCase();
 }
 
 /** Null when the CSS may ship in a theme, otherwise what is wrong with it. */

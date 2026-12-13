@@ -394,10 +394,14 @@ const SpacePage: Component = () => {
 
   createEffect(() => {
     const sid = spaceId();
-    if (stargate.ready && sid) {
-      subscribe(sid, undefined);
-      onCleanup(() => unsubscribe(sid, undefined));
-    }
+    const rid = roomId();
+    if (!stargate.ready) return;
+    if (sid) subscribe(sid, undefined);
+    if (rid) subscribe(rid, undefined);
+    onCleanup(() => {
+      if (sid) unsubscribe(sid, undefined);
+      if (rid) unsubscribe(rid, undefined);
+    });
   });
 
   onCleanup(() => {

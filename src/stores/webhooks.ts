@@ -81,7 +81,12 @@ export function findLoadedWebhook(webhookId: string): Webhook | undefined {
 
 /** Drop what a client signing out (or switching accounts) must not keep. */
 export function clearWebhooks(): void {
-  setWebhooks({ byRoom: {}, watched: {} });
+  setWebhooks(
+    produce((s) => {
+      s.byRoom = {};
+      s.watched = {};
+    })
+  );
   inflight.clear();
 }
 

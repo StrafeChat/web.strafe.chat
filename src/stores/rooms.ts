@@ -1,5 +1,5 @@
 import { untrack } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createStore, produce } from 'solid-js/store';
 import { listRooms, type Room, type RoomParticipant } from '../api/rooms';
 import { setUserPresence } from './presence';
 // Read only inside functions, never at load: auth imports this store.
@@ -105,7 +105,11 @@ export async function loadRooms(): Promise<void> {
 export function clearRooms() {
   keptSpaceRoomIds = new Set();
   setRooms({ rooms: [], loading: false, hydrated: false });
-  setReadState({ byRoom: {} });
+  setReadState(
+    produce((s) => {
+      s.byRoom = {};
+    })
+  );
 }
 
 /** Update room's last_message_id (for real-time unread when MESSAGE_CREATE arrives). */

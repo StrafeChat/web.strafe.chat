@@ -201,7 +201,13 @@ export function myBridgeConsentIn(spaceId: string | undefined): 'allow' | 'deny'
 
 /** Drop what a client signing out must not keep. */
 export function clearBridges(): void {
-  setBridges({ full: {}, account: undefined, bySpace: {} });
+  setBridges(
+    produce((s) => {
+      s.full = {};
+      s.account = undefined;
+      s.bySpace = {};
+    })
+  );
   spaceInflight.clear();
   accountInflight = null;
 }

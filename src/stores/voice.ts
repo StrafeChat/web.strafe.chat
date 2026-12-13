@@ -1788,6 +1788,7 @@ function applyOwnState(st: VoiceStateEvent) {
     return;
   }
   if (!live.room) return;
+  const wasSuppressed = s.suppress;
   const changed = st.mute !== s.serverMute || st.deaf !== s.serverDeaf || st.suppress !== s.suppress;
   if (!changed) return;
   batch(() => {
@@ -1796,6 +1797,13 @@ function applyOwnState(st: VoiceStateEvent) {
     setVoice('session', 'suppress', st.suppress);
   });
   applyAllVolumes();
+  // Granted Speak permission mid-call: publish the mic if we joined suppressed without one.
+  if (wasSuppressed && !st.suppress && !live.mic) {
+    const room = live.room;
+    const gen = live.gen;
+    void queueMicWork(() => publishMicrophone(room, gen));
+    return;
+  }
   void syncMicMute();
 }
 

@@ -360,8 +360,11 @@ async function openMachine(userId: string, deviceId: string, passphrase: string)
       // sessions on their next key share; older E2EE history stays readable only on
       // devices that still hold the old sessions.
       console.warn('[e2ee] local store belongs to', renamedFrom, 'but this instance now names us', toMatrixUserId(userId), '- starting a fresh device');
-      await deleteStore(storeName);
+      // The new device first, then the deletion: if the request fails, the old store and
+      // device id are still in place and the retry comes back here. Deleted first, the retry
+      // would find the old device id with no store and mint a new identity under it.
       const created = await apiCreateDevice();
+      await deleteStore(storeName);
       revokeDevice(deviceId).catch(() => undefined);
       setLocalDeviceId(userId, created.device_id);
       const machine = await OlmMachine.initialize(matrixUser(), new DeviceId(created.device_id), storeName, passphrase);
@@ -407,6 +410,18 @@ export async function getMachine(userId: string): Promise<OlmMachine> {
     await requireInstanceInfo();
     await migrateLegacyIdentity(userId);
     let deviceId = getLocalDeviceId(userId);
+    if (deviceId && (await storeIsMissing(storeNameFor(userId))) && (await hasPublishedKeys(deviceId))) {
+      // The browser dropped the crypto store but kept the device id (Chrome evicts IndexedDB
+      // under storage pressure and leaves localStorage alone). Opening it would mint a new
+      // identity under an id whose old keys peers already trust; they refuse the change and
+      // keep encrypting to keys nobody holds, so this device could never read anything again.
+      // A fresh id costs nothing more: the store, and every key in it, is gone either way.
+      console.warn('[e2ee] the encryption store for device', deviceId, 'is gone - starting a fresh device instead of reusing its id');
+      const stale = deviceId;
+      deviceId = (await apiCreateDevice()).device_id;
+      setLocalDeviceId(userId, deviceId);
+      revokeDevice(stale).catch((err) => console.warn('[e2ee] could not revoke device', stale, 'whose store is gone', err));
+    }
     if (!deviceId) {
       const created = await apiCreateDevice();
       deviceId = created.device_id;
@@ -433,6 +448,93 @@ export async function getMachine(userId: string): Promise<OlmMachine> {
 
 export function getCurrentDeviceId(): string | null {
   return currentDeviceId;
+}
+
+/** The user whose machine is open (or opening), if any. */
+export function getCurrentUserId(): string | null {
+  return currentUserId;
+}
+
+/**
+ * True only when the engine's store for `storeName` definitely does not exist. Unknown (no
+ * indexedDB.databases(), as in Firefox before 126) reads as false, which keeps the old
+ * behaviour rather than throwing away a device on a guess.
+ */
+async function storeIsMissing(storeName: string): Promise<boolean> {
+  if (typeof indexedDB === 'undefined' || typeof indexedDB.databases !== 'function') return false;
+  try {
+    const dbs = await indexedDB.databases();
+    return !dbs.some((d) => d.name === `${storeName}::matrix-sdk-crypto`);
+  } catch {
+    return false;
+  }
+}
+
+/** Whether the server already holds an identity for this device. Throws when it can't tell:
+ * guessing "no" is the case that strands the device, and the next getMachine asks again. */
+async function hasPublishedKeys(deviceId: string): Promise<boolean> {
+  const devices = await listOwnDevices();
+  return devices.some((d) => d.device_id === deviceId && d.has_keys);
+}
+
+let replacing: Promise<void> | null = null;
+
+/**
+ * Move this browser to a fresh device id, keeping the room keys it holds. For a device whose
+ * peers know a different identity under its id (see transport.ts, onStaleDeviceIdentity): its
+ * store was recreated under the id at some point, and since peers refuse an identity change
+ * for a device they know, every key they share from now on would be encrypted to the old one.
+ * A new id is a device they have never seen, so they take its keys and share with it on their
+ * next send. The old id is revoked. Runs once at a time; resolves when the new machine is open.
+ */
+export function replaceDeviceIdentity(userId: string): Promise<void> {
+  if (!replacing) {
+    replacing = doReplaceDeviceIdentity(userId).finally(() => {
+      replacing = null;
+    });
+  }
+  return replacing;
+}
+
+async function doReplaceDeviceIdentity(userId: string): Promise<void> {
+  if (!machinePromise || currentUserId !== userId) return;
+  const old = await machinePromise;
+  const oldDeviceId = currentDeviceId;
+  // Everything this store can decrypt goes with it into the new one. Held in memory only, and
+  // only for the length of this function.
+  const exported = await old.exportRoomKeys(() => true);
+  const created = await apiCreateDevice();
+  const storeName = storeNameFor(userId);
+  const passphrase = await getOrCreateStorePassphrase(userId);
+  // From here on the old machine must not be used: point every caller at the new one first.
+  let resolveNext!: (m: OlmMachine) => void;
+  let rejectNext!: (e: unknown) => void;
+  const next = new Promise<OlmMachine>((res, rej) => {
+    resolveNext = res;
+    rejectNext = rej;
+  });
+  next.catch(() => undefined); // the error is rethrown below; nobody may be waiting on this
+  machinePromise = next;
+  try {
+    old.close();
+    await deleteStore(storeName);
+    setLocalDeviceId(userId, created.device_id);
+    const machine = await OlmMachine.initialize(new UserId(toMatrixUserId(userId)), new DeviceId(created.device_id), storeName, passphrase);
+    currentDeviceId = created.device_id;
+    const imported = await importRoomKeys(machine, exported);
+    resolveNext(machine);
+    console.warn('[e2ee] peers knew another identity for device', oldDeviceId, '- moved to device', created.device_id, 'with', imported, 'room keys');
+  } catch (e) {
+    // Let the next getMachine start over: the device id is the new one, and a missing store
+    // under an id with no published keys opens fresh (the key backup restores history).
+    rejectNext(e);
+    if (machinePromise === next) {
+      machinePromise = null;
+      currentUserId = null;
+    }
+    throw e;
+  }
+  if (oldDeviceId) revokeDevice(oldDeviceId).catch((err) => console.warn('[e2ee] could not revoke replaced device', oldDeviceId, err));
 }
 
 /**

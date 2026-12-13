@@ -32,12 +32,13 @@ export async function loadCustomEmojis(): Promise<void> {
     const bySpaceId: Record<string, CustomEmoji[]> = {};
     for (const e of list) (bySpaceId[e.space_id] ??= []).push(e);
     for (const l of Object.values(bySpaceId)) l.sort((a, b) => a.name.localeCompare(b.name));
-    setCustomEmojis((prev) => ({
-      ...prev,
-      bySpaceId,
-      byId: { ...prev.byId, ...Object.fromEntries(list.map((e) => [e.id, e])) },
-      loaded: true,
-    }));
+    setCustomEmojis(
+      produce((s) => {
+        s.bySpaceId = bySpaceId;
+        for (const e of list) s.byId[e.id] = e;
+        s.loaded = true;
+      })
+    );
   } catch (e) {
     console.warn('[emoji] failed to load custom emoji', e);
     setCustomEmojis('loaded', true);
@@ -45,7 +46,14 @@ export async function loadCustomEmojis(): Promise<void> {
 }
 
 export function clearCustomEmojis(): void {
-  setCustomEmojis({ bySpaceId: {}, byId: {}, missing: {}, loaded: false });
+  setCustomEmojis(
+    produce((s) => {
+      s.bySpaceId = {};
+      s.byId = {};
+      s.missing = {};
+      s.loaded = false;
+    })
+  );
 }
 
 /** Every usable custom emoji, alphabetical within each space. */
@@ -135,12 +143,19 @@ function emojiFromPayload(d: Record<string, unknown>): CustomEmoji | null {
 export function initCustomEmojiHandlers(): () => void {
   return onStargateEvent((event) => {
     const t = event.t;
-    if (t !== 'SPACE_EMOJI_CREATE' && t !== 'SPACE_EMOJI_UPDATE' && t !== 'SPACE_EMOJI_DELETE' && t !== 'SPACE_LEAVE') return;
+    if (
+      t !== 'SPACE_EMOJI_CREATE' &&
+      t !== 'SPACE_EMOJI_UPDATE' &&
+      t !== 'SPACE_EMOJI_DELETE' &&
+      t !== 'SPACE_LEAVE' &&
+      t !== 'SPACE_DELETE'
+    )
+      return;
     const d = stargateEventInnerRecord(event);
     if (!d) return;
     const spaceId = d.space_id != null ? String(d.space_id) : null;
     if (!spaceId) return;
-    if (t === 'SPACE_LEAVE') {
+    if (t === 'SPACE_LEAVE' || t === 'SPACE_DELETE') {
       // `produce`, not a spread copy: a store setter handed a plain object *merges* it, so
       // "everything except this key" quietly leaves the key in place.
       setCustomEmojis(
