@@ -182,7 +182,7 @@ export function SettingsNav<T extends string = string>(props: SettingsNavProps<T
                     disabled={item.disabled}
                     class={`${settingsNavButtonBase} max-md:py-3 ${
                       props.active === item.id
-                        ? 'bg-muted/80 text-foreground shadow-sm'
+                        ? 'bg-primary/15 font-medium text-foreground ring-1 ring-inset ring-primary/20'
                         : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
                     } ${item.disabled ? 'pointer-events-none opacity-40' : ''}`}
                     onClick={() => {
@@ -190,7 +190,12 @@ export function SettingsNav<T extends string = string>(props: SettingsNavProps<T
                       mobile.setView('panel');
                     }}
                   >
-                    <i class={`fa-solid ${item.icon} w-4 shrink-0 text-center text-[13px] opacity-90`} aria-hidden="true" />
+                    <i
+                      class={`fa-solid ${item.icon} w-4 shrink-0 text-center text-[13px] ${
+                        props.active === item.id ? 'text-primary' : 'opacity-85'
+                      }`}
+                      aria-hidden="true"
+                    />
                     <span class="truncate">{item.label}</span>
                     <i class="fa-solid fa-chevron-right ms-auto text-[11px] text-muted-foreground/70 md:hidden" aria-hidden="true" />
                   </button>

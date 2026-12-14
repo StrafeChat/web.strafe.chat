@@ -157,11 +157,20 @@ export const SystemMessageRow: Component<SystemMessageRowProps> = (props) => {
     if (id) props.onOpenMenu?.(id, e);
   }
 
+  const emphasized = () =>
+    props.msg.system_type === 'space_birthday' ||
+    props.msg.system_type === 'bridge_created' ||
+    props.msg.system_type === 'bridge_deleted';
+
   return (
     <div
       data-msg-id={props.msg.id}
       data-avatar-hover
-      class={`my-1 rounded-xl border ${meta().tone.card}`}
+      class={
+        emphasized()
+          ? `my-1.5 rounded-xl border ${meta().tone.card}`
+          : '-mx-2 my-0.5 rounded-md transition-colors md:hover:bg-muted/35'
+      }
       onContextMenu={(e) => props.onContextMenu?.(e)}
     >
       <Show when={threadStarterId()}>
@@ -178,36 +187,38 @@ export const SystemMessageRow: Component<SystemMessageRowProps> = (props) => {
           </div>
         )}
       </Show>
-      <div class="flex items-center gap-2.5 px-3 py-2">
-        <Show
-          when={meta().avatar}
-          fallback={
-            <span class={`flex size-8 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ${meta().tone.chip}`}>
-              <i class={`fa-solid ${meta().icon} text-[11px]`} aria-hidden="true" />
+      <div class={`flex items-center gap-3 ${emphasized() ? 'px-3 py-2' : 'px-2 py-1.5'}`}>
+        <div class={`flex shrink-0 items-center justify-center ${emphasized() ? 'w-8' : 'w-10'}`}>
+          <Show
+            when={meta().avatar}
+            fallback={
+              <span class={`flex size-6 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ${meta().tone.chip}`}>
+                <i class={`fa-solid ${meta().icon} text-[10px]`} aria-hidden="true" />
+              </span>
+            }
+          >
+            <span class="relative shrink-0">
+              <MessageAvatar name={person()?.name ?? '?'} avatar={person()?.avatar} user={person()} class="size-6 text-[10px]" hoverPlay />
+              <Show when={personId()}>
+                <button
+                  type="button"
+                  class="absolute inset-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={person()?.name}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openProfile(e.currentTarget);
+                  }}
+                  onContextMenu={openMenu}
+                />
+              </Show>
+              <span
+                class={`absolute -bottom-0.5 -end-1 flex size-3.5 items-center justify-center rounded-full ring-2 ring-background ${meta().tone.badge}`}
+              >
+                <i class={`fa-solid ${meta().icon} text-[6px] text-white`} aria-hidden="true" />
+              </span>
             </span>
-          }
-        >
-          <span class="relative shrink-0">
-            <MessageAvatar name={person()?.name ?? '?'} avatar={person()?.avatar} user={person()} class="size-8 text-xs" hoverPlay />
-            <Show when={personId()}>
-              <button
-                type="button"
-                class="absolute inset-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label={person()?.name}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openProfile(e.currentTarget);
-                }}
-                onContextMenu={openMenu}
-              />
-            </Show>
-            <span
-              class={`absolute -bottom-1 -end-1 flex size-4 items-center justify-center rounded-full ring-2 ring-background ${meta().tone.badge}`}
-            >
-              <i class={`fa-solid ${meta().icon} text-[7px] text-white`} aria-hidden="true" />
-            </span>
-          </span>
-        </Show>
+          </Show>
+        </div>
         <p class="min-w-0 flex-1 text-[13px] leading-snug text-muted-foreground">
           {label().before}
           <Show when={label().name}>
@@ -239,14 +250,14 @@ export const SystemMessageRow: Component<SystemMessageRowProps> = (props) => {
               {t('bridges.learnMore')}
             </a>
           </Show>
+          <time
+            class="ms-2 inline-block align-baseline text-[11px] tabular-nums text-muted-foreground/65"
+            datetime={props.msg.created_at}
+            title={formatMessageTimestamp(created())}
+          >
+            {formatTimeOfDay(created())}
+          </time>
         </p>
-        <time
-          class="shrink-0 self-center text-[10px] tabular-nums text-muted-foreground/50"
-          datetime={props.msg.created_at}
-          title={formatMessageTimestamp(created())}
-        >
-          {formatTimeOfDay(created())}
-        </time>
       </div>
     </div>
   );

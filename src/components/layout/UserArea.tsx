@@ -48,6 +48,8 @@ export const UserArea: Component = () => {
   const [statusMenuOpen, setStatusMenuOpen] = createSignal(false);
   const [saving, setSaving] = createSignal(false);
   const [statusError, setStatusError] = createSignal('');
+  const [copiedField, setCopiedField] = createSignal<'username' | 'id' | null>(null);
+  let copyTimer: number | undefined;
   let areaEl: HTMLDivElement | undefined;
 
   const userId = () => auth.user?.id ?? '';
@@ -71,14 +73,20 @@ export const UserArea: Component = () => {
     }
   }
 
+  function flashCopied(field: 'username' | 'id') {
+    setCopiedField(field);
+    if (copyTimer !== undefined) window.clearTimeout(copyTimer);
+    copyTimer = window.setTimeout(() => setCopiedField(null), 1500);
+  }
+
   function copyUserId() {
     if (userId()) {
-      navigator.clipboard.writeText(userId());
+      void navigator.clipboard.writeText(userId()).then(() => flashCopied('id')).catch(() => {});
     }
   }
 
   function copyUsername() {
-    navigator.clipboard.writeText(username());
+    void navigator.clipboard.writeText(username()).then(() => flashCopied('username')).catch(() => {});
   }
 
   /** Put back the presence we had before an optimistic change the server refused. Both fields
@@ -168,7 +176,10 @@ export const UserArea: Component = () => {
 
   onMount(() => {
     document.addEventListener('click', handleDocumentClick);
-    onCleanup(() => document.removeEventListener('click', handleDocumentClick));
+    onCleanup(() => {
+      document.removeEventListener('click', handleDocumentClick);
+      if (copyTimer !== undefined) window.clearTimeout(copyTimer);
+    });
   });
 
   const currentStatusColor = () =>
@@ -180,7 +191,7 @@ export const UserArea: Component = () => {
         ref={(el) => {
           areaEl = el;
         }}
-        class={`relative flex items-center gap-1 px-2 py-2 ${appUserDock}`}
+        class={`relative flex items-center gap-0.5 px-2 py-1.5 ${appUserDock}`}
       >
         <div
           id="user-area-trigger"
@@ -188,7 +199,7 @@ export const UserArea: Component = () => {
           tabIndex={0}
           aria-haspopup="dialog"
           aria-expanded={popoverOpen()}
-          class={`flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg py-1 pl-1 pr-2 transition-colors hover:bg-accent/50 ${
+          class={`flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg py-1 pl-1 pr-1.5 transition-colors hover:bg-accent/50 ${
             popoverOpen() ? 'bg-accent/50' : ''
           }`}
           onMouseEnter={() => setIsHovering(true)}
@@ -211,6 +222,7 @@ export const UserArea: Component = () => {
             whether or not a call is up; they also set the state a later join starts with. */}
         <Show when={instance.voiceEnabled}>
           <IconButton
+            size="sm"
             icon={`fa-solid ${voice.session.selfMute || voice.session.selfDeaf ? 'fa-microphone-slash' : 'fa-microphone'}`}
             label={voice.session.selfMute || voice.session.selfDeaf ? t('voice.unmute') : t('voice.mute')}
             class={voice.session.selfMute || voice.session.selfDeaf ? 'text-destructive hover:text-destructive' : ''}
@@ -218,6 +230,7 @@ export const UserArea: Component = () => {
             onClick={toggleMute}
           />
           <IconButton
+            size="sm"
             icon={`fa-solid ${voice.session.selfDeaf ? 'fa-volume-xmark' : 'fa-headphones'}`}
             label={voice.session.selfDeaf ? t('voice.undeafen') : t('voice.deafen')}
             class={voice.session.selfDeaf ? 'text-destructive hover:text-destructive' : ''}
@@ -226,6 +239,7 @@ export const UserArea: Component = () => {
           />
         </Show>
         <IconButton
+          size="sm"
           icon="fa-solid fa-gear"
           label={t('common.settings')}
           onClick={() => {
@@ -279,11 +293,14 @@ export const UserArea: Component = () => {
                 <button
                   type="button"
                   onClick={copyUsername}
-                  class="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                  class="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
                   title={t('userArea.copyUsername')}
                 >
-                  {username()}
-                  <i class="fa-regular fa-copy text-[10px]" aria-hidden="true" />
+                  {copiedField() === 'username' ? t('common.copied') : username()}
+                  <i
+                    class={`fa-solid ${copiedField() === 'username' ? 'fa-check text-primary' : 'fa-regular fa-copy'} text-[10px]`}
+                    aria-hidden="true"
+                  />
                 </button>
               </div>
 
@@ -378,8 +395,11 @@ export const UserArea: Component = () => {
                   class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-foreground transition-colors hover:bg-accent/60"
                   onClick={copyUserId}
                 >
-                  <i class="fa-regular fa-id-card w-4 text-center text-muted-foreground" aria-hidden="true" />
-                  {t('userArea.copyUserId')}
+                  <i
+                    class={`${copiedField() === 'id' ? 'fa-solid fa-check text-primary' : 'fa-regular fa-id-card text-muted-foreground'} w-4 text-center`}
+                    aria-hidden="true"
+                  />
+                  {copiedField() === 'id' ? t('common.copied') : t('userArea.copyUserId')}
                 </button>
               </div>
 

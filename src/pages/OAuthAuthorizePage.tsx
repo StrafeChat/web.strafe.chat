@@ -376,10 +376,10 @@ const OAuthAuthorizePage: Component = () => {
                             <For each={d().scopes.filter((s) => s !== 'bot')}>
                               {(scope) => (
                                 <li class="flex items-start gap-3">
-                                  <span class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
+                                  <span class="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
                                     <i class={`fa-solid ${SCOPE_ICON[scope] ?? 'fa-circle-check'} text-[11px]`} aria-hidden="true" />
                                   </span>
-                                  <span class="text-sm text-foreground">{t(`oauth.scopes.${scopeKey(scope)}`)}</span>
+                                  <span class="text-sm leading-6 text-foreground">{t(`oauth.scopes.${scopeKey(scope)}`)}</span>
                                 </li>
                               )}
                             </For>

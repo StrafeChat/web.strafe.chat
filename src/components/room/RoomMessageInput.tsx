@@ -824,7 +824,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                   rows={1}
                   enterkeyhint={isTouchKeyboard() ? 'enter' : 'send'}
                   spellcheck={settings.spellcheck}
-                  class={`relative box-border block min-h-12 w-full resize-none overflow-hidden rounded-lg border border-input bg-transparent text-transparent caret-foreground placeholder:text-muted-foreground placeholder:truncate transition-colors focus:border-input focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed ${composerTextClass(slowmodeLeft() > 0)} ${
+                  class={`relative box-border block min-h-12 w-full resize-none overflow-hidden rounded-lg border border-input bg-transparent text-transparent caret-foreground placeholder:truncate placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-150 focus:border-primary/50 focus:shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-primary)_20%,transparent)] focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed ${composerTextClass(slowmodeLeft() > 0)} ${
                     hasTopStrip() ? 'rounded-t-none' : ''
                   }`}
                   disabled={props.disabled}
@@ -957,7 +957,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                         aria-selected={i() === effectiveSelectedIndex()}
                         class={`${appMenuItem} ${
                           i() === effectiveSelectedIndex()
-                            ? 'bg-primary/15 text-foreground'
+                            ? 'bg-primary/15 text-foreground ring-1 ring-inset ring-primary/20'
                             : 'text-foreground hover:bg-accent/70'
                         }`}
                         onMouseEnter={() => setSelectedIndex(i())}

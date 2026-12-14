@@ -25,7 +25,7 @@ function matches(e: DiscoverEntry, q: string): boolean {
 }
 
 const Tag: Component<{ label: string }> = (props) => (
-  <span class="rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">{props.label}</span>
+  <span class="rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground ring-1 ring-inset ring-border/40">{props.label}</span>
 );
 
 /**
@@ -169,7 +169,7 @@ const DiscoverPage: Component = () => {
                       <Show when={!e.theme} fallback={<ThemeCard entry={e} onOpen={() => setOpenTheme(e)} />}>
                       <Show when={e.space} fallback={<BotCard entry={e} onAdd={() => addBot(e)} />}>
                         {(card) => (
-                          <article class="flex flex-col overflow-hidden rounded-xl border border-border bg-card/60" data-discover-card={card().id}>
+                          <article class="flex flex-col overflow-hidden rounded-xl border border-border/70 bg-card/60 transition-[border-color,background-color,box-shadow] duration-150 hover:border-border hover:bg-card/80 hover:shadow-md hover:shadow-black/20" data-discover-card={card().id}>
                             <div class="h-20 bg-gradient-to-br from-primary/30 to-primary/5" style={card().banner ? { 'background-image': `url(${card().banner})`, 'background-size': 'cover', 'background-position': 'center' } : undefined} />
                             <div class="-mt-6 flex flex-1 flex-col gap-2 px-4 pb-4">
                               {/* Space icons are squircles (as in the server rail), not round -
@@ -225,7 +225,7 @@ const DiscoverPage: Component = () => {
 const BotCard: Component<{ entry: DiscoverEntry; onAdd: () => void }> = (props) => {
   const bot = () => props.entry.bot!;
   return (
-    <article class="flex flex-col gap-3 rounded-xl border border-border bg-card/60 p-4" data-discover-card={bot().application_id}>
+    <article class="flex flex-col gap-3 rounded-xl border border-border/70 bg-card/60 p-4 transition-[border-color,background-color,box-shadow] duration-150 hover:border-border hover:bg-card/80 hover:shadow-md hover:shadow-black/20" data-discover-card={bot().application_id}>
       <div class="flex items-center gap-3">
         <MessageAvatar name={bot().bot?.display_name || bot().name} avatar={bot().bot?.avatar || bot().icon} user={bot().bot ?? bot().application_id} class="size-12 rounded-xl text-base" />
         <div class="min-w-0">

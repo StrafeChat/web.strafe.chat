@@ -33,10 +33,10 @@ const HomePage: Component = () => {
       </div>
       <div class="flex flex-1 flex-col items-center justify-center p-6 sm:p-10">
         <div class={`w-full max-w-lg p-8 text-center sm:p-10 ${authGlassSurface}`}>
-          <div class="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+          <div class="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary ring-1 ring-inset ring-primary/20">
             <i class="fa-solid fa-shield-halved text-2xl" aria-hidden="true" />
           </div>
-          <h2 class="mb-2 text-3xl font-bold tracking-tight text-foreground">
+          <h2 class="mb-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {t('home.greeting', { greeting: t(greetingKey()), name: name() })}
           </h2>
           <p class="mb-8 text-base leading-relaxed text-muted-foreground">{t('home.welcome')}</p>

@@ -75,12 +75,14 @@ export function roomTypeIcon(room: SpaceRoom, opts?: { private?: boolean }): JSX
       title={e2ee ? t('room.e2eeBadge') : t('room.privateBadge')}
     >
       {base}
-      <i
-        class={`fa-solid fa-lock absolute -bottom-1 -right-1.5 text-[8px] leading-none ${
+      <span
+        class={`absolute -bottom-0.5 -right-1 flex size-[11px] items-center justify-center rounded-full bg-card ring-1 ring-card ${
           e2ee ? 'text-primary' : 'text-muted-foreground'
         }`}
         aria-hidden="true"
-      />
+      >
+        <i class="fa-solid fa-lock text-[7px] leading-none" />
+      </span>
     </span>
   );
 }

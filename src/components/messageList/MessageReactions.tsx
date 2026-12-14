@@ -72,11 +72,11 @@ const ReactionPill: Component<{
       <button
         type="button"
         disabled={!canClick()}
-        class={`flex h-6 items-center gap-1 rounded-full border px-1.5 text-xs transition-colors ${
+        class={`flex h-6 items-center gap-1.5 rounded-full border px-2 text-xs font-medium transition-all duration-150 ${
           props.reaction.me
-            ? 'border-primary/60 bg-primary/15 text-primary'
+            ? 'border-primary/60 bg-primary/15 text-primary hover:bg-primary/20 active:scale-95'
             : canClick()
-              ? 'border-border/70 bg-card/40 text-foreground hover:bg-accent/60'
+              ? 'border-border/70 bg-card/40 text-foreground hover:border-border hover:bg-accent/60 active:scale-95'
               : 'cursor-not-allowed border-border/50 bg-card/20 text-muted-foreground'
         }`}
         onClick={() => canClick() && props.onToggle(props.reaction.emoji, props.reaction.me)}

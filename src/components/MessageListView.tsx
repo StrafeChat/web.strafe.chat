@@ -1398,31 +1398,31 @@ export const MessageList: Component<MessageListProps> = (props) => {
                 </Show>
                 <Show when={showDateHeader() && !showUnreadHeader()}>
                   <div class="flex items-center gap-3 py-3">
-                    <div class="flex-1 h-px bg-border" />
-                    <span class="text-xs text-muted-foreground shrink-0">
+                    <div class="h-px flex-1 bg-border/60" />
+                    <span class="shrink-0 px-1 text-[11px] font-medium tracking-wide text-muted-foreground/85">
                       {formatDateHeader(new Date(msg.created_at))}
                     </span>
-                    <div class="flex-1 h-px bg-border" />
+                    <div class="h-px flex-1 bg-border/60" />
                   </div>
                 </Show>
                 <Show when={firstPlaintextMessageIndex() === i()}>
                   <div class="flex items-center gap-3 py-3">
-                    <div class="flex-1 h-px bg-border" />
-                    <span class="text-xs text-muted-foreground shrink-0 flex items-center gap-1.5">
+                    <div class="h-px flex-1 bg-border/60" />
+                    <span class="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground/85">
                       <i class="fa-solid fa-lock-open text-[10px]" />
                       {t('messages.noLongerEncrypted')}
                     </span>
-                    <div class="flex-1 h-px bg-border" />
+                    <div class="h-px flex-1 bg-border/60" />
                   </div>
                 </Show>
                 <Show when={firstE2EEMessageIndex() === i()}>
                   <div class="flex items-center gap-3 py-3">
-                    <div class="flex-1 h-px bg-border" />
-                    <span class="text-xs text-muted-foreground shrink-0 flex items-center gap-1.5">
+                    <div class="h-px flex-1 bg-border/60" />
+                    <span class="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground/85">
                       <i class="fa-solid fa-lock text-[10px]" />
                       {t('messages.nowEncrypted')}
                     </span>
-                    <div class="flex-1 h-px bg-border" />
+                    <div class="h-px flex-1 bg-border/60" />
                   </div>
                 </Show>
                 <Show
@@ -1613,7 +1613,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         <BotTag bot={sender().bot} size="sm" class="-ms-0.5" />
                         <WebhookTag webhook={sender().webhook} size="sm" class="-ms-0.5" />
                       <OfficialTag system={sender().system} size="sm" class="-ms-0.5" />
-                        <span class="text-[13px] text-muted-foreground shrink-0">
+                        <span class="shrink-0 text-[11px] font-normal tabular-nums text-muted-foreground/75">
                           {formatMessageTimestamp(new Date(msg.created_at))}
                         </span>
                       </div>
@@ -1621,8 +1621,8 @@ export const MessageList: Component<MessageListProps> = (props) => {
                     <Show when={editingMessageId() === msg.id}>{editBox()}</Show>
                     <Show when={editingMessageId() !== msg.id}>
                     <div
-                      class={`text-sm leading-relaxed break-words transition-colors duration-200 ${
-                        msg.pending ? 'text-muted-foreground/70' : 'text-foreground/90'
+                      class={`text-sm leading-[1.45] break-words transition-colors duration-200 ${
+                        msg.pending ? 'text-muted-foreground/70' : 'text-foreground/92'
                       } ${isPlaceholderBody(msg) ? 'italic text-muted-foreground' : ''}`}
                     >
                       <MessageBody
@@ -1676,7 +1676,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                     </Show>
                   </Show>
                 </div>
-                <div class={`absolute end-2 top-0 hidden shrink-0 -translate-y-1/2 items-center gap-0.5 p-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 md:flex ${appFloatToolbar}`}>
+                <div class={`absolute end-2 top-0 hidden shrink-0 -translate-y-1/2 scale-95 items-center gap-0.5 p-0.5 opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100 md:flex ${appFloatToolbar}`}>
                   {/* Discord's hover bar: quick reactions, then the common actions and More (the
                       context menu). Holding Shift shows every action instead. */}
                   <Show when={shiftHeld()} fallback={<>
@@ -1686,7 +1686,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                           <Tooltip label={t('messages.actions.reactWith', { emoji: quickReactionName(key) })} inline side="top">
                             <button
                               type="button"
-                              class="flex size-8 items-center justify-center rounded-md transition-transform hover:scale-110 hover:bg-accent/60"
+                              class="flex size-8 items-center justify-center rounded-md transition-transform hover:scale-110 hover:bg-accent/60 active:scale-95"
                               aria-label={t('messages.actions.reactWith', { emoji: quickReactionName(key) })}
                               onClick={(e) => {
                                 e.preventDefault();

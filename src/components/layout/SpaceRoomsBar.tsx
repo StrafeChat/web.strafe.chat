@@ -581,13 +581,13 @@ export const SpaceRoomsBar: Component = () => {
     >
       <div class="flex-1 flex flex-col min-h-0 overflow-hidden w-full">
         <div
-          class={`relative flex shrink-0 gap-2 px-3 ${appHeaderBar} ${
+          class={`relative flex shrink-0 gap-2 px-2.5 ${appHeaderBar} ${
             space()?.banner ? 'h-28 items-end pb-2' : 'h-12 items-center'
           }`}
         >
           <Show when={space()?.banner}>
             <img src={space()!.banner} alt="" class="pointer-events-none absolute inset-0 size-full object-cover" />
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/10" />
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/95 via-background/45 to-transparent" />
           </Show>
           <button
             type="button"
@@ -597,13 +597,15 @@ export const SpaceRoomsBar: Component = () => {
             id="space-header-menu-trigger"
             aria-haspopup="menu"
             aria-expanded={isMenuOpenFor(spaceMenuTriggerEl)}
-            class="relative flex items-center gap-2 min-w-0 flex-1 rounded-lg hover:bg-accent/50 px-2 py-1.5 text-left transition-colors active:scale-[0.99]"
+            class={`relative flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors active:scale-[0.99] ${
+              space()?.banner ? 'hover:bg-background/45' : 'hover:bg-accent/50'
+            }`}
             onClick={(e) => {
               e.stopPropagation();
               openSpaceMenu();
             }}
           >
-            <span class="size-8 shrink-0 overflow-hidden rounded-lg border border-border/80 bg-muted/40 flex items-center justify-center">
+            <span class="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/80 bg-muted/40">
               <Show
                 when={space()?.icon}
                 fallback={
@@ -617,7 +619,7 @@ export const SpaceRoomsBar: Component = () => {
             </span>
             <span class="min-w-0 flex-1 flex flex-col">
               <span class="flex min-w-0 items-center gap-1.5">
-                <span class="truncate text-base font-semibold text-foreground">
+                <span class="truncate text-[15px] font-semibold tracking-tight text-foreground">
                   {space()?.name || t('emoji.picker.space')}
                 </span>
                 <Show when={space()?.official}>

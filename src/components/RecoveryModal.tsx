@@ -7,6 +7,7 @@ import {
 } from '../stores/recoveryPrompt';
 import { formatRecoveryCode, isWellFormedRecoveryCode, normalizeRecoveryCode, RECOVERY_CODE_LENGTH } from '../lib/e2ee/recoveryCode';
 import { checkPassphrase, MIN_PASSPHRASE_LENGTH, passphraseStrength } from '../lib/e2ee/passphrase';
+import { useLocation } from '@solidjs/router';
 import { auth } from '../stores/auth';
 import { ResponsiveDialog } from './ui/ResponsiveDialog';
 import { Button } from './ui/Button';
@@ -469,7 +470,7 @@ const EnterPinView: Component<{ error?: string }> = (props) => {
         autocorrect="off"
         spellcheck={false}
         placeholder={t('recovery.pinPlaceholder')}
-        class="text-center font-mono tracking-[0.35em]"
+        class="text-center font-mono tracking-[0.35em] placeholder:font-sans placeholder:tracking-normal"
         value={pin()}
         maxlength={12}
         onInput={(e) => {
@@ -497,7 +498,12 @@ const EnterPinView: Component<{ error?: string }> = (props) => {
 };
 
 export const RecoveryModal: Component = () => {
-  const pending = () => recoveryPrompt.pending;
+  const location = useLocation();
+  // The consent screen and the sign-in hand-offs are someone else's flow passing through:
+  // a backup prompt over them hid the page the person came for. The prompt stays pending
+  // and opens once they are back in the app.
+  const heldBack = () => /^\/(oauth2|auth)\//.test(location.pathname);
+  const pending = () => (heldBack() ? undefined : recoveryPrompt.pending);
   const kind = () => pending()?.kind;
   // The restore prompt's mode: a backup with a passphrase offers that first.
   const [mode, setMode] = createSignal<'code' | 'passphrase'>('code');
