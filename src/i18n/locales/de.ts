@@ -1,4 +1,7 @@
 export default {
+  boot: {
+    slow: 'Verbindung wird noch hergestellt. Das dauert länger als üblich.',
+  },
   common: {
     deletedUser: 'Gelöschter Benutzer',
     cancel: 'Abbrechen',

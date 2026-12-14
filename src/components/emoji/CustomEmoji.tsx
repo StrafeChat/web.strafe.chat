@@ -28,14 +28,12 @@ export const CustomEmoji: Component<CustomEmojiProps> = (props) => {
       }
     >
       {(e) => (
-        <img
+        <img loading="lazy" decoding="async"
           class={`emoji ${props.jumbo ? 'emoji-jumbo' : ''} ${props.class ?? ''}`}
           src={e().url}
           alt={`:${e().name}:`}
           title={`:${e().name}:`}
           draggable={false}
-          loading="lazy"
-          decoding="async"
         />
       )}
     </Show>

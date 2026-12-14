@@ -20,7 +20,7 @@ import {
 } from '../../lib/voiceRecorder';
 import { appearance } from '../../stores/appearance';
 import { settings } from '../../stores/settings';
-import { appMenuItem, appMenuPanel, zLayer } from '../../theme/appChrome';
+import { appComposerCard, appComposerStrip, appMenuItem, appMenuPanel, zLayer } from '../../theme/appChrome';
 import { IconButton } from '../ui/IconButton';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { Emoji } from '../emoji/Emoji';
@@ -612,7 +612,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
         when={!props.noSendMessage}
         fallback={
           <div class="shrink-0 px-4 pt-2">
-            <div class="flex min-h-11 items-center gap-2.5 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+            <div class={`pointer-events-auto flex min-h-11 items-center gap-2.5 border border-border px-4 py-3 text-sm text-muted-foreground ${appComposerCard} ${appComposerStrip}`}>
               <i class="fa-solid fa-lock text-xs" aria-hidden="true" />
               {props.noSendMessage}
             </div>
@@ -627,7 +627,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
             }
             props.onSubmit(e);
           }}
-          class="relative shrink-0 px-4 pt-2 pb-1.5"
+          class="relative shrink-0 px-4 pt-2 pb-1.5 *:pointer-events-auto"
           onDragEnter={(e) => {
             if (!props.onAddFiles || !e.dataTransfer?.types.includes('Files')) return;
             e.preventDefault();
@@ -666,9 +666,9 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
             <LatexPreview text={props.draft} />
           </Show>
           <div class="relative flex items-end gap-2">
-            <div class="relative min-w-0 flex-1">
+            <div class={`relative min-w-0 flex-1 ${appComposerCard}`}>
               <Show when={hasAttachments()}>
-                <div class="flex flex-wrap gap-2 rounded-t-lg border border-b-0 border-input bg-muted/40 p-2">
+                <div class={`flex flex-wrap gap-2 rounded-t-lg border border-b-0 border-input p-2 ${appComposerStrip}`}>
                   <For each={props.attachments}>
                     {(att) => {
                       const kind = attachmentKind(att.file.type, att.file.name);
@@ -737,7 +737,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
               <Show when={props.replyTo}>
                 {(reply) => (
                   <div
-                    class={`flex items-center gap-2 border border-b-0 border-input bg-muted/40 py-1.5 pl-3 pr-1.5 text-xs ${
+                    class={`flex items-center gap-2 border border-b-0 border-input py-1.5 pl-3 pr-1.5 text-xs ${appComposerStrip} ${
                       hasAttachments() ? 'border-t-0' : 'rounded-t-lg'
                     }`}
                   >
@@ -778,7 +778,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                     then the attach/emoji buttons floating at either end. */}
                 <div
                   aria-hidden="true"
-                  class={`absolute inset-0 rounded-lg bg-background/80 ${hasTopStrip() ? 'rounded-t-none' : ''}`}
+                  class={`absolute inset-0 rounded-lg bg-card ${hasTopStrip() ? 'rounded-t-none' : ''}`}
                 />
                 <div
                   ref={(el) => {

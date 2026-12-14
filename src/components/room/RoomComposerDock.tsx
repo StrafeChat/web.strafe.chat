@@ -1,6 +1,6 @@
 import type { Component, JSX } from 'solid-js';
 import { onCleanup, onMount } from 'solid-js';
-import { appComposerDock, appComposerDockFade, appComposerDockSurface } from '../../theme/appChrome';
+import { appComposerDock } from '../../theme/appChrome';
 
 export interface RoomComposerDockProps {
   children: JSX.Element;
@@ -13,8 +13,8 @@ export interface RoomComposerDockProps {
 }
 
 /**
- * Floats the composer over the bottom of the message list, frosted, so messages scroll
- * underneath it instead of stopping at a hard edge.
+ * Floats the composer over the bottom of the message list with nothing around it, so
+ * messages scroll underneath and stay visible past its edges instead of stopping at a bar.
  *
  * The height has to be measured rather than assumed: the box grows with the draft, the
  * attachment tray, the reply strip and the typing row, and the list's bottom padding has to
@@ -42,8 +42,7 @@ export const RoomComposerDock: Component<RoomComposerDockProps> = (props) => {
 
   return (
     <div class={appComposerDock} ref={(node) => (el = node)}>
-      <div class={appComposerDockFade} aria-hidden="true" />
-      <div class={appComposerDockSurface}>{props.children}</div>
+      {props.children}
     </div>
   );
 };

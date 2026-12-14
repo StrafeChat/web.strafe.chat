@@ -78,9 +78,9 @@ export const TypingDots: Component = () => (
  */
 export const TypingIndicator: Component<TypingIndicatorProps> = (props) => {
   return (
-    <div class="flex h-6 shrink-0 items-center px-5">
+    <div class="pointer-events-none flex h-6 shrink-0 items-center px-4">
       <Show when={props.people.length > 0}>
-        <p class="flex min-w-0 items-center gap-2 text-xs text-muted-foreground" aria-live="polite" aria-atomic="true">
+        <p class="flex min-w-0 items-center gap-2 rounded-full bg-card/95 py-0.5 ps-1 pe-2.5 text-xs text-muted-foreground shadow-md shadow-black/20" aria-live="polite" aria-atomic="true">
           <TypingFaces people={props.people} />
           <TypingDots />
           <span class="truncate">{message(props.people.slice(0, MAX_NAMED + 1))}</span>

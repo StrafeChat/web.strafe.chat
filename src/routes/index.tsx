@@ -32,7 +32,8 @@ import { initUpdateCheck } from '../stores/updateAvailable';
 import { RecoveryModal } from '../components/RecoveryModal';
 import { E2eeEnvironmentModal } from '../components/E2eeEnvironmentModal';
 import { ExternalLinkModal } from '../components/ExternalLinkModal';
-import { UserSettingsModal } from '../components/UserSettingsModal';
+import { deferredComponent } from '../lib/deferredComponent';
+import { userSettingsOpen } from '../stores/userSettingsModal';
 import { SafetyNumberModal } from '../components/SafetyNumberModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PasswordPromptHost } from '../components/PasswordPromptHost';
@@ -42,17 +43,14 @@ import { isDesktop } from '../desktop/env';
 import { DesktopTitleBar } from '../components/desktop/TitleBar';
 import { DesktopUpdateBanner } from '../components/desktop/DesktopUpdateBanner';
 import { t } from '../i18n';
+import { BootSplash } from '../components/BootSplash';
 
-function LoadingScreen() {
-  return (
-    <div class="min-h-dvh bg-background text-foreground flex items-center justify-center">
-      <div class="flex flex-col items-center gap-4">
-        <span class="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        <p class="text-sm text-muted-foreground">{t('common.loading')}</p>
-      </div>
-    </div>
-  );
-}
+// Every settings page lives behind this, so it loads when Settings first opens (or when the
+// app is idle), not with the app.
+const UserSettingsModal = deferredComponent(
+  () => import('../components/UserSettingsModal').then((m) => m.UserSettingsModal),
+  () => userSettingsOpen(),
+);
 
 function NotFound() {
   // `relative z-10`: the app background is a fixed z-0 layer, so an unpositioned page
@@ -86,7 +84,7 @@ function RootLayout(props: { children?: import('solid-js').JSX.Element }) {
         <DesktopTitleBar />
       </Show>
       <StargateProvider>
-      <Show when={auth.hydrated} fallback={<LoadingScreen />}>
+      <Show when={auth.hydrated} fallback={<BootSplash />}>
         <AppBackground />
         <ConnectionStatusBanner />
         <Show when={!isDesktop()} fallback={<DesktopUpdateBanner />}>

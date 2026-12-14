@@ -216,10 +216,9 @@ export const GifPicker: Component<GifPickerProps> = (props) => {
                   aria-label={gif.title || t('gif.item')}
                   onClick={() => props.onPick(gif)}
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={gif.previewUrl}
                     alt={gif.title || ''}
-                    loading="lazy"
                     draggable={false}
                     class="h-full w-full object-cover transition-opacity group-hover:opacity-90"
                   />

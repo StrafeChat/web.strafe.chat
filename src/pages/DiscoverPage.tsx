@@ -177,7 +177,7 @@ const DiscoverPage: Component = () => {
                                   icon inside this squircle border. Clip the image to the squircle instead. */}
                               <div class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-card bg-primary/20 text-base font-medium text-foreground ring-1 ring-border/50">
                                 {card().icon ? (
-                                  <img src={card().icon} alt="" class="size-full object-cover" />
+                                  <img loading="lazy" decoding="async" src={card().icon} alt="" class="size-full object-cover" />
                                 ) : (
                                   (card().name?.[0] ?? '?').toUpperCase()
                                 )}

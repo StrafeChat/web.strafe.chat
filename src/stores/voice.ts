@@ -11,20 +11,19 @@
 
 import { createSignal, batch } from 'solid-js';
 import { createStore, produce, reconcile } from 'solid-js/store';
-import {
+import type {
   ConnectionQuality,
   ConnectionState,
   DisconnectReason,
   Room,
-  RoomEvent,
-  Track,
-  VideoPresets,
-  type LocalTrackPublication,
-  type Participant,
-  type RemoteParticipant,
-  type RemoteTrack,
+  LocalTrackPublication,
+  Participant,
+  RemoteParticipant,
+  RemoteTrack,
   RemoteTrackPublication,
+  Track,
 } from 'livekit-client';
+import { callEncryptionSupported, lk, loadLiveKit } from '../lib/voice/livekit';
 import {
   declineCall,
   disconnectVoiceMember,
@@ -48,7 +47,7 @@ import { canRestrictOwnAudio, screenShareCaptureOptions, screenShareEncoding } f
 import type { ScreenShareFps, ScreenShareResolution } from './voiceSettings';
 import { sampleVoiceStats, type VoiceStatsSample, type VoiceStatsSnapshot } from '../lib/voice/stats';
 import { playRingtone, stopRingtone } from '../lib/voice/ringtone';
-import { CallKeyProvider, callEncryptionSupported, createE2EEWorker } from '../lib/voice/e2ee';
+import type { CallKeyProvider } from '../lib/voice/e2ee';
 import {
   MEDIA_KEY_RING_SIZE,
   generateMediaKey,
@@ -381,8 +380,8 @@ function applyVolume(p: RemoteParticipant) {
   const clampGain = (v: number) => Math.min(2, Math.max(0, deaf ? 0 : v * duck));
   // Voice and screen-share audio are set apart: a stream can be turned down or muted while
   // its sharer is still heard, and muting the person leaves what they share alone.
-  p.setVolume(clampGain(effectiveUserVolume(uid)), Track.Source.Microphone);
-  p.setVolume(clampGain(effectiveStreamVolume(uid)), Track.Source.ScreenShareAudio);
+  p.setVolume(clampGain(effectiveUserVolume(uid)), lk().Track.Source.Microphone);
+  p.setVolume(clampGain(effectiveStreamVolume(uid)), lk().Track.Source.ScreenShareAudio);
 }
 
 function applyAllVolumes() {
@@ -417,7 +416,7 @@ function callAudioContext(): AudioContext {
 
 /** Every microphone publication on this connection, tracked or not. */
 function micPublications(room: Room): LocalTrackPublication[] {
-  return [...room.localParticipant.trackPublications.values()].filter((p) => p.source === Track.Source.Microphone);
+  return [...room.localParticipant.trackPublications.values()].filter((p) => p.source === lk().Track.Source.Microphone);
 }
 
 /**
@@ -493,7 +492,7 @@ async function publishMicrophone(room: Room, gen: number) {
       }
     });
     const pub = await room.localParticipant.publishTrack(pipeline.track, {
-      source: Track.Source.Microphone,
+      source: lk().Track.Source.Microphone,
       name: 'microphone',
       // No Opus DTX: with it the encoder stops sending between words and the far end
       // fills the gaps with generated comfort noise, so the noise floor audibly switches
@@ -527,7 +526,7 @@ function wireRoom(room: Room, gen: number) {
   const mine = () => gen === live.gen && live.room === room;
   setVoice('unencrypted', reconcile({}));
 
-  room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack, pub: RemoteTrackPublication, participant: RemoteParticipant) => {
+  room.on(lk().RoomEvent.TrackSubscribed, (track: RemoteTrack, pub: RemoteTrackPublication, participant: RemoteParticipant) => {
     if (!mine()) return;
     const uid = userIdOf(participant);
     if (!pub.isEncrypted) {
@@ -542,11 +541,11 @@ function wireRoom(room: Room, gen: number) {
     }
     // A stream this device stopped watching: LiveKit subscribes on its own (on publish, or
     // after a reconnect), so the choice is applied again here.
-    if ((pub.source === Track.Source.ScreenShare || pub.source === Track.Source.ScreenShareAudio) && voice.unwatched[uid]) {
+    if ((pub.source === lk().Track.Source.ScreenShare || pub.source === lk().Track.Source.ScreenShareAudio) && voice.unwatched[uid]) {
       void pub.setSubscribed(false);
       return;
     }
-    if (track.kind === Track.Kind.Audio) {
+    if (track.kind === lk().Track.Kind.Audio) {
       live.audioElements.get(pub.trackSid)?.remove();
       const el = track.attach();
       audioSink().appendChild(el);
@@ -555,13 +554,13 @@ function wireRoom(room: Room, gen: number) {
       return;
     }
     live.tracks.set(pub.trackSid, track);
-    setMedia(uid, pub.source === Track.Source.ScreenShare ? 'screen' : 'camera', pub.trackSid);
+    setMedia(uid, pub.source === lk().Track.Source.ScreenShare ? 'screen' : 'camera', pub.trackSid);
   });
 
-  room.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack, pub: RemoteTrackPublication, participant: RemoteParticipant) => {
+  room.on(lk().RoomEvent.TrackUnsubscribed, (track: RemoteTrack, pub: RemoteTrackPublication, participant: RemoteParticipant) => {
     if (!mine()) return;
     const uid = userIdOf(participant);
-    if (track.kind === Track.Kind.Audio) {
+    if (track.kind === lk().Track.Kind.Audio) {
       // Our own map, not detach()'s return value: after a server-side subscription
       // revoke the SDK has already forgotten the element and would leave it playing.
       const el = live.audioElements.get(pub.trackSid);
@@ -575,25 +574,25 @@ function wireRoom(room: Room, gen: number) {
     }
     track.detach();
     live.tracks.delete(pub.trackSid);
-    setMedia(uid, pub.source === Track.Source.ScreenShare ? 'screen' : 'camera', undefined);
-    if (voice.focus === `${uid}:screen` && pub.source === Track.Source.ScreenShare) setVoice('focus', null);
+    setMedia(uid, pub.source === lk().Track.Source.ScreenShare ? 'screen' : 'camera', undefined);
+    if (voice.focus === `${uid}:screen` && pub.source === lk().Track.Source.ScreenShare) setVoice('focus', null);
   });
 
-  room.on(RoomEvent.LocalTrackPublished, (pub: LocalTrackPublication) => {
+  room.on(lk().RoomEvent.LocalTrackPublished, (pub: LocalTrackPublication) => {
     if (!mine() || !pub.track) return;
     const uid = auth.user?.id ?? userIdOf(room.localParticipant);
-    if (pub.source === Track.Source.Camera || pub.source === Track.Source.ScreenShare) {
+    if (pub.source === lk().Track.Source.Camera || pub.source === lk().Track.Source.ScreenShare) {
       live.tracks.set(pub.trackSid, pub.track);
-      setMedia(uid, pub.source === Track.Source.ScreenShare ? 'screen' : 'camera', pub.trackSid);
+      setMedia(uid, pub.source === lk().Track.Source.ScreenShare ? 'screen' : 'camera', pub.trackSid);
     }
   });
 
-  room.on(RoomEvent.LocalTrackUnpublished, (pub: LocalTrackPublication) => {
+  room.on(lk().RoomEvent.LocalTrackUnpublished, (pub: LocalTrackPublication) => {
     if (!mine()) return;
     const uid = auth.user?.id ?? userIdOf(room.localParticipant);
-    if (pub.source === Track.Source.Camera || pub.source === Track.Source.ScreenShare) {
+    if (pub.source === lk().Track.Source.Camera || pub.source === lk().Track.Source.ScreenShare) {
       live.tracks.delete(pub.trackSid);
-      setMedia(uid, pub.source === Track.Source.ScreenShare ? 'screen' : 'camera', undefined);
+      setMedia(uid, pub.source === lk().Track.Source.ScreenShare ? 'screen' : 'camera', undefined);
       // A full reconnect (network change, waking from sleep) unpublishes every track and
       // publishes the same one straight back, keeping it running. Only a track that really
       // stopped - our own stop, the browser's "Stop sharing", a server revoke - means the
@@ -603,18 +602,18 @@ function wireRoom(room: Room, gen: number) {
       if (!ended) return;
       // The browser's own "Stop sharing" button ends the screen track; keep our state
       // and the server's in step with what is actually published.
-      if (pub.source === Track.Source.ScreenShare && voice.session.screen) {
+      if (pub.source === lk().Track.Source.ScreenShare && voice.session.screen) {
         setVoice('session', 'screen', false);
         void patchVoiceState({ self_stream: false }).catch(() => undefined);
       }
-      if (pub.source === Track.Source.Camera && voice.session.camera) {
+      if (pub.source === lk().Track.Source.Camera && voice.session.camera) {
         setVoice('session', 'camera', false);
         void patchVoiceState({ self_video: false }).catch(() => undefined);
       }
     }
   });
 
-  room.on(RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
+  room.on(lk().RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
     if (!mine()) return;
     const next: Record<string, boolean> = {};
     for (const p of speakers) next[userIdOf(p)] = true;
@@ -644,7 +643,7 @@ function wireRoom(room: Room, gen: number) {
     }
   });
 
-  room.on(RoomEvent.ParticipantConnected, (p: RemoteParticipant) => {
+  room.on(lk().RoomEvent.ParticipantConnected, (p: RemoteParticipant) => {
     if (!mine()) return;
     applyVolume(p);
     // The server's state change usually gets here first and has already rotated; this
@@ -666,14 +665,14 @@ function wireRoom(room: Room, gen: number) {
   // tiles and in the rooms list, and stayed a key recipient. Only their exact identity goes,
   // which carries the session, so a rejoin under a new one is never removed. The server
   // stays the authority; this stops us showing what we can see is false.
-  room.on(RoomEvent.ParticipantDisconnected, (p: RemoteParticipant) => {
+  room.on(lk().RoomEvent.ParticipantDisconnected, (p: RemoteParticipant) => {
     if (!mine()) return;
     const identity = p.identity;
     window.setTimeout(() => {
       const rid = voice.session.roomId;
       if (!mine() || !rid || room.remoteParticipants.has(identity)) return;
       // A full reconnect of our own reports everybody as gone: that is us, not them.
-      if (room.state !== ConnectionState.Connected) return;
+      if (room.state !== lk().ConnectionState.Connected) return;
       const st = stateByIdentity(rid, identity);
       if (!st) return;
       removeState(rid, st.user_id, st.session_id);
@@ -682,26 +681,27 @@ function wireRoom(room: Room, gen: number) {
     }, PARTICIPANT_GONE_GRACE_MS);
   });
 
-  room.on(RoomEvent.ParticipantEncryptionStatusChanged, (encrypted: boolean, participant?: Participant) => {
+  room.on(lk().RoomEvent.ParticipantEncryptionStatusChanged, (encrypted: boolean, participant?: Participant) => {
     if (!mine() || !participant || participant === room.localParticipant) return;
     const uid = userIdOf(participant);
     markUnencrypted(uid, !encrypted);
     if (encrypted) return;
     // Drop whatever of theirs is already attached and stop receiving the rest.
     for (const pub of participant.trackPublications.values()) {
-      if (pub instanceof RemoteTrackPublication) void pub.setSubscribed(false);
+      if (pub instanceof lk().RemoteTrackPublication) void pub.setSubscribed(false);
     }
   });
 
-  room.on(RoomEvent.EncryptionError, (error: Error) => {
+  room.on(lk().RoomEvent.EncryptionError, (error: Error) => {
     if (!mine()) return;
     // Almost always a key that hasn't arrived yet - it resolves itself when the peer's
     // to-device message lands, so this is a note, not a failure.
     console.warn('[voice-e2ee] frame encryption error', error.message);
   });
 
-  room.on(RoomEvent.ConnectionQualityChanged, (quality: ConnectionQuality, participant: Participant) => {
+  room.on(lk().RoomEvent.ConnectionQualityChanged, (quality: ConnectionQuality, participant: Participant) => {
     if (!mine() || participant !== room.localParticipant) return;
+    const { ConnectionQuality } = lk();
     const map: Record<ConnectionQuality, VoiceQuality> = {
       [ConnectionQuality.Excellent]: 'excellent',
       [ConnectionQuality.Good]: 'good',
@@ -712,36 +712,36 @@ function wireRoom(room: Room, gen: number) {
     setVoice('session', 'quality', map[quality] ?? 'unknown');
   });
 
-  room.on(RoomEvent.ConnectionStateChanged, (state: ConnectionState) => {
+  room.on(lk().RoomEvent.ConnectionStateChanged, (state: ConnectionState) => {
     if (!mine()) return;
-    if (state === ConnectionState.Reconnecting || state === ConnectionState.SignalReconnecting) {
+    if (state === lk().ConnectionState.Reconnecting || state === lk().ConnectionState.SignalReconnecting) {
       setVoice('session', 'status', 'reconnecting');
-    } else if (state === ConnectionState.Connected) {
+    } else if (state === lk().ConnectionState.Connected) {
       setVoice('session', 'status', 'connected');
     }
   });
 
-  room.on(RoomEvent.AudioPlaybackStatusChanged, (playing: boolean) => {
+  room.on(lk().RoomEvent.AudioPlaybackStatusChanged, (playing: boolean) => {
     if (mine()) setVoice('session', 'audioBlocked', !playing);
   });
-  room.on(RoomEvent.VideoPlaybackStatusChanged, (playing: boolean) => {
+  room.on(lk().RoomEvent.VideoPlaybackStatusChanged, (playing: boolean) => {
     if (mine()) setVoice('session', 'videoBlocked', !playing);
   });
 
-  room.on(RoomEvent.MediaDevicesError, (err: Error, kind?: MediaDeviceKind) => {
+  room.on(lk().RoomEvent.MediaDevicesError, (err: Error, kind?: MediaDeviceKind) => {
     if (!mine()) return;
     const denied = err.name === 'NotAllowedError';
     setVoice('session', 'error', kind === 'videoinput' ? (denied ? 'voice.errors.cameraDenied' : 'voice.errors.cameraFailed') : denied ? 'voice.errors.micDenied' : 'voice.errors.micFailed');
   });
 
-  room.on(RoomEvent.ParticipantPermissionsChanged, (_prev, participant: Participant) => {
+  room.on(lk().RoomEvent.ParticipantPermissionsChanged, (_prev, participant: Participant) => {
     if (!mine() || participant !== room.localParticipant) return;
     // The server just changed what we may publish (server mute / unmute, deafen);
     // our voice state carries the why, this only keeps the gate honest.
     refreshGate();
   });
 
-  room.on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
+  room.on(lk().RoomEvent.Disconnected, (reason?: DisconnectReason) => {
     if (!mine()) return;
     const wasIn = voice.session.roomId;
     const wasSession = live.sessionId;
@@ -752,7 +752,7 @@ function wireRoom(room: Room, gen: number) {
       void joinVoiceRoom(moving).catch((err) => console.warn('[voice] rejoin after move failed', err));
       return;
     }
-    if (reason === DisconnectReason.CLIENT_INITIATED) return;
+    if (reason === lk().DisconnectReason.CLIENT_INITIATED) return;
     // LiveKit dropped us: a moderator moved or disconnected us, another device took
     // over, the room ended, or the connection died. The server's word on where we are
     // arrives over the gateway and may land just after this - give it a moment, then
@@ -1076,6 +1076,10 @@ export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = 
     setVoice('incoming', (inc) => (inc?.roomId === roomId ? null : inc));
   });
   stopRingtone();
+  // LiveKit and the frame-encryption module load while the server answers the join, so
+  // the call costs nothing at startup and nothing extra here.
+  const runtime = Promise.all([loadLiveKit(), import('../lib/voice/e2ee')]);
+  runtime.catch(() => {});
   let res;
   const stateEvents = openSnapshotEvents();
   const request = joinVoice(roomId, { self_mute: voice.session.selfMute, self_deaf: voice.session.selfDeaf });
@@ -1105,6 +1109,19 @@ export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = 
     });
   });
 
+  let e2ee: typeof import('../lib/voice/e2ee');
+  try {
+    [, e2ee] = await runtime;
+  } catch (err) {
+    // The server has us in the room by now: leave it, as a failed connect below does.
+    if (gen === live.gen) {
+      teardownLocal();
+      void leaveVoice().catch(() => undefined);
+    }
+    throw err;
+  }
+  if (gen !== live.gen) return;
+  const { CallKeyProvider, createE2EEWorker } = e2ee;
   // One provider and worker per call, so a previous call's keys are never in memory.
   const keyProvider = new CallKeyProvider();
   const e2eeWorker = createE2EEWorker();
@@ -1118,7 +1135,7 @@ export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = 
   live.mediaKeyIndex = 0;
   live.keyedMemberSig = '';
 
-  const room = new Room({
+  const room = new (lk().Room)({
     e2ee: { keyProvider, worker: e2eeWorker },
     adaptiveStream: true,
     dynacast: true,
@@ -1131,7 +1148,7 @@ export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = 
     webAudioMix: { audioContext },
     videoCaptureDefaults: {
       ...(voiceSettings.cameraDeviceId ? { deviceId: { ideal: voiceSettings.cameraDeviceId } } : {}),
-      resolution: VideoPresets.h720.resolution,
+      resolution: lk().VideoPresets.h720.resolution,
     },
     publishDefaults: {
       dtx: false,
@@ -1345,7 +1362,7 @@ export async function setCameraEnabled(on: boolean): Promise<void> {
       on
         ? {
             ...(voiceSettings.cameraDeviceId ? { deviceId: { ideal: voiceSettings.cameraDeviceId } } : {}),
-            resolution: VideoPresets.h720.resolution,
+            resolution: lk().VideoPresets.h720.resolution,
           }
         : undefined
     );
@@ -1402,7 +1419,7 @@ export async function setScreenShareEnabled(
  * viewer hearing themselves back can be told apart from an engine without restrictOwnAudio.
  */
 function logScreenShareAudio(room: Room): void {
-  const track = room.localParticipant.getTrackPublication(Track.Source.ScreenShareAudio)?.track?.mediaStreamTrack;
+  const track = room.localParticipant.getTrackPublication(lk().Track.Source.ScreenShareAudio)?.track?.mediaStreamTrack;
   if (!track) return;
   const settings = track.getSettings() as MediaTrackSettings & { restrictOwnAudio?: boolean };
   console.info('[voice] screen share audio', {
@@ -1520,7 +1537,7 @@ export function setStreamWatching(userId: string, watching: boolean): void {
   for (const p of room.remoteParticipants.values()) {
     if (userIdOf(p) !== userId) continue;
     for (const pub of p.trackPublications.values()) {
-      if (pub.source === Track.Source.ScreenShare || pub.source === Track.Source.ScreenShareAudio) {
+      if (pub.source === lk().Track.Source.ScreenShare || pub.source === lk().Track.Source.ScreenShareAudio) {
         void pub.setSubscribed(watching);
       }
     }
@@ -1534,7 +1551,7 @@ export function hasStreamAudio(userId: string): boolean {
   if (!room) return false;
   for (const p of room.remoteParticipants.values()) {
     if (userIdOf(p) !== userId) continue;
-    if (p.getTrackPublication(Track.Source.ScreenShareAudio)) return true;
+    if (p.getTrackPublication(lk().Track.Source.ScreenShareAudio)) return true;
   }
   return false;
 }

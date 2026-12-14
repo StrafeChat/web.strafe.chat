@@ -1,4 +1,7 @@
 export default {
+  boot: {
+    slow: 'ما زال الاتصال جارياً. يستغرق هذا وقتاً أطول من المعتاد.',
+  },
   common: {
     deletedUser: 'مستخدم محذوف',
     cancel: 'إلغاء',

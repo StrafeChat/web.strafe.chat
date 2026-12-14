@@ -6,7 +6,8 @@
  * sounds bad - echo between two devices in one room, a suppressor eating speech).
  */
 
-import { Track, type LocalTrackPublication, type RemoteTrackPublication, type Room } from 'livekit-client';
+import type { LocalTrackPublication, RemoteTrackPublication, Room } from 'livekit-client';
+import { lk } from './livekit';
 
 export interface AudioStreamStats {
   /** Packets lost, percent of those expected over the interval. */
@@ -117,7 +118,7 @@ async function readInbound(
   const receiver = pub.track?.receiver;
   if (!receiver) return undefined;
   const report = await receiver.getStats();
-  const kind = pub.kind === Track.Kind.Audio ? 'audio' : 'video';
+  const kind = pub.kind === lk().Track.Kind.Audio ? 'audio' : 'video';
   const r = inboundOf(report, kind);
   if (!r) return undefined;
   const now: Counters = {
@@ -211,13 +212,13 @@ export async function sampleVoiceStats(
     for (const pub of p.trackPublications.values()) {
       const read = await readInbound(pub, prev, seconds, counters).catch(() => undefined);
       if (!read) continue;
-      if (read.audio && pub.source === Track.Source.Microphone) entry.microphone = read.audio;
-      else if (read.video && pub.source === Track.Source.ScreenShare) entry.screen = read.video;
+      if (read.audio && pub.source === lk().Track.Source.Microphone) entry.microphone = read.audio;
+      else if (read.video && pub.source === lk().Track.Source.ScreenShare) entry.screen = read.video;
       else if (read.video) entry.camera = read.video;
     }
     participants.push(entry);
   }
-  const mic = room.localParticipant.getTrackPublication(Track.Source.Microphone);
+  const mic = room.localParticipant.getTrackPublication(lk().Track.Source.Microphone);
   const local = await readOutbound(mic, prev, seconds, counters).catch(() => ({}));
   return {
     snapshot: { at, participants, ...local },

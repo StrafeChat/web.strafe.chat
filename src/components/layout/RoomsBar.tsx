@@ -9,7 +9,7 @@ import { auth } from '../../stores/auth';
 import { presence, isPresentStatus, activityOf, customStatusOf, type Activity } from '../../stores/presence';
 import { PlayingText } from '../ActivityStatus';
 import { getUnreadCountForDisplay, ackRoomOptimistic } from '../../stores/readState';
-import { messages } from '../../stores/messages';
+import { messages, warmRoomOnHover } from '../../stores/messages';
 import { PresenceDot } from '../PresenceDot';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { showContextMenu } from '../../stores/contextMenu';
@@ -173,7 +173,20 @@ const ConvItem: Component<ConvItemProps> = (props) => {
       }
     >
       {(href) => (
-        <A href={href()} end class={base} activeClass={appListRowActive} onContextMenu={(e) => props.onContextMenu?.(e)}>
+        <A
+          href={href()}
+          end
+          class={base}
+          activeClass={appListRowActive}
+          onContextMenu={(e) => props.onContextMenu?.(e)}
+          onPointerEnter={(e) => {
+            // A PM row: hovering it loads the conversation ahead of the click.
+            const roomId = /^\/rooms\/(\d+)$/.exec(href())?.[1];
+            if (!roomId || e.pointerType === 'touch') return;
+            const cancel = warmRoomOnHover(roomId);
+            e.currentTarget.addEventListener('pointerleave', cancel, { once: true });
+          }}
+        >
           {content}
         </A>
       )}

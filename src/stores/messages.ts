@@ -560,6 +560,55 @@ function trimIdleRoom(roomId: string, around: { anchorId: string | null; atBotto
 /** A room's first-page load in flight, shared by everyone who asks for it meanwhile. */
 const initialLoads = new Map<string, Promise<void>>();
 
+/** How long a prefetched first page may wait to be used before it is thrown away. */
+const PREFETCH_TTL_MS = 20_000;
+const prefetchedPages = new Map<string, { at: number; page: Promise<Message[]> }>();
+
+/**
+ * Start fetching a room's newest page before anything asks for it: at startup the room in
+ * the address bar is requested alongside the gateway's READY instead of after it, so a
+ * reload lands with its messages one round trip sooner. Only the raw page is fetched;
+ * decrypting, and every rule about what to show, stays with loadMessages, which picks the
+ * page up if it is still fresh and discards it if READY says the room has moved on since.
+ */
+export function prefetchFirstPage(roomId: string): void {
+  if (!roomId || messages.byRoom[roomId] !== undefined) return;
+  const held = prefetchedPages.get(roomId);
+  if (held && Date.now() - held.at < PREFETCH_TTL_MS) return;
+  const page = listMessages(roomId, { limit: MESSAGES_PAGE_SIZE });
+  page.catch(() => prefetchedPages.delete(roomId));
+  prefetchedPages.set(roomId, { at: Date.now(), page });
+}
+
+/** The prefetched page for a room, once, if it is fresh and reaches the room's newest message. */
+async function takePrefetchedPage(roomId: string): Promise<Message[] | undefined> {
+  const held = prefetchedPages.get(roomId);
+  if (!held) return undefined;
+  prefetchedPages.delete(roomId);
+  if (Date.now() - held.at > PREFETCH_TTL_MS) return undefined;
+  const list = await held.page.catch(() => undefined);
+  if (!list) return undefined;
+  let newest: string | undefined;
+  for (const m of list) if (isSnowflake(m.id) && (!newest || messageIdGt(m.id, newest))) newest = m.id;
+  // Something was sent between the prefetch and now (READY knows): fetch the tail afresh.
+  if (tailBehind(roomId, newest)) return undefined;
+  return list;
+}
+
+/**
+ * Hovering a room in the sidebar for a moment loads its first page, so clicking it opens
+ * straight onto its messages instead of a skeleton. Rooms already loaded are left alone.
+ */
+export function warmRoomOnHover(roomId: string): () => void {
+  const timer = window.setTimeout(() => {
+    if (messages.byRoom[roomId] !== undefined || hasPendingJump(roomId) || !auth.user?.id) return;
+    void loadMessages(roomId).catch(() => {});
+  }, HOVER_WARM_DELAY_MS);
+  return () => window.clearTimeout(timer);
+}
+/** Long enough that sweeping the pointer down the list loads nothing. */
+const HOVER_WARM_DELAY_MS = 150;
+
 export function loadMessages(
   roomId: string,
   before?: string,
@@ -610,7 +659,9 @@ async function loadMessagesPage(
   try {
     const device = deviceReady(currentUserId);
     const loadedBefore = new Set((messages.byRoom[roomId] ?? []).map((m) => m.id));
-    const list = await listMessages(roomId, { before, limit: MESSAGES_PAGE_SIZE });
+    const list =
+      (isInitialLoad ? await takePrefetchedPage(roomId) : undefined) ??
+      (await listMessages(roomId, { before, limit: MESSAGES_PAGE_SIZE }));
     if (list.some(needsKeys)) await device;
     const page = await decryptPage(list, currentUserId);
     // Fetch this page's link previews before showing it, so the cards are in place when the

@@ -1,11 +1,11 @@
-import { isLinkRoom } from '../../../lib/forum';
+import { isForumRoom, isLinkRoom } from '../../../lib/forum';
 import { openLinkRoom } from '../../../lib/linkRooms';
 import type { Component } from 'solid-js';
 import { createMemo, Show } from 'solid-js';
 import { A } from '@solidjs/router';
 import type { SpaceRoom } from '../../../api/spaces';
 import { auth } from '../../../stores/auth';
-import { messages } from '../../../stores/messages';
+import { messages, warmRoomOnHover } from '../../../stores/messages';
 import { rooms } from '../../../stores/rooms';
 import { spaceMembers } from '../../../stores/spaceMembers';
 import { getTypingUserIds } from '../../../stores/typing';
@@ -127,6 +127,12 @@ export const SpaceChannelRow: Component<SpaceChannelRowProps> = (props) => {
             ? appCompactRowActive
             : appCompactRowIdle
       }`}
+      onPointerEnter={(e) => {
+        // Rooms with a message list of their own: hovering one loads it ahead of the click.
+        if (e.pointerType === 'touch' || isVoice() || isLinkRoom(props.room) || isForumRoom(props.room)) return;
+        const cancel = warmRoomOnHover(props.room.id);
+        e.currentTarget.addEventListener('pointerleave', cancel, { once: true });
+      }}
       onPointerDown={handleReorderPointerDown}
       onDragOver={handleReorderDragOver}
       onDrop={handleReorderDrop}

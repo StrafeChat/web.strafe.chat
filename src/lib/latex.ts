@@ -151,8 +151,9 @@ export function katexIfLoaded(): typeof import('katex') | null {
 export function loadKatex(): Promise<typeof import('katex')> {
   if (katexModule) return Promise.resolve(katexModule);
   if (!katexLoading) {
-    katexLoading = import('katex')
-      .then((mod) => {
+    // Its stylesheet comes with it: only someone who sees maths needs it.
+    katexLoading = Promise.all([import('katex'), import('katex/dist/katex.min.css')])
+      .then(([mod]) => {
         const resolved = ((mod as unknown as { default?: typeof import('katex') }).default ?? mod) as typeof import('katex');
         katexModule = resolved;
         return resolved;

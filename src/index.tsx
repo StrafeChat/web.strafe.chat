@@ -1,7 +1,18 @@
 /* @refresh reload */
 import './index.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
-import 'katex/dist/katex.min.css';
+// The interface fonts are bundled, not fetched from Google: no third party learns who opens the
+// app, and no cross-origin stylesheet holds up the first paint. Each file covers only its
+// unicode-range, so a browser downloads just the scripts a page actually shows.
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/outfit/400.css';
+import '@fontsource/outfit/500.css';
+import '@fontsource/outfit/600.css';
+import '@fontsource/outfit/700.css';
+import '@fontsource/outfit/800.css';
 import { render } from 'solid-js/web';
 import { TransProvider } from '@mbarzda/solid-i18next';
 import 'solid-devtools';
@@ -51,12 +62,26 @@ function start() {
     ),
     root!,
   );
+  dismissStaticSplash();
   // Load non-English active locale lazily so the other 5 locale files stay out of the main bundle.
   if (initialLng !== 'en') {
     void loadLocale(initialLng).then(() => {
       void import('i18next').then(({ default: i18next }) => i18next.changeLanguage(initialLng));
     });
   }
+}
+
+/** Fade out index.html's splash once the app has rendered, which is its own copy of the splash
+ * (BootSplash) or the page itself - so nothing flashes in between. */
+function dismissStaticSplash() {
+  const el = document.getElementById('boot-splash');
+  if (!el) return;
+  // A timeout, not requestAnimationFrame: a tab opened in the background runs no frames, and
+  // the splash would still be covering the page when it is first shown.
+  window.setTimeout(() => {
+    el.classList.add('is-leaving');
+    window.setTimeout(() => el.remove(), 250);
+  }, 0);
 }
 
 // The desktop app first puts back a session its storage lost (desktop/accounts.ts); the

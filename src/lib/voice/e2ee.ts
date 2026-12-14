@@ -10,14 +10,12 @@
  * keys are never in memory during the next.
  */
 
-import { BaseKeyProvider, createKeyMaterialFromBuffer, isE2EESupported } from 'livekit-client';
+import { BaseKeyProvider, createKeyMaterialFromBuffer } from 'livekit-client';
 import E2EEWorker from 'livekit-client/e2ee-worker?worker';
 import { MEDIA_KEY_RING_SIZE } from '../e2ee/callKeys';
 
-/** Whether this browser can do encrypted calls at all (insertable streams / transforms). */
-export function callEncryptionSupported(): boolean {
-  return isE2EESupported();
-}
+// Loaded only when a call starts (stores/voice.ts imports it dynamically); whether the
+// browser can encrypt at all is callEncryptionSupported in ./livekit, which needs no LiveKit.
 
 /**
  * BaseKeyProvider only exposes key setting to subclasses, and the shared-passphrase

@@ -863,6 +863,7 @@ export const SpaceBar: Component = () => {
   return (
     <aside
       ref={setRailEl}
+      data-overlay-scrollbar="slim"
       class={`flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto py-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-3 ${appSpaceRail}`}
     >
       <CreateSpaceModal open={showCreateSpace()} onClose={() => setShowCreateSpace(false)} />

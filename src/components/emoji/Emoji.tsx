@@ -45,14 +45,12 @@ export const Emoji: Component<EmojiProps> = (props) => {
         </span>
       }
     >
-      <img
+      <img loading="lazy" decoding="async"
         class={`emoji ${props.jumbo ? 'emoji-jumbo' : ''} ${props.class ?? ''}`}
         src={url()!}
         alt={props.emoji}
         title={title()}
         draggable={false}
-        loading="lazy"
-        decoding="async"
         onError={() => setFailed(true)}
       />
     </Show>

@@ -239,7 +239,7 @@ export const EmojiPicker: Component<EmojiPickerProps> = (props) => {
                 }}
               >
                 <Show when={s.icon} fallback={<span class="text-[10px] font-bold uppercase">{s.acronym}</span>}>
-                  <img src={s.icon!} alt="" class="size-6 rounded-md object-cover" />
+                  <img loading="lazy" decoding="async" src={s.icon!} alt="" class="size-6 rounded-md object-cover" />
                 </Show>
               </button>
             )}
@@ -291,7 +291,7 @@ export const EmojiPicker: Component<EmojiPickerProps> = (props) => {
                   onClick={() => pick(item)}
                 >
                   <Show when={item.custom} fallback={<Emoji emoji={item.unicode!} class="!m-0 !size-7" />}>
-                    <img src={item.custom!.url} alt={item.label} class="size-7 object-contain" loading="lazy" draggable={false} />
+                    <img loading="lazy" decoding="async" src={item.custom!.url} alt={item.label} class="size-7 object-contain" draggable={false} />
                   </Show>
                 </button>
               )}
@@ -305,7 +305,7 @@ export const EmojiPicker: Component<EmojiPickerProps> = (props) => {
           {(h) => (
             <>
               <Show when={h().custom} fallback={<Emoji emoji={h().unicode!} class="!m-0 !size-7" />}>
-                <img src={h().custom!.url} alt="" class="size-7 object-contain" />
+                <img loading="lazy" decoding="async" src={h().custom!.url} alt="" class="size-7 object-contain" />
               </Show>
               <span class="truncate font-medium text-foreground">{h().label}</span>
               <Show when={h().custom}>

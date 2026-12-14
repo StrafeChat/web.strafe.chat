@@ -174,20 +174,18 @@ export const appFloatToolbar =
   'rounded-xl border border-border bg-card/85 backdrop-blur-xl shadow-lg shadow-black/30';
 
 /**
- * The composer floats over the end of the message list instead of sitting below it, so
- * scrolling back through a conversation shows messages sliding under a frosted bar.
+ * The composer floats over the end of the message list instead of sitting below it: the
+ * space around it is clear (no tint, no blur), so messages scroll visibly underneath and
+ * past it, and only the input itself is a solid, raised card.
  *
  * Height is not fixed (the box grows with the draft, attachments and the reply strip), so
  * the dock reports its measured height as `--composer-height` and the list pads itself by
- * that much - see RoomComposerDock.
+ * that much - see RoomComposerDock. The dock lets clicks through everywhere but the
+ * composer's own controls, so the messages showing around it stay clickable.
  */
-export const appComposerDock = 'absolute inset-x-0 bottom-0 z-20';
-/** Short gradient above the bar so content dissolves into it rather than meeting an edge. */
-export const appComposerDockFade = 'pointer-events-none h-4 w-full bg-gradient-to-b from-transparent to-card/55';
-/**
- * Lighter than the usual glass tint (`authGlassTint`) on purpose: at 70% opacity the
- * messages passing underneath were only a smudge, and the whole point of floating the
- * composer is that you can still see them. The composer's own input keeps its solid
- * background, so nothing you are typing loses contrast.
- */
-export const appComposerDockSurface = 'bg-card/55 backdrop-blur-md';
+export const appComposerDock = 'pointer-events-none absolute inset-x-0 bottom-0 z-20';
+/** The composer's raised card: solid, so what you type never loses contrast. */
+export const appComposerCard =
+  'rounded-lg shadow-[0_10px_30px_-8px_rgb(0_0_0/0.5),0_2px_6px_-2px_rgb(0_0_0/0.25)]';
+/** Solid fill for strips stacked on the composer card (attachments, reply, notices). */
+export const appComposerStrip = 'bg-[color-mix(in_srgb,var(--color-muted)_45%,var(--color-card))]';

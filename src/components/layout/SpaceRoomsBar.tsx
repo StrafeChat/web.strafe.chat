@@ -33,11 +33,22 @@ import {
   memberCanManageNicknames,
   canViewSpaceChannel,
 } from '../../lib/spacePermissions';
-import { SpaceRoomSettingsModal } from '../SpaceRoomSettingsModal';
 import { SpaceThreadRow } from './spaceRooms/SpaceThreadRow';
 import { joinThread, leaveThread } from '../../api/threads';
 import { InviteSpaceModal } from '../InviteSpaceModal';
-import { SpaceSettingsModal } from '../SpaceSettingsModal';
+import { deferredComponent } from '../../lib/deferredComponent';
+import type { SpaceSettingsModal as SpaceSettingsModalType } from '../SpaceSettingsModal';
+import type { SpaceRoomSettingsModal as SpaceRoomSettingsModalType } from '../SpaceRoomSettingsModal';
+
+// The space and room settings (roles, permissions, members, audit log...) load on first open.
+const SpaceSettingsModal = deferredComponent<Parameters<typeof SpaceSettingsModalType>[0]>(
+  () => import('../SpaceSettingsModal').then((m) => m.SpaceSettingsModal),
+  (p) => p.open,
+);
+const SpaceRoomSettingsModal = deferredComponent<Parameters<typeof SpaceRoomSettingsModalType>[0]>(
+  () => import('../SpaceRoomSettingsModal').then((m) => m.SpaceRoomSettingsModal),
+  (p) => p.open,
+);
 import { CreateSpaceRoomModal, CreateSpaceSectionModal } from '../CreateSpaceChannelModal';
 import { createRoomReorder } from './spaceRooms/createRoomReorder';
 import { ChevronDownIcon } from './spaceRooms/RoomTypeIcon';
@@ -342,15 +353,14 @@ export const SpaceRoomsBar: Component = () => {
           messages.byRoom[room.id] ?? [],
           uid
         ) > 0);
+    // Actions you have no permission for are left out rather than shown greyed out.
+    // Manage Roles opens settings too: room permission overrides live there (Discord's rule).
+    // So does Manage Webhooks in this room, for its Integrations page.
+    const canOpenSettings = canManageRooms() || canManageRoles() || canManageWebhooksIn(sid, room.id);
     showContextMenu(e, [
-      {
-        // Manage Roles opens it too: room permission overrides live there (Discord's rule).
-        // So does Manage Webhooks in this room, for its Integrations page.
-        label: t('space.roomSettings'),
-        icon: 'fa-gear',
-        disabled: !(canManageRooms() || canManageRoles() || canManageWebhooksIn(sid, room.id)),
-        onClick: () => setEditingRoom(room),
-      },
+      ...(canOpenSettings
+        ? [{ label: t('space.roomSettings'), icon: 'fa-gear', onClick: () => setEditingRoom(room) }]
+        : []),
       ...(msgId && unread
         ? [{
             label: t('contextMenu.markAsRead'),
@@ -377,11 +387,10 @@ export const SpaceRoomsBar: Component = () => {
         icon: 'fa-copy',
         onClick: () => navigator.clipboard.writeText(room.id),
       },
-      {
+      ...(canManageRooms() ? [{
         label: t('space.deleteRoom'),
         icon: 'fa-trash',
         danger: true,
-        disabled: !canManageRooms(),
         onClick: async () => {
           if (!canManageRooms()) return;
           // The room and its whole history go, so ask first - it sits right under "Copy room ID".
@@ -409,7 +418,7 @@ export const SpaceRoomsBar: Component = () => {
             navigate(fallback ? `/spaces/${sid}/rooms/${fallback.id}` : `/spaces/${sid}`, { replace: true });
           }
         },
-      },
+      }] : []),
     ]);
   }
 

@@ -1,9 +1,12 @@
 import type { Component } from 'solid-js';
-import { Match, Switch } from 'solid-js';
+import { lazy, Match, Switch } from 'solid-js';
 import { TurnstileWidget } from './TurnstileWidget';
-import { FriendlyCaptchaWidget } from './FriendlyCaptchaWidget';
-import { AltchaWidget } from './AltchaWidget';
-import { CapWidget } from './CapWidget';
+
+// Loaded only on the registration page, and only the one this instance runs: together the
+// three libraries are ~370 KB that every other page load used to pay for.
+const FriendlyCaptchaWidget = lazy(() => import('./FriendlyCaptchaWidget').then((m) => ({ default: m.FriendlyCaptchaWidget })));
+const AltchaWidget = lazy(() => import('./AltchaWidget').then((m) => ({ default: m.AltchaWidget })));
+const CapWidget = lazy(() => import('./CapWidget').then((m) => ({ default: m.CapWidget })));
 
 /**
  * Props every provider's widget accepts. The register form talks only to this shape, so

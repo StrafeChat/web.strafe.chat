@@ -167,7 +167,7 @@ export const MessageAvatar: Component<MessageAvatarProps> = (props) => {
         {(url) => (
           <Show
             when={props.hoverPlay}
-            fallback={<img src={url()} alt="" class="size-full rounded-full object-cover" onError={onError} />}
+            fallback={<img loading="lazy" decoding="async" src={url()} alt="" class="size-full rounded-full object-cover" onError={onError} />}
           >
             <span class="relative block size-full">
               <canvas
@@ -179,7 +179,7 @@ export const MessageAvatar: Component<MessageAvatarProps> = (props) => {
                 aria-hidden="true"
               />
               <Show when={hovered()}>
-                <img
+                <img loading="lazy" decoding="async"
                   src={url()}
                   alt=""
                   class="absolute inset-0 size-full rounded-full object-cover"

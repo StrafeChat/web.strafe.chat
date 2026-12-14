@@ -46,7 +46,7 @@
   --radius-2xl: 1.375rem;
   --radius-3xl: 1.75rem;
 
-  /* Wordmark / marketing (Outfit from Google Fonts in index.html) */
+  /* Wordmark / marketing (Outfit, bundled through @fontsource in index.tsx) */
   --font-brand: 'Outfit', ui-sans-serif, system-ui, sans-serif;
 
   /* Responsive breakpoints (Tailwind defaults) */
@@ -97,6 +97,11 @@ html.overlay-scrollbars *::-webkit-scrollbar {
 .overlay-scrollbar-thumb.is-visible {
   opacity: 1;
   pointer-events: auto;
+}
+.overlay-scrollbar-thumb.is-occluded:not(.is-dragging) {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
 }
 .overlay-scrollbar-thumb:hover,
 .overlay-scrollbar-thumb.is-dragging {
@@ -648,3 +653,22 @@ html.desktop-electron .desktop-no-drag {
     transform: scaleY(0.75);
   }
 }
+
+/* Boot splash (components/BootSplash.tsx, and its twin in index.html): the mark bobs gently
+   and a short bar sweeps the track. html.reduce-motion stills both. */
+@keyframes boot-splash-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes boot-splash-sweep {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(310%); }
+}
+.boot-splash-mark { animation: boot-splash-bob 1.6s ease-in-out infinite; }
+.boot-splash-bar { animation: boot-splash-sweep 1.15s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .boot-splash-mark, .boot-splash-bar { animation: none; }
+}
+
+html.reduce-motion .boot-splash-mark,
+html.reduce-motion .boot-splash-bar { animation: none !important; }

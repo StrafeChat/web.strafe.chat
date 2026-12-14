@@ -3,6 +3,7 @@
  * Token persisted in localStorage. User/rooms/relationships come from READY WS event when possible.
  */
 
+import { batch } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { getMe, toAuthUser } from '../api/users';
 import { api } from '../api/client';
@@ -55,6 +56,13 @@ export interface AuthState {
   sessionId: string | null;
   loading: boolean;
   hydrated: boolean;
+  /**
+   * The account's data (rooms, spaces, friends) has arrived at least once this session, from
+   * READY or the REST fallback. Signing in sets `hydrated` straight away, before any of it is
+   * here, so the shell holds the boot screen over itself until this is true instead of
+   * showing empty sidebars that fill in a moment later.
+   */
+  synced: boolean;
 }
 
 /** The statuses our own presence can have in READY and GET /users/@me: the self view, where
@@ -67,6 +75,7 @@ export const [auth, setAuth] = createStore<AuthState>({
   sessionId: null,
   loading: true,
   hydrated: false,
+  synced: false,
 });
 
 export function setAuthUser(user: AuthState['user']) {
@@ -81,7 +90,7 @@ export function setAuthToken(token: string | null) {
 
 export function logout() {
   setAuthToken(null);
-  setAuth({ user: null, sessionId: null });
+  setAuth({ user: null, sessionId: null, synced: false });
   clearRooms();
   clearRelationships();
   clearSpaces();
@@ -159,6 +168,12 @@ export function hydrateFromReady(payload: {
   voice_states?: unknown[];
   calls?: unknown[];
 }) {
+  // One batch: READY replaces rooms, spaces, friends, voice and the user at once, and every
+  // effect watching any of them should run once over the finished picture, not after each.
+  batch(() => applyReady(payload));
+}
+
+function applyReady(payload: Parameters<typeof hydrateFromReady>[0]) {
   if (payload.user) {
     const user = {
       id: payload.user.id,
@@ -221,7 +236,7 @@ export function hydrateFromReady(payload: {
   pruneActivitiesAfterReady();
   // Absent when the instance has no voice: an empty picture is the right one then.
   hydrateVoiceFromReady(payload.voice_states ?? [], payload.calls ?? []);
-  setAuth({ loading: false, hydrated: true });
+  setAuth({ loading: false, hydrated: true, synced: true });
 }
 
 /** Restore session from localStorage. Data comes from READY when WS connects; fallback to REST. */
@@ -290,7 +305,7 @@ export async function bootstrapFromRest() {
       }
     }
     restRetryDelay = REST_RETRY_MS;
-    setAuth({ user: toAuthUser(me), loading: false, hydrated: true });
+    setAuth({ user: toAuthUser(me), loading: false, hydrated: true, synced: true });
   } catch (e) {
     // Only the instance refusing the token ends the session. Anything else - no network yet
     // (the desktop app starting at login before the Wi-Fi is up), the instance briefly down -

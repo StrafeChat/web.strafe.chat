@@ -308,11 +308,10 @@ const MediaEmbed: Component<{ href: string; kind: MediaKind; allowLinkPreviews?:
             <Show when={!shown()}>
               <div class={`media-skeleton ${box ? 'absolute inset-0' : 'h-44 w-64 max-w-full'} rounded-lg`} />
             </Show>
-            <img
+            <img loading="lazy" decoding="async"
               ref={(el) => (imgEl = el)}
               src={props.href}
               alt={props.kind === 'gif' ? 'GIF' : ''}
-              loading="lazy"
               draggable={false}
               onLoad={onLoaded}
               onError={onFail}

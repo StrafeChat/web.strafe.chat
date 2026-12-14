@@ -255,11 +255,10 @@ const EmbedIcon: Component<{
   });
   return (
     <span class={`relative shrink-0 overflow-hidden rounded-full ${props.class}`}>
-      <img
+      <img loading="lazy" decoding="async"
         ref={(el) => (img = el)}
         src={props.src}
         alt=""
-        loading="lazy"
         referrerpolicy="no-referrer"
         draggable={false}
         onLoad={() => setLoaded(true)}
@@ -343,12 +342,10 @@ const PictureFrame: Component<{
         <Show when={!loaded()}>
           <div class={`media-skeleton ${box() ? 'absolute inset-0' : unsized()}`} />
         </Show>
-        <img
+        <img loading="lazy" decoding="async"
           ref={(el) => (img = el)}
           src={props.src}
           alt=""
-          loading="lazy"
-          decoding="async"
           referrerpolicy="no-referrer"
           draggable={false}
           onLoad={onLoad}

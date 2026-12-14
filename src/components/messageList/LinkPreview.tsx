@@ -36,13 +36,11 @@ const PreviewImage: Component<{ src: string; width?: number; height?: number }> 
         <Show when={!loaded()}>
           <div class={`media-skeleton ${dims() ? 'absolute inset-0' : 'h-44 w-full'}`} />
         </Show>
-        <img
+        <img loading="lazy" decoding="async"
           src={props.src}
           alt=""
           onLoad={onLoad}
           onError={() => setFailed(true)}
-          loading="lazy"
-          decoding="async"
           class={`rounded object-cover transition-opacity duration-300 ${loaded() ? 'opacity-100' : 'opacity-0'} ${
             dims() ? 'absolute inset-0 size-full' : loaded() ? 'block max-h-80 w-full' : 'absolute'
           }`}
@@ -144,7 +142,7 @@ const Card: Component<{ d: LinkMetadata; fallbackUrl: string }> = (props) => {
       <Show when={props.d.site_name || props.d.icon}>
         <div class="mb-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Show when={props.d.icon}>
-            <img src={props.d.icon} alt="" class="size-3.5 rounded-sm object-contain" loading="lazy" draggable={false} />
+            <img loading="lazy" decoding="async" src={props.d.icon} alt="" class="size-3.5 rounded-sm object-contain" draggable={false} />
           </Show>
           <span class="truncate">{props.d.site_name}</span>
         </div>
@@ -237,11 +235,10 @@ const Card: Component<{ d: LinkMetadata; fallbackUrl: string }> = (props) => {
         <div class="flex">
           <div class="min-w-0 flex-1 p-3">{textBlock()}</div>
           <a href={href()} target="_blank" rel="noopener noreferrer" onClick={openGuarded} class="shrink-0 cursor-zoom-in self-stretch">
-            <img
+            <img loading="lazy" decoding="async"
               src={image()!.url}
               alt=""
               class="h-full w-20 object-cover"
-              loading="lazy"
               draggable={false}
               onClick={(e) => {
                 const img = image();

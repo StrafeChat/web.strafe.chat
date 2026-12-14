@@ -6,11 +6,14 @@
  *
  * Only on devices with a fine, hovering pointer: touch devices already have overlay bars.
  * An element opts out with `.scrollbar-none` (no bar at all) or `data-no-overlay-scrollbar`.
+ * `data-overlay-scrollbar="slim"` draws a thinner thumb hugging the edge, for narrow
+ * scrollers like the space rail where the usual one would crowd the content.
  */
 
 const THUMB = 6;
 const THUMB_ACTIVE = 9;
 const INSET = 2;
+const SLIM = { thumb: 3, active: 5, inset: 1 };
 const MIN_THUMB = 24;
 const HIDE_AFTER_MS = 900;
 
@@ -163,24 +166,62 @@ function place(bar: Bar) {
   }
   const g = geometry(bar);
   const root = el === rootScroller();
-  const size = bar.hot || bar.dragging ? THUMB_ACTIVE : THUMB;
+  const slim = !root && (el as HTMLElement).dataset?.overlayScrollbar === 'slim';
+  const size = bar.hot || bar.dragging ? (slim ? SLIM.active : THUMB_ACTIVE) : slim ? SLIM.thumb : THUMB;
+  const edge = slim ? SLIM.inset : INSET;
   const s = bar.thumb.style;
   if (bar.axis === 'v') {
     const top = g.rect.top + (root ? 0 : el.clientTop) + INSET + g.offset;
     const rtl = getComputedStyle(el).direction === 'rtl';
     const left = rtl
-      ? g.rect.left + (root ? 0 : el.clientLeft) + INSET
-      : g.rect.left + (root ? 0 : el.clientLeft) + (root ? window.innerWidth : el.clientWidth) - INSET - size;
+      ? g.rect.left + (root ? 0 : el.clientLeft) + edge
+      : g.rect.left + (root ? 0 : el.clientLeft) + (root ? window.innerWidth : el.clientWidth) - edge - size;
     s.transform = `translate(${left}px, ${top}px)`;
     s.width = `${size}px`;
     s.height = `${g.thumb}px`;
   } else {
     const left = g.rect.left + (root ? 0 : el.clientLeft) + INSET + g.offset;
-    const top = g.rect.top + (root ? 0 : el.clientTop) + (root ? window.innerHeight : el.clientHeight) - INSET - size;
+    const top = g.rect.top + (root ? 0 : el.clientTop) + (root ? window.innerHeight : el.clientHeight) - edge - size;
     s.transform = `translate(${left}px, ${top}px)`;
     s.height = `${size}px`;
     s.width = `${g.thumb}px`;
   }
+  setOccluded(bar, occluded(bar));
+}
+
+/** The child of <body> that holds `node`: the app root, or a portal (menu, popover, dialog). */
+function topLevel(node: Element): Element | null {
+  let cur: Element | null = node;
+  while (cur && cur.parentElement && cur.parentElement !== document.body) cur = cur.parentElement;
+  return cur;
+}
+
+const OVERLAY = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="tooltip"],[data-overlay]';
+
+/**
+ * Whether something drawn above the scroller covers where its thumb would be: a context menu,
+ * popover or dialog. The thumb layer sits above everything, so without this the thumb of a
+ * list under a menu would be painted on top of the menu.
+ */
+function occluded(bar: Bar): boolean {
+  const el = bar.el;
+  if (el === rootScroller()) return false;
+  const r = bar.thumb.getBoundingClientRect();
+  if (!r.width || !r.height) return false;
+  const x = r.left + r.width / 2;
+  const elTop = topLevel(el);
+  for (const y of [r.top + 1, r.top + r.height / 2, r.bottom - 1]) {
+    const hit = document.elementsFromPoint(x, y).find((n) => !layer?.contains(n));
+    if (!hit || el.contains(hit)) continue;
+    if (topLevel(hit) !== elTop) return true;
+    const overlay = hit.closest(OVERLAY);
+    if (overlay && !overlay.contains(el)) return true;
+  }
+  return false;
+}
+
+function setOccluded(bar: Bar, value: boolean) {
+  bar.thumb.classList.toggle('is-occluded', value);
 }
 
 /** While any thumb shows, follow its scroller every frame (content grows, layouts move). */
