@@ -29,6 +29,7 @@ import { ackAllSpaceRooms, leaveSpace } from '../../api/spaces';
 import { t } from '../../i18n';
 import { spaceFolders, DEFAULT_FOLDER_COLOR, type SpaceFolder } from '../../stores/spaceFolders';
 import { spaceRailOrder } from '../../stores/spaceRailOrder';
+import { voice } from '../../stores/voice';
 
 const iconSize = 24;
 
@@ -84,7 +85,42 @@ interface SpaceIconProps {
   dropId?: string;
   railIndicator?: boolean;
   dropActive?: boolean;
+  /** Who is in the space's voice rooms right now, for the corner badge. */
+  voice?: SpaceVoiceActivity;
   onContextMenu?: (e: MouseEvent) => void;
+}
+
+interface SpaceVoiceActivity {
+  /** People connected to any voice room in the space. */
+  count: number;
+  /** Of them, sharing their screen. */
+  streaming: number;
+  /** This device is in one of the space's voice rooms. */
+  mine: boolean;
+}
+
+/** Voice activity per space, from the server's voice states (READY + VOICE_STATE_UPDATE). */
+function spaceVoiceActivity(spaceId: string): SpaceVoiceActivity {
+  const rooms = spaces.spaceRoomsBySpaceId[spaceId] ?? [];
+  const users = new Set<string>();
+  const streamers = new Set<string>();
+  for (const room of rooms) {
+    for (const s of voice.byRoom[room.id] ?? []) {
+      users.add(s.user_id);
+      if (s.self_stream) streamers.add(s.user_id);
+    }
+  }
+  const mine = !!voice.session.roomId && voice.session.status !== 'idle' && rooms.some((r) => r.id === voice.session.roomId);
+  return { count: users.size, streaming: streamers.size, mine };
+}
+
+/** The muted lines under a space's name in its rail tooltip. */
+function spaceTooltipDetail(activity: SpaceVoiceActivity): string[] {
+  const lines: string[] = [];
+  if (activity.mine) lines.push(t('space.railYouAreHere'));
+  if (activity.count > 0) lines.push(t('space.railInVoice', { count: activity.count }));
+  if (activity.streaming > 0) lines.push(t('space.railStreaming', { count: activity.streaming }));
+  return lines;
 }
 
 const SpaceIcon: Component<SpaceIconProps> = (props) => {
@@ -120,6 +156,22 @@ const SpaceIcon: Component<SpaceIconProps> = (props) => {
       <Show when={hasMention()}>
         <span class="absolute -top-1 -right-1 z-10 min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold px-1 ring-2 ring-background">
           {(props.mentionCount ?? 0) > 99 ? '99+' : props.mentionCount}
+        </span>
+      </Show>
+      {/* Bottom corner, like Discord: a screen icon while someone streams, otherwise a
+          speaker while anyone is in voice - filled when you are one of them. */}
+      <Show when={(props.voice?.count ?? 0) > 0 || props.voice?.mine}>
+        <span
+          class={`pointer-events-none absolute -bottom-1 -right-1 z-10 flex size-[18px] items-center justify-center rounded-full ring-[3px] ring-background ${
+            (props.voice?.streaming ?? 0) > 0
+              ? 'bg-destructive text-destructive-foreground'
+              : props.voice?.mine
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-foreground'
+          }`}
+          aria-hidden="true"
+        >
+          <i class={`fa-solid ${(props.voice?.streaming ?? 0) > 0 ? 'fa-display' : 'fa-volume-high'} text-[8px]`} />
         </span>
       </Show>
     </>
@@ -782,8 +834,13 @@ export const SpaceBar: Component = () => {
                     style={reorder.styleFor(s.id)}
                     onPointerDown={(e) => reorder.start(e, s.id, e.currentTarget)}
                   >
-                    <Tooltip label={s.name || t('space.unnamed')}>
+                    <Tooltip
+                      label={s.name || t('space.unnamed')}
+                      badge={s.official ? 'official' : undefined}
+                      detail={spaceTooltipDetail(spaceVoiceActivity(s.id))}
+                    >
                       <SpaceIcon
+                        voice={spaceVoiceActivity(s.id)}
                         name={s.name || t('space.unnamed')}
                         initial={spaceInitial(s)}
                         icon={s.icon || undefined}
@@ -827,8 +884,13 @@ export const SpaceBar: Component = () => {
         style={reorder.styleFor(space.id)}
         onPointerDown={(e) => reorder.start(e, space.id, e.currentTarget)}
       >
-        <Tooltip label={space.name || t('space.unnamed')}>
+        <Tooltip
+          label={space.name || t('space.unnamed')}
+          badge={space.official ? 'official' : undefined}
+          detail={spaceTooltipDetail(spaceVoiceActivity(space.id))}
+        >
           <SpaceIcon
+            voice={spaceVoiceActivity(space.id)}
             name={space.name || t('space.unnamed')}
             initial={spaceInitial(space)}
             icon={space.icon || undefined}

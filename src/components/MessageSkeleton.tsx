@@ -171,7 +171,7 @@ export const MessageSkeletonRows: Component<{ groups?: number; class?: string }>
 export const MessageSkeleton: Component = () => (
   <div class="relative flex-1 min-h-0">
     <div class="absolute inset-0 overflow-hidden">
-      <div class="absolute inset-x-0 bottom-0 flex flex-col p-4 pb-[calc(var(--composer-height,0px)+0.25rem)]">
+      <div class="absolute inset-x-0 bottom-0 flex flex-col p-4 pb-[calc(var(--composer-height,0px)+1rem)]">
         <MessageSkeletonRows groups={SCRIPT.length * 2} />
       </div>
     </div>

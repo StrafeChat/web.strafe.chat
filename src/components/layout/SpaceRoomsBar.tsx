@@ -54,6 +54,7 @@ import { createRoomReorder } from './spaceRooms/createRoomReorder';
 import { ChevronDownIcon } from './spaceRooms/RoomTypeIcon';
 import { SpaceChannelRow } from './spaceRooms/SpaceChannelRow';
 import { t } from '../../i18n';
+import { OfficialSpaceBadge } from '../OfficialSpaceBadge';
 import { publicWebOrigin } from '../../lib/runtimeConfig';
 import { canManageWebhooksIn } from '../../lib/roomPerms';
 import { openSpaceBridgeConsent } from '../../stores/bridgeConsentDialog';
@@ -632,11 +633,7 @@ export const SpaceRoomsBar: Component = () => {
                   {space()?.name || t('emoji.picker.space')}
                 </span>
                 <Show when={space()?.official}>
-                  <i
-                    class="fa-solid fa-circle-check shrink-0 text-sm text-primary"
-                    data-tooltip={t('space.official')}
-                    aria-label={t('space.official')}
-                  />
+                  <OfficialSpaceBadge />
                 </Show>
               </span>
               <Show when={space()?.federation?.origin_domain}>

@@ -21,6 +21,7 @@ import {
 import { AuthBrandMark } from '../components/auth/AuthBrandMark';
 import { FormApiErrors } from '../components/auth/FormApiErrors';
 import { t } from '../i18n';
+import { OfficialSpaceBadge } from '../components/OfficialSpaceBadge';
 
 /** Where the visitor last said their account lives, so the next invite is one click. */
 const HOME_INSTANCE_KEY = 'strafe_home_instance';
@@ -154,8 +155,11 @@ const InvitePage: Component = () => {
                         </Show>
                       </div>
                       <div class="min-w-0">
-                        <CardTitle class="truncate text-2xl font-bold tracking-tight text-foreground">
-                          {d.space.name}
+                        <CardTitle class="flex min-w-0 items-center gap-2 text-2xl font-bold tracking-tight text-foreground">
+                          <span class="truncate">{d.space.name}</span>
+                          <Show when={d.space.official}>
+                            <OfficialSpaceBadge class="text-lg" />
+                          </Show>
                         </CardTitle>
                         <Show when={d.inviter?.display_name}>
                           <CardDescription class="mt-1">{t('invite.invitedBy', { name: d.inviter!.display_name })}</CardDescription>

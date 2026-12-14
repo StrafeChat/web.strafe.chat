@@ -121,7 +121,9 @@ const COMPOSER_MAX_HEIGHT_PX = 200;
  * (right) buttons - three size-9 buttons plus their gaps, so the text never runs under them. */
 /** `slowmode` widens the right padding for the countdown pill, so text never runs under it. */
 const composerTextClass = (slowmode: boolean) =>
-  `pl-12 ${slowmode ? 'pr-[10.5rem]' : 'pr-[8rem]'} py-3 text-sm leading-5`;
+  // 51px: with the form's 16px gutter and the 1px border, typed text starts on the same line
+  // as message text (list padding 16 + avatar 40 + gap 12 = 68px), as Discord lines them up.
+  `pl-[51px] ${slowmode ? 'pr-[10.5rem]' : 'pr-[8rem]'} py-3 text-sm leading-5`;
 
 function isWordChar(c: string | undefined): boolean {
   return c != null && /[\p{L}\p{N}_]/u.test(c);
@@ -778,7 +780,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                     then the attach/emoji buttons floating at either end. */}
                 <div
                   aria-hidden="true"
-                  class={`absolute inset-0 rounded-lg bg-card ${hasTopStrip() ? 'rounded-t-none' : ''}`}
+                  class={`absolute inset-0 rounded-lg bg-card/80 backdrop-blur-md ${hasTopStrip() ? 'rounded-t-none' : ''}`}
                 />
                 <div
                   ref={(el) => {

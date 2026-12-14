@@ -176,7 +176,7 @@ export const appFloatToolbar =
 /**
  * The composer floats over the end of the message list instead of sitting below it: the
  * space around it is clear (no tint, no blur), so messages scroll visibly underneath and
- * past it, and only the input itself is a solid, raised card.
+ * past it, and only the input itself is a raised, lightly frosted card.
  *
  * Height is not fixed (the box grows with the draft, attachments and the reply strip), so
  * the dock reports its measured height as `--composer-height` and the list pads itself by
@@ -184,8 +184,12 @@ export const appFloatToolbar =
  * composer's own controls, so the messages showing around it stay clickable.
  */
 export const appComposerDock = 'pointer-events-none absolute inset-x-0 bottom-0 z-20';
-/** The composer's raised card: solid, so what you type never loses contrast. */
+/** The composer's raised card. Its fill is slightly see-through and blurred (the field's
+ * own fill and `appComposerStrip`), so messages scrolling under it show as a soft smear
+ * while what you type keeps its contrast. */
 export const appComposerCard =
   'rounded-lg shadow-[0_10px_30px_-8px_rgb(0_0_0/0.5),0_2px_6px_-2px_rgb(0_0_0/0.25)]';
-/** Solid fill for strips stacked on the composer card (attachments, reply, notices). */
-export const appComposerStrip = 'bg-[color-mix(in_srgb,var(--color-muted)_45%,var(--color-card))]';
+/** Fill for strips stacked on the composer card (attachments, reply, notices): the card's
+ * tint, a shade toward muted, slightly see-through and blurred like the field. */
+export const appComposerStrip =
+  'bg-[color-mix(in_srgb,var(--color-muted)_45%,color-mix(in_srgb,var(--color-card)_80%,transparent))] backdrop-blur-md';

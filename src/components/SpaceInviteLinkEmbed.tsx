@@ -6,6 +6,7 @@ import { auth } from '../stores/auth';
 import { spaces, addOrUpdateSpace } from '../stores/spaces';
 import { Button } from './ui/Button';
 import { t } from '../i18n';
+import { OfficialSpaceBadge } from './OfficialSpaceBadge';
 
 export interface SpaceInviteLinkEmbedProps {
   code: string;
@@ -98,7 +99,12 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
                     </Show>
                   </div>
                   <div class="min-w-0 flex-1 flex flex-col gap-1 pt-0.5">
-                    <h3 class="font-semibold text-foreground truncate leading-snug">{space.name}</h3>
+                    <h3 class="flex min-w-0 items-center gap-1.5 font-semibold text-foreground leading-snug">
+                      <span class="truncate">{space.name}</span>
+                      <Show when={space.official}>
+                        <OfficialSpaceBadge />
+                      </Show>
+                    </h3>
                     <Show when={space.max_members > 0}>
                       <p class="text-xs text-muted-foreground leading-snug">
                         {t('invite.upToMembers', { count: space.max_members })}

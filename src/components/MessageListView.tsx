@@ -1141,7 +1141,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
           newest message clears it; 0 when the page doesn't dock a composer at all. */}
       <div
         ref={(el) => contentRef[1](el)}
-        class="flex flex-col p-4 gap-2 min-h-full justify-end pb-[calc(var(--composer-height,0px)+0.25rem)]"
+        class="flex flex-col p-4 gap-2 min-h-full justify-end pb-[calc(var(--composer-height,0px)+1rem)]"
       >
         {/* The room's beginning only once history is exhausted; above an unfinished window
             the skeleton edge stands in for the pages still to come. */}

@@ -9,6 +9,10 @@ interface TooltipProps {
   side?: Side;
   /** When true, wrapper does not take full width (e.g. for icon rows). */
   inline?: boolean;
+  /** Muted lines under the label, one per entry. */
+  detail?: string[];
+  /** A mark after the label: `official` is the verified badge. */
+  badge?: 'official';
 }
 
 /**
@@ -24,6 +28,8 @@ export const Tooltip: Component<TooltipProps> = (props) => {
     <div
       data-tooltip={props.label}
       data-tooltip-side={props.side ?? 'right'}
+      data-tooltip-detail={props.detail?.length ? props.detail.join('\n') : undefined}
+      data-tooltip-badge={props.badge}
       class={props.inline ? 'inline-flex' : 'w-full flex justify-center'}
     >
       {props.children}

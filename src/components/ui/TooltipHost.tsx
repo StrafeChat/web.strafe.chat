@@ -1,5 +1,5 @@
 import type { Component } from 'solid-js';
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { zLayer } from '../../theme/appChrome';
 
@@ -105,6 +105,15 @@ function adoptNativeTitle(el: HTMLElement): void {
 export const TooltipHost: Component = () => {
   const canHover = createCanHover();
   const [label, setLabel] = createSignal('');
+  // Optional extras on the target: `data-tooltip-badge="official"` puts a verified mark after
+  // the label, and `data-tooltip-detail` adds muted lines under it (one per "\n").
+  const [badge, setBadge] = createSignal<string | null>(null);
+  const [detail, setDetail] = createSignal<string[]>([]);
+  const readExtras = (el: HTMLElement) => {
+    setBadge(el.getAttribute('data-tooltip-badge'));
+    const d = el.getAttribute('data-tooltip-detail');
+    setDetail(d ? d.split('\n').filter(Boolean) : []);
+  };
   const [placement, setPlacement] = createSignal<Placement | null>(null);
   let bubbleEl: HTMLDivElement | undefined;
   let target: HTMLElement | null = null;
@@ -158,6 +167,8 @@ export const TooltipHost: Component = () => {
     stopObserving();
     target = null;
     setLabel('');
+    setBadge(null);
+    setDetail([]);
     setPlacement(null);
   }
 
@@ -175,6 +186,7 @@ export const TooltipHost: Component = () => {
       if (!target || !target.isConnected) return;
       setPlacement(null);
       setLabel(target.getAttribute('data-tooltip') || text);
+      readExtras(target);
       // Bubble must exist before it can be measured; one frame lets layout settle.
       requestAnimationFrame(place);
       // A reactive label can change while the bubble is open (reaction pills fetch who
@@ -187,9 +199,13 @@ export const TooltipHost: Component = () => {
           return;
         }
         setLabel(next);
+        readExtras(target);
         requestAnimationFrame(place);
       });
-      labelObserver.observe(target, { attributes: true, attributeFilter: ['data-tooltip'] });
+      labelObserver.observe(target, {
+        attributes: true,
+        attributeFilter: ['data-tooltip', 'data-tooltip-detail', 'data-tooltip-badge'],
+      });
     }, OPEN_DELAY_MS);
   }
 
@@ -324,7 +340,19 @@ export const TooltipHost: Component = () => {
                 </Show>
               )}
             </Show>
-            {label()}
+            <Show when={detail().length > 0 || badge()} fallback={label()}>
+              <div class="flex flex-col gap-1">
+                <span class="flex items-center gap-1.5">
+                  <span>{label()}</span>
+                  <Show when={badge() === 'official'}>
+                    <i class="fa-solid fa-circle-check text-xs text-primary" aria-hidden="true" />
+                  </Show>
+                </span>
+                <For each={detail()}>
+                  {(line) => <span class="text-xs font-normal text-muted-foreground">{line}</span>}
+                </For>
+              </div>
+            </Show>
           </div>
         </div>
       </Portal>
