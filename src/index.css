@@ -628,3 +628,23 @@ html.desktop-electron .desktop-no-drag {
 .latex-doc code {
   font-family: var(--font-mono);
 }
+
+/* Voice speaking equalizer bars on active tiles */
+@keyframes voice-eq-bar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.voice-eq-bar {
+  transform-origin: bottom;
+  animation: voice-eq-bar 0.7s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-eq-bar {
+    animation: none;
+    transform: scaleY(0.75);
+  }
+}

@@ -5,7 +5,6 @@ import { auth } from '../../stores/auth';
 import { acceptIncomingCall, declineIncomingCall, voice } from '../../stores/voice';
 import { rooms, roomDisplayName } from '../../stores/rooms';
 import { ResponsiveDialog } from '../ui/ResponsiveDialog';
-import { Button } from '../ui/Button';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { zLayer } from '../../theme/appChrome';
 import { t } from '../../i18n';
@@ -35,32 +34,75 @@ export const IncomingCallModal: Component = () => {
         centered
         labelledBy="incoming-call-title"
       >
-        <div class="flex flex-col items-center gap-4 text-center" data-incoming-call>
-          <span class="relative">
-            <span class="absolute inset-0 animate-ping rounded-full bg-primary/30" aria-hidden="true" />
-            <MessageAvatar name={callerName()} avatar={caller()?.avatar} user={caller() ?? inc()?.startedBy} class="relative size-20 text-2xl" />
+        <div class="flex flex-col items-center gap-5 py-2 text-center" data-incoming-call>
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-muted/50 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <i class="fa-solid fa-lock text-[9px] text-primary" aria-hidden="true" />
+            <span>{t('voice.e2ee')}</span>
           </span>
-          <div>
-            <h2 id="incoming-call-title" class="text-lg font-semibold text-foreground">
-              {t('voice.incoming.title')}
+
+          <div class="relative flex items-center justify-center py-2">
+            <span
+              class="pointer-events-none absolute -inset-3 rounded-full border border-primary/30 motion-safe:animate-ping"
+              style={{ 'animation-duration': '2s' }}
+              aria-hidden="true"
+            />
+            <span
+              class="pointer-events-none absolute -inset-1 rounded-full bg-primary/20 blur-md"
+              aria-hidden="true"
+            />
+            <MessageAvatar
+              name={callerName()}
+              avatar={caller()?.avatar}
+              user={caller() ?? inc()?.startedBy}
+              class="relative size-24 text-3xl shadow-2xl shadow-black/50 ring-2 ring-primary/50"
+            />
+          </div>
+
+          <div class="space-y-1">
+            <h2 id="incoming-call-title" class="text-xl font-semibold tracking-tight text-foreground">
+              {callerName()}
             </h2>
-            <p class="mt-1 text-sm text-muted-foreground">
-              {isGroup() ? t('voice.incoming.group', { name: callerName(), room: roomName() }) : t('voice.incoming.from', { name: callerName() })}
+            <p class="text-sm text-muted-foreground">
+              {isGroup() ? t('voice.incoming.group', { name: callerName(), room: roomName() }) : t('voice.incoming.title')}
             </p>
           </div>
-          <div class="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
-            <Button variant="destructive" onClick={() => void declineIncomingCall()}>
-              <i class="fa-solid fa-phone-slash text-xs" aria-hidden="true" />
-              {t('voice.incoming.decline')}
-            </Button>
-            <Button variant="outline" onClick={() => void accept(true)}>
-              <i class="fa-solid fa-video text-xs" aria-hidden="true" />
-              {t('voice.incoming.acceptVideo')}
-            </Button>
-            <Button class="bg-emerald-600 text-white hover:bg-emerald-500" onClick={() => void accept(false)}>
-              <i class="fa-solid fa-phone text-xs" aria-hidden="true" />
-              {t('voice.incoming.accept')}
-            </Button>
+
+          <div class="flex w-full items-center justify-center gap-4 pt-1">
+            <div class="flex flex-col items-center gap-1.5">
+              <button
+                type="button"
+                class="flex size-14 items-center justify-center rounded-full bg-destructive text-lg text-white shadow-lg shadow-destructive/30 transition-all hover:bg-destructive/90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={t('voice.incoming.decline')}
+                onClick={() => void declineIncomingCall()}
+              >
+                <i class="fa-solid fa-phone-slash" aria-hidden="true" />
+              </button>
+              <span class="text-xs font-medium text-muted-foreground">{t('voice.incoming.decline')}</span>
+            </div>
+
+            <div class="flex flex-col items-center gap-1.5">
+              <button
+                type="button"
+                class="flex size-14 items-center justify-center rounded-full border border-white/15 bg-card/80 text-lg text-foreground shadow-lg shadow-black/30 transition-all hover:bg-accent active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={t('voice.incoming.acceptVideo')}
+                onClick={() => void accept(true)}
+              >
+                <i class="fa-solid fa-video" aria-hidden="true" />
+              </button>
+              <span class="text-xs font-medium text-muted-foreground">{t('voice.dockCamera')}</span>
+            </div>
+
+            <div class="flex flex-col items-center gap-1.5">
+              <button
+                type="button"
+                class="flex size-14 items-center justify-center rounded-full bg-status-online text-lg text-white shadow-lg shadow-status-online/30 transition-all hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={t('voice.incoming.accept')}
+                onClick={() => void accept(false)}
+              >
+                <i class="fa-solid fa-phone" aria-hidden="true" />
+              </button>
+              <span class="text-xs font-medium text-muted-foreground">{t('voice.incoming.accept')}</span>
+            </div>
           </div>
         </div>
       </ResponsiveDialog>

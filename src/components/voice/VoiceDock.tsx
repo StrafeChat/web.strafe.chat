@@ -36,9 +36,9 @@ const MAX_AVATARS = 7;
 
 /** One action on the bottom row: a wide pill, because two icon squares in 240px read as debris. */
 const actionPill =
-  'flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50';
-const actionIdle = 'bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground';
-const actionOn = 'bg-primary/20 text-foreground ring-1 ring-inset ring-primary/30 hover:bg-primary/25';
+  'flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border text-xs font-medium transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45';
+const actionIdle = 'border-white/[0.06] bg-muted/45 text-muted-foreground hover:bg-accent hover:text-foreground';
+const actionOn = 'border-primary/40 bg-primary/20 text-foreground shadow-sm shadow-primary/15 hover:bg-primary/25';
 
 /**
  * Discord's "Voice Connected" panel, in its shape: the call's identity and the two
@@ -100,7 +100,7 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
         return t('voice.connected');
     }
   };
-  const statusTone = () => (s().status === 'connected' ? 'text-emerald-500' : 'text-warning');
+  const statusTone = () => (s().status === 'connected' ? 'text-status-online' : 'text-warning');
 
   // How long you have been in the call, from your voice state (it survives a reload of the
   // page, since the state is the server's). Ticks once a second only while connected.
@@ -141,29 +141,35 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
     <div
       class={`${
         props.variant === 'mobile'
-          ? 'fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-2xl border border-border shadow-lg shadow-black/30 md:hidden'
+          ? 'fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-2xl border border-border shadow-2xl shadow-black/45 md:hidden'
           : ''
-      } ${appUserDock} space-y-1.5 px-2 py-2`}
+      } ${appUserDock} space-y-2 px-2.5 py-2.5`}
       data-voice-dock
     >
         {/* Where you are, and the two controls worth reaching for without looking. */}
         <div class="flex items-center gap-1">
           <button
             type="button"
-            class="flex min-w-0 flex-1 flex-col items-start rounded-md px-1.5 py-1 text-start transition-colors hover:bg-accent/50"
+            class="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1.5 py-1 text-start transition-colors hover:bg-accent/50"
             aria-label={t('voice.stats.title')}
             title={t('voice.stats.title')}
             onClick={(e) => toggleVoiceStats(e.currentTarget)}
           >
-            <span class={`flex w-full min-w-0 items-center gap-1.5 text-sm font-semibold leading-tight ${statusTone()}`}>
+            <span class={`flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-semibold leading-tight ${statusTone()}`}>
               <i class={`fa-solid ${qualityIcon()} shrink-0 text-[11px]`} aria-hidden="true" />
               <span class="truncate">{statusText()}</span>
-              <Show when={elapsed()}>
-                <span class="ms-auto shrink-0 font-mono text-[11px] font-medium tabular-nums text-muted-foreground" data-voice-elapsed>
-                  {elapsed()}
-                </span>
-              </Show>
             </span>
+            <Show when={s().encrypted}>
+              <i class="fa-solid fa-lock shrink-0 text-[9px] text-primary/80" aria-hidden="true" title={t('voice.e2ee')} />
+            </Show>
+            <Show when={elapsed()}>
+              <span
+                class="shrink-0 rounded-full bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-muted-foreground"
+                data-voice-elapsed
+              >
+                {elapsed()}
+              </span>
+            </Show>
           </button>
           <IconButton
             size="sm"
@@ -184,24 +190,31 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
         {/* The room, on its own line so a long name has the full width to be read in. */}
         <button
           type="button"
-          class="block w-full truncate rounded-md px-1.5 text-start text-xs leading-tight text-muted-foreground transition-colors hover:text-foreground"
+          class="group flex w-full items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-start text-xs leading-tight text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
           title={`${roomName()} / ${spaceName()}`}
           onClick={() => navigate(href())}
         >
-          {roomName()} <span class="text-muted-foreground/60">/ {spaceName()}</span>
+          <i class={`fa-solid ${s().spaceId ? 'fa-volume-high' : 'fa-phone'} shrink-0 text-[10px] text-muted-foreground/70`} aria-hidden="true" />
+          <span class="min-w-0 flex-1 truncate">
+            <span class="font-medium text-foreground/90 group-hover:text-foreground">{roomName()}</span>{' '}
+            <span class="text-muted-foreground/60">/ {spaceName()}</span>
+          </span>
+          <i class="fa-solid fa-chevron-right shrink-0 text-[9px] text-muted-foreground/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </button>
 
         {/* Who is in it. Speaking rings come from the same active-speaker data as the tiles. */}
         <Show when={participants().length > 0}>
           <div
-            class="flex flex-wrap items-center gap-1 px-1.5 pt-0.5"
+            class="flex flex-wrap items-center gap-1.5 px-1.5"
             aria-label={t('voice.participants', { count: participants().length })}
           >
             <For each={shown()}>
               {(st) => (
                 <span
-                  class={`shrink-0 rounded-full ring-2 transition-[box-shadow,ring-color] ${
-                    voice.speaking[st.user_id] ? 'ring-emerald-400' : 'ring-transparent'
+                  class={`shrink-0 rounded-full ring-2 transition-[box-shadow,ring-color] duration-150 ${
+                    voice.speaking[st.user_id]
+                      ? 'ring-status-online shadow-[0_0_10px_color-mix(in_srgb,var(--color-status-online)_55%,transparent)]'
+                      : 'ring-transparent'
                   }`}
                   title={nameOf(st)}
                   onContextMenu={(e) =>
@@ -217,7 +230,7 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
               )}
             </For>
             <Show when={overflow() > 0}>
-              <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted/60 text-[10px] font-semibold text-muted-foreground">
+              <span class="flex size-6 shrink-0 items-center justify-center rounded-full border border-white/10 bg-muted/70 text-[10px] font-semibold text-muted-foreground">
                 +{overflow()}
               </span>
             </Show>
@@ -225,7 +238,7 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
         </Show>
 
         {/* Everything else, as wide buttons rather than a row of small squares. */}
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-1.5">
           <button
             type="button"
             class={`${actionPill} ${s().camera ? actionOn : actionIdle}`}

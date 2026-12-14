@@ -64,27 +64,37 @@ export const VoiceChannelUsers: Component<VoiceChannelUsersProps> = (props) => {
                 onContextMenu={(e) => openVoiceUserMenu(e, { userId: st.user_id, roomId: props.roomId, spaceId: props.spaceId })}
                 title={name(st)}
               >
-                <span class={`shrink-0 rounded-full ring-2 transition-[ring-color] ${speaking() ? 'ring-emerald-400' : 'ring-transparent'}`}>
+                <span
+                  class={`shrink-0 rounded-full ring-2 transition-[box-shadow,ring-color] duration-150 ${
+                    speaking()
+                      ? 'ring-status-online shadow-[0_0_8px_color-mix(in_srgb,var(--color-status-online)_55%,transparent)]'
+                      : 'ring-transparent'
+                  }`}
+                >
                   <MessageAvatar name={name(st)} avatar={avatar(st)} user={st.user ?? st.user_id} class="size-6 text-[11px]" />
                 </span>
-                <span class="flex min-w-0 flex-1 items-center">
-                  <span class="truncate">{name(st)}</span>
+                <span class="flex min-w-0 flex-1 items-center gap-1">
+                  <span class={`truncate ${speaking() ? 'font-medium' : ''}`}>{name(st)}</span>
                   <BotTag bot={st.user?.bot ?? member(st)?.bot} size="xs" />
                 </span>
-                <span class="flex shrink-0 items-center gap-1 text-[10px]">
+                <span class="flex shrink-0 items-center gap-1.5 text-[10px]">
                   <Show when={st.self_stream}>
-                    <span class="rounded bg-destructive/90 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-white" title={t('voice.status.streaming')}>
+                    <span
+                      class="inline-flex items-center gap-1 rounded-full bg-destructive/90 px-1.5 py-px text-[9px] font-bold uppercase tracking-wider text-white"
+                      title={t('voice.status.streaming')}
+                    >
+                      <span class="size-1 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
                       {t('voice.liveBadge')}
                     </span>
                   </Show>
                   <Show when={st.self_video}>
-                    <i class="fa-solid fa-video" aria-hidden="true" title={t('voice.status.video')} />
+                    <i class="fa-solid fa-video text-primary/90" aria-hidden="true" title={t('voice.status.video')} />
                   </Show>
                   <Show when={st.self_mute || st.mute}>
-                    <i class={`fa-solid fa-microphone-slash ${st.mute ? 'text-red-400' : ''}`} aria-hidden="true" title={st.mute ? t('voice.status.serverMuted') : t('voice.status.muted')} />
+                    <i class={`fa-solid fa-microphone-slash ${st.mute ? 'text-destructive' : ''}`} aria-hidden="true" title={st.mute ? t('voice.status.serverMuted') : t('voice.status.muted')} />
                   </Show>
                   <Show when={st.self_deaf || st.deaf}>
-                    <i class={`fa-solid fa-volume-xmark ${st.deaf ? 'text-red-400' : ''}`} aria-hidden="true" title={st.deaf ? t('voice.status.serverDeafened') : t('voice.status.deafened')} />
+                    <i class={`fa-solid fa-volume-xmark ${st.deaf ? 'text-destructive' : ''}`} aria-hidden="true" title={st.deaf ? t('voice.status.serverDeafened') : t('voice.status.deafened')} />
                   </Show>
                 </span>
               </button>

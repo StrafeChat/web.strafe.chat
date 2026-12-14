@@ -33,11 +33,13 @@ export function closeScreenShareDialog(): void {
 }
 
 const optionRow =
-  'flex-1 rounded-lg border px-3 py-2 text-center text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const optionOn = 'border-primary bg-primary/15 text-foreground';
-const optionOff = 'border-border/70 bg-background/40 text-muted-foreground hover:bg-muted/30';
+  'flex-1 rounded-lg px-3 py-1.5 text-center text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const optionOn = 'bg-primary/20 text-foreground shadow-sm ring-1 ring-inset ring-primary/40';
+const optionOff = 'text-muted-foreground hover:bg-white/[0.06] hover:text-foreground';
 const sourceTile =
-  'flex min-w-0 flex-col gap-1.5 rounded-lg border p-1.5 text-start text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'group relative flex min-w-0 flex-col gap-1.5 rounded-xl border p-1.5 text-start text-xs transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const sourceOn = 'border-primary bg-primary/15 text-foreground shadow-md shadow-primary/10';
+const sourceOff = 'border-border/70 bg-background/40 text-muted-foreground hover:border-border hover:bg-muted/30 hover:text-foreground';
 
 /** One kind of source (screens, or windows) as a grid of previews to pick from. */
 const SourceGroup: Component<{
@@ -55,7 +57,7 @@ const SourceGroup: Component<{
           {(source) => (
             <button
               type="button"
-              class={`${sourceTile} ${props.chosen === source.id ? optionOn : optionOff}`}
+              class={`${sourceTile} ${props.chosen === source.id ? sourceOn : sourceOff}`}
               aria-pressed={props.chosen === source.id}
               title={source.name}
               disabled={props.disabled}
@@ -223,7 +225,7 @@ export const ScreenShareDialog: Component = () => {
           </Show>
           <div>
             <p class="mb-1.5 text-sm font-medium text-foreground">{t('voice.screenShare.resolution')}</p>
-            <div class="flex gap-2">
+            <div class="flex gap-1 rounded-xl border border-border/60 bg-muted/35 p-1">
               <For each={SCREEN_SHARE_RESOLUTIONS}>
                 {(r) => (
                   <button
@@ -241,7 +243,7 @@ export const ScreenShareDialog: Component = () => {
           </div>
           <div>
             <p class="mb-1.5 text-sm font-medium text-foreground">{t('voice.screenShare.frameRate')}</p>
-            <div class="flex gap-2">
+            <div class="flex gap-1 rounded-xl border border-border/60 bg-muted/35 p-1">
               <For each={SCREEN_SHARE_FPS}>
                 {(f: ScreenShareFps) => (
                   <button

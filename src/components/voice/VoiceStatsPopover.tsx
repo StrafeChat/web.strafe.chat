@@ -114,16 +114,39 @@ export const VoiceStatsPopover: Component = () => {
     }
   };
 
+  const qualityDot = () => {
+    switch (voice.session.quality) {
+      case 'excellent':
+      case 'good':
+        return 'bg-status-online';
+      case 'poor':
+        return 'bg-warning';
+      case 'lost':
+        return 'bg-destructive';
+      default:
+        return 'bg-muted-foreground';
+    }
+  };
+
   const Audio: Component<{ stats: AudioStreamStats }> = (props) => (
-    <span class="tabular-nums text-muted-foreground">
-      {t('voice.stats.loss')} {fmtPct(props.stats.lossPct)} · {t('voice.stats.jitter')} {props.stats.jitterMs} ms · {t('voice.stats.concealed')}{' '}
-      {fmtPct(props.stats.concealedPct)} · {props.stats.kbps} kbps
+    <span class="flex items-center gap-1.5 tabular-nums text-muted-foreground">
+      <i class="fa-solid fa-microphone w-3 text-center text-[10px] text-muted-foreground/70" aria-hidden="true" />
+      <span>
+        {t('voice.stats.loss')}{' '}
+        <span class={props.stats.lossPct > 2 ? 'font-medium text-warning' : 'text-foreground/85'}>{fmtPct(props.stats.lossPct)}</span> ·{' '}
+        {t('voice.stats.jitter')} {props.stats.jitterMs} ms · {t('voice.stats.concealed')} {fmtPct(props.stats.concealedPct)} ·{' '}
+        {props.stats.kbps} kbps
+      </span>
     </span>
   );
   const Video: Component<{ stats: VideoStreamStats; label: string }> = (props) => (
-    <span class="tabular-nums text-muted-foreground">
-      {props.label} {props.stats.width}×{props.stats.height} · {props.stats.fps} fps · {t('voice.stats.loss')} {fmtPct(props.stats.lossPct)} ·{' '}
-      {props.stats.kbps} kbps
+    <span class="flex items-center gap-1.5 tabular-nums text-muted-foreground">
+      <i class="fa-solid fa-video w-3 text-center text-[10px] text-muted-foreground/70" aria-hidden="true" />
+      <span>
+        {props.label} {props.stats.width}×{props.stats.height} · {props.stats.fps} fps · {t('voice.stats.loss')}{' '}
+        <span class={props.stats.lossPct > 2 ? 'font-medium text-warning' : 'text-foreground/85'}>{fmtPct(props.stats.lossPct)}</span> ·{' '}
+        {props.stats.kbps} kbps
+      </span>
     </span>
   );
 
@@ -137,7 +160,7 @@ export const VoiceStatsPopover: Component = () => {
           id="voice-stats-popover"
           role="dialog"
           aria-label={t('voice.stats.title')}
-          class={`fixed ${zLayer.popover} w-80 max-w-[calc(100vw-1rem)] ${appMenuPanel} px-3 py-2 text-xs`}
+          class={`fixed ${zLayer.popover} w-[21rem] max-w-[calc(100vw-1rem)] ${appMenuPanel} p-3 text-xs`}
           style={{
             left: `${pos()?.left ?? -9999}px`,
             top: `${pos()?.top ?? -9999}px`,
@@ -145,30 +168,53 @@ export const VoiceStatsPopover: Component = () => {
           }}
           data-voice-stats
         >
-          <div class="mb-1.5 text-sm font-semibold text-foreground">{t('voice.stats.title')}</div>
-          <Show when={snap()} fallback={<p class="text-muted-foreground">{t('voice.stats.measuring')}</p>}>
+          <div class="mb-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class={`size-2 rounded-full ${qualityDot()}`} aria-hidden="true" />
+              <span class="text-sm font-semibold text-foreground">{t('voice.stats.title')}</span>
+            </div>
+            <Show when={voice.session.encrypted}>
+              <span class="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                <i class="fa-solid fa-lock text-[8px]" aria-hidden="true" />
+                E2EE
+              </span>
+            </Show>
+          </div>
+          <Show when={snap()} fallback={<p class="py-2 text-muted-foreground">{t('voice.stats.measuring')}</p>}>
             {(s) => (
-              <div class="space-y-2">
-                <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 tabular-nums">
-                  <dt class="text-muted-foreground">{t('voice.stats.transport')}</dt>
-                  <dd class="text-foreground">{transportText(s())}</dd>
-                  <dt class="text-muted-foreground">{t('voice.stats.rtt')}</dt>
-                  <dd class="text-foreground">{s().rttMs !== undefined ? `${s().rttMs} ms` : '…'}</dd>
-                  <dt class="text-muted-foreground">{t('voice.stats.sending')}</dt>
-                  <dd class="text-foreground">
-                    {s().outbound ? `${s().outbound!.kbps} kbps · ${t('voice.stats.loss')} ${fmtPct(s().outbound!.lossPct)}` : t('voice.stats.nothing')}
-                  </dd>
-                  <dt class="text-muted-foreground">{t('voice.stats.noise')}</dt>
-                  <dd class="text-foreground">{noiseText()}</dd>
-                  <dt class="text-muted-foreground">{t('voice.stats.quality')}</dt>
-                  <dd class="text-foreground">{t(`voice.quality.${voice.session.quality}`)}</dd>
-                </dl>
+              <div class="space-y-2.5">
+                <div class="grid grid-cols-2 gap-1.5 tabular-nums">
+                  <div class="rounded-xl border border-white/[0.06] bg-muted/35 px-2.5 py-1.5">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{t('voice.stats.rtt')}</div>
+                    <div class="mt-0.5 text-sm font-semibold text-foreground">
+                      {s().rttMs !== undefined ? `${s().rttMs} ms` : '…'}
+                    </div>
+                  </div>
+                  <div class="rounded-xl border border-white/[0.06] bg-muted/35 px-2.5 py-1.5">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{t('voice.stats.transport')}</div>
+                    <div class="mt-0.5 truncate text-sm font-semibold text-foreground">{transportText(s())}</div>
+                  </div>
+                  <div class="rounded-xl border border-white/[0.06] bg-muted/35 px-2.5 py-1.5">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{t('voice.stats.sending')}</div>
+                    <div class="mt-0.5 truncate text-xs font-medium text-foreground">
+                      {s().outbound ? `${s().outbound!.kbps} kbps · ${fmtPct(s().outbound!.lossPct)}` : t('voice.stats.nothing')}
+                    </div>
+                  </div>
+                  <div class="rounded-xl border border-white/[0.06] bg-muted/35 px-2.5 py-1.5">
+                    <div class="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{t('voice.stats.noise')}</div>
+                    <div class="mt-0.5 truncate text-xs font-medium text-foreground">{noiseText()}</div>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between rounded-lg bg-muted/25 px-2.5 py-1 text-[11px]">
+                  <span class="text-muted-foreground">{t('voice.stats.quality')}</span>
+                  <span class="font-medium text-foreground">{t(`voice.quality.${voice.session.quality}`)}</span>
+                </div>
                 <Show when={s().participants.length > 0} fallback={<p class="text-muted-foreground">{t('voice.stats.alone')}</p>}>
-                  <ul class="space-y-1.5 border-t border-border/60 pt-1.5">
+                  <ul class="space-y-2 border-t border-border/60 pt-2">
                     <For each={s().participants}>
                       {(p) => (
                         <li class="flex flex-col gap-0.5">
-                          <span class="truncate font-medium text-foreground">{nameOf(p.identity)}</span>
+                          <span class="truncate font-semibold text-foreground">{nameOf(p.identity)}</span>
                           <Show when={p.microphone} fallback={<span class="text-muted-foreground">{t('voice.stats.noAudio')}</span>}>
                             {(a) => <Audio stats={a()} />}
                           </Show>

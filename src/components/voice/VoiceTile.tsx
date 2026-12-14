@@ -71,9 +71,13 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
       }}
       role={props.onClick ? 'button' : undefined}
       tabIndex={props.onClick ? 0 : undefined}
-      class={`group relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black/55 ring-2 transition-[box-shadow,ring-color] duration-150 ${
-        speaking() ? 'ring-emerald-400' : props.focused ? 'ring-primary/60' : 'ring-transparent'
-      } ${props.compact ? 'h-24 w-40' : ''} ${props.onClick ? 'cursor-pointer' : ''}`}
+      class={`group relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border bg-gradient-to-b from-card/90 via-card/75 to-background/95 shadow-lg shadow-black/30 ring-2 transition-[box-shadow,ring-color,border-color,transform] duration-200 ${
+        speaking()
+          ? 'border-status-online/40 ring-status-online shadow-[0_0_24px_-4px_color-mix(in_srgb,var(--color-status-online)_55%,transparent)]'
+          : props.focused
+            ? 'border-primary/40 ring-primary/60'
+            : 'border-white/[0.08] ring-transparent hover:border-white/[0.16]'
+      } ${props.compact ? 'h-24 w-40 rounded-xl' : ''} ${props.onClick ? 'cursor-pointer' : ''}`}
       style={props.compact ? undefined : { width: `${props.width ?? 0}px`, height: `${props.height ?? 0}px` }}
       onClick={() => props.onClick?.()}
       onKeyDown={(e) => {
@@ -89,7 +93,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
         ref={(el) => {
           videoEl = el;
         }}
-        class={`size-full ${props.kind === 'screen' ? 'object-contain' : 'object-cover'} ${track() ? '' : 'hidden'} ${
+        class={`size-full bg-black ${props.kind === 'screen' ? 'object-contain' : 'object-cover'} ${track() ? '' : 'hidden'} ${
           mirrored() ? '[transform:scaleX(-1)]' : ''
         }`}
         autoplay
@@ -97,27 +101,40 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
         muted
       />
       <Show when={!track()}>
+        {/* Subtle ambient radial glow behind avatar / placeholder */}
+        <div
+          class={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${
+            speaking()
+              ? 'bg-[radial-gradient(circle_at_50%_46%,color-mix(in_srgb,var(--color-status-online)_22%,transparent),transparent_68%)] opacity-100'
+              : 'bg-[radial-gradient(circle_at_50%_46%,color-mix(in_srgb,var(--color-primary)_10%,transparent),transparent_65%)] opacity-70'
+          }`}
+          aria-hidden="true"
+        />
         <Show
           when={props.kind === 'user'}
           fallback={
             <Show
               when={unwatched()}
               fallback={
-                <div class="flex flex-col items-center gap-2 text-muted-foreground">
-                  <i class="fa-solid fa-display text-2xl" aria-hidden="true" />
-                  <span class="text-xs">{t('voice.streamLoading')}</span>
+                <div class="relative flex flex-col items-center gap-2.5 text-muted-foreground">
+                  <div class="flex size-12 items-center justify-center rounded-2xl border border-white/10 bg-black/35 backdrop-blur-sm">
+                    <i class="fa-solid fa-display text-lg text-foreground/75" aria-hidden="true" />
+                  </div>
+                  <span class="text-xs font-medium">{t('voice.streamLoading')}</span>
                 </div>
               }
             >
               {/* Stopped watching: nothing is downloaded, and one click brings it back. */}
-              <div class="flex flex-col items-center gap-2 px-3 text-center text-muted-foreground" data-stream-unwatched>
-                <i class="fa-solid fa-eye-slash text-2xl" aria-hidden="true" />
+              <div class="relative flex flex-col items-center gap-2.5 px-4 text-center text-muted-foreground" data-stream-unwatched>
+                <div class="flex size-11 items-center justify-center rounded-2xl border border-white/10 bg-black/35">
+                  <i class="fa-solid fa-eye-slash text-base text-muted-foreground" aria-hidden="true" />
+                </div>
                 <Show when={!props.compact}>
-                  <span class="text-xs">{t('voice.notWatching', { name: props.name })}</span>
+                  <span class="max-w-[16rem] text-xs leading-snug">{t('voice.notWatching', { name: props.name })}</span>
                 </Show>
                 <button
                   type="button"
-                  class="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+                  class="rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary-hover active:scale-95"
                   onClick={(e) => {
                     e.stopPropagation();
                     setStreamWatching(props.state.user_id, true);
@@ -129,19 +146,51 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
             </Show>
           }
         >
-          <MessageAvatar
-            name={props.name}
-            avatar={props.avatar}
-            user={props.state.user ?? props.state.user_id}
-            class={`${props.compact ? 'size-12 text-lg' : props.focused ? 'size-32 text-4xl' : 'size-20 text-2xl'} ring-0`}
-          />
+          <div class="relative flex items-center justify-center">
+            <Show when={speaking()}>
+              <span
+                class="pointer-events-none absolute -inset-2 rounded-full border-2 border-status-online/50 motion-safe:animate-ping"
+                style={{ 'animation-duration': '1.8s' }}
+                aria-hidden="true"
+              />
+            </Show>
+            <MessageAvatar
+              name={props.name}
+              avatar={props.avatar}
+              user={props.state.user ?? props.state.user_id}
+              class={`relative shadow-xl shadow-black/40 transition-transform duration-200 ${
+                props.compact ? 'size-12 text-lg' : props.focused ? 'size-32 text-4xl' : 'size-20 text-2xl'
+              } ${speaking() ? 'scale-[1.03] ring-2 ring-status-online' : 'ring-2 ring-white/10'}`}
+            />
+          </div>
         </Show>
       </Show>
 
-      {/* Name chip */}
-      <div class="pointer-events-none absolute bottom-2 start-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-md bg-black/60 px-2 py-1 text-xs font-medium text-white backdrop-blur">
+      {/* Bottom scrim so name + status pills stay legible over bright video */}
+      <div
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/75 via-black/30 to-transparent"
+        aria-hidden="true"
+      />
+
+      {/* Top-left LIVE pill on shared screens */}
+      <Show when={props.kind === 'screen' && !unwatched()}>
+        <div class="pointer-events-none absolute start-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-destructive/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-md backdrop-blur-md">
+          <span class="size-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
+          <span>{t('voice.liveBadge')}</span>
+        </div>
+      </Show>
+
+      {/* Name pill */}
+      <div class="pointer-events-none absolute bottom-2.5 start-2.5 flex max-w-[calc(100%-5.5rem)] items-center gap-1.5 rounded-full border border-white/10 bg-black/60 px-2.5 py-1 text-xs font-medium text-white shadow-sm backdrop-blur-md">
+        <Show when={speaking()}>
+          <span class="flex h-3 items-end gap-[2px]" aria-hidden="true">
+            <span class="voice-eq-bar h-full w-[2px] rounded-full bg-status-online" style={{ 'animation-delay': '0ms' }} />
+            <span class="voice-eq-bar h-full w-[2px] rounded-full bg-status-online" style={{ 'animation-delay': '180ms' }} />
+            <span class="voice-eq-bar h-full w-[2px] rounded-full bg-status-online" style={{ 'animation-delay': '340ms' }} />
+          </span>
+        </Show>
         <Show when={props.kind === 'screen'}>
-          <i class="fa-solid fa-display text-[10px]" aria-hidden="true" />
+          <i class="fa-solid fa-display text-[10px] text-white/80" aria-hidden="true" />
         </Show>
         <span class="truncate">{props.kind === 'screen' ? t('voice.screenOf', { name: props.name }) : props.name}</span>
         <Show when={props.kind === 'user'}>
@@ -154,31 +203,45 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
 
       {/* Status badges */}
       <Show when={props.kind === 'user' && (muted() || deafened() || props.state.self_stream || props.state.priority_speaker)}>
-        <div class="pointer-events-none absolute bottom-2 end-2 flex items-center gap-1">
+        <div class="pointer-events-none absolute bottom-2.5 end-2.5 flex items-center gap-1">
           <Show when={props.state.priority_speaker}>
-            <span class="flex size-6 items-center justify-center rounded-md bg-black/60 text-amber-300 backdrop-blur" title={t('voice.status.priority')}>
-              <i class="fa-solid fa-bullhorn text-[11px]" aria-hidden="true" />
+            <span
+              class="flex size-6 items-center justify-center rounded-full border border-amber-400/30 bg-black/65 text-amber-300 backdrop-blur-md"
+              title={t('voice.status.priority')}
+            >
+              <i class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true" />
             </span>
           </Show>
           <Show when={props.state.self_stream}>
-            <span class="flex size-6 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur" title={t('voice.status.streaming')}>
-              <i class="fa-solid fa-display text-[11px]" aria-hidden="true" />
+            <span
+              class="flex size-6 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-md"
+              title={t('voice.status.streaming')}
+            >
+              <i class="fa-solid fa-display text-[10px]" aria-hidden="true" />
             </span>
           </Show>
           <Show when={muted()}>
             <span
-              class={`flex size-6 items-center justify-center rounded-md bg-black/60 backdrop-blur ${props.state.mute ? 'text-red-400' : 'text-white'}`}
+              class={`flex size-6 items-center justify-center rounded-full border backdrop-blur-md ${
+                props.state.mute
+                  ? 'border-destructive/50 bg-destructive/85 text-white'
+                  : 'border-white/15 bg-black/65 text-white'
+              }`}
               title={props.state.mute ? t('voice.status.serverMuted') : t('voice.status.muted')}
             >
-              <i class="fa-solid fa-microphone-slash text-[11px]" aria-hidden="true" />
+              <i class="fa-solid fa-microphone-slash text-[10px]" aria-hidden="true" />
             </span>
           </Show>
           <Show when={deafened()}>
             <span
-              class={`flex size-6 items-center justify-center rounded-md bg-black/60 backdrop-blur ${props.state.deaf ? 'text-red-400' : 'text-white'}`}
+              class={`flex size-6 items-center justify-center rounded-full border backdrop-blur-md ${
+                props.state.deaf
+                  ? 'border-destructive/50 bg-destructive/85 text-white'
+                  : 'border-white/15 bg-black/65 text-white'
+              }`}
               title={props.state.deaf ? t('voice.status.serverDeafened') : t('voice.status.deafened')}
             >
-              <i class="fa-solid fa-volume-xmark text-[11px]" aria-hidden="true" />
+              <i class="fa-solid fa-volume-xmark text-[10px]" aria-hidden="true" />
             </span>
           </Show>
         </div>
@@ -187,13 +250,13 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
       {/* A stream's own controls: mute its sound (the sharer's voice keeps playing) and
           fullscreen. On hover, and the mute stays up while it is on so it is never forgotten. */}
       <Show when={props.kind === 'screen' && track() && !props.compact}>
-        <div class="absolute end-2 top-2 flex items-center gap-1">
+        <div class="absolute end-2.5 top-2.5 flex items-center gap-1 rounded-full border border-white/10 bg-black/60 p-1 opacity-0 shadow-lg backdrop-blur-md transition-opacity group-hover:opacity-100 focus-within:opacity-100 data-[pinned=true]:opacity-100" data-pinned={streamMuted() ? 'true' : undefined}>
           <Show when={showStreamMute()}>
             <Tooltip label={streamMuted() ? t('voice.menu.unmuteStream') : t('voice.menu.muteStream')} inline side="bottom">
               <button
                 type="button"
-                class={`flex size-8 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur transition-opacity hover:bg-black/80 ${
-                  streamMuted() ? 'opacity-100 text-red-300' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+                class={`flex size-7 items-center justify-center rounded-full transition-colors ${
+                  streamMuted() ? 'bg-destructive/85 text-white' : 'text-white/90 hover:bg-white/15'
                 }`}
                 aria-label={streamMuted() ? t('voice.menu.unmuteStream') : t('voice.menu.muteStream')}
                 aria-pressed={streamMuted()}
@@ -211,7 +274,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
             <Tooltip label={t('voice.stopWatching')} inline side="bottom">
               <button
                 type="button"
-                class="flex size-8 items-center justify-center rounded-md bg-black/60 text-white opacity-0 backdrop-blur transition-opacity hover:bg-black/80 group-hover:opacity-100 focus-visible:opacity-100"
+                class="flex size-7 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15"
                 aria-label={t('voice.stopWatching')}
                 data-stream-stop-watching
                 onClick={(e) => {
@@ -227,7 +290,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
           <Tooltip label={t('voice.fullscreen')} inline side="bottom">
             <button
               type="button"
-              class="flex size-8 items-center justify-center rounded-md bg-black/60 text-white opacity-0 backdrop-blur transition-opacity hover:bg-black/80 group-hover:opacity-100 focus-visible:opacity-100"
+              class="flex size-7 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15"
               aria-label={t('voice.fullscreen')}
               onClick={toggleFullscreen}
             >
@@ -239,8 +302,8 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
 
       <Show when={props.kind === 'user' && !props.state.connected}>
         <Tooltip label={t('voice.connecting')} inline side="top">
-          <span class="absolute end-2 top-2 flex size-6 items-center justify-center rounded-md bg-black/60 text-white/80 backdrop-blur">
-            <span class="size-3 animate-spin rounded-full border-2 border-white/70 border-t-transparent" />
+          <span class="absolute end-2.5 top-2.5 flex size-7 items-center justify-center rounded-full border border-white/10 bg-black/65 text-white/80 backdrop-blur-md">
+            <span class="size-3 animate-spin rounded-full border-2 border-white/75 border-t-transparent" />
           </span>
         </Tooltip>
       </Show>
