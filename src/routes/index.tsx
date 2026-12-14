@@ -1,4 +1,4 @@
-import { lazy, onMount, Show, Suspense } from 'solid-js';
+import { lazy, onMount, Show } from 'solid-js';
 import { Router, Route, Navigate, A, useNavigate, useSearchParams } from '@solidjs/router';
 import { authGlassSurface } from '../components/auth/authLayout';
 import Login from '../pages/Login';
@@ -92,7 +92,7 @@ function RootLayout(props: { children?: import('solid-js').JSX.Element }) {
         <Show when={!isDesktop()} fallback={<DesktopUpdateBanner />}>
           <UpdateAvailableBanner />
         </Show>
-        <Suspense fallback={<LoadingScreen />}>{props.children}</Suspense>
+        {props.children}
         <RecoveryModal />
         <E2eeEnvironmentModal />
         <ExternalLinkModal />
