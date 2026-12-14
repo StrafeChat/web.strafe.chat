@@ -4,10 +4,9 @@ import type { Space } from '../api/spaces';
 /**
  * The order the person has arranged their spaces in, by space id.
  *
- * Persisted to localStorage for now; this is where a per-account `space_order` from the
- * server will slot in later (fetched on READY, written back on drop instead of here). The
- * rail reads it through `orderSpacesByPreference` and writes it through `set`; nothing else
- * depends on how it is stored, so swapping the backing store is one file's work.
+ * Kept in localStorage for a fast first paint and synced across the account's clients by
+ * stores/spaceLayoutSync (with the rail order and folders). The rail reads it through
+ * `orderSpacesByPreference` and writes it through `set`.
  */
 const KEY = 'strafe-space-order';
 

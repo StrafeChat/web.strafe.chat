@@ -26,6 +26,7 @@ import { resyncDevice } from '../lib/e2ee/service';
 import { applyVoiceSettingsToSession, initPushToTalk, initVoiceHandlers, voice } from '../stores/voice';
 import { voiceSettings } from '../stores/voiceSettings';
 import { initInstanceHandlers, instance, loadInstanceCapabilities, loadInstanceInfo } from '../stores/instance';
+import { initSpaceLayoutSync, loadSpaceLayout } from '../stores/spaceLayoutSync';
 import { on } from 'solid-js';
 
 // How long to wait for the WS READY payload before falling back to REST. Only matters
@@ -55,6 +56,7 @@ export const StargateProvider: Component<{ children?: import('solid-js').JSX.Ele
     onCleanup(initVoiceHandlers());
     onCleanup(initInstanceHandlers());
     onCleanup(initPushToTalk());
+    onCleanup(initSpaceLayoutSync());
     // Whether this instance has voice (and a captcha, federation...) - decides which
     // call controls exist at all.
     void loadInstanceInfo();
@@ -75,6 +77,8 @@ export const StargateProvider: Component<{ children?: import('solid-js').JSX.Ele
       // Custom emoji aren't part of READY; one REST fetch per connection keeps the picker
       // and <:name:id> rendering warm across reconnects (membership may have changed).
       void loadCustomEmojis();
+      // The spaces list's arrangement is per account, shared by every client (folders, order).
+      void loadSpaceLayout();
       // Member lists are cached per connection: whatever changed while the socket was
       // down was never seen, so the next visit to each space re-fetches its list.
       markSpaceMembersStale();

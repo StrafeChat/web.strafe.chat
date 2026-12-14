@@ -189,6 +189,15 @@ export const spaceFolders = {
     });
     if (changed) save(next);
   },
+  /**
+   * Take another client's folders (stores/spaceLayoutSync). Whether a folder is collapsed
+   * is this device's own choice and is kept: syncing it made one device's tidy-up fold
+   * everything away on the others.
+   */
+  replaceAll: (next: SpaceFolder[]): void => {
+    const collapsed = new Map(folders().map((f) => [f.id, f.collapsed ?? false]));
+    save(next.map((f) => ({ ...f, collapsed: collapsed.get(f.id) ?? false })));
+  },
   clear: () => {
     setFolders([]);
     try {

@@ -17,6 +17,8 @@ import { lastVisited } from './lastVisited';
 import { lastSpaceRoom } from './lastSpaceRoom';
 import { spaceOrder } from './spaceOrder';
 import { spaceRailOrder } from './spaceRailOrder';
+import { spaceFolders } from './spaceFolders';
+import { resetSpaceLayoutSync } from './spaceLayoutSync';
 import { pruneActivitiesAfterReady, setUserPresence, type UserPresence } from './presence';
 import { normalizeActivities } from '../lib/activity';
 import { loadRooms, clearRooms, hydrateRoomsFromReady } from './rooms';
@@ -111,8 +113,12 @@ export function logout() {
   // And where it was last (a PM room, a room in each of its spaces) and its recent custom emoji.
   lastVisited.clear();
   lastSpaceRoom.clear();
+  // Sync state first: otherwise clearing the stores reads as the person emptying their list,
+  // and would be saved to the account they are leaving.
+  resetSpaceLayoutSync();
   spaceOrder.clear();
   spaceRailOrder.clear();
+  spaceFolders.clear();
   clearRecentEmoji();
 }
 

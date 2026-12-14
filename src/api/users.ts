@@ -246,3 +246,37 @@ export interface UserMutuals {
 export function getUserMutuals(userId: string) {
   return api<UserMutuals>(`/users/${userId}/mutuals`);
 }
+
+/** A folder in the person's synced spaces list (GET/PUT /users/@me/space-layout). */
+export interface SpaceLayoutFolder {
+  id: string;
+  name: string;
+  color?: string;
+  icon?: string;
+  use_space_icons?: boolean;
+  space_ids: string[];
+  order: number;
+}
+
+/** How the person has arranged their spaces list, shared by all their clients. */
+export interface SpaceLayout {
+  /** Space and folder ids in rail order. */
+  rail: string[];
+  /** Their order of their spaces. */
+  order: string[];
+  folders: SpaceLayoutFolder[];
+}
+
+export interface SpaceLayoutReply {
+  /** Null before any client has saved one. */
+  layout: SpaceLayout | null;
+  updated_at: string | null;
+}
+
+export function getSpaceLayout() {
+  return api<SpaceLayoutReply>('/users/@me/space-layout');
+}
+
+export function putSpaceLayout(layout: SpaceLayout) {
+  return api<SpaceLayoutReply>('/users/@me/space-layout', { method: 'PUT', json: layout });
+}

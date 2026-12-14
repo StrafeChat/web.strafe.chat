@@ -115,6 +115,15 @@ With a session: every connection (`id`, `provider`, `name`, `url`, `method`, `ve
 
 One identity belongs to at most one account per instance: a second claim answers `409 connection_claimed`. At most 20 connections per account (`409 connection_limit`). `USER_CONNECTIONS_UPDATE` arrives on the account's own channel when they change.
 
+### Spaces list layout (session only)
+
+How the person has arranged their spaces list, shared by all their clients: `rail` (space and folder ids in display order), `order` (their order of their spaces) and `folders` (`id`, `name`, `color`?, `icon`?, `use_space_icons`?, `space_ids`, `order`).
+
+- `GET /users/@me/space-layout` answers `{ "layout", "updated_at" }`; both are `null` until a client has saved one.
+- `PUT /users/@me/space-layout` with a whole layout replaces it; the newest save wins. Up to 600 rail and order entries, 100 folders of up to 200 spaces, ids up to 80 printable ASCII characters, folder names up to 100 characters. `USER_SPACE_LAYOUT_UPDATE` carries the saved layout to the account's other sessions.
+
+Whether a folder is collapsed is left to each device and is not part of the layout. Ids of spaces the person has left are kept as sent; clients skip them.
+
 ### Email address (session only)
 
 Reading and changing the account's own address. Only a person's session may call these: a bot token gets `403 session_required`, an OAuth2 token `403 insufficient_scope`. Every route answers the same object, with `Cache-Control: no-store`:
