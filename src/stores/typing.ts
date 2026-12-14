@@ -125,6 +125,11 @@ export function getTypingUserIds(roomId: string, excludeUserId?: string): string
 /** Fallback sweep for entries whose timer was lost (e.g. a backgrounded tab throttling timeouts). */
 function pruneExpired() {
   const now = Date.now();
+  // Prune stale post-message suppression timestamps so the map never grows unboundedly.
+  for (const [k, ts] of lastMessageAt) {
+    if (now - ts >= POST_MESSAGE_SUPPRESS_MS * 2) lastMessageAt.delete(k);
+  }
+  if (Object.keys(typing.byRoom).length === 0) return;
   let changed = false;
   setTyping(
     produce((s) => {

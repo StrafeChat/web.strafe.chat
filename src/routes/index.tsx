@@ -1,5 +1,4 @@
-import { onMount } from 'solid-js';
-import { Show } from 'solid-js';
+import { lazy, onMount, Show, Suspense } from 'solid-js';
 import { Router, Route, Navigate, A, useNavigate, useSearchParams } from '@solidjs/router';
 import { authGlassSurface } from '../components/auth/authLayout';
 import Login from '../pages/Login';
@@ -8,21 +7,22 @@ import Main from '../pages/Main';
 import HomePage from '../pages/HomePage';
 import FriendsPage from '../pages/FriendsPage';
 import NotesPage from '../pages/NotesPage';
-import DiscoverPage from '../pages/DiscoverPage';
 import SpacePage from '../pages/SpacePage';
 import RoomPage from '../pages/RoomPage';
-import MessageLinkPage from '../pages/MessageLinkPage';
-import InvitePage from '../pages/InvitePage';
-import AdminPage from '../pages/AdminPage';
-import OAuthAuthorizePage from '../pages/OAuthAuthorizePage';
-import VerifyEmailPage from '../pages/VerifyEmailPage';
-import ForgotPasswordPage from '../pages/ForgotPasswordPage';
-import ResetPasswordPage from '../pages/ResetPasswordPage';
-import ConfirmEmailPage from '../pages/ConfirmEmailPage';
-import DeleteAccountPage from '../pages/DeleteAccountPage';
-import PublicProfilePage from '../pages/PublicProfilePage';
-import SsoCallbackPage from '../pages/SsoCallbackPage';
-import SsoFinishPage from '../pages/SsoFinishPage';
+
+const DiscoverPage = lazy(() => import('../pages/DiscoverPage'));
+const MessageLinkPage = lazy(() => import('../pages/MessageLinkPage'));
+const InvitePage = lazy(() => import('../pages/InvitePage'));
+const AdminPage = lazy(() => import('../pages/AdminPage'));
+const OAuthAuthorizePage = lazy(() => import('../pages/OAuthAuthorizePage'));
+const VerifyEmailPage = lazy(() => import('../pages/VerifyEmailPage'));
+const ForgotPasswordPage = lazy(() => import('../pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('../pages/ResetPasswordPage'));
+const ConfirmEmailPage = lazy(() => import('../pages/ConfirmEmailPage'));
+const DeleteAccountPage = lazy(() => import('../pages/DeleteAccountPage'));
+const PublicProfilePage = lazy(() => import('../pages/PublicProfilePage'));
+const SsoCallbackPage = lazy(() => import('../pages/SsoCallbackPage'));
+const SsoFinishPage = lazy(() => import('../pages/SsoFinishPage'));
 import { setConnectionsCallback } from '../stores/connections';
 import { openUserSettings } from '../stores/userSettingsModal';
 import { StargateProvider } from '../components/StargateProvider';
@@ -92,7 +92,7 @@ function RootLayout(props: { children?: import('solid-js').JSX.Element }) {
         <Show when={!isDesktop()} fallback={<DesktopUpdateBanner />}>
           <UpdateAvailableBanner />
         </Show>
-        {props.children}
+        <Suspense fallback={<LoadingScreen />}>{props.children}</Suspense>
         <RecoveryModal />
         <E2eeEnvironmentModal />
         <ExternalLinkModal />

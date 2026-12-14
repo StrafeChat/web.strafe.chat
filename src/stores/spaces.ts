@@ -967,28 +967,23 @@ export function patchSpaceRoomNotifySettings(
   });
 }
 
-/** Update a space room last_message_id across cached space room lists. */
+/** Update a space room last_message_id across cached space room lists without replacing
+ * the parent map or arrays (which would re-trigger gateway subscription memos on every message). */
 export function updateSpaceRoomLastMessage(roomId: string, messageId: string): void {
-  setSpaces('spaceRoomsBySpaceId', (bySpaceId) => {
-    const next: Record<string, SpaceRoom[]> = {};
-    let changed = false;
-    for (const [sid, list] of Object.entries(bySpaceId)) {
-      let listChanged = false;
-      const updated = list.map((r) => {
-        if (r.id !== roomId) return r;
-        if (r.last_message_id === messageId) return r;
-        listChanged = true;
-        return {
-          ...r,
-          last_message_id: messageId,
-          ...(r.thread ? { thread: { ...r.thread, message_count: r.thread.message_count + 1 } } : {}),
-        };
-      });
-      next[sid] = listChanged ? updated : list;
-      changed = changed || listChanged;
+  const bySpaceId = spaces.spaceRoomsBySpaceId;
+  for (const sid of Object.keys(bySpaceId)) {
+    const list = bySpaceId[sid];
+    if (!list) continue;
+    const idx = list.findIndex((r) => r.id === roomId);
+    if (idx === -1) continue;
+    const room = list[idx];
+    if (room.last_message_id === messageId) return;
+    setSpaces('spaceRoomsBySpaceId', sid, idx, 'last_message_id', messageId);
+    if (room.thread) {
+      setSpaces('spaceRoomsBySpaceId', sid, idx, 'thread', 'message_count', room.thread.message_count + 1);
     }
-    return changed ? next : bySpaceId;
-  });
+    return;
+  }
 }
 
 /** Set a space channel's last_message_id to an exact value or clear it (null). Used when a

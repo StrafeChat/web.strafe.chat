@@ -71,13 +71,9 @@ export function hydrateRelationshipsFromReady(relsData: unknown[]): void {
 
 /** Update a user's presence from a PRESENCE_UPDATE WebSocket event. */
 export function updatePresence(userId: string, p: UserPresence): void {
-  setRelationships(
-    'relationships',
-    (rels: Relationship[]) =>
-      rels.map((r) =>
-        r.user.id === userId ? { ...r, user: { ...r.user, presence: p } } : r,
-      ),
-  );
+  const idx = relationships.relationships.findIndex((r) => r.user.id === userId);
+  if (idx === -1) return;
+  setRelationships('relationships', idx, 'user', 'presence', p);
 }
 
 export function friendDisplayName(rel: Relationship): string {

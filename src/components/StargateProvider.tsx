@@ -89,16 +89,17 @@ export const StargateProvider: Component<{ children?: import('solid-js').JSX.Ele
   });
 
   // When the socket comes back after a drop (mobile background, network blip), pull the
-  // latest messages for every room already open so anything missed while disconnected shows
-  // without waiting to re-enter the room. Quiet = merge in place, don't yank the scroll to
-  // the bottom. READY itself already refreshes rooms/spaces/relationships/presence.
+  // latest messages for the currently visible room rather than blasting parallel REST fetches
+  // for every room visited in the session (other rooms refresh lazily when visited).
   createEffect(
     on(
       () => stargate.ready,
       (ready, prev) => {
         if (!ready || prev !== false) return;
-        for (const roomId of Object.keys(messages.byRoom)) {
-          void loadMessages(roomId, undefined, undefined, { quiet: true });
+        const match = typeof window !== 'undefined' ? window.location.pathname.match(/\/rooms\/([^/?#]+)/) : null;
+        const activeRoomId = match?.[1];
+        if (activeRoomId && messages.byRoom[activeRoomId]) {
+          void loadMessages(activeRoomId, undefined, undefined, { quiet: true });
         }
       },
       { defer: true }

@@ -1,5 +1,5 @@
 import type { Component } from 'solid-js';
-import { For, Show, createMemo } from 'solid-js';
+import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import type { RoomParticipant } from '../../api/rooms';
 import type { SpaceRole } from '../../api/spaces';
 import { PresenceDot, presenceStatusLabel } from '../PresenceDot';
@@ -212,6 +212,87 @@ export const RoomMembersSidebar: Component<RoomMembersSidebarProps> = (props) =>
     canManageNicknames: props.canManageNicknames,
   });
 
+  // Virtualize space member lists once a space exceeds 120 members so 1,000-5,000+ member
+  // spaces mount only ~30 visible DOM rows instead of freezing the main thread.
+  type VirtualItem =
+    | { kind: 'header'; key: string; label: string; count: number; top: number; height: number }
+    | { kind: 'member'; key: string; p: RoomParticipant; dim: boolean; top: number; height: number };
+
+  const VIRTUALIZE_THRESHOLD = 120;
+  const HEADER_H = 30;
+  const ROW_H = 44;
+  const OVERSCAN = 8;
+
+  const isVirtualized = () => partitioned().kind === 'space' && props.participants.length > VIRTUALIZE_THRESHOLD;
+
+  const virtualLayout = createMemo(() => {
+    if (!isVirtualized()) return { items: [] as VirtualItem[], totalHeight: 0 };
+    const p = partitioned();
+    if (p.kind !== 'space') return { items: [] as VirtualItem[], totalHeight: 0 };
+    const items: VirtualItem[] = [];
+    let y = 0;
+    for (const sec of p.onlineSections) {
+      if (y > 0) y += 10;
+      items.push({ kind: 'header', key: `h:${sec.key}`, label: sec.label, count: sec.members.length, top: y, height: HEADER_H });
+      y += HEADER_H;
+      for (const m of sec.members) {
+        items.push({ kind: 'member', key: m.id, p: m, dim: false, top: y, height: ROW_H });
+        y += ROW_H;
+      }
+    }
+    if (p.offline.length > 0) {
+      if (y > 0) y += 10;
+      items.push({ kind: 'header', key: 'h:__offline', label: t('presence.offline'), count: p.offline.length, top: y, height: HEADER_H });
+      y += HEADER_H;
+      for (const m of p.offline) {
+        items.push({ kind: 'member', key: m.id, p: m, dim: true, top: y, height: ROW_H });
+        y += ROW_H;
+      }
+    }
+    return { items, totalHeight: y };
+  });
+
+  let scrollEl: HTMLDivElement | undefined;
+  const [scrollTop, setScrollTop] = createSignal(0);
+  const [viewportH, setViewportH] = createSignal(600);
+  onMount(() => {
+    const el = scrollEl;
+    if (!el) return;
+    setViewportH(el.clientHeight || 600);
+    const ro = new ResizeObserver((entries) => {
+      const h = entries[0]?.contentRect.height;
+      if (h) setViewportH(h);
+    });
+    ro.observe(el);
+    onCleanup(() => ro.disconnect());
+  });
+
+  const visibleVirtualItems = createMemo(() => {
+    const { items } = virtualLayout();
+    if (items.length === 0) return [] as VirtualItem[];
+    const topBound = Math.max(0, scrollTop() - OVERSCAN * ROW_H);
+    const bottomBound = scrollTop() + viewportH() + OVERSCAN * ROW_H;
+    // Binary search for first item whose bottom >= topBound.
+    let lo = 0;
+    let hi = items.length - 1;
+    let start = items.length;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (items[mid].top + items[mid].height >= topBound) {
+        start = mid;
+        hi = mid - 1;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    const out: VirtualItem[] = [];
+    for (let i = start; i < items.length; i++) {
+      if (items[i].top > bottomBound) break;
+      out.push(items[i]);
+    }
+    return out;
+  });
+
   return (
     <aside
       class={`absolute inset-y-0 end-0 z-30 flex w-[78vw] max-w-xs flex-col overflow-hidden shadow-2xl shadow-black/40 transition-transform duration-[280ms] ease-out md:static md:z-auto md:w-60 md:max-w-none md:shrink-0 md:translate-x-0 md:shadow-none ${
@@ -224,14 +305,22 @@ export const RoomMembersSidebar: Component<RoomMembersSidebarProps> = (props) =>
           <h2 class={appSectionLabel}>{t('room.members.section', { label: t('room.members.title'), count: props.participants.length })}</h2>
         </div>
       </Show>
-      <div class={`min-h-0 flex-1 space-y-4 overflow-y-auto p-2 ${showHeader() ? 'pt-3' : 'pt-3'}`}>
+      <div
+        ref={(el) => {
+          scrollEl = el;
+        }}
+        onScroll={(e) => {
+          if (isVirtualized()) setScrollTop(e.currentTarget.scrollTop);
+        }}
+        class={`min-h-0 flex-1 space-y-4 overflow-y-auto p-2 ${showHeader() ? 'pt-3' : 'pt-3'}`}
+      >
         <Show when={partitioned().kind === 'simple'}>
           <div class="space-y-0.5">
             <For each={simpleMembers()}>{(p) => <MemberRow p={p} {...rowProps()} dim={!isMemberOnline(p)} />}</For>
           </div>
         </Show>
 
-        <Show when={partitioned().kind === 'space'}>
+        <Show when={partitioned().kind === 'space' && !isVirtualized()}>
           <For each={sectionKeys()}>
             {(key) => {
               const members = () => sectionByKey().get(key)?.members ?? [];
@@ -249,6 +338,32 @@ export const RoomMembersSidebar: Component<RoomMembersSidebarProps> = (props) =>
               <For each={partitioned().offline}>{(p) => <MemberRow p={p} {...rowProps()} dim />}</For>
             </div>
           </Show>
+        </Show>
+
+        <Show when={isVirtualized()}>
+          <div class="relative w-full" style={{ height: `${virtualLayout().totalHeight}px` }}>
+            <For each={visibleVirtualItems()}>
+              {(item) => (
+                <div class="absolute inset-x-0" style={{ top: `${item.top}px` }}>
+                  <Show
+                    when={item.kind === 'member'}
+                    fallback={
+                      <SectionLabel
+                        label={(item as Extract<VirtualItem, { kind: 'header' }>).label}
+                        count={(item as Extract<VirtualItem, { kind: 'header' }>).count}
+                      />
+                    }
+                  >
+                    <MemberRow
+                      p={(item as Extract<VirtualItem, { kind: 'member' }>).p}
+                      {...rowProps()}
+                      dim={(item as Extract<VirtualItem, { kind: 'member' }>).dim}
+                    />
+                  </Show>
+                </div>
+              )}
+            </For>
+          </div>
         </Show>
       </div>
     </aside>

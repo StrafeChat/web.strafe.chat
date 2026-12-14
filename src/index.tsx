@@ -8,13 +8,8 @@ import 'solid-devtools';
 
 import App from './App';
 import en from './i18n/locales/en';
-import es from './i18n/locales/es';
-import ptBR from './i18n/locales/pt-BR';
-import fr from './i18n/locales/fr';
-import de from './i18n/locales/de';
-import ar from './i18n/locales/ar';
-import { applyDocumentLangDir, getInitialLanguage } from './i18n/config';
-import { bindI18nReactivity } from './i18n/t';
+import { SUPPORTED_LOCALES, applyDocumentLangDir, getInitialLanguage } from './i18n/config';
+import { bindI18nReactivity, loadLocale } from './i18n/t';
 import { isDesktop } from './desktop/env';
 import { restoreDesktopSession } from './desktop/accounts';
 import { installOverlayScrollbars } from './lib/overlayScrollbars';
@@ -35,13 +30,8 @@ installOverlayScrollbars();
 preventIOSFocusZoom();
 installLongPressContextMenu();
 
-const i18nResources = {
+const i18nResources: Record<string, { translation: Record<string, unknown> }> = {
   en: { translation: en },
-  es: { translation: es },
-  'pt-BR': { translation: ptBR },
-  fr: { translation: fr },
-  de: { translation: de },
-  ar: { translation: ar },
 };
 
 function start() {
@@ -52,7 +42,7 @@ function start() {
         options={{
           resources: i18nResources,
           fallbackLng: 'en',
-          supportedLngs: Object.keys(i18nResources),
+          supportedLngs: Array.from(SUPPORTED_LOCALES),
           interpolation: { escapeValue: false },
         }}
       >
@@ -61,6 +51,12 @@ function start() {
     ),
     root!,
   );
+  // Load non-English active locale lazily so the other 5 locale files stay out of the main bundle.
+  if (initialLng !== 'en') {
+    void loadLocale(initialLng).then(() => {
+      void import('i18next').then(({ default: i18next }) => i18next.changeLanguage(initialLng));
+    });
+  }
 }
 
 // The desktop app first puts back a session its storage lost (desktop/accounts.ts); the

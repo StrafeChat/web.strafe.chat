@@ -82,6 +82,16 @@ export default defineConfig({
   },
   build: {
     target: 'esnext',
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/livekit-client')) return 'vendor-livekit';
+          if (id.includes('node_modules/solid-js') || id.includes('node_modules/@solidjs/')) return 'vendor-solid';
+          if (id.includes('node_modules/i18next') || id.includes('node_modules/@mbarzda/solid-i18next')) return 'vendor-i18n';
+          if (id.includes('node_modules/@matrix-org/matrix-sdk-crypto-wasm')) return 'vendor-e2ee';
+        },
+      },
+    },
   },
   // SPA fallback for path-based routing (no hash)
   appType: 'spa',

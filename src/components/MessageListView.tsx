@@ -299,6 +299,11 @@ export const MessageList: Component<MessageListProps> = (props) => {
   // referenced_message.author), so a sender or mention the client never cached still
   // resolves to a name + avatar. Same reference when nothing new is added.
   const resolvedParticipants = createMemo(() => augmentParticipants(props.participants, props.messages));
+  const participantsById = createMemo(() => {
+    const map = new Map<string, RoomParticipant>();
+    for (const p of resolvedParticipants() ?? []) map.set(p.id, p);
+    return map;
+  });
   // Whether a message pings the current user - reads the server-authoritative signal
   // (mention_everyone / the resolved `mentions` list, which includes the author's own id when
   // they @mention themselves). Your own messages highlight too when they actually mention you
@@ -1171,7 +1176,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
               // A webhook has no roles (and a bridged person must not wear the bot's colour);
               // a bridged person may carry their own when the bridge allows colours.
               if (msg.webhook_id) return sender().colour;
-              const p = resolvedParticipants()?.find((x) => x.id === msg.sender_id);
+              const p = participantsById().get(msg.sender_id);
               return memberNameColorHex((p as { roles?: string[] } | undefined)?.roles, props.spaceRoles);
             };
             /** `text-foreground` must yield to the role colour, not fight it. */

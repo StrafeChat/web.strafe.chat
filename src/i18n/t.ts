@@ -41,9 +41,27 @@ export function isRtl(): boolean {
   return i18next.dir(currentLanguage()) === 'rtl';
 }
 
+const localeLoaders: Record<string, () => Promise<{ default: Record<string, unknown> }>> = {
+  es: () => import('./locales/es'),
+  'pt-BR': () => import('./locales/pt-BR'),
+  fr: () => import('./locales/fr'),
+  de: () => import('./locales/de'),
+  ar: () => import('./locales/ar'),
+};
+
+/** Dynamically load a non-English locale bundle and register it with i18next. */
+export async function loadLocale(lng: string): Promise<void> {
+  if (lng === 'en' || i18next.hasResourceBundle(lng, 'translation')) return;
+  const loader = localeLoaders[lng];
+  if (!loader) return;
+  const mod = await loader();
+  i18next.addResourceBundle(lng, 'translation', mod.default, true, true);
+}
+
 /** Switch the UI language and remember it on this device. */
 export async function setLanguage(next: string): Promise<void> {
   if (!SUPPORTED_LOCALES.has(next)) return;
+  await loadLocale(next);
   await i18next.changeLanguage(next);
   try {
     localStorage.setItem(I18N_STORAGE_KEY, next);

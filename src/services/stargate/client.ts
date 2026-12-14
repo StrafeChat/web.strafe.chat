@@ -2,6 +2,7 @@
  * Stargate WebSocket client – connects when authenticated, handles reconnection.
  */
 
+import { batch } from 'solid-js';
 import { Op } from '../../types/stargate';
 import { setStargateStatus, setStargateReady, setStargateLastEvent } from '../../stores/stargate';
 import { stargateUrl } from '../../lib/runtimeConfig';
@@ -219,37 +220,38 @@ export function connectStargate(token: string): void {
       switch (msg.op) {
         case Op.Ready: {
           const ready = msg.d as ReadyPayload;
-          setStargateReady(true, ready);
-          try {
-            readyHandler?.(ready);
-          } catch (e) {
-            console.error('Stargate ready handler error:', e);
-          }
+          batch(() => {
+            setStargateReady(true, ready);
+            try {
+              readyHandler?.(ready);
+            } catch (e) {
+              console.error('Stargate ready handler error:', e);
+            }
+          });
           break;
         }
         case Op.Event: {
-          setStargateLastEvent();
           const evt = msg.d as { t?: string; space_id?: string; room_id?: string; user_id?: string; d?: unknown };
           const eventType = evt?.t ?? (msg as { t?: string }).t;
-          if (eventType) {
-            for (const h of eventHandlers) {
-              try {
-                // The envelope's ids mean what they say: space_id is the space (absent for a
-                // PM), room_id the room (absent for a space-wide event). Older gateways put the
-                // channel id in space_id and this once fell back to it for room_id, which would
-                // now hand a space-wide event the space id as its room.
-                h({
-                  t: typeof eventType === 'string' ? eventType : 'UNKNOWN',
-                  space_id: evt?.space_id,
-                  room_id: evt?.room_id,
-                  user_id: evt?.user_id,
-                  d: evt,
-                });
-              } catch (e) {
-                console.error('Stargate event handler error:', e);
+          batch(() => {
+            setStargateLastEvent();
+            if (eventType) {
+              const payload = {
+                t: typeof eventType === 'string' ? eventType : 'UNKNOWN',
+                space_id: evt?.space_id,
+                room_id: evt?.room_id,
+                user_id: evt?.user_id,
+                d: evt,
+              };
+              for (const h of eventHandlers) {
+                try {
+                  h(payload);
+                } catch (e) {
+                  console.error('Stargate event handler error:', e);
+                }
               }
             }
-          }
+          });
           break;
         }
         case Op.Pong:
