@@ -2313,6 +2313,7 @@ export default {
     signInBody: 'You need to sign in before you can authorize this application.',
     signIn: 'Sign in',
     invalidRequest: 'This authorization request is invalid or has expired.',
+    invalidRedirect: "This application sent you back to an address it hasn't registered. If you made it, add that redirect URI to the application in Settings → Developers.",
     failed: 'Something went wrong. Please try again.',
     scopes: {
       identify: 'Access your username, avatar and account ID',

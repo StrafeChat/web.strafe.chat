@@ -2356,6 +2356,7 @@ export default {
     signInBody: 'Você precisa entrar antes de autorizar este aplicativo.',
     signIn: 'Entrar',
     invalidRequest: 'Esta solicitação de autorização é inválida ou expirou.',
+    invalidRedirect: 'Este aplicativo quer te enviar de volta para um endereço que ele não registrou. Se você o criou, adicione essa URI de redirecionamento ao aplicativo em Configurações → Desenvolvedores.',
     failed: 'Algo deu errado. Tente novamente.',
     scopes: {
       identify: 'Acessar seu nome de usuário, avatar e ID da conta',

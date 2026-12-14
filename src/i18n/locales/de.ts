@@ -2311,6 +2311,7 @@ export default {
     signInBody: 'Du musst dich anmelden, bevor du diese Anwendung autorisieren kannst.',
     signIn: 'Anmelden',
     invalidRequest: 'Diese Autorisierungsanfrage ist ungültig oder abgelaufen.',
+    invalidRedirect: 'Diese Anwendung will dich an eine Adresse zurückschicken, die sie nicht registriert hat. Wenn du sie erstellt hast, füge diese Weiterleitungs-URI der Anwendung unter Einstellungen → Entwickler hinzu.',
     failed: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
     scopes: {
       identify: 'Auf deinen Benutzernamen, Avatar und deine Konto-ID zugreifen',

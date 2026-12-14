@@ -2355,6 +2355,7 @@ export default {
     signInBody: 'Vous devez vous connecter avant de pouvoir autoriser cette application.',
     signIn: 'Se connecter',
     invalidRequest: 'Cette demande d\'autorisation est invalide ou a expiré.',
+    invalidRedirect: "Cette application veut vous renvoyer vers une adresse qu'elle n'a pas enregistrée. Si vous l'avez créée, ajoutez cette URI de redirection à l'application dans Paramètres → Développeurs.",
     failed: 'Une erreur est survenue. Veuillez réessayer.',
     scopes: {
       identify: 'Accéder à votre nom d\'utilisateur, votre avatar et votre identifiant de compte',

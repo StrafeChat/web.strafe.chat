@@ -2355,6 +2355,7 @@ export default {
     signInBody: 'Debes iniciar sesión antes de poder autorizar esta aplicación.',
     signIn: 'Iniciar sesión',
     invalidRequest: 'Esta solicitud de autorización no es válida o ha caducado.',
+    invalidRedirect: 'Esta aplicación quiere devolverte a una dirección que no ha registrado. Si la creaste tú, añade esa URI de redirección a la aplicación en Ajustes → Desarrolladores.',
     failed: 'Algo salió mal. Inténtalo de nuevo.',
     scopes: {
       identify: 'Acceder a tu nombre de usuario, avatar e ID de cuenta',

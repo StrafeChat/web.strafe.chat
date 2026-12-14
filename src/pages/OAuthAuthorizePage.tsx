@@ -81,14 +81,18 @@ const OAuthAuthorizePage: Component = () => {
     () => (auth.token && query().client_id ? query() : null),
     (q) => getAuthorizeInfo(q),
   );
+  // Read through this, never info(): a failed resource rethrows on every read, and the reads
+  // in the effects below sit outside the ErrorBoundary - a refused request (an unregistered
+  // redirect_uri, say) escaped as an uncaught error and left the card on "Loading" for good.
+  const data = () => (info.state === 'errored' ? undefined : info());
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal('');
   // The bot install, once it happened without a redirect to go to.
   const [installed, setInstalled] = createSignal<{ spaceId: string; spaceName: string } | null>(null);
 
   // ---- bot install state ----
-  const wantsBot = () => !!info()?.bot;
-  const targets = () => info()?.spaces ?? [];
+  const wantsBot = () => !!data()?.bot;
+  const targets = () => data()?.spaces ?? [];
   const [spaceId, setSpaceId] = createSignal('');
   const [granted, setGranted] = createSignal<number>(0);
   const spaceLocked = () => params.disable_space_select === 'true' && targets().some((s) => s.id === params.space_id);
@@ -96,7 +100,7 @@ const OAuthAuthorizePage: Component = () => {
   const grantable = () => parsePerm(selectedTarget()?.grantable_permissions);
   /** The permission rows the application asked for, in the role editor's order. */
   const requestedRows = createMemo(() => {
-    const bits = parsePerm(info()?.permissions);
+    const bits = parsePerm(data()?.permissions);
     return SPACE_ROLE_PERM_ROWS.filter((r) => hasPerm(bits, r.bit));
   });
   const canGrant = (bit: number) => hasAnyPerm(grantable(), orPerms(bit, PermAdministrator));
@@ -105,14 +109,14 @@ const OAuthAuthorizePage: Component = () => {
   // request is known, and re-seed the permissions when the space changes: what can be
   // granted differs per space.
   createEffect(() => {
-    const d = info();
+    const d = data();
     if (!d?.bot) return;
     const list = d.spaces ?? [];
     const preferred = list.find((s) => s.id === params.space_id)?.id ?? list[0]?.id ?? '';
     setSpaceId(preferred);
   });
   createEffect(() => {
-    const d = info();
+    const d = data();
     if (!d?.bot) return;
     const g = grantable();
     // An Administrator may grant everything asked for; anyone else only what they hold.
@@ -127,6 +131,7 @@ const OAuthAuthorizePage: Component = () => {
   function describeError(e: unknown): string {
     if (isApiError(e)) {
       if (e.message === 'access_denied' && e.description?.includes('private')) return t('oauth.botPrivate');
+      if (e.description === 'invalid redirect_uri') return t('oauth.invalidRedirect');
       if (e.description) return e.description;
       if (e.message === 'invalid_scope' || e.message === 'invalid_client') return t('oauth.invalidRequest');
     }
@@ -217,10 +222,18 @@ const OAuthAuthorizePage: Component = () => {
               )}
             >
               <Show
-                when={info()}
+                when={data()}
                 fallback={
                   <CardContent class={`${authCardContentClass} min-h-40`}>
-                    <p class="text-center text-sm text-muted-foreground">{t('common.loading')}</p>
+                    <Show
+                      when={info.state === 'errored' || !query().client_id}
+                      fallback={<p class="text-center text-sm text-muted-foreground">{t('common.loading')}</p>}
+                    >
+                      <div class="text-center">
+                        <i class="fa-solid fa-triangle-exclamation mb-2 text-2xl text-destructive" aria-hidden="true" />
+                        <p class="text-sm text-foreground">{info.error ? describeError(info.error) : t('oauth.invalidRequest')}</p>
+                      </div>
+                    </Show>
                   </CardContent>
                 }
               >
