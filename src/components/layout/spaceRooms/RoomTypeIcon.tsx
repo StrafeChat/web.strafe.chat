@@ -19,7 +19,8 @@ const HashIcon = () => (
   </svg>
 );
 
-const SpeakerIcon = () => (
+/** A voice room's speaker; exported for the room header, which shows the same icon. */
+export const SpeakerIcon = () => (
   <svg class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
     <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />

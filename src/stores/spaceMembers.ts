@@ -1,4 +1,4 @@
-import { createStore, produce } from 'solid-js/store';
+import { createStore, produce, reconcile } from 'solid-js/store';
 import { listSpaceMembers, SPACE_PROFILE_KEYS, type SpaceMember, type SpaceProfileFields } from '../api/spaces';
 import { onStargateEvent } from '../services/stargate/client';
 import { registerUserIdentity } from './federationIds';
@@ -42,7 +42,11 @@ export function ensureSpaceMembers(spaceId: string, opts: { force?: boolean } = 
     setSpaceMembers('loading', spaceId, true);
     try {
       const list = await listSpaceMembers(spaceId);
-      setSpaceMembers('bySpaceId', spaceId, list);
+      // Merged by id, not swapped in: the same member keeps the same object, so the member
+      // list keeps its rows (and their avatars) instead of rebuilding them all. This runs on
+      // every send to an encrypted space room once the list is two minutes old, and on
+      // reconnect; a swap blanked every avatar in the sidebar each time.
+      setSpaceMembers('bySpaceId', spaceId, reconcile(list, { key: 'id' }));
       setSpaceMembers('loadedAt', spaceId, Date.now());
       // Seed the global presence map so the status dot agrees with the online/offline
       // grouping - without this a member the sidebar lists as online showed an offline

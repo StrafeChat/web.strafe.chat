@@ -824,7 +824,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                   rows={1}
                   enterkeyhint={isTouchKeyboard() ? 'enter' : 'send'}
                   spellcheck={settings.spellcheck}
-                  class={`relative box-border block min-h-12 w-full resize-none overflow-hidden rounded-lg border border-input bg-transparent text-transparent caret-foreground placeholder:text-muted-foreground transition-colors focus:border-input focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed ${composerTextClass(slowmodeLeft() > 0)} ${
+                  class={`relative box-border block min-h-12 w-full resize-none overflow-hidden rounded-lg border border-input bg-transparent text-transparent caret-foreground placeholder:text-muted-foreground placeholder:truncate transition-colors focus:border-input focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed ${composerTextClass(slowmodeLeft() > 0)} ${
                     hasTopStrip() ? 'rounded-t-none' : ''
                   }`}
                   disabled={props.disabled}

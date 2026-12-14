@@ -128,6 +128,7 @@ import { resolveProfile } from '../lib/spaceProfile';
 import { VoiceStage } from '../components/voice/VoiceStage';
 import { voiceStatesForRoom } from '../stores/voice';
 import { t } from '../i18n';
+import { SpeakerIcon } from '../components/layout/spaceRooms/RoomTypeIcon';
 import { translateCaughtApiError } from '../lib/formatApiError';
 import { isApiError } from '../api/ApiError';
 
@@ -1145,6 +1146,12 @@ const SpacePage: Component = () => {
           <div class={`${appPageHeader} justify-between gap-3`}>
             <div class="flex min-w-0 flex-1 items-center gap-2">
               <MobileRailsOpenButton />
+              {/* A voice room is named with its speaker, as a text room is with its hash. */}
+              <Show when={isVoiceChannel()}>
+                <span aria-hidden="true">
+                  <SpeakerIcon />
+                </span>
+              </Show>
               <h1 class={`min-w-0 truncate ${appPageTitle}`}>{headerName()}</h1>
             </div>
           </div>

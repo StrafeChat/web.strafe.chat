@@ -295,7 +295,15 @@ export const RoomsBar: Component = () => {
                     name={roomDisplayName(room, currentUserId())}
                     bot={!isGroup() && otherParticipant()?.bot === true}
                     system={!isGroup() && otherParticipant()?.system === true}
-                    subtitle={!isGroup() ? subtitle() : undefined}
+                    // A group shows how many are in it, as chat apps do: its name alone does not
+                    // tell a three-person group from a thirty-person one.
+                    subtitle={
+                      !isGroup()
+                        ? subtitle()
+                        : room.participants?.length
+                          ? t('discover.members', { count: room.participants.length })
+                          : undefined
+                    }
                     activity={!isGroup() ? activityOf(otherParticipant()?.id) : undefined}
                     href={`/rooms/${room.id}`}
                     roomId={room.id}

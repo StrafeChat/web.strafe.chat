@@ -20,6 +20,40 @@ interface MessageAvatarBase {
  */
 export type MessageAvatarProps = MessageAvatarBase & ({ user: AvatarUser; initial?: never } | { initial: true; user?: never });
 
+/**
+ * Still frames already drawn, by URL. A still avatar paints into a canvas only after its image
+ * loads and decodes, which is never immediate, so every avatar that mounted again (a member
+ * list row moving from Offline to Online, a list rebuilt) showed blank for a moment even when
+ * the image was cached. Drawn from here, it paints in its first frame. Capped: 128x128 frames
+ * are 64 KiB each, so this holds about 10 MiB at most; the least recently used go first.
+ */
+const STILL_SIZE = 128;
+const STILL_CACHE_MAX = 160;
+const stillCache = new Map<string, HTMLCanvasElement>();
+
+function cachedStill(url: string): HTMLCanvasElement | undefined {
+  const frame = stillCache.get(url);
+  if (frame) {
+    stillCache.delete(url);
+    stillCache.set(url, frame);
+  }
+  return frame;
+}
+
+function rememberStill(url: string, source: HTMLCanvasElement): void {
+  const frame = document.createElement('canvas');
+  frame.width = STILL_SIZE;
+  frame.height = STILL_SIZE;
+  frame.getContext('2d')?.drawImage(source, 0, 0);
+  stillCache.delete(url);
+  stillCache.set(url, frame);
+  while (stillCache.size > STILL_CACHE_MAX) {
+    const oldest = stillCache.keys().next().value;
+    if (oldest === undefined) break;
+    stillCache.delete(oldest);
+  }
+}
+
 export const MessageAvatar: Component<MessageAvatarProps> = (props) => {
   // URLs that failed to load in this avatar. A broken custom avatar falls back to the default,
   // and a broken default (an instance whose web root does not serve it) to the letter.
@@ -78,6 +112,13 @@ export const MessageAvatar: Component<MessageAvatarProps> = (props) => {
     const canvas = still;
     if (!props.hoverPlay || !url || !canvas) return;
     setFrameReady(false);
+    const known = cachedStill(url);
+    if (known) {
+      canvas.width = STILL_SIZE;
+      canvas.height = STILL_SIZE;
+      canvas.getContext('2d')?.drawImage(known, 0, 0);
+      return;
+    }
     let cancelled = false;
     const image = new Image();
     image.decoding = 'async';
@@ -93,11 +134,12 @@ export const MessageAvatar: Component<MessageAvatarProps> = (props) => {
           const edge = Math.min(width, height);
           const context = canvas.getContext('2d');
           if (!context) return;
-          canvas.width = 128;
-          canvas.height = 128;
-          context.clearRect(0, 0, 128, 128);
+          canvas.width = STILL_SIZE;
+          canvas.height = STILL_SIZE;
+          context.clearRect(0, 0, STILL_SIZE, STILL_SIZE);
           try {
-            context.drawImage(image, (width - edge) / 2, (height - edge) / 2, edge, edge, 0, 0, 128, 128);
+            context.drawImage(image, (width - edge) / 2, (height - edge) / 2, edge, edge, 0, 0, STILL_SIZE, STILL_SIZE);
+            rememberStill(url, canvas);
           } catch {
             markFailed(url);
           }

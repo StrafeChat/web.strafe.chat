@@ -6,7 +6,7 @@ import { PresenceDot, presenceStatusLabel } from '../PresenceDot';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { activityOf, customStatusOf, presence } from '../../stores/presence';
 import { PlayingText } from '../ActivityStatus';
-import { showContextMenu, type ContextMenuItem } from '../../stores/contextMenu';
+import { showContextMenu } from '../../stores/contextMenu';
 import { buildUserMenuItems, buildSpaceModerationItems } from '../../lib/userContextMenu';
 import type { SpaceModerationContext } from '../../lib/userContextMenu';
 import { appActivityRail, appSectionLabel } from '../../theme/appChrome';
@@ -94,7 +94,7 @@ function buildSpaceOnlineSections(
   online: RoomParticipant[],
   roles: SpaceRole[],
   sortByDisplayName: MemberCompare
-): { label: string; members: RoomParticipant[] }[] {
+): OnlineSection[] {
   const groupMap = new Map<string, RoomParticipant[]>();
   for (const p of online) {
     const hr = highestHoistedRole(getMemberRoleIds(p), roles);
@@ -104,24 +104,28 @@ function buildSpaceOnlineSections(
   }
 
   const hoistedSorted = [...roles].filter((r) => r.hoist).sort((a, b) => b.position - a.position);
-  const sections: { label: string; members: RoomParticipant[] }[] = [];
+  const sections: OnlineSection[] = [];
 
   for (const r of hoistedSorted) {
     const members = groupMap.get(r.id);
     if (members?.length) {
       members.sort(sortByDisplayName);
-      sections.push({ label: r.name, members });
+      sections.push({ key: r.id, label: r.name, members });
     }
   }
 
   const ungrouped = groupMap.get('__none__');
   if (ungrouped?.length) {
     ungrouped.sort(sortByDisplayName);
-    sections.push({ label: t('presence.online'), members: ungrouped });
+    sections.push({ key: '__none__', label: t('presence.online'), members: ungrouped });
   }
 
   return sections;
 }
+
+/** `key` is the hoisted role's id (or `__none__`): what the list is keyed by, so a section
+ * keeps its rows when the list is rebuilt. */
+type OnlineSection = { key: string; label: string; members: RoomParticipant[] };
 
 type Partitioned =
   | {
@@ -131,7 +135,7 @@ type Partitioned =
     }
   | {
       kind: 'space';
-      onlineSections: { label: string; members: RoomParticipant[] }[];
+      onlineSections: OnlineSection[];
       offline: RoomParticipant[];
     };
 
@@ -172,10 +176,13 @@ export const RoomMembersSidebar: Component<RoomMembersSidebarProps> = (props) =>
   // to satisfy the linter and avoid accidental property access on the wrong branch.
   const spaceOnlineSections = createMemo(() => {
     const p = partitioned();
-    return p.kind === 'space'
-      ? p.onlineSections
-      : ([] as { label: string; members: RoomParticipant[] }[]);
+    return p.kind === 'space' ? p.onlineSections : ([] as OnlineSection[]);
   });
+  // <For> matches items by identity, and the sections are new objects on every pass (each
+  // presence change in the space makes one). Iterating them directly rebuilt every row and
+  // blanked every avatar; iterating their keys keeps each section, and its rows, in place.
+  const sectionKeys = createMemo(() => spaceOnlineSections().map((s) => s.key));
+  const sectionByKey = createMemo(() => new Map(spaceOnlineSections().map((s) => [s.key, s])));
 
   // Group DMs (no space roles) show one flat "Members" list, online first then offline
   // (dimmed) - the Online / Offline sub-headers read as clutter for a handful of people.
@@ -225,13 +232,16 @@ export const RoomMembersSidebar: Component<RoomMembersSidebarProps> = (props) =>
         </Show>
 
         <Show when={partitioned().kind === 'space'}>
-          <For each={spaceOnlineSections()}>
-            {(sec) => (
-              <div class="space-y-0.5">
-                <SectionLabel label={sec.label} count={sec.members.length} />
-                <For each={sec.members}>{(p) => <MemberRow p={p} {...rowProps()} />}</For>
-              </div>
-            )}
+          <For each={sectionKeys()}>
+            {(key) => {
+              const members = () => sectionByKey().get(key)?.members ?? [];
+              return (
+                <div class="space-y-0.5">
+                  <SectionLabel label={sectionByKey().get(key)?.label ?? ''} count={members().length} />
+                  <For each={members()}>{(p) => <MemberRow p={p} {...rowProps()} />}</For>
+                </div>
+              );
+            }}
           </For>
           <Show when={partitioned().offline.length > 0}>
             <div class="space-y-0.5">
