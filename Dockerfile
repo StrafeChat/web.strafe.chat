@@ -16,6 +16,9 @@ ARG VCS_REF
 RUN STRAFE_BUILD_REVISION="$VCS_REF" npm run build
 
 FROM nginx:1.30-alpine
+# A new value (deploy's update.sh sets one each run) re-applies Alpine's package updates
+# instead of reusing the layer from the first build.
+ARG OS_PACKAGES_REFRESH=
 RUN apk upgrade --no-cache
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
