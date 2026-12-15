@@ -2354,6 +2354,14 @@ export default {
     openSpace: 'Open space',
     done: 'Done',
   },
+  botInstall: {
+    title: 'Add {{bot}} to a space',
+    searchSpaces: 'Search spaces…',
+    noMatch: 'No matching spaces.',
+    addedBody: '{{bot}} is now a member of {{space}}.',
+    continue: 'Continue',
+    goToSpace: 'Go to space',
+  },
   settings: {
     developers: {
       deleteConfirmBot: 'Delete "{{name}}"? Its bot account @{{bot}} is deleted with it: it leaves every space it is in and its username becomes free for anyone to take. Its messages stay and show as Deleted User. This cannot be undone.',

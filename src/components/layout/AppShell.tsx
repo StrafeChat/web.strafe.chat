@@ -15,6 +15,7 @@ import { NicknameDialog } from '../NicknameDialog';
 import { ReportDialog } from '../ReportDialog';
 import { ForwardMessageDialog } from '../ForwardMessageDialog';
 import { FollowAnnouncementDialog } from '../FollowAnnouncementDialog';
+import { BotInstallDialog } from '../BotInstallDialog';
 import { UserProfileFullModal } from '../UserProfileFullModal';
 import { MediaViewer } from '../media/MediaViewer';
 import { IncomingCallModal, ScreenShareDialog, VoiceDock, VoiceStatsPopover, VoiceUserMenu } from '../voice';
@@ -284,6 +285,7 @@ export const AppShell: Component<AppShellProps> = (props) => {
       <ReportDialog />
       <ForwardMessageDialog />
       <FollowAnnouncementDialog />
+      <BotInstallDialog />
       <MediaViewer />
     </div>
   );

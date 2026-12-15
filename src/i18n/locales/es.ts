@@ -2396,6 +2396,14 @@ export default {
     openSpace: 'Abrir espacio',
     done: 'Listo',
   },
+  botInstall: {
+    title: 'Añadir {{bot}} a un espacio',
+    searchSpaces: 'Buscar espacios…',
+    noMatch: 'Ningún espacio coincide.',
+    addedBody: '{{bot}} ahora es miembro de {{space}}.',
+    continue: 'Continuar',
+    goToSpace: 'Ir al espacio',
+  },
   settings: {
     developers: {
       deleteConfirmBot: '¿Eliminar "{{name}}"? Su cuenta de bot @{{bot}} se elimina con ella: sale de todos los espacios en los que está y su nombre de usuario queda libre para cualquiera. Sus mensajes se quedan y aparecen como Usuario eliminado. No se puede deshacer.',

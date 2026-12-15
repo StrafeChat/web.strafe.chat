@@ -12,7 +12,6 @@ import {
   updateBotProfile,
   uploadBotAvatar,
   uploadBotBanner,
-  authorizeUrl,
   shareableAuthorizeUrl,
   scopeKey,
   OAUTH_SCOPES,
@@ -37,7 +36,7 @@ import { BotDiscoverSection } from './BotDiscoverSection';
 import { formatDate, t } from '../../i18n';
 import { publicWebOrigin } from '../../lib/runtimeConfig';
 import { isDesktop } from '../../desktop/env';
-import { openAppWindow } from '../../lib/openWindow';
+import { openAuthorize } from '../../stores/botInstall';
 
 /** A client secret or bot token the server returned once; kept in memory only until dismissed. */
 interface Secret {
@@ -410,14 +409,14 @@ export const DevelopersSettingsPage: Component = () => {
     const opts = installOptions();
     return opts ? shareableAuthorizeUrl(opts) : '';
   };
-  /** Following one of these links yourself. The links carry the instance's public address so
-   * they work when shared, but in the desktop app that address opens in the system browser,
-   * signed out - so there the consent page opens in the app's own window instead, as the
-   * profile's "Add to Space" does. A browser just follows the link. */
-  function openHereOnDesktop(e: MouseEvent, opts: AuthorizeUrlOptions | null) {
-    if (!opts || !isDesktop()) return;
+  /** Following one of these links yourself: plain bot installs open the in-app dialog
+   * directly (both web and desktop), while full OAuth2 flows with redirects or extra scopes
+   * open the authorize page in an app window. On the web, modifier-clicks still open a tab. */
+  function followAuthorizeLink(e: MouseEvent, opts: AuthorizeUrlOptions | null) {
+    if (!opts) return;
+    if (!isDesktop() && (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
     e.preventDefault();
-    openAppWindow(authorizeUrl(opts));
+    openAuthorize(opts);
   }
 
   return (
@@ -655,7 +654,7 @@ export const DevelopersSettingsPage: Component = () => {
                   href={installUrl()}
                   target="_blank"
                   rel="noopener"
-                  onClick={(e) => openHereOnDesktop(e, installOptions())}
+                  onClick={(e) => followAuthorizeLink(e, installOptions())}
                   class="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
                 >
                   <i class="fa-solid fa-plus text-[10px]" aria-hidden="true" /> {t('settings.developers.addToSpace')}
@@ -906,7 +905,7 @@ export const DevelopersSettingsPage: Component = () => {
                     href={generatedUrl()}
                     target="_blank"
                     rel="noopener"
-                    onClick={(e) => openHereOnDesktop(e, generatedOptions())}
+                    onClick={(e) => followAuthorizeLink(e, generatedOptions())}
                     class="inline-flex h-8 shrink-0 items-center rounded-lg border border-border px-3 text-xs font-medium text-foreground hover:bg-muted/40"
                   >
                     {t('settings.developers.openUrl')}

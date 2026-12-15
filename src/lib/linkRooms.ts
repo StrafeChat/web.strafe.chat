@@ -1,4 +1,5 @@
 import type { SpaceRoom } from '../api/spaces';
+import { botInstallFromUrl, openBotInstall } from '../stores/botInstall';
 import { isExternalLink, requestOpenExternalLink } from '../stores/externalLink';
 import { requestNavigate } from './notifications';
 import { openRoomLink } from './openRoomLink';
@@ -15,6 +16,11 @@ export function openLinkRoom(room: Pick<SpaceRoom, 'link_url'>): void {
   const roomLink = roomLinkFromUrl(url);
   if (roomLink) {
     void openRoomLink(roomLink);
+    return;
+  }
+  const install = botInstallFromUrl(url);
+  if (install) {
+    openBotInstall(install);
     return;
   }
   if (!isExternalLink(url)) {

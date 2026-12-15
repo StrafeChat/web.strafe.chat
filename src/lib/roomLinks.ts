@@ -118,7 +118,7 @@ function pageLocation(): Location | undefined {
 
 /** The page's own origin (compared by parts: tauri://localhost has a "null" origin in some
  * parsers), or the instance address its shared links are built on. */
-function isThisInstance(u: URL): boolean {
+export function isThisInstanceUrl(u: URL): boolean {
   const loc = pageLocation();
   if (loc?.host && u.protocol === loc.protocol && u.host === loc.host) return true;
   if (!loc || (u.protocol !== 'http:' && u.protocol !== 'https:')) return false;
@@ -166,7 +166,7 @@ export function roomLinkFromUrl(href: string): RoomLink | null {
   }
   const path = parseRoomLinkPath(u.pathname);
   if (!path) return null;
-  if (isThisInstance(u)) return path;
+  if (isThisInstanceUrl(u)) return path;
   const mirror = mirroredRoom(u, path.roomId);
   return mirror ? { roomId: mirror.roomId, spaceId: mirror.spaceId, messageId: path.messageId } : null;
 }

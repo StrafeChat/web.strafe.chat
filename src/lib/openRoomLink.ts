@@ -15,6 +15,7 @@ import { isDesktop } from '../desktop/env';
 import { confirmDialog } from '../stores/confirmDialog';
 import { jumpToMessage, loadMessages, messages } from '../stores/messages';
 import { requestNavigate } from './notifications';
+import { botInstallFromUrl, openBotInstall } from '../stores/botInstall';
 import { resolveRoomLink, roomLinkFromUrl, roomLinkPath, type RoomLink, type RoomLinkTarget } from './roomLinks';
 import { t } from '../i18n';
 
@@ -93,6 +94,12 @@ export function installRoomLinkInterceptor(): () => void {
     // Only links meant to leave the page: the app's own navigation (<A> in the room lists)
     // routes itself.
     if (!a || a.target !== '_blank' || a.hasAttribute('download')) return;
+    const install = botInstallFromUrl(a.href);
+    if (install) {
+      e.preventDefault();
+      openBotInstall(install);
+      return;
+    }
     const link = roomLinkFromUrl(a.href);
     if (!link) return;
     e.preventDefault();

@@ -2580,6 +2580,14 @@ export default {
     openSpace: 'فتح المساحة',
     done: 'تم',
   },
+  botInstall: {
+    title: 'إضافة {{bot}} إلى مساحة',
+    searchSpaces: 'البحث في المساحات…',
+    noMatch: 'لا توجد مساحات مطابقة.',
+    addedBody: '{{bot}} أصبح الآن عضواً في {{space}}.',
+    continue: 'متابعة',
+    goToSpace: 'الانتقال إلى المساحة',
+  },
   settings: {
     developers: {
       deleteConfirmBot: 'حذف "{{name}}"؟ يُحذف معه حساب البوت @{{bot}}: يغادر كل مساحة هو فيها ويصبح اسم المستخدم متاحًا لأي شخص. تبقى رسائله وتظهر باسم مستخدم محذوف. لا يمكن التراجع عن ذلك.',

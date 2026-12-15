@@ -13,7 +13,8 @@ import { PresenceDot } from './PresenceDot';
 import { ProfileActivity } from './ActivityStatus';
 import { activityOf } from '../stores/presence';
 import { createPM } from '../api/rooms';
-import { authorizeUrl, getPublicApplication } from '../api/developers';
+import { getPublicApplication } from '../api/developers';
+import { openBotInstall } from '../stores/botInstall';
 import { sendMessage } from '../stores/messages';
 import { addOrUpdateRoom } from '../stores/rooms';
 import {
@@ -32,7 +33,6 @@ import { IconButton } from './ui/IconButton';
 import { appSectionLabel, zLayer } from '../theme/appChrome';
 import { isMdViewport } from '../stores/mobileShellLayout';
 import { t } from '../i18n';
-import { openAppWindow } from '../lib/openWindow';
 import { contextMenuState, showContextMenu } from '../stores/contextMenu';
 import type { ContextMenuItem } from '../stores/contextMenu';
 import { buildSpaceModerationItems, buildUserMenuItems } from '../lib/userContextMenu';
@@ -69,6 +69,12 @@ export const UserProfilePopover: Component = () => {
   const [quickSending, setQuickSending] = createSignal(false);
   const [quickError, setQuickError] = createSignal('');
 
+  const subject = () => userProfilePopover.subject;
+  const roleEditCtx = () => userProfilePopover.spaceRoleContext;
+  // Under the md breakpoint the card is a bottom-sheet drawer (with a dimmed backdrop)
+  // instead of a floating popover anchored to the click - one surface, not a tiny card.
+  const mobile = () => !isMdViewport();
+
   // A bot's user id is its application's client id, so its install link needs only the
   // id - but only offer the button once the application resolves (a bot from before ids
   // were shared, or whose application was deleted, has no consent page to open).
@@ -76,10 +82,13 @@ export const UserProfilePopover: Component = () => {
     () => (userProfilePopover.open && subject()?.bot ? subject()!.userId : null),
     (id) => getPublicApplication(id).catch(() => null),
   );
+  // Gate on state === 'ready' so reading botApp never triggers the router's root Suspense
+  // boundary (which would blank/reload the app UI while the lookup is in flight).
+  const readyBotApp = () => (botApp.state === 'ready' ? botApp() : null);
   function addBotToSpace() {
     const s = subject();
     if (!s) return;
-    openAppWindow(authorizeUrl({ clientId: s.userId, scopes: ['bot'] }));
+    openBotInstall({ clientId: s.userId });
     closeUserProfilePopover();
   }
   const [rootRef, setRootRef] = createSignal<HTMLDivElement>();
@@ -89,12 +98,6 @@ export const UserProfilePopover: Component = () => {
     if (!el) return;
     queueMicrotask(() => remeasureUserProfilePopover(el.getBoundingClientRect().height));
   }
-
-  const subject = () => userProfilePopover.subject;
-  const roleEditCtx = () => userProfilePopover.spaceRoleContext;
-  // Under the md breakpoint the card is a bottom-sheet drawer (with a dimmed backdrop)
-  // instead of a floating popover anchored to the click - one surface, not a tiny card.
-  const mobile = () => !isMdViewport();
 
   createEffect(() => {
     if (!userProfilePopover.open) {
@@ -111,8 +114,9 @@ export const UserProfilePopover: Component = () => {
     if (!userProfilePopover.open) return;
     const el = rootRef();
     if (!el) return;
-    // The activity card comes and goes live while the card is open (a game starts or ends).
+    // The activity card and bot install button come and go live while the card is open.
     void !!activityOf(subject()?.userId);
+    void !!(readyBotApp()?.has_bot && readyBotApp()?.bot_public);
     refreshPopoverHeight();
   });
 
@@ -244,7 +248,7 @@ export const UserProfilePopover: Component = () => {
   const hasDetailSections = () =>
     !!activityOf(subject()?.userId) ||
     showEditSpaceProfile() ||
-    !!(subject()?.bot && botApp()?.has_bot && botApp()?.bot_public) ||
+    !!(subject()?.bot && readyBotApp()?.has_bot && readyBotApp()?.bot_public) ||
     !!subject()?.aboutMe?.trim() ||
     !!subject()?.birthday ||
     showRolesOrJoinSection();
@@ -420,7 +424,7 @@ export const UserProfilePopover: Component = () => {
               </div>
             </Show>
 
-            <Show when={subject()?.bot && botApp()?.has_bot && botApp()?.bot_public}>
+            <Show when={subject()?.bot && readyBotApp()?.has_bot && readyBotApp()?.bot_public}>
               <div class="px-4 pb-3">
                 <button
                   type="button"

@@ -2352,6 +2352,14 @@ export default {
     openSpace: 'Space öffnen',
     done: 'Fertig',
   },
+  botInstall: {
+    title: '{{bot}} zu einem Space hinzufügen',
+    searchSpaces: 'Spaces durchsuchen…',
+    noMatch: 'Keine passenden Spaces.',
+    addedBody: '{{bot}} ist jetzt Mitglied von {{space}}.',
+    continue: 'Weiter',
+    goToSpace: 'Zum Space',
+  },
   settings: {
     developers: {
       deleteConfirmBot: '„{{name}}“ löschen? Das Bot-Konto @{{bot}} wird mitgelöscht: Es verlässt jeden Space, in dem es ist, und sein Benutzername wird für alle frei. Seine Nachrichten bleiben und erscheinen als Gelöschter Benutzer. Das kann nicht rückgängig gemacht werden.',

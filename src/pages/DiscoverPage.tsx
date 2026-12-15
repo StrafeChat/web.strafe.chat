@@ -4,7 +4,7 @@ import { useNavigate } from '@solidjs/router';
 import { MobileRailsOpenButton } from '../components/layout/MobileRailsOpenButton';
 import { joinDiscoverSpace, listDiscoverBots, listDiscoverSpaces, listDiscoverThemes, type DiscoverEntry } from '../api/discover';
 import { DiscoverThemeDetails, MyThemesPanel, ThemeCard } from '../components/themes/DiscoverThemes';
-import { authorizeUrl } from '../api/developers';
+import { openBotInstall } from '../stores/botInstall';
 import { getSpace } from '../api/spaces';
 import { spaces, addOrUpdateSpace } from '../stores/spaces';
 import { translateCaughtApiError } from '../lib/formatApiError';
@@ -88,8 +88,7 @@ const DiscoverPage: Component = () => {
 
   function addBot(e: DiscoverEntry) {
     if (!e.bot) return;
-    const url = new URL(authorizeUrl({ clientId: e.bot.application_id, scopes: ['bot'] }));
-    navigate(url.pathname + url.search);
+    openBotInstall({ clientId: e.bot.application_id });
   }
 
   return (

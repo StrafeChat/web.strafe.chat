@@ -2,7 +2,7 @@ import type { Component } from 'solid-js';
 import { createEffect, createMemo, createResource, createSignal, ErrorBoundary, For, Show } from 'solid-js';
 import { useSearchParams } from '@solidjs/router';
 import { getAuthorizeInfo, authorize, scopeKey, type AuthorizeInfo, type OAuthScope } from '../api/developers';
-import { isApiError } from '../api/ApiError';
+import { describeAuthorizeError } from '../lib/oauthErrors';
 import { auth } from '../stores/auth';
 import { MessageAvatar } from '../components/messageList/MessageAvatar';
 import { Button } from '../components/ui/Button';
@@ -128,15 +128,7 @@ const OAuthAuthorizePage: Component = () => {
     setGranted((cur) => togglePerm(cur, bit, on));
   }
 
-  function describeError(e: unknown): string {
-    if (isApiError(e)) {
-      if (e.message === 'access_denied' && e.description?.includes('private')) return t('oauth.botPrivate');
-      if (e.description === 'invalid redirect_uri') return t('oauth.invalidRedirect');
-      if (e.description) return e.description;
-      if (e.message === 'invalid_scope' || e.message === 'invalid_client') return t('oauth.invalidRequest');
-    }
-    return t('oauth.failed');
-  }
+  const describeError = describeAuthorizeError;
 
   async function approve() {
     setBusy(true);

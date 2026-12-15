@@ -2397,6 +2397,14 @@ export default {
     openSpace: 'Abrir espaço',
     done: 'Concluído',
   },
+  botInstall: {
+    title: 'Adicionar {{bot}} a um espaço',
+    searchSpaces: 'Pesquisar espaços…',
+    noMatch: 'Nenhum espaço correspondente.',
+    addedBody: '{{bot}} agora é membro de {{space}}.',
+    continue: 'Continuar',
+    goToSpace: 'Ir para o espaço',
+  },
   settings: {
     developers: {
       deleteConfirmBot: 'Excluir "{{name}}"? A conta de bot @{{bot}} é excluída junto: ela sai de todos os espaços em que está e o nome de usuário fica livre para qualquer pessoa. As mensagens dela ficam e aparecem como Usuário excluído. Isso não pode ser desfeito.',

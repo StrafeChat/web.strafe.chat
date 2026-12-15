@@ -2,13 +2,12 @@ import { formatHandle } from '../stores/instance';
 import type { ContextMenuItem } from '../stores/contextMenu';
 import { RelType, relationshipType, removeRelationshipLocally } from '../stores/relationships';
 import { putRelationship, removeRelationship, blockUser, unblockUser } from '../api/relationships';
-import { authorizeUrl } from '../api/developers';
+import { openBotInstall } from '../stores/botInstall';
 import { openReportDialog } from '../components/ReportDialog';
 import { confirmDialog } from '../stores/confirmDialog';
 import { t } from '../i18n';
 import { canEditNicknameOf, memberHighestRolePosition } from './spacePermissions';
 import { patchSpaceMember, type SpaceRole } from '../api/spaces';
-import { openAppWindow } from './openWindow';
 import { hasResettableSpaceProfile, resolveProfile, spaceMemberOf, spaceProfileResetPatch } from './spaceProfile';
 import { upsertSpaceMember } from '../stores/spaceMembers';
 import { translateCaughtApiError } from './formatApiError';
@@ -71,7 +70,7 @@ export function buildUserMenuItems(ctx: UserMenuContext): ContextMenuItem[] {
     items.push({
       label: t('profile.addToSpace'),
       icon: 'fa-robot',
-      onClick: () => openAppWindow(authorizeUrl({ clientId: ctx.userId, scopes: ['bot'] })),
+      onClick: () => openBotInstall({ clientId: ctx.userId }),
     });
   } else if (!isSelf && rel !== RelType.Friend && rel !== RelType.OutgoingRequest && rel !== RelType.Blocked) {
     items.push({
