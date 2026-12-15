@@ -1,5 +1,6 @@
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, createUniqueId, For, onCleanup, Show } from 'solid-js';
+import { CheckboxBox } from './ui/Checkbox';
 import { Portal } from 'solid-js/web';
 import { createSpaceInvite } from '../api/spaces';
 import { createPM } from '../api/rooms';
@@ -409,13 +410,16 @@ export const InviteSpaceModal: Component<InviteSpaceModalProps> = (props) => {
                   <div class="max-h-[15.5rem] min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-1 pe-1">
                     <For each={filteredFriends()}>
                       {(rel) => (
-                        <label class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-accent/60">
-                          <input
-                            type="checkbox"
-                            class="size-4 shrink-0 cursor-pointer rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                            checked={selected().includes(rel.user.id)}
-                            onChange={(e) => toggleFriend(rel.user.id, e.currentTarget.checked)}
-                          />
+                        <label class="group/checkbox flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-accent/60">
+                          <span class="relative flex shrink-0">
+                            <input
+                              type="checkbox"
+                              class="peer absolute inset-0 m-0 size-full cursor-pointer opacity-0"
+                              checked={selected().includes(rel.user.id)}
+                              onChange={(e) => toggleFriend(rel.user.id, e.currentTarget.checked)}
+                            />
+                            <CheckboxBox checked={selected().includes(rel.user.id)} />
+                          </span>
                           <MessageAvatar name={friendDisplayName(rel)} avatar={rel.user.avatar} user={rel.user} class="size-8 text-xs" />
                           <span class="min-w-0 flex-1">
                             <span class="block truncate text-sm text-foreground">{friendDisplayName(rel)}</span>

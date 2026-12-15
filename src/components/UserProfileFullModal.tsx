@@ -7,6 +7,7 @@ import { ProfileBanner } from './ProfileBanner';
 import { ProfileIdentity } from './ProfileIdentity';
 import { ProfileBirthday } from './ProfileBirthday';
 import { ProfileConnections } from './ProfileConnections';
+import { ProfileMemberSince } from './ProfileMemberSince';
 import { RolePill } from './RolePill';
 import { MemberRolesEditor } from './MemberRolesEditor';
 import { PresenceDot } from './PresenceDot';
@@ -510,11 +511,14 @@ export const UserProfileFullModal: Component = () => {
                     </div>
                   </Show>
 
-                  <Show when={subject()?.joinedAtLabel}>
-                    <p class="border-t border-border pt-4 text-xs text-muted-foreground">
-                      <span class="font-medium text-foreground/90">{t('profile.joinedSpace')}</span>{' '}
-                      <span>{subject()!.joinedAtLabel}</span>
-                    </p>
+                  <Show when={!subject()?.deleted}>
+                    <ProfileMemberSince
+                      userId={subject()?.userId}
+                      originId={subject()?.originId}
+                      homeDomain={subject()?.homeDomain}
+                      joinedSpaceLabel={subject()?.joinedAtLabel}
+                      class="border-t border-border pt-4"
+                    />
                   </Show>
 
                   {/* Accounts elsewhere come last, below everything about them here. */}

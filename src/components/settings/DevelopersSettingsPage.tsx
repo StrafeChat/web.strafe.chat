@@ -5,6 +5,7 @@ import {
   createApplication,
   getApplication,
   updateApplication,
+  uploadApplicationIcon,
   deleteApplication,
   resetApplicationSecret,
   addBot,
@@ -23,6 +24,7 @@ import {
 import { BotTag } from '../BotTag';
 import { confirmDialog } from '../../stores/confirmDialog';
 import { hasPerm, PermAdministrator, SPACE_ROLE_PERM_GROUPS, togglePerm as togglePermBit } from '../../lib/spacePermissions';
+import { parsePerm, toWire } from '../../lib/permBits';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Textarea } from '../ui/Textarea';
@@ -98,6 +100,13 @@ export const DevelopersSettingsPage: Component = () => {
   const [genScopes, setGenScopes] = createSignal<Set<OAuthScope>>(new Set(['identify']));
   const [genPerms, setGenPerms] = createSignal(0);
   const [genRedirect, setGenRedirect] = createSignal('');
+  // Default install settings: what the bot asks for when added from inside the app.
+  const [installPerms, setInstallPerms] = createSignal(0);
+  const [installSaving, setInstallSaving] = createSignal(false);
+  const installDirty = () => installPerms() !== parsePerm(selected()?.install_permissions);
+  // The application's own icon.
+  const [iconUploading, setIconUploading] = createSignal(false);
+  let iconInput: HTMLInputElement | undefined;
 
   async function refresh() {
     setLoading(true);
@@ -121,7 +130,8 @@ export const DevelopersSettingsPage: Component = () => {
       setDetailErr('');
       setSecret(freshSecret ?? null);
       setGenScopes(new Set<OAuthScope>(app.has_bot ? ['bot'] : ['identify']));
-      setGenPerms(0);
+      setGenPerms(parsePerm(app.install_permissions));
+      setInstallPerms(parsePerm(app.install_permissions));
       setGenRedirect(app.redirect_uris[0] ?? '');
       seedBotForm(app.bot);
       setBotMediaErr('');
@@ -187,6 +197,60 @@ export const DevelopersSettingsPage: Component = () => {
       setBotMediaErr(err instanceof Error ? err.message : t('settings.profile.uploadFailed'));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function onIconPicked(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    const app = selected();
+    if (!file || !app) return;
+    if (!file.type.startsWith('image/')) {
+      setDetailErr(t('settings.profile.imageTypeError'));
+      return;
+    }
+    if (file.size > BOT_IMAGE_MAX_BYTES) {
+      setDetailErr(t('settings.profile.imageSizeError'));
+      return;
+    }
+    setDetailErr('');
+    setIconUploading(true);
+    try {
+      const { icon } = await uploadApplicationIcon(app.id, file);
+      replaceApp({ ...app, icon });
+    } catch (err) {
+      setDetailErr(err instanceof Error ? err.message : t('settings.profile.uploadFailed'));
+    } finally {
+      setIconUploading(false);
+    }
+  }
+
+  async function removeIcon() {
+    const app = selected();
+    if (!app) return;
+    setIconUploading(true);
+    setDetailErr('');
+    try {
+      replaceApp(await updateApplication(app.id, { icon: '' }));
+    } catch (err) {
+      setDetailErr(err instanceof Error ? err.message : t('settings.developers.saveFailed'));
+    } finally {
+      setIconUploading(false);
+    }
+  }
+
+  async function saveInstallPerms() {
+    const app = selected();
+    if (!app) return;
+    setInstallSaving(true);
+    setDetailErr('');
+    try {
+      replaceApp(await updateApplication(app.id, { install_permissions: toWire(installPerms()) }));
+    } catch (err) {
+      setDetailErr(err instanceof Error ? err.message : t('settings.developers.saveFailed'));
+    } finally {
+      setInstallSaving(false);
     }
   }
 
@@ -399,11 +463,11 @@ export const DevelopersSettingsPage: Component = () => {
     const opts = generatedOptions();
     return opts ? shareableAuthorizeUrl(opts) : '';
   };
-  /** The quick "add my bot" link: bot scope with the generator's permissions, no redirect. */
+  /** The quick "add my bot" link: bot scope with the saved default install permissions. */
   const installOptions = (): AuthorizeUrlOptions | null => {
     const app = selected();
     if (!app?.has_bot) return null;
-    return { clientId: app.client_id, scopes: ['bot'], permissions: genPerms() };
+    return { clientId: app.client_id, scopes: ['bot'], permissions: parsePerm(app.install_permissions) };
   };
   const installUrl = () => {
     const opts = installOptions();
@@ -452,7 +516,7 @@ export const DevelopersSettingsPage: Component = () => {
                 <For each={apps()}>
                   {(app) => (
                     <button type="button" class={`${settingsRowShell} w-full text-start`} onClick={() => openDetail(app)}>
-                      <MessageAvatar name={app.name} avatar={app.icon} initial class="size-10 text-sm" />
+                      <AppIcon name={app.name} icon={app.icon} class="size-10 text-sm" />
                       <div class="min-w-0 flex-1">
                         <div class="truncate text-sm font-medium text-foreground">{app.name}</div>
                         <div class="truncate text-xs text-muted-foreground">
@@ -531,12 +595,46 @@ export const DevelopersSettingsPage: Component = () => {
             </a>
           </div>
 
-          <div class="flex items-center gap-3">
-            <MessageAvatar name={app().name} avatar={app().icon} initial class="size-12 text-lg" />
+          <div class="flex items-center gap-4">
+            <input
+              ref={(el) => {
+                iconInput = el;
+              }}
+              type="file"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              class="hidden"
+              onChange={(e) => void onIconPicked(e)}
+            />
+            <button
+              type="button"
+              class="group/icon relative shrink-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              aria-label={t('settings.developers.changeIcon')}
+              title={t('settings.developers.changeIcon')}
+              disabled={iconUploading()}
+              onClick={() => iconInput?.click()}
+              data-app-icon-upload
+            >
+              <AppIcon name={app().name} icon={app().icon} class="size-16 text-2xl" />
+              <span class="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/55 text-white opacity-0 transition-opacity group-hover/icon:opacity-100 group-focus-visible/icon:opacity-100">
+                <Show when={!iconUploading()} fallback={<span class="size-5 animate-spin rounded-full border-2 border-white border-t-transparent" />}>
+                  <i class="fa-solid fa-camera text-base" aria-hidden="true" />
+                </Show>
+              </span>
+            </button>
             <div class="min-w-0">
               <div class="truncate text-lg font-bold text-foreground">{app().name}</div>
               <div class="truncate text-xs text-muted-foreground">
                 {t('settings.developers.created', { when: formatDate(app().created_at, { dateStyle: 'medium' }) })}
+              </div>
+              <div class="mt-1 flex gap-3 text-xs">
+                <button type="button" class="font-medium text-primary hover:underline disabled:opacity-50" disabled={iconUploading()} onClick={() => iconInput?.click()}>
+                  {app().icon ? t('settings.developers.changeIcon') : t('settings.developers.uploadIcon')}
+                </button>
+                <Show when={app().icon}>
+                  <button type="button" class="text-muted-foreground hover:text-foreground disabled:opacity-50" disabled={iconUploading()} onClick={() => void removeIcon()}>
+                    {t('settings.developers.removeIcon')}
+                  </button>
+                </Show>
               </div>
             </div>
           </div>
@@ -659,6 +757,30 @@ export const DevelopersSettingsPage: Component = () => {
                 >
                   <i class="fa-solid fa-plus text-[10px]" aria-hidden="true" /> {t('settings.developers.addToSpace')}
                 </a>
+              </div>
+
+              {/* Default install settings: what "Add to Space" asks for everywhere in the app. */}
+              <div class="space-y-3 border-t border-border/60 pt-4" data-install-settings>
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-sm font-medium text-foreground">{t('settings.developers.installTitle')}</div>
+                    <div class="text-xs text-muted-foreground">{t('settings.developers.installHint')}</div>
+                  </div>
+                  <span class="font-mono text-xs text-muted-foreground">
+                    {t('settings.developers.permissionsValue', { value: toWire(installPerms()) })}
+                  </span>
+                </div>
+                <PermissionGrid value={installPerms()} onToggle={(bit, on) => setInstallPerms((cur) => togglePermBit(cur, bit, on))} />
+                <div class="flex flex-wrap items-center gap-2">
+                  <Button size="sm" onClick={() => void saveInstallPerms()} loading={installSaving()} disabled={!installDirty()}>
+                    {t('common.saveChanges')}
+                  </Button>
+                  <Show when={installDirty()}>
+                    <Button size="sm" variant="ghost" onClick={() => setInstallPerms(parsePerm(app().install_permissions))} disabled={installSaving()}>
+                      {t('settings.developers.installReset')}
+                    </Button>
+                  </Show>
+                </div>
               </div>
             </Show>
           </div>
@@ -847,30 +969,10 @@ export const DevelopersSettingsPage: Component = () => {
                 <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                   <span class="text-xs font-medium text-muted-foreground">{t('settings.developers.botPermissions')}</span>
                   <span class="font-mono text-xs text-muted-foreground">
-                    {t('settings.developers.permissionsValue', { value: String(genPerms()) })}
+                    {t('settings.developers.permissionsValue', { value: toWire(genPerms()) })}
                   </span>
                 </div>
-                <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-                  <For each={SPACE_ROLE_PERM_GROUPS}>
-                    {(group) => (
-                      <div class="space-y-1.5">
-                        <div class="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/80">{group.category}</div>
-                        <For each={group.rows}>
-                          {(r) => (
-                            <Checkbox
-                              checked={hasPerm(genPerms(), r.bit)}
-                              onChange={(on) => togglePerm(r.bit, on)}
-                              label={r.label}
-                            />
-                          )}
-                        </For>
-                      </div>
-                    )}
-                  </For>
-                </div>
-                <Show when={hasPerm(genPerms(), PermAdministrator)}>
-                  <p class="mt-2 text-xs text-destructive">{t('settings.developers.administratorWarning')}</p>
-                </Show>
+                <PermissionGrid value={genPerms()} onToggle={togglePerm} />
               </div>
             </Show>
 
@@ -930,3 +1032,36 @@ export const DevelopersSettingsPage: Component = () => {
     </Show>
   );
 };
+
+/** An application's icon: its picture, else its initial on a tinted square. */
+const AppIcon: Component<{ name: string; icon?: string; class?: string }> = (props) => (
+  <span
+    class={`flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary/15 font-bold text-primary ring-1 ring-border/50 ${props.class ?? 'size-10 text-sm'}`}
+    aria-hidden="true"
+  >
+    <Show when={props.icon} fallback={(props.name.trim()[0] ?? '?').toUpperCase()}>
+      <img src={props.icon} alt="" class="size-full object-cover" draggable={false} />
+    </Show>
+  </span>
+);
+
+/** Every space permission, grouped as the role editor groups them, to pick a bot's set. */
+const PermissionGrid: Component<{ value: number; onToggle: (bit: number, on: boolean) => void }> = (props) => (
+  <>
+    <div class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+      <For each={SPACE_ROLE_PERM_GROUPS}>
+        {(group) => (
+          <div class="space-y-1">
+            <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/80">{group.category}</div>
+            <For each={group.rows}>
+              {(r) => <Checkbox checked={hasPerm(props.value, r.bit)} onChange={(on) => props.onToggle(r.bit, on)} label={r.label} />}
+            </For>
+          </div>
+        )}
+      </For>
+    </div>
+    <Show when={hasPerm(props.value, PermAdministrator)}>
+      <p class="text-xs text-destructive">{t('settings.developers.administratorWarning')}</p>
+    </Show>
+  </>
+);

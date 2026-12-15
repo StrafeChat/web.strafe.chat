@@ -1,5 +1,6 @@
 import type { Component } from 'solid-js';
 import { createSignal, For, Show } from 'solid-js';
+import { CheckboxBox } from './ui/Checkbox';
 import { useNavigate } from '@solidjs/router';
 import { relationships, RelType, friendDisplayName } from '../stores/relationships';
 import { createGroupPM } from '../api/rooms';
@@ -90,16 +91,19 @@ export const CreateGroupModal: Component<CreateGroupModalProps> = (props) => {
                       const selected = () => selectedIds().has(rel.user.id);
                       return (
                         <label
-                          class={`flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition-colors ${
+                          class={`group/checkbox flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition-colors ${
                             selected() ? 'bg-primary/15' : 'hover:bg-accent/50'
                           }`}
                         >
-                          <input
-                            type="checkbox"
-                            checked={selected()}
-                            onChange={() => toggleFriend(rel.user.id)}
-                            class="size-4 shrink-0 cursor-pointer rounded accent-primary"
-                          />
+                          <span class="relative flex shrink-0">
+                            <input
+                              type="checkbox"
+                              checked={selected()}
+                              onChange={() => toggleFriend(rel.user.id)}
+                              class="peer absolute inset-0 m-0 size-full cursor-pointer opacity-0"
+                            />
+                            <CheckboxBox checked={selected()} />
+                          </span>
                           <MessageAvatar name={friendDisplayName(rel)} avatar={rel.user.avatar} user={rel.user} class="size-8 text-[13px]" />
                           <span class="min-w-0 flex-1">
                             <span class="block truncate text-sm text-foreground">{friendDisplayName(rel)}</span>

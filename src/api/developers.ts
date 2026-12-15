@@ -34,6 +34,8 @@ export interface Application {
   bot?: BotProfile;
   /** Whether anyone who manages a space may add the bot, or only the owner. */
   bot_public: boolean;
+  /** What the bot asks for when added from inside the app; read with parsePerm. */
+  install_permissions?: PermWire;
   created_at: string;
 }
 
@@ -45,6 +47,8 @@ export interface PublicApplication {
   icon: string;
   has_bot: boolean;
   bot_public: boolean;
+  /** The developer's default install permissions; read with parsePerm. */
+  install_permissions?: PermWire;
   bot?: BotProfile;
 }
 
@@ -73,7 +77,16 @@ export function getPublicApplication(id: string) {
 }
 export function updateApplication(
   id: string,
-  patch: { name?: string; description?: string; redirect_uris?: string[]; bot_public?: boolean },
+  patch: {
+    name?: string;
+    description?: string;
+    redirect_uris?: string[];
+    bot_public?: boolean;
+    /** '' removes the icon (upload a new one with uploadApplicationIcon). */
+    icon?: string;
+    /** A decimal string, as every permission written (bits 31 and up). */
+    install_permissions?: string;
+  },
 ) {
   return api<Application>(`/applications/${encodeURIComponent(id)}`, { method: 'PATCH', json: patch });
 }
@@ -118,6 +131,20 @@ async function uploadBotImage(id: string, kind: 'avatar' | 'banner', file: File)
     throw new ApiError(err.error ?? `HTTP ${res.status}`, res.status);
   }
   return res.json() as Promise<BotProfile>;
+}
+/** Multipart upload of the application's own icon (consent screen, lists); answers its URL. */
+export async function uploadApplicationIcon(id: string, file: File): Promise<{ icon: string }> {
+  const form = new FormData();
+  form.append('file', file);
+  const headers: HeadersInit = {};
+  const token = localStorage.getItem('session_token');
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${getApiUrl()}/applications/${encodeURIComponent(id)}/icon`, { method: 'POST', body: form, headers });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+  return res.json() as Promise<{ icon: string }>;
 }
 /** Multipart avatar upload for the bot; the stored URL comes back on the profile. */
 export function uploadBotAvatar(id: string, file: File) {

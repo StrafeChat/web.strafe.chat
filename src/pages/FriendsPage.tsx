@@ -10,7 +10,7 @@ import {
   removeRelationshipLocally,
 } from '../stores/relationships';
 import type { Relationship } from '../api/relationships';
-import { presence, isVisibleStatus, isPresentStatus, activityOf, customStatusOf } from '../stores/presence';
+import { presence, isPresentStatus, activityOf, customStatusOf } from '../stores/presence';
 import { PlayingText } from '../components/ActivityStatus';
 import { PresenceDot } from '../components/PresenceDot';
 import { MessageAvatar } from '../components/messageList/MessageAvatar';
@@ -23,6 +23,7 @@ import { translateCaughtApiError } from '../lib/formatApiError';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { Tabs } from '../components/ui/Tabs';
+import { SearchInput } from '../components/ui/SearchInput';
 import { EmptyState } from '../components/ui/EmptyState';
 import { showContextMenu } from '../stores/contextMenu';
 import { openUserProfileFullModal } from '../stores/userProfileFullModal';
@@ -52,48 +53,123 @@ const HANDLE_RE = /^([A-Za-z0-9_.-]{2,32})(?:@([A-Za-z0-9.-]+(?::\d+)?))?$/;
 
 const TAB_IDS: TabId[] = ['online', 'all', 'pending', 'blocked'];
 
+/** A round action button on a friend row (Discord's): icon only, named by its tooltip. */
+const RowAction: Component<{
+  icon: string;
+  label: string;
+  onClick: () => void;
+  tone?: 'default' | 'accept' | 'danger';
+  busy?: boolean;
+}> = (props) => (
+  <button
+    type="button"
+    aria-label={props.label}
+    data-tooltip={props.label}
+    disabled={props.busy}
+    onClick={(e) => {
+      e.stopPropagation();
+      props.onClick();
+    }}
+    class={`flex size-9 items-center justify-center rounded-full bg-muted/70 text-sm text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 group-hover/friend:bg-background/70 ${
+      props.tone === 'accept'
+        ? 'hover:!bg-success/15 hover:text-success'
+        : props.tone === 'danger'
+          ? 'hover:!bg-destructive/15 hover:text-destructive'
+          : 'hover:text-foreground'
+    }`}
+  >
+    <Show when={!props.busy} fallback={<span class="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}>
+      <i class={`fa-solid ${props.icon}`} aria-hidden="true" />
+    </Show>
+  </button>
+);
+
 /** One person row - the same shape in every tab, only the trailing actions differ. */
 const FriendRow: Component<{
   rel: Relationship;
   showPresence?: boolean;
   /** Dim the avatar (blocked / outgoing). */
   muted?: boolean;
+  /** A line under the name in place of their status (pending, blocked). */
+  note?: string;
   actions: JSX.Element;
   onOpenProfile: () => void;
   onContextMenu?: (e: MouseEvent) => void;
 }> = (props) => (
   <div
-    class="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/20"
+    role="button"
+    tabIndex={0}
+    data-avatar-hover
+    data-friend-row={props.rel.user.id}
+    class="group/friend relative flex cursor-pointer items-center gap-3 rounded-lg border-t border-border/40 px-3 py-2.5 transition-colors first:border-t-transparent hover:border-transparent hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&:hover+*]:border-t-transparent"
+    onClick={() => props.onOpenProfile()}
+    onKeyDown={(e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        props.onOpenProfile();
+      }
+    }}
     onContextMenu={(e) => props.onContextMenu?.(e)}
   >
-    <button
-      type="button"
-      class="group flex min-w-0 flex-1 items-center gap-3 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      onClick={() => props.onOpenProfile()}
-    >
-      <div class={`relative shrink-0 ${props.muted ? 'opacity-70' : ''}`}>
-        <MessageAvatar name={friendDisplayName(props.rel)} avatar={props.rel.user.avatar} user={props.rel.user} class="size-10 text-sm" />
-        <Show when={props.showPresence}>
-          <span class="absolute -bottom-px -end-px">
-            <PresenceDot userId={props.rel.user.id} class="size-4" />
-          </span>
-        </Show>
+    <div class={`relative shrink-0 ${props.muted ? 'opacity-60' : ''}`}>
+      <MessageAvatar name={friendDisplayName(props.rel)} avatar={props.rel.user.avatar} user={props.rel.user} class="size-9 text-sm" />
+      <Show when={props.showPresence}>
+        <span class="absolute -bottom-0.5 -end-0.5 rounded-full">
+          <PresenceDot userId={props.rel.user.id} class="size-3.5" />
+        </span>
+      </Show>
+    </div>
+    <div class="min-w-0 flex-1">
+      <div class="flex min-w-0 items-baseline gap-1.5">
+        <span class="truncate text-[15px] font-semibold leading-5 text-foreground">{friendDisplayName(props.rel)}</span>
+        <span class="hidden truncate text-xs text-muted-foreground group-hover/friend:inline">{userTag(props.rel)}</span>
       </div>
-      <div class="min-w-0">
-        <div class="truncate text-sm font-medium text-foreground group-hover:underline group-hover:underline-offset-2">{friendDisplayName(props.rel)}</div>
-        {/* A custom status first, then what they are playing (friends only - the rows of the
-            pending and blocked tabs show no presence), then their handle. */}
-        <Show
-          when={!friendStatusText(props.rel) && props.showPresence ? activityOf(props.rel.user.id) : undefined}
-          fallback={<div class="truncate text-xs text-muted-foreground">{friendStatusText(props.rel) || userTag(props.rel)}</div>}
-        >
-          {(a) => <PlayingText activity={a()} class="block truncate text-xs text-muted-foreground" />}
-        </Show>
-      </div>
-    </button>
-    <div class="flex shrink-0 gap-2">{props.actions}</div>
+      {/* A note (pending, blocked) first; else a custom status, then what they are playing,
+          then their presence. */}
+      <Show
+        when={props.note}
+        fallback={
+          <Show
+            when={!friendStatusText(props.rel) && props.showPresence ? activityOf(props.rel.user.id) : undefined}
+            fallback={
+              <div class="truncate text-[13px] leading-5 text-muted-foreground">
+                {friendStatusText(props.rel) || (props.showPresence ? statusLabel(props.rel) : userTag(props.rel))}
+              </div>
+            }
+          >
+            {(a) => <PlayingText activity={a()} class="block truncate text-[13px] leading-5 text-muted-foreground" />}
+          </Show>
+        }
+      >
+        <div class="truncate text-[13px] leading-5 text-muted-foreground">{props.note}</div>
+      </Show>
+    </div>
+    <div class="flex shrink-0 items-center gap-2">{props.actions}</div>
   </div>
 );
+
+/** A friend's live status, with the stored one only until the gateway says otherwise. */
+function friendStatus(rel: Relationship): string | undefined {
+  return presence.byUser[rel.user.id]?.status ?? rel.user.presence?.status;
+}
+
+function statusLabel(rel: Relationship): string {
+  const st = friendStatus(rel);
+  return isPresentStatus(st) ? t(`presence.${st}`) : t('presence.offline');
+}
+
+/** A titled list of rows; says so when the search leaves nobody in it. */
+const FriendSection: Component<{ title: string; empty: boolean; children: JSX.Element }> = (props) => (
+  <section>
+    <h3 class={`mb-2 px-3 ${appSectionLabel}`}>{props.title}</h3>
+    <Show when={!props.empty} fallback={<p class="px-3 py-6 text-sm text-muted-foreground">{t('friends.noMatch')}</p>}>
+      <div class="flex flex-col">{props.children}</div>
+    </Show>
+  </section>
+);
+
+const byName = (a: Relationship, b: Relationship) =>
+  friendDisplayName(a).localeCompare(friendDisplayName(b), undefined, { sensitivity: 'base' });
 
 const FriendsPage: Component = () => {
   const navigate = useNavigate();
@@ -198,10 +274,8 @@ const FriendsPage: Component = () => {
   const incoming = () => relationships.relationships.filter((r) => r.type === RelType.IncomingRequest);
   const outgoing = () => relationships.relationships.filter((r) => r.type === RelType.OutgoingRequest);
   const blocked = () => relationships.relationships.filter((r) => r.type === RelType.Blocked);
-  const onlineFriends = () =>
-    friends().filter(
-      (r) => isVisibleStatus(presence.byUser[r.user.id]?.status) || isVisibleStatus(r.user.presence?.status)
-    );
+  // Anyone who is not offline: online, idle and do-not-disturb alike (Discord's Online tab).
+  const onlineFriends = () => friends().filter((r) => isPresentStatus(friendStatus(r)));
 
   const hasAny = () =>
     friends().length > 0 || incoming().length > 0 || outgoing().length > 0 || blocked().length > 0;
@@ -268,16 +342,29 @@ const FriendsPage: Component = () => {
       ]);
   }
 
-  const messageAction = (rel: Relationship) => (
-    <Button
-      size="sm"
-      variant="outline"
-      onClick={() => handleMessage(rel)}
-      disabled={messageLoading() === rel.user.id}
-      loading={messageLoading() === rel.user.id}
-    >
-      {t('friends.actions.message')}
-    </Button>
+  const [query, setQuery] = createSignal('');
+  /** The tab's people matching the search, by name. */
+  const matching = (list: Relationship[]) => {
+    const q = query().trim().toLowerCase();
+    const out = q
+      ? list.filter((r) => friendDisplayName(r).toLowerCase().includes(q) || r.user.username.toLowerCase().includes(q))
+      : list;
+    return [...out].sort(byName);
+  };
+
+  const friendActions = (rel: Relationship) => (
+    <>
+      <RowAction icon="fa-message" label={t('friends.actions.message')} busy={messageLoading() === rel.user.id} onClick={() => void handleMessage(rel)} />
+      <RowAction
+        icon="fa-ellipsis-vertical"
+        label={t('friends.actions.more')}
+        onClick={() => {
+          const row = document.querySelector(`[data-friend-row="${rel.user.id}"]`);
+          const r = row?.getBoundingClientRect();
+          friendMenu(rel)(new MouseEvent('contextmenu', { clientX: r ? r.right - 40 : 0, clientY: r ? r.bottom - 8 : 0 }));
+        }}
+      />
+    </>
   );
 
   const addFriendButton = (size: 'sm' | 'md' = 'md') => (
@@ -402,125 +489,82 @@ const FriendsPage: Component = () => {
           />
         </Show>
         <Show when={!relationships.loading && hasAny() && !showEmptyState()}>
-          <div class="w-full space-y-5 pb-4">
+          <div class="mx-auto w-full max-w-5xl px-3 pb-6 pt-4 md:px-5">
+            <SearchInput
+              value={query()}
+              onValueChange={setQuery}
+              placeholder={t('friends.search')}
+              aria-label={t('friends.search')}
+              wrapperClass="mb-5"
+            />
             <Show when={tab() === 'online'}>
-              <section class="w-full">
-                <h3 class={`border-b border-border/40 bg-muted/10 px-4 py-2 ${appSectionLabel}`}>{t('friends.sections.online', { count: onlineFriends().length })}</h3>
-                <div class="divide-y divide-border/40 border-b border-border/40">
-                  <For each={onlineFriends()}>
-                    {(rel) => (
-                      <FriendRow rel={rel} showPresence actions={messageAction(rel)} onOpenProfile={() => openProfile(rel)} onContextMenu={friendMenu(rel)} />
-                    )}
-                  </For>
-                </div>
-              </section>
+              <FriendSection title={t('friends.sections.online', { count: matching(onlineFriends()).length })} empty={matching(onlineFriends()).length === 0}>
+                <For each={matching(onlineFriends())}>
+                  {(rel) => <FriendRow rel={rel} showPresence actions={friendActions(rel)} onOpenProfile={() => openProfile(rel)} onContextMenu={friendMenu(rel)} />}
+                </For>
+              </FriendSection>
             </Show>
-            <Show when={tab() === 'all' && friends().length > 0}>
-              <section class="w-full">
-                <h3 class={`border-b border-border/40 bg-muted/10 px-4 py-2 ${appSectionLabel}`}>{t('friends.sections.all', { count: friends().length })}</h3>
-                <div class="divide-y divide-border/40 border-b border-border/40">
-                  <For each={friends()}>
-                    {(rel) => (
-                      <FriendRow rel={rel} showPresence actions={messageAction(rel)} onOpenProfile={() => openProfile(rel)} onContextMenu={friendMenu(rel)} />
-                    )}
-                  </For>
-                </div>
-              </section>
+            <Show when={tab() === 'all'}>
+              <FriendSection title={t('friends.sections.all', { count: matching(friends()).length })} empty={matching(friends()).length === 0}>
+                <For each={matching(friends())}>
+                  {(rel) => <FriendRow rel={rel} showPresence actions={friendActions(rel)} onOpenProfile={() => openProfile(rel)} onContextMenu={friendMenu(rel)} />}
+                </For>
+              </FriendSection>
             </Show>
-            <Show when={tab() === 'pending' && (incoming().length > 0 || outgoing().length > 0)}>
-              <div class="space-y-5">
+            <Show when={tab() === 'pending'}>
+              <div class="space-y-6">
                 <Show when={incoming().length > 0}>
-                  <section class="w-full">
-                    <h3 class={`border-b border-border/40 bg-muted/10 px-4 py-2 ${appSectionLabel}`}>{t('friends.sections.incoming', { count: incoming().length })}</h3>
-                    <div class="divide-y divide-border/40 border-b border-border/40">
-                      <For each={incoming()}>
-                        {(rel) => (
-                          <FriendRow
-                            rel={rel}
-                            actions={
-                              <>
-                                <Button
-                                  size="sm"
-                                  onClick={() => handleAccept(rel)}
-                                  disabled={actionLoading() === rel.user.id}
-                                  loading={actionLoading() === rel.user.id}
-                                >
-                                  {t('friends.actions.accept')}
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handleRemove(rel)}
-                                  disabled={actionLoading() === rel.user.id}
-                                >
-                                  {t('friends.actions.decline')}
-                                </Button>
-                              </>
-                            }
-                            onOpenProfile={() => openProfile(rel)}
-                            onContextMenu={incomingMenu(rel)}
-                          />
-                        )}
-                      </For>
-                    </div>
-                  </section>
+                  <FriendSection title={t('friends.sections.incoming', { count: matching(incoming()).length })} empty={matching(incoming()).length === 0}>
+                    <For each={matching(incoming())}>
+                      {(rel) => (
+                        <FriendRow
+                          rel={rel}
+                          note={t('friends.incomingRequest')}
+                          actions={
+                            <>
+                              <RowAction icon="fa-check" tone="accept" label={t('friends.actions.accept')} busy={actionLoading() === rel.user.id} onClick={() => void handleAccept(rel)} />
+                              <RowAction icon="fa-xmark" tone="danger" label={t('friends.actions.decline')} onClick={() => void handleRemove(rel)} />
+                            </>
+                          }
+                          onOpenProfile={() => openProfile(rel)}
+                          onContextMenu={incomingMenu(rel)}
+                        />
+                      )}
+                    </For>
+                  </FriendSection>
                 </Show>
                 <Show when={outgoing().length > 0}>
-                  <section class="w-full">
-                    <h3 class={`border-b border-border/40 bg-muted/10 px-4 py-2 ${appSectionLabel}`}>{t('friends.sections.sent', { count: outgoing().length })}</h3>
-                    <div class="divide-y divide-border/40 border-b border-border/40">
-                      <For each={outgoing()}>
-                        {(rel) => (
-                          <FriendRow
-                            rel={rel}
-                            muted
-                            actions={
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleRemove(rel)}
-                                disabled={actionLoading() === rel.user.id}
-                                loading={actionLoading() === rel.user.id}
-                              >
-                                {t('common.cancel')}
-                              </Button>
-                            }
-                            onOpenProfile={() => openProfile(rel)}
-                            onContextMenu={outgoingMenu(rel)}
-                          />
-                        )}
-                      </For>
-                    </div>
-                  </section>
+                  <FriendSection title={t('friends.sections.sent', { count: matching(outgoing()).length })} empty={matching(outgoing()).length === 0}>
+                    <For each={matching(outgoing())}>
+                      {(rel) => (
+                        <FriendRow
+                          rel={rel}
+                          muted
+                          note={t('friends.outgoingRequest')}
+                          actions={<RowAction icon="fa-xmark" tone="danger" label={t('common.cancel')} busy={actionLoading() === rel.user.id} onClick={() => void handleRemove(rel)} />}
+                          onOpenProfile={() => openProfile(rel)}
+                          onContextMenu={outgoingMenu(rel)}
+                        />
+                      )}
+                    </For>
+                  </FriendSection>
                 </Show>
               </div>
             </Show>
-            <Show when={tab() === 'blocked' && blocked().length > 0}>
-              <section class="w-full">
-                <h3 class={`border-b border-border/40 bg-muted/10 px-4 py-2 ${appSectionLabel}`}>{t('friends.sections.blocked', { count: blocked().length })}</h3>
-                <div class="divide-y divide-border/40 border-b border-border/40">
-                  <For each={blocked()}>
-                    {(rel) => (
-                      <FriendRow
-                        rel={rel}
-                        muted
-                        actions={
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleRemove(rel)}
-                            disabled={actionLoading() === rel.user.id}
-                            loading={actionLoading() === rel.user.id}
-                          >
-                            {t('friends.actions.unblock')}
-                          </Button>
-                        }
-                        onOpenProfile={() => openProfile(rel)}
-                      />
-                    )}
-                  </For>
-                </div>
-              </section>
+            <Show when={tab() === 'blocked'}>
+              <FriendSection title={t('friends.sections.blocked', { count: matching(blocked()).length })} empty={matching(blocked()).length === 0}>
+                <For each={matching(blocked())}>
+                  {(rel) => (
+                    <FriendRow
+                      rel={rel}
+                      muted
+                      note={t('friends.blockedNote')}
+                      actions={<RowAction icon="fa-user-check" label={t('friends.actions.unblock')} busy={actionLoading() === rel.user.id} onClick={() => void handleRemove(rel)} />}
+                      onOpenProfile={() => openProfile(rel)}
+                    />
+                  )}
+                </For>
+              </FriendSection>
             </Show>
           </div>
         </Show>

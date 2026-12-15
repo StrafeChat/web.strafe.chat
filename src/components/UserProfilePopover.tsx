@@ -5,7 +5,7 @@ import { MessageAvatar } from './messageList/MessageAvatar';
 import { ProfileBanner } from './ProfileBanner';
 import { ProfileIdentity } from './ProfileIdentity';
 import { ProfileBirthday } from './ProfileBirthday';
-import { ProfileConnections } from './ProfileConnections';
+import { ProfileMemberSince } from './ProfileMemberSince';
 import { RolePill } from './RolePill';
 import { MemberRolesEditor } from './MemberRolesEditor';
 import { MessageBody } from './messageList/MessageBody';
@@ -176,6 +176,7 @@ export const UserProfilePopover: Component = () => {
   const showSpaceRolesRow = createMemo(() => !!roleEditCtx());
   const showRolesOrJoinSection = createMemo(
     () =>
+      !subject()?.deleted ||
       !!subject()?.joinedAtLabel ||
       showSpaceRolesRow() ||
       !!(subject()?.spaceRoles?.length && !roleEditCtx()),
@@ -265,6 +266,7 @@ export const UserProfilePopover: Component = () => {
         spaceId: s.spaceId,
         username: s.username,
         homeDomain: s.homeDomain,
+        originId: s.originId,
         avatar: s.avatar,
         banner: s.banner,
         bio: s.bio,
@@ -450,9 +452,6 @@ export const UserProfilePopover: Component = () => {
 
             <ProfileBirthday birthday={subject()?.birthday} class="px-4 pb-3" />
 
-            <Show when={!subject()?.deleted}>
-              <ProfileConnections userId={subject()?.userId} compact class="px-4 pb-3" />
-            </Show>
 
             <Show when={showRolesOrJoinSection()}>
               <div class="space-y-2.5 px-4 pb-3">
@@ -489,11 +488,13 @@ export const UserProfilePopover: Component = () => {
                   </div>
                 </Show>
 
-                <Show when={subject()?.joinedAtLabel}>
-                  <p class="text-xs text-muted-foreground">
-                    <span class="font-medium text-foreground/90">{t('profile.joinedSpace')}</span>{' '}
-                    <span>{subject()!.joinedAtLabel}</span>
-                  </p>
+                <Show when={!subject()?.deleted}>
+                  <ProfileMemberSince
+                    userId={subject()?.userId}
+                    originId={subject()?.originId}
+                    homeDomain={subject()?.homeDomain}
+                    joinedSpaceLabel={subject()?.joinedAtLabel}
+                  />
                 </Show>
               </div>
             </Show>

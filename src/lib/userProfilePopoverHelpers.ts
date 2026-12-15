@@ -117,6 +117,7 @@ export function fullProfileSubjectFromPopoverSubject(
     spaceId: s.spaceId,
     username: s.username,
     homeDomain: s.homeDomain,
+    originId: s.originId,
     avatar: s.avatar,
     banner: s.banner,
     bio: s.bio,

@@ -12,6 +12,8 @@ export type UserProfileFullSubject = {
   username: string;
   /** Federation: the user's home instance, shown after the tag when it isn't this one. */
   homeDomain?: string;
+  /** Their id on their home instance (someone from elsewhere): when they joined it. */
+  originId?: string;
   avatar?: string;
   banner?: string;
   bio?: string;

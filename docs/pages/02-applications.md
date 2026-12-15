@@ -28,6 +28,10 @@ Click **Add Bot** on the application. This creates the bot account and shows its
 
 A bot has a full profile like anyone else - avatar, banner, display name, about me (the short line on its profile card) and bio (the longer text on its full profile). Edit them under **Bot profile** on the application page; changes show everywhere the bot appears, live. The same is available to the owner over the API: `PATCH /applications/:id/bot` with `display_name`, `about_me`, `bio` or `accent_color` (the usual profile limits apply), and `POST /applications/:id/bot/avatar` / `…/bot/banner` with a multipart `file`. Bots are always shown with a **BOT** tag right after their name, so a bot can never pass for a person.
 
+The application itself has an icon too, shown on the consent screen: upload it from the top of the application page (or `POST /applications/:id/icon` with a multipart `file`).
+
+**Default install permissions** (on the application page, under the bot) are what your bot asks for when someone adds it from inside the app - its profile's *Add to Space*, Discover, the user menu - and for any install link that names no `permissions`. The person adding it can still untick any of them.
+
 **Reset Token** invalidates the current token immediately: any gateway connection using it receives `SESSION_REVOKED` and is closed, and REST calls with it get `401`.
 
 ### Public and private bots

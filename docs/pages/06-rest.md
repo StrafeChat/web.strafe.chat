@@ -1094,8 +1094,9 @@ Managed from the client's *Settings → Developers*; listed for completeness. On
 | --- | --- |
 | `GET` /applications | Your applications |
 | `POST` /applications `{"name"}` | Create; returns the app with `client_secret` (once) |
-| `GET` /applications/:id, `PATCH` (`name`, `description`, `icon`, `redirect_uris`, `bot_public`), `DELETE` | |
-| `GET` /applications/:id/public | Public profile of any application (id, name, description, icon, has_bot, bot_public, bot) - how a client shows *Add to Space* on a bot's profile |
+| `GET` /applications/:id, `PATCH` (`name`, `description`, `icon`, `redirect_uris`, `bot_public`, `install_permissions`), `DELETE` | `icon: ""` removes the icon; `install_permissions` (a decimal string) is what the bot asks for when added from inside the app |
+| `POST` /applications/:id/icon (multipart `file`) | Upload the application's own icon (consent screen, lists); answers `{ "icon": url }` |
+| `GET` /applications/:id/public | Public profile of any application (id, name, description, icon, has_bot, bot_public, install_permissions, bot) - how a client shows *Add to Space* on a bot's profile |
 | `POST` /applications/:id/secret | New client secret (once) |
 | `POST` /applications/:id/bot | Add the bot; returns it with its `token` (once) |
 | `PATCH` /applications/:id/bot (`display_name`, `about_me`, `bio`, `accent_color`), `POST` /applications/:id/bot/avatar, `POST` /applications/:id/bot/banner (multipart `file`) | The bot's profile, edited by the application's owner |

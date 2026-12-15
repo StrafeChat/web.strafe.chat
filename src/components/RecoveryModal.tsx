@@ -1,5 +1,6 @@
 import type { Component } from 'solid-js';
 import { createMemo, createSignal, For, Match, Show, Switch, untrack } from 'solid-js';
+import { Checkbox } from './ui/Checkbox';
 import {
   cancelRecoveryPrompt,
   recoveryPrompt,
@@ -76,15 +77,7 @@ const ShowCodeView: Component<{ code: string }> = (props) => {
         </Button>
       </div>
       <p class="text-xs leading-snug text-muted-foreground">{t('recovery.codeWarning')}</p>
-      <label class="flex cursor-pointer items-start gap-2 text-sm text-foreground">
-        <input
-          type="checkbox"
-          class="mt-0.5 size-4 accent-primary"
-          checked={saved()}
-          onChange={(e) => setSaved((e.target as HTMLInputElement).checked)}
-        />
-        <span>{t('recovery.savedConfirm')}</span>
-      </label>
+      <Checkbox checked={saved()} onChange={setSaved} label={t('recovery.savedConfirm')} />
       <div class={appDialogActions}>
         <Button type="button" disabled={!saved()} onClick={() => submitRecoveryPrompt('')}>
           {t('common.done')}
