@@ -24,6 +24,14 @@ export interface ScreenSource {
   appIcon?: string;
 }
 
+/** What the Wayland portal can be asked for (see `screen.preparePortal`). */
+export type PortalMode = 'screen' | 'window' | 'last';
+
+export interface PortalInfo {
+  /** The source shared last while the app has been running, to offer again. */
+  last: { kind: 'screen' | 'window' } | null;
+}
+
 export interface UpdateInfo {
   version: string;
   notes: string;
@@ -98,6 +106,11 @@ export interface ElectronDesktopBridge {
     sources(): Promise<ScreenSource[] | null>;
     /** The source the next getDisplayMedia call shares. */
     choose(id: string): Promise<void>;
+    /** Wayland only (null elsewhere): whether there is a last pick to share again. Optional:
+     * a shell from before it has none, and the portal then lists everything as before. */
+    portal?(): Promise<PortalInfo | null>;
+    /** What the next getDisplayMedia asks the portal for: one kind, or the last pick again. */
+    preparePortal?(mode: PortalMode): Promise<void>;
   };
 
   /**

@@ -20,10 +20,10 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification';
 import { disable as autostartDisable, enable as autostartEnable, isEnabled as autostartIsEnabled } from '@tauri-apps/plugin-autostart';
 import { desktopPlatform } from './env';
-import { electronBridge, type ScreenSource, type SsoLoopbackResult } from './electronBridge';
+import { electronBridge, type PortalInfo, type PortalMode, type ScreenSource, type SsoLoopbackResult } from './electronBridge';
 import { badgeOverlayPng, trayIconRgba, type AppBadgeState } from '../lib/appBadge';
 
-export type { ScreenSource } from './electronBridge';
+export type { PortalInfo, PortalMode, ScreenSource } from './electronBridge';
 
 /**
  * The Electron shell's bridge, or null under Tauri (and in a browser). The preload exposes it
@@ -334,6 +334,22 @@ export function screenShareSources(): Promise<ScreenSource[] | null> {
 /** The source the next getDisplayMedia call shares (one of `screenShareSources`). */
 export function chooseScreenShareSource(id: string): Promise<void> {
   if (electron) return electron.screen.choose(id);
+  return Promise.resolve();
+}
+
+/**
+ * The Linux app on Wayland, where the desktop portal shows what is on screen and the app may
+ * not: what the app's dialog can still offer (a kind to narrow the portal to, the last pick
+ * again). Null everywhere else, and from a shell too old to know.
+ */
+export function screenSharePortal(): Promise<PortalInfo | null> {
+  if (electron?.screen.portal) return electron.screen.portal();
+  return Promise.resolve(null);
+}
+
+/** What the next getDisplayMedia asks the Wayland portal for. */
+export function prepareScreenSharePortal(mode: PortalMode): Promise<void> {
+  if (electron?.screen.preparePortal) return electron.screen.preparePortal(mode);
   return Promise.resolve();
 }
 

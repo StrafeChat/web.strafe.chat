@@ -653,6 +653,12 @@ export default {
       windows: 'Windows',
       loadingSources: 'Looking for screens and windows…',
       noSources: 'There is nothing to share right now.',
+      sameAsLast: 'Same as last time',
+      lastScreen: 'The screen you shared last, without asking again',
+      lastWindow: 'The window you shared last, without asking again',
+      aScreen: 'A screen',
+      aWindow: 'A window',
+      systemAsks: 'Your system asks which one next',
     },
     stats: {
       title: 'Voice statistics',

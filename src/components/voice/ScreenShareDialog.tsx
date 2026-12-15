@@ -13,7 +13,15 @@ import { Button } from '../ui/Button';
 import { ResponsiveDialog } from '../ui/ResponsiveDialog';
 import { appDialogActions, zLayer } from '../../theme/appChrome';
 import { desktopShell } from '../../desktop/env';
-import { chooseScreenShareSource, screenShareSources, type ScreenSource } from '../../desktop/native';
+import {
+  chooseScreenShareSource,
+  prepareScreenSharePortal,
+  screenSharePortal,
+  screenShareSources,
+  type PortalInfo,
+  type PortalMode,
+  type ScreenSource,
+} from '../../desktop/native';
 import { t } from '../../i18n';
 
 const [open, setOpen] = createSignal(false);
@@ -40,6 +48,29 @@ const sourceTile =
   'group relative flex min-w-0 flex-col gap-1.5 rounded-xl border p-1.5 text-start text-xs transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const sourceOn = 'border-primary bg-primary/15 text-foreground shadow-md shadow-primary/10';
 const sourceOff = 'border-border/70 bg-background/40 text-muted-foreground hover:border-border hover:bg-muted/30 hover:text-foreground';
+
+/** One choice for the Wayland portal: a kind of source, or the last pick again. */
+const PortalOption: Component<{
+  icon: string;
+  label: string;
+  detail: string;
+  selected: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+}> = (props) => (
+  <button
+    type="button"
+    role="radio"
+    aria-checked={props.selected}
+    disabled={props.disabled}
+    class={`${sourceTile} items-start gap-1 px-3 py-2.5 ${props.selected ? sourceOn : sourceOff}`}
+    onClick={() => props.onSelect()}
+  >
+    <i class={`fa-solid ${props.icon} text-base ${props.selected ? 'text-primary' : ''}`} aria-hidden="true" />
+    <span class="text-sm font-medium text-foreground">{props.label}</span>
+    <span class="text-[11px] leading-snug text-muted-foreground">{props.detail}</span>
+  </button>
+);
 
 /** One kind of source (screens, or windows) as a grid of previews to pick from. */
 const SourceGroup: Component<{
@@ -110,6 +141,11 @@ export const ScreenShareDialog: Component = () => {
   const [chosen, setChosen] = createSignal<string | null>(null);
   const [chooseFailed, setChooseFailed] = createSignal(false);
   const picking = () => sources() !== null;
+  // Wayland (the Linux app): no previews are allowed, but the dialog can still ask for a
+  // screen or a window - the portal then lists only that kind - or the last pick again,
+  // which normally starts without the portal asking at all.
+  const [portal, setPortal] = createSignal<PortalInfo | null>(null);
+  const [portalMode, setPortalMode] = createSignal<PortalMode>('screen');
   const screens = () => sources()?.filter((s) => s.kind === 'screen') ?? [];
   const windows = () => sources()?.filter((s) => s.kind === 'window') ?? [];
 
@@ -124,6 +160,14 @@ export const ScreenShareDialog: Component = () => {
       setChosen(null);
       setChooseFailed(false);
       setSources(undefined);
+      setPortal(null);
+      void screenSharePortal()
+        .then((info) => {
+          if (n !== lookup) return;
+          setPortal(info);
+          setPortalMode(info?.last ? 'last' : 'screen');
+        })
+        .catch(() => undefined);
       screenShareSources()
         .then((list) => {
           if (n !== lookup) return;
@@ -154,6 +198,14 @@ export const ScreenShareDialog: Component = () => {
     setChooseFailed(false);
     try {
       // The shell has to know what to hand over before the capture is asked for.
+      if (portal()) {
+        try {
+          await prepareScreenSharePortal(portalMode());
+        } catch (e) {
+          // An older shell, or the session is no longer Wayland: the portal lists everything.
+          console.warn('[voice] screen share portal', e);
+        }
+      }
       if (source) {
         try {
           await chooseScreenShareSource(source);
@@ -222,6 +274,41 @@ export const ScreenShareDialog: Component = () => {
                 )}
               </Show>
             </div>
+          </Show>
+          <Show when={portal()}>
+            {(info) => (
+              <div>
+                <p class="mb-1.5 text-sm font-medium text-foreground">{t('voice.screenShare.whatToShare')}</p>
+                <div class="grid gap-2" classList={{ 'grid-cols-3': !!info().last, 'grid-cols-2': !info().last }} role="radiogroup">
+                  <Show when={info().last}>
+                    <PortalOption
+                      icon="fa-rotate-right"
+                      label={t('voice.screenShare.sameAsLast')}
+                      detail={info().last?.kind === 'window' ? t('voice.screenShare.lastWindow') : t('voice.screenShare.lastScreen')}
+                      selected={portalMode() === 'last'}
+                      disabled={busy()}
+                      onSelect={() => setPortalMode('last')}
+                    />
+                  </Show>
+                  <PortalOption
+                    icon="fa-display"
+                    label={t('voice.screenShare.aScreen')}
+                    detail={t('voice.screenShare.systemAsks')}
+                    selected={portalMode() === 'screen'}
+                    disabled={busy()}
+                    onSelect={() => setPortalMode('screen')}
+                  />
+                  <PortalOption
+                    icon="fa-window-maximize"
+                    label={t('voice.screenShare.aWindow')}
+                    detail={t('voice.screenShare.systemAsks')}
+                    selected={portalMode() === 'window'}
+                    disabled={busy()}
+                    onSelect={() => setPortalMode('window')}
+                  />
+                </div>
+              </div>
+            )}
           </Show>
           <div>
             <p class="mb-1.5 text-sm font-medium text-foreground">{t('voice.screenShare.resolution')}</p>

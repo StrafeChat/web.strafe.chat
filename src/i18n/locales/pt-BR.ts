@@ -667,6 +667,12 @@ export default {
       windows: 'Janelas',
       loadingSources: 'Procurando telas e janelas…',
       noSources: 'Não há nada para compartilhar agora.',
+      sameAsLast: 'O mesmo da última vez',
+      lastScreen: 'A tela que você compartilhou por último, sem perguntar de novo',
+      lastWindow: 'A janela que você compartilhou por último, sem perguntar de novo',
+      aScreen: 'Uma tela',
+      aWindow: 'Uma janela',
+      systemAsks: 'Depois, seu sistema pergunta qual',
     },
     stats: {
       title: 'Estatísticas de voz',

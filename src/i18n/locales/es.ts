@@ -667,6 +667,12 @@ export default {
       windows: 'Ventanas',
       loadingSources: 'Buscando pantallas y ventanas…',
       noSources: 'Ahora mismo no hay nada que compartir.',
+      sameAsLast: 'Lo mismo que la última vez',
+      lastScreen: 'La pantalla que compartiste la última vez, sin volver a preguntar',
+      lastWindow: 'La ventana que compartiste la última vez, sin volver a preguntar',
+      aScreen: 'Una pantalla',
+      aWindow: 'Una ventana',
+      systemAsks: 'Después, tu sistema pregunta cuál',
     },
     stats: {
       title: 'Estadísticas de voz',

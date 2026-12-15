@@ -653,6 +653,12 @@ export default {
       windows: 'Fenster',
       loadingSources: 'Bildschirme und Fenster werden gesucht…',
       noSources: 'Gerade gibt es nichts zu teilen.',
+      sameAsLast: 'Wie beim letzten Mal',
+      lastScreen: 'Der zuletzt geteilte Bildschirm, ohne erneute Nachfrage',
+      lastWindow: 'Das zuletzt geteilte Fenster, ohne erneute Nachfrage',
+      aScreen: 'Einen Bildschirm',
+      aWindow: 'Ein Fenster',
+      systemAsks: 'Danach fragt dein System, welches',
     },
     stats: {
       title: 'Sprachstatistiken',
