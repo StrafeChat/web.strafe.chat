@@ -517,6 +517,7 @@ export const UserProfileFullModal: Component = () => {
                       originId={subject()?.originId}
                       homeDomain={subject()?.homeDomain}
                       joinedSpaceLabel={subject()?.joinedAtLabel}
+                      spaceId={subject()?.spaceId}
                       class="border-t border-border pt-4"
                     />
                   </Show>

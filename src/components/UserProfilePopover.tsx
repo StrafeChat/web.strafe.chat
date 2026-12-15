@@ -494,6 +494,7 @@ export const UserProfilePopover: Component = () => {
                     originId={subject()?.originId}
                     homeDomain={subject()?.homeDomain}
                     joinedSpaceLabel={subject()?.joinedAtLabel}
+                    spaceId={subject()?.spaceId}
                   />
                 </Show>
               </div>
