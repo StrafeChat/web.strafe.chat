@@ -56,7 +56,7 @@ told them.
 
 ## Wire format / legacy compatibility
 
-`constants.ts` prefixes discriminate ciphertext format. `PLAIN:` (no recipient devices,
+`constants.ts` prefixes discriminate ciphertext format. `PLAIN:` (explicitly unencrypted room content,
 stored in cleartext, UI shows "Not encrypted") and `MEGOLM1:`/`OLM1:` are the current wire
 formats. The old `DUAL:`/`GROUP:` prefixes (and pre-prefix raw ciphertext) are detected via
 `isLegacyCiphertext()` but are **not decryptable by this engine** - the old scheme's
@@ -86,4 +86,5 @@ federation, just the same well-documented wire contract) rather than a bespoke o
   rather than defaulting E2EE on, since large/public community channels routinely need
   moderation, search, and bots - the same reason Discord's own E2EE effort (DAVE) covers
   voice/video only, never server text channels.
-- No E2EE for voice/video - no calling implementation exists in this codebase yet.
+- Voice/video uses per-sender media keys distributed over Olm (`callKeys.ts` and
+  `../voice/e2ee.ts`). Calls refuse unsupported encryption; see deploy/docs/VOICE.md.

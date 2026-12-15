@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import solidPlugin from 'vite-plugin-solid';
@@ -10,6 +11,15 @@ import { strafeDocsPlugin } from './scripts/docs-plugin.mjs';
 // /version.json (emitted below), so a running client can poll that file and tell when a
 // newer build has been deployed - then prompt the user to refresh.
 const buildId = String(Date.now());
+function sourceRevision(): string {
+ if (process.env.STRAFE_BUILD_REVISION) return process.env.STRAFE_BUILD_REVISION;
+ try {
+  const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' }).trim();
+  return revision + (dirty ? '+dirty' : '');
+ } catch { return 'unknown'; }
+}
+const revision = sourceRevision();
 
 // The app's semantic version, taken straight from package.json so there is one source of
 // truth - exposed as __APP_VERSION__ and shown in the user-settings footer. Bump package.json
@@ -27,7 +37,7 @@ function versionFilePlugin() {
       (this as { emitFile: (f: { type: 'asset'; fileName: string; source: string }) => void }).emitFile({
         type: 'asset',
         fileName: 'version.json',
-        source: JSON.stringify({ buildId }),
+        source: JSON.stringify({ buildId, version: appVersion, revision }),
       });
     },
   };

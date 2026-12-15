@@ -3,6 +3,8 @@
 # STRAFE_API_URL / STRAFE_STARGATE_URL, so the same image works for any domain.
 FROM node:22-alpine AS build
 
+RUN apk add --no-cache git
+
 WORKDIR /app
 COPY package.json package-lock.json* ./
 # No --legacy-peer-deps: the tree resolves cleanly now (solid-devtools 0.34.5 declares Vite 7),
@@ -10,7 +12,8 @@ COPY package.json package-lock.json* ./
 RUN npm ci
 
 COPY . .
-RUN npm run build
+ARG VCS_REF
+RUN STRAFE_BUILD_REVISION="$VCS_REF" npm run build
 
 FROM nginx:1.27-alpine
 

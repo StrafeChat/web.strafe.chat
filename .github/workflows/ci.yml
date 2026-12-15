@@ -1,0 +1,29 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify version tag
+        run: node -e 'if(process.env.GITHUB_REF_TYPE === "tag" && process.env.GITHUB_REF_NAME !== "v"+require("./package.json").version) process.exit(1)'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run check:i18n
+      - run: npm run check:perm-bits
+      - run: npm run check:default-avatar
+      - run: npm run check:theme-css
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - name: Check source identity
+        run: node -e 'const v=require("./dist/version.json"); if(v.revision!==process.env.GITHUB_SHA || v.version!==require("./package.json").version) process.exit(1)'
