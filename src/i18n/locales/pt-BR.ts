@@ -667,6 +667,7 @@ export default {
       windows: 'Janelas',
       loadingSources: 'Procurando telas e janelas…',
       noSources: 'Não há nada para compartilhar agora.',
+      useSystemPicker: 'Usar o seletor do Windows (pode incluir som)',
       sameAsLast: 'O mesmo da última vez',
       lastScreen: 'A tela que você compartilhou por último, sem perguntar de novo',
       lastWindow: 'A janela que você compartilhou por último, sem perguntar de novo',

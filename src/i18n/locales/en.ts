@@ -653,6 +653,7 @@ export default {
       windows: 'Windows',
       loadingSources: 'Looking for screens and windows…',
       noSources: 'There is nothing to share right now.',
+      useSystemPicker: "Use Windows' picker instead (can include sound)",
       sameAsLast: 'Same as last time',
       lastScreen: 'The screen you shared last, without asking again',
       lastWindow: 'The window you shared last, without asking again',

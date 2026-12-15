@@ -667,6 +667,7 @@ export default {
       windows: 'Fenêtres',
       loadingSources: 'Recherche des écrans et des fenêtres…',
       noSources: 'Il n’y a rien à partager pour le moment.',
+      useSystemPicker: 'Utiliser le sélecteur de Windows (peut inclure le son)',
       sameAsLast: 'Comme la dernière fois',
       lastScreen: 'L’écran partagé la dernière fois, sans redemander',
       lastWindow: 'La fenêtre partagée la dernière fois, sans redemander',

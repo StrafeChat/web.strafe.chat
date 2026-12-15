@@ -347,6 +347,31 @@ export function screenSharePortal(): Promise<PortalInfo | null> {
   return Promise.resolve(null);
 }
 
+/**
+ * The Windows app's own picker (src-tauri/src/screen_capture.rs): screens and windows with
+ * previews. Rejects where the shell cannot capture itself (macOS, an older build).
+ */
+export async function nativeCaptureSources(): Promise<ScreenSource[]> {
+  const list = await invoke<Array<{ id: string; name: string; kind: string; thumbnail: string }>>('screen_capture_sources');
+  return list.map((s) => ({ id: s.id, name: s.name, kind: s.kind === 'window' ? 'window' : 'screen', thumbnail: s.thumbnail }));
+}
+
+/** Start the shell capturing a source from `nativeCaptureSources`; frames arrive as
+ * WebView2 shared buffers (lib/voice/nativeScreenShare.ts). */
+export function nativeCaptureStart(id: string, fps: number, maxHeight: number): Promise<void> {
+  return invoke('screen_capture_start', { id, fps, maxHeight });
+}
+
+export function nativeCaptureStop(): Promise<void> {
+  return invoke('screen_capture_stop');
+}
+
+/** The shell stopped on its own (the shared window closed). Resolves to an unsubscribe. */
+export async function onNativeCaptureEnded(handler: () => void): Promise<() => void> {
+  const { listen } = await import('@tauri-apps/api/event');
+  return listen('screen-capture-ended', () => handler());
+}
+
 /** What the next getDisplayMedia asks the Wayland portal for. */
 export function prepareScreenSharePortal(mode: PortalMode): Promise<void> {
   if (electron?.screen.preparePortal) return electron.screen.preparePortal(mode);

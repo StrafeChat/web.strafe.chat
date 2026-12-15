@@ -44,6 +44,7 @@ import { playVoiceSound } from '../lib/voice/sounds';
 import { comboFromEvent, hasStrongModifier, isTextEntry } from './keybinds';
 import { createMicPipeline, createVadGate, createVoiceAudioContext, type MicPipeline } from '../lib/voice/micPipeline';
 import { canRestrictOwnAudio, screenShareCaptureOptions, screenShareEncoding } from '../lib/voice/screenShare';
+import { startNativeScreenShare, type NativeScreenShare } from '../lib/voice/nativeScreenShare';
 import type { ScreenShareFps, ScreenShareResolution } from './voiceSettings';
 import { sampleVoiceStats, type VoiceStatsSample, type VoiceStatsSnapshot } from '../lib/voice/stats';
 import { playRingtone, stopRingtone } from '../lib/voice/ringtone';
@@ -266,6 +267,8 @@ export function effectiveStreamVolume(userId: string): number {
 /** Live objects that must not go through the reactive store. */
 const live = {
   room: null as Room | null,
+  /** A screen share captured by the Windows app itself (its own picker), while it runs. */
+  nativeScreen: null as NativeScreenShare | null,
   /**
    * One AudioContext for the whole call, capture and playback alike. It is created (or
    * resumed) synchronously inside the click that joins, because that is the only moment
@@ -602,6 +605,7 @@ function wireRoom(room: Room, gen: number) {
       if (!ended) return;
       // The browser's own "Stop sharing" button ends the screen track; keep our state
       // and the server's in step with what is actually published.
+      if (pub.source === lk().Track.Source.ScreenShare) stopNativeScreen();
       if (pub.source === lk().Track.Source.ScreenShare && voice.session.screen) {
         setVoice('session', 'screen', false);
         void patchVoiceState({ self_stream: false }).catch(() => undefined);
@@ -779,8 +783,15 @@ function wireRoom(room: Room, gen: number) {
 }
 
 /** Drop everything about the current LiveKit connection (not the server-side state). */
+function stopNativeScreen(): void {
+  const native = live.nativeScreen;
+  live.nativeScreen = null;
+  native?.stop();
+}
+
 function teardownLocal() {
   live.gen += 1;
+  stopNativeScreen();
   const room = live.room;
   live.room = null;
   live.micPub = null;
@@ -1384,9 +1395,49 @@ export function toggleCamera(): void {
  * constraints decide what the browser grabs, the encoding what LiveKit may spend sending
  * it, and a high frame rate with a low ceiling just looks smeared.
  */
+const NATIVE_MAX_HEIGHT: Record<ScreenShareResolution, number> = { '720': 720, '1080': 1080, '1440': 1440, source: 0 };
+
+/**
+ * Publish a screen share the Windows app captures itself (a source from its own picker).
+ * False when it could not start, so the caller falls back to the system picker.
+ */
+async function publishNativeScreen(room: Room, sourceId: string, resolution: ScreenShareResolution, fps: ScreenShareFps): Promise<boolean> {
+  let native: NativeScreenShare;
+  try {
+    native = await startNativeScreenShare(
+      sourceId,
+      { fps, maxHeight: NATIVE_MAX_HEIGHT[resolution], contentHint: fps <= 15 ? 'detail' : 'motion' },
+      () => void setScreenShareEnabled(false),
+    );
+  } catch (err) {
+    console.warn('[voice] native screen capture failed, using the system picker', err);
+    return false;
+  }
+  if (live.room !== room) {
+    native.stop();
+    return true;
+  }
+  stopNativeScreen();
+  live.nativeScreen = native;
+  try {
+    await room.localParticipant.publishTrack(native.track, {
+      source: lk().Track.Source.ScreenShare,
+      simulcast: false,
+      screenShareEncoding: screenShareEncoding(resolution, fps),
+      videoEncoding: screenShareEncoding(resolution, fps),
+    });
+  } catch (err) {
+    stopNativeScreen();
+    throw err;
+  }
+  return true;
+}
+
 export async function setScreenShareEnabled(
   on: boolean,
-  quality?: { resolution: ScreenShareResolution; fps: ScreenShareFps }
+  quality?: { resolution: ScreenShareResolution; fps: ScreenShareFps },
+  /** A source from the Windows app's own picker; without one, the system picker asks. */
+  nativeSourceId?: string,
 ): Promise<void> {
   const room = live.room;
   if (!room) return;
@@ -1395,6 +1446,12 @@ export async function setScreenShareEnabled(
   const fps = quality?.fps ?? voiceSettings.screenShareFps;
   try {
     setVoice('session', 'error', null);
+    if (on && nativeSourceId && (await publishNativeScreen(room, nativeSourceId, resolution, fps))) {
+      const published = room.localParticipant.isScreenShareEnabled;
+      setVoice('session', 'screen', published);
+      void patchVoiceState({ self_stream: published }).catch(() => undefined);
+      return;
+    }
     await room.localParticipant.setScreenShareEnabled(
       on,
       on ? screenShareCaptureOptions(resolution, fps) : undefined,
@@ -1403,9 +1460,11 @@ export async function setScreenShareEnabled(
     // The user may have cancelled the picker: only report what is really published.
     const published = room.localParticipant.isScreenShareEnabled;
     if (on && published) logScreenShareAudio(room);
+    if (!on) stopNativeScreen();
     setVoice('session', 'screen', published);
     void patchVoiceState({ self_stream: published }).catch(() => undefined);
   } catch (err) {
+    if (on) stopNativeScreen();
     console.warn('[voice] screen share', err);
     // Cancelling the picker is not an error worth a banner.
     if (!(err instanceof Error && (err.name === 'NotAllowedError' || err.name === 'AbortError'))) {

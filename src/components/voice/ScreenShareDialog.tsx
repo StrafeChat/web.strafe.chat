@@ -13,8 +13,10 @@ import { Button } from '../ui/Button';
 import { ResponsiveDialog } from '../ui/ResponsiveDialog';
 import { appDialogActions, zLayer } from '../../theme/appChrome';
 import { desktopShell } from '../../desktop/env';
+import { nativeScreenShareSupported } from '../../lib/voice/nativeScreenShare';
 import {
   chooseScreenShareSource,
+  nativeCaptureSources,
   prepareScreenSharePortal,
   screenSharePortal,
   screenShareSources,
@@ -146,6 +148,9 @@ export const ScreenShareDialog: Component = () => {
   // which normally starts without the portal asking at all.
   const [portal, setPortal] = createSignal<PortalInfo | null>(null);
   const [portalMode, setPortalMode] = createSignal<PortalMode>('screen');
+  // The Windows app: its own previews from the shell, which captures the pick itself. The
+  // person can still hand over to Windows' picker, the one that can include sound.
+  const [nativeMode, setNativeMode] = createSignal(false);
   const screens = () => sources()?.filter((s) => s.kind === 'screen') ?? [];
   const windows = () => sources()?.filter((s) => s.kind === 'window') ?? [];
 
@@ -156,6 +161,26 @@ export const ScreenShareDialog: Component = () => {
   createEffect(
     on(shown, (isShown) => {
       const n = ++lookup;
+      if (isShown && nativeScreenShareSupported()) {
+        setChosen(null);
+        setChooseFailed(false);
+        setNativeMode(true);
+        setSources(undefined);
+        nativeCaptureSources()
+          .then((list) => {
+            if (n === lookup) setSources(list);
+          })
+          .catch((e) => {
+            // An older shell, or capture unavailable: Windows' picker it is.
+            console.warn('[voice] screen share sources', e);
+            if (n === lookup) {
+              setNativeMode(false);
+              setSources(null);
+            }
+          });
+        return;
+      }
+      setNativeMode(false);
       if (!isShown || desktopShell() !== 'electron') return;
       setChosen(null);
       setChooseFailed(false);
@@ -205,6 +230,11 @@ export const ScreenShareDialog: Component = () => {
           // An older shell, or the session is no longer Wayland: the portal lists everything.
           console.warn('[voice] screen share portal', e);
         }
+      }
+      if (nativeMode()) {
+        await setScreenShareEnabled(true, { resolution: resolution(), fps: fps() }, source ?? undefined);
+        setOpen(false);
+        return;
       }
       if (source) {
         try {
@@ -349,6 +379,22 @@ export const ScreenShareDialog: Component = () => {
           <p class="text-xs text-muted-foreground">
             {fps() >= 60 ? t('voice.screenShare.hintMotion') : t('voice.screenShare.hintDetail')}
           </p>
+          <Show when={nativeMode()}>
+            <button
+              type="button"
+              class="text-xs font-medium text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline disabled:opacity-50"
+              disabled={busy()}
+              onClick={() => {
+                // Windows' own picker: the way to share sound too.
+                lookup++;
+                setNativeMode(false);
+                setSources(null);
+                setChosen(null);
+              }}
+            >
+              {t('voice.screenShare.useSystemPicker')}
+            </button>
+          </Show>
           <Show when={chooseFailed()}>
             <p class="text-xs text-destructive" role="alert">
               {t('voice.errors.screenFailed')}
