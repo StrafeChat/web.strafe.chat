@@ -83,6 +83,7 @@ export default {
     noConversations: 'Noch keine Unterhaltungen',
     openConversation: 'Unterhaltung öffnen',
     showRails: 'Spaces und Räume anzeigen',
+    resizeRooms: 'Raumliste in der Breite ändern',
     railItemMentions_one: '{{name}}, {{count}} Erwähnung',
     railItemMentions_other: '{{name}}, {{count}} Erwähnungen',
     railItemUnread_one: '{{name}}, {{count}} ungelesene Nachricht',

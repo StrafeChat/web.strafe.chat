@@ -234,7 +234,7 @@ export const ContextMenu: Component = () => {
           id="context-menu-portal"
           role="menu"
           aria-label={state().label}
-          class={`fixed ${zLayer.menu} min-w-[180px] max-h-[min(70vh,24rem)] overflow-y-auto ${appMenuPanel}`}
+          class={`fixed ${zLayer.menu} min-w-[180px] max-h-[calc(100dvh-1rem)] overflow-y-auto ${appMenuPanel}`}
           style={{
             left: `${pos()?.left ?? state().x}px`,
             top: `${pos()?.top ?? state().y}px`,
@@ -253,7 +253,7 @@ export const ContextMenu: Component = () => {
               id="context-submenu-portal"
               role="menu"
               aria-label={current().label}
-              class={`fixed ${zLayer.menu} min-w-[180px] max-h-[min(70vh,24rem)] overflow-y-auto ${appMenuPanel}`}
+              class={`fixed ${zLayer.menu} min-w-[180px] max-h-[calc(100dvh-1rem)] overflow-y-auto ${appMenuPanel}`}
               style={{
                 left: `${submenuPos()?.left ?? current().anchor.right + SUBMENU_GAP}px`,
                 top: `${submenuPos()?.top ?? current().anchor.top}px`,

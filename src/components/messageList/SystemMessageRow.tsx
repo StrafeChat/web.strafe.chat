@@ -198,7 +198,7 @@ export const SystemMessageRow: Component<SystemMessageRowProps> = (props) => {
             }
           >
             <span class="relative shrink-0">
-              <MessageAvatar name={person()?.name ?? '?'} avatar={person()?.avatar} user={person()} class="size-6 text-[10px]" hoverPlay />
+              <MessageAvatar name={person()?.name ?? '?'} avatar={person()?.avatar} user={person()} class="size-6 text-[10px]" />
               <Show when={personId()}>
                 <button
                   type="button"

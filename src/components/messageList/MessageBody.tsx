@@ -12,6 +12,8 @@ import { SpaceInviteLinkEmbed } from '../SpaceInviteLinkEmbed';
 import { LinkPreview } from './LinkPreview';
 import { DynamicTimestamp } from './DynamicTimestamp';
 import { VideoPlayer } from '../media';
+import { HeldFrame } from '../media/HeldFrame';
+import { animationsPlay, maybeAnimatedUrl } from '../../lib/media/windowFocus';
 import { fitWithin } from '../../lib/attachments/format';
 import { getMediaDimensions, recordMediaDimensions, hasRecentMediaFailure, recordMediaFailure } from '../../lib/mediaDimensions';
 import { mediaKind, type MediaKind } from '../../lib/gif/providers';
@@ -251,6 +253,11 @@ const MediaEmbed: Component<{ href: string; kind: MediaKind; allowLinkPreviews?:
     onCleanup(() => io.disconnect());
   });
   onCleanup(() => clearTimeout(timer));
+  // An animated picture holds still while the app is in the background (or for reduced
+  // motion), and plays while hovered or focused.
+  const [hovering, setHovering] = createSignal(false);
+  const held = () =>
+    shown() && props.kind !== 'video' && (props.kind === 'gif' || maybeAnimatedUrl(props.href)) && !animationsPlay() && !hovering();
   const onLoaded = () => {
     ready = true;
     clearTimeout(timer);
@@ -294,6 +301,10 @@ const MediaEmbed: Component<{ href: string; kind: MediaKind; allowLinkPreviews?:
             type="button"
             class="relative my-1.5 block w-fit max-w-full cursor-zoom-in overflow-hidden rounded-lg border border-border/50 bg-muted/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             style={box ? { width: `${box.width}px`, height: `${box.height}px` } : undefined}
+            onMouseEnter={() => setHovering(true)}
+            onMouseLeave={() => setHovering(false)}
+            onFocus={() => setHovering(true)}
+            onBlur={() => setHovering(false)}
             onClick={() =>
               openMediaViewer([
                 {
@@ -315,10 +326,11 @@ const MediaEmbed: Component<{ href: string; kind: MediaKind; allowLinkPreviews?:
               draggable={false}
               onLoad={onLoaded}
               onError={onFail}
-              class={`rounded-lg transition-opacity duration-300 ${shown() ? 'opacity-100' : 'opacity-0'} ${
+              class={`rounded-lg transition-opacity duration-300 ${shown() ? 'opacity-100' : 'opacity-0'} ${held() ? 'invisible' : ''} ${
                 box ? 'absolute inset-0 size-full object-contain' : shown() ? 'block max-h-80 max-w-full object-contain' : 'absolute'
               }`}
             />
+            <HeldFrame img={() => imgEl} hold={held()} fit="contain" class="rounded-lg" />
           </button>
         }
       >

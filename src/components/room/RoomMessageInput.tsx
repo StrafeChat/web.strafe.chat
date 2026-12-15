@@ -1,4 +1,5 @@
 import { isTouchKeyboard, returnSends } from '../../lib/touchInput';
+import { recordMediaDimensions } from '../../lib/mediaDimensions';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, Show, onCleanup, onMount } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -471,7 +472,10 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     // don't force it back open until the user taps the field again.
     if (!mobile()) textareaEl?.focus();
   };
-  const handlePickGif = (gif: { url: string }) => {
+  const handlePickGif = (gif: { url: string; width?: number; height?: number }) => {
+    // The picker knows the GIF's size: record it so the message holds its box from the first
+    // frame instead of a placeholder that resizes when the GIF arrives.
+    if (gif.width && gif.height) recordMediaDimensions(gif.url, gif.width, gif.height);
     props.onSendGif?.(gif.url);
     setPickerOpen(false);
   };

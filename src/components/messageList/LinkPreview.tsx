@@ -5,6 +5,8 @@ import type { LinkMetadata } from '../../api/unfurl';
 import { isExternalLink, requestOpenExternalLink } from '../../stores/externalLink';
 import { openMediaViewer } from '../../stores/mediaViewer';
 import { VideoPlayer } from '../media';
+import { HeldFrame } from '../media/HeldFrame';
+import { animationsPlay, maybeAnimatedUrl } from '../../lib/media/windowFocus';
 import { getMediaDimensions, recordMediaDimensions } from '../../lib/mediaDimensions';
 import { videoEmbed } from '../../lib/embeds/providers';
 import { IframeEmbed } from './IframeEmbed';
@@ -30,21 +32,30 @@ const PreviewImage: Component<{ src: string; width?: number; height?: number }> 
     setLoaded(true);
     recordMediaDimensions(props.src, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight);
   };
+  // A GIF preview holds still while the app is in the background, and plays while hovered.
+  let imgEl: HTMLImageElement | undefined;
+  const [hovering, setHovering] = createSignal(false);
+  const held = () => loaded() && maybeAnimatedUrl(props.src) && !animationsPlay() && !hovering();
   return (
     <Show when={!failed()}>
-      <div class="relative w-full overflow-hidden rounded" style={dims() ? { 'aspect-ratio': `${dims()!.w} / ${dims()!.h}`, 'max-height': '20rem' } : undefined}>
+      <div
+        onMouseEnter={() => setHovering(true)}
+        onMouseLeave={() => setHovering(false)}
+        class="relative w-full overflow-hidden rounded" style={dims() ? { 'aspect-ratio': `${dims()!.w} / ${dims()!.h}`, 'max-height': '20rem' } : undefined}>
         <Show when={!loaded()}>
           <div class={`media-skeleton ${dims() ? 'absolute inset-0' : 'h-44 w-full'}`} />
         </Show>
         <img loading="lazy" decoding="async"
+          ref={(el) => (imgEl = el)}
           src={props.src}
           alt=""
           onLoad={onLoad}
           onError={() => setFailed(true)}
-          class={`rounded object-cover transition-opacity duration-300 ${loaded() ? 'opacity-100' : 'opacity-0'} ${
+          class={`rounded object-cover transition-opacity duration-300 ${loaded() ? 'opacity-100' : 'opacity-0'} ${held() ? 'invisible' : ''} ${
             dims() ? 'absolute inset-0 size-full' : loaded() ? 'block max-h-80 w-full' : 'absolute'
           }`}
         />
+        <HeldFrame img={() => imgEl} hold={held()} fit="cover" class="rounded" />
       </div>
     </Show>
   );

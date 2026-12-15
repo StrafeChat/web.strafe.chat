@@ -20,6 +20,9 @@ export const LatexDocument: Component<LatexDocumentProps> = (props) => {
       return renderLatexDocument(source);
     }
   );
+  // Read only once ready: a pending read would hold up any transition rendering the list.
+  const renderedReady = () => (rendered.state === 'ready' ? rendered() : undefined);
+
 
   const source = () => (
     <code class="latex-source" title={props.source}>
@@ -38,7 +41,7 @@ export const LatexDocument: Component<LatexDocumentProps> = (props) => {
 
   return (
     <Show
-      when={rendered()}
+      when={renderedReady()}
       fallback={
         <Show when={rendered.error} fallback={source()}>
           {(error) => failure(error() instanceof Error ? error().message : String(error()))}

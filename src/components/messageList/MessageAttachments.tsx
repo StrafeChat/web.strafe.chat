@@ -8,6 +8,8 @@ import { typedClipUrl } from '../../lib/media/clipFormat';
 import { openMediaViewer } from '../../stores/mediaViewer';
 import type { MediaViewerItem } from '../../stores/mediaViewer';
 import { AudioPlayer, VideoPlayer, VoiceMessagePlayer, videoPlayerBox } from '../media';
+import { HeldFrame } from '../media/HeldFrame';
+import { animationsPlay, maybeAnimatedUrl } from '../../lib/media/windowFocus';
 import { t } from '../../i18n';
 
 const MAX_W = 400;
@@ -120,7 +122,7 @@ function useDisplayUrl(att: () => AttachmentView) {
     return a.url;
   });
   return {
-    url: (): string | undefined => (res.state === 'errored' ? undefined : res()),
+    url: (): string | undefined => (res.state === 'ready' || res.state === 'refreshing' ? res() : undefined),
     failed: () => res.state === 'errored',
     retry: () => void refetch(),
   };
@@ -155,7 +157,7 @@ function usePlayableUrl(att: () => AttachmentView) {
     const fixed = await typedClipUrl(url, a.contentType, a.filename);
     return fixed ?? url;
   });
-  return { ...display, url: () => retyped() ?? display.url() };
+  return { ...display, url: () => (retyped.state === 'ready' ? retyped() : undefined) ?? display.url() };
 }
 
 const UploadProgress: Component<{ att: AttachmentView }> = (props) => (
@@ -208,6 +210,12 @@ const ImageAttachment: Component<{ att: AttachmentView; onOpen: (url: string) =>
     setLoaded(true);
     recordMediaDimensions(props.att.url, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight);
   };
+  // An animated picture holds still while the app is in the background (or for reduced
+  // motion), and plays while hovered or focused.
+  let imgEl: HTMLImageElement | undefined;
+  const [hovering, setHovering] = createSignal(false);
+  const animated = () => props.att.contentType === 'image/gif' || props.att.contentType === 'image/webp' || maybeAnimatedUrl(props.att.filename);
+  const held = () => loaded() && !props.att.uploading && animated() && !animationsPlay() && !hovering();
   return (
     <Show
       when={!failed()}
@@ -233,6 +241,10 @@ const ImageAttachment: Component<{ att: AttachmentView; onOpen: (url: string) =>
           }`}
           style={box() ? { width: `${box()!.width}px`, height: `${box()!.height}px` } : undefined}
           title={props.att.filename}
+          onMouseEnter={() => setHovering(true)}
+          onMouseLeave={() => setHovering(false)}
+          onFocus={() => setHovering(true)}
+          onBlur={() => setHovering(false)}
           onClick={() => {
             const u = url();
             if (u && !props.att.uploading) props.onOpen(u);
@@ -243,6 +255,7 @@ const ImageAttachment: Component<{ att: AttachmentView; onOpen: (url: string) =>
           </Show>
           <Show when={url()}>
             <img
+              ref={(el) => (imgEl = el)}
               src={url()!}
               alt={props.att.filename}
               onLoad={onLoad}
@@ -251,8 +264,9 @@ const ImageAttachment: Component<{ att: AttachmentView; onOpen: (url: string) =>
               decoding="async"
               class={`rounded-lg transition-opacity duration-300 ${loaded() ? 'opacity-100' : 'opacity-0'} ${
                 props.att.uploading ? '!opacity-70' : ''
-              } ${box() ? 'absolute inset-0 size-full object-cover' : loaded() ? 'block max-h-[300px] max-w-full object-contain' : 'absolute'}`}
+              } ${held() ? 'invisible' : ''} ${box() ? 'absolute inset-0 size-full object-cover' : loaded() ? 'block max-h-[300px] max-w-full object-contain' : 'absolute'}`}
             />
+            <HeldFrame img={() => imgEl} hold={held()} fit={box() ? 'cover' : 'contain'} class="rounded-lg" />
           </Show>
           <UploadProgress att={props.att} />
         </button>

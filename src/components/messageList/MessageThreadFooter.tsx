@@ -11,23 +11,32 @@ import { t } from '../../i18n';
  * thread usually sits in the room store (active threads come with READY); an archived or
  * otherwise unlisted one is fetched once, and one the viewer may not see shows nothing.
  */
+/** Threads fetched for a footer (archived or unlisted ones), so a footer built again when its
+ * room reopens shows at once instead of appearing under the reader a moment later. */
+const fetchedThreads = new Map<string, SpaceRoom | null>();
+
 export const MessageThreadFooter: Component<{ threadId: string; spaceId?: string }> = (props) => {
   const navigate = useNavigate();
   const stored = createMemo<SpaceRoom | undefined>(() =>
     props.spaceId ? spaces.spaceRoomsBySpaceId[props.spaceId]?.find((r) => r.id === props.threadId) : undefined
   );
   const [fetched] = createResource(
-    () => (stored() ? null : props.threadId),
+    () => (stored() || fetchedThreads.has(props.threadId) ? null : props.threadId),
     async (id) => {
       if (!id) return null;
+      let room: SpaceRoom | null = null;
       try {
-        return spaceRoomFromPayload(await getThread(id));
+        room = spaceRoomFromPayload(await getThread(id));
       } catch {
-        return null;
+        room = null;
       }
+      fetchedThreads.set(id, room);
+      return room;
     }
   );
-  const thread = () => stored() ?? fetched() ?? null;
+  // Never fetched() while it loads: that read would also hold up whatever transition is
+  // rendering the list.
+  const thread = () => stored() ?? fetchedThreads.get(props.threadId) ?? (fetched.state === 'ready' ? fetched() : null) ?? null;
   return (
     <Show when={thread()}>
       {(th) => (

@@ -19,6 +19,9 @@ export const CodeBlock: Component<CodeBlockProps> = (props) => {
     () => ({ lang: props.lang, code: props.content }),
     ({ lang, code }) => highlightCode(code, lang)
   );
+  // Read only once ready: a pending read would hold up any transition rendering the list.
+  const highlightedReady = () => (highlighted.state === 'ready' ? highlighted() : undefined);
+
   const [copied, setCopied] = createSignal(false);
 
   async function copy() {
@@ -34,7 +37,7 @@ export const CodeBlock: Component<CodeBlockProps> = (props) => {
   return (
     <div class="group/code relative my-1.5 block max-w-full">
       <div class="absolute end-1.5 top-1.5 z-10 flex items-center gap-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/code:opacity-100">
-        <Show when={highlighted()?.language}>
+        <Show when={highlightedReady()?.language}>
           {(lang) => <span class="select-none text-[10px] uppercase tracking-wide text-muted-foreground">{lang()}</span>}
         </Show>
         <button
@@ -47,7 +50,7 @@ export const CodeBlock: Component<CodeBlockProps> = (props) => {
       </div>
       <pre class="message-code-block overflow-x-auto rounded-md border border-border bg-muted/50 px-3 py-2">
         <Show
-          when={highlighted()}
+          when={highlightedReady()}
           fallback={<code class="hljs font-mono text-[0.85em]">{props.content}</code>}
         >
           {(result) => (

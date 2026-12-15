@@ -1,12 +1,45 @@
 import type { Component } from 'solid-js';
-import { createSignal, createResource, Show } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, Show } from 'solid-js';
 import { A, useNavigate } from '@solidjs/router';
-import { getInvitePreview, joinSpaceByInvite } from '../api/spaces';
+import { getInvitePreview, joinSpaceByInvite, type InvitePreview } from '../api/spaces';
 import { auth } from '../stores/auth';
 import { spaces, addOrUpdateSpace } from '../stores/spaces';
 import { Button } from './ui/Button';
 import { t } from '../i18n';
 import { OfficialSpaceBadge } from './OfficialSpaceBadge';
+
+type PreviewState = { state: 'pending' | 'errored'; data?: undefined } | { state: 'ready'; data: InvitePreview };
+
+/**
+ * Invite previews by code, shared by every card. A message's card is rebuilt each time its room
+ * opens, and fetching again swapped a skeleton of one height for a card of another under the
+ * reader every visit; known codes now render in their first frame. Kept for five minutes, so
+ * a revoked or edited invite is noticed soon enough.
+ */
+const PREVIEW_TTL_MS = 5 * 60_000;
+const previewCache = new Map<string, { at: number; value: PreviewState }>();
+const previewInFlight = new Map<string, Promise<PreviewState>>();
+
+function cachedPreview(code: string): PreviewState | undefined {
+  const hit = previewCache.get(code);
+  return hit && Date.now() - hit.at < PREVIEW_TTL_MS ? hit.value : undefined;
+}
+
+function loadPreview(code: string): Promise<PreviewState> {
+  const pending = previewInFlight.get(code);
+  if (pending) return pending;
+  const p = (code ? getInvitePreview(code) : Promise.reject(new Error('no code')))
+    .then((data): PreviewState => ({ state: 'ready', data }))
+    .catch((): PreviewState => ({ state: 'errored' }))
+    .then((value) => {
+      previewCache.set(code, { at: Date.now(), value });
+      if (previewCache.size > 200) previewCache.delete(previewCache.keys().next().value!);
+      previewInFlight.delete(code);
+      return value;
+    });
+  previewInFlight.set(code, p);
+  return p;
+}
 
 export interface SpaceInviteLinkEmbedProps {
   code: string;
@@ -17,12 +50,23 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
   const [joining, setJoining] = createSignal(false);
   const [joinError, setJoinError] = createSignal('');
 
-  const [preview] = createResource(
-    () => props.code,
-    async (c) => {
-      if (!c) return null;
-      return getInvitePreview(c);
-    }
+  const [preview, setPreview] = createSignal<PreviewState>(cachedPreview(props.code) ?? { state: 'pending' });
+  createEffect(
+    on(
+      () => props.code,
+      (code) => {
+        const known = cachedPreview(code);
+        setPreview(known ?? { state: 'pending' });
+        if (known) return;
+        let live = true;
+        void loadPreview(code).then((next) => {
+          if (live) setPreview(next);
+        });
+        onCleanup(() => {
+          live = false;
+        });
+      },
+    ),
   );
 
   const isMember = (spaceId: string) => spaces.spaces.some((s) => s.id === spaceId);
@@ -43,7 +87,7 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
 
   return (
     <div class="block max-w-md w-full rounded-xl border border-border bg-card overflow-hidden text-start">
-      <Show when={preview.state === 'pending'}>
+      <Show when={preview().state === 'pending'}>
         <div class="p-4 space-y-3 animate-pulse">
           <div class="h-20 rounded-lg bg-muted" />
           <div class="flex gap-3 items-start">
@@ -56,7 +100,7 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
           <div class="h-10 rounded-md bg-muted" />
         </div>
       </Show>
-      <Show when={preview.state === 'errored'}>
+      <Show when={preview().state === 'errored'}>
         <div class="p-4 text-sm text-muted-foreground">
           <p class="text-foreground font-medium">{t('invite.invalidTitle')}</p>
           <p class="mt-1">{t('invite.invalidShort')}</p>
@@ -68,7 +112,7 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
           </A>
         </div>
       </Show>
-      <Show when={preview.state === 'ready' && preview()}>
+      <Show when={preview().data}>
         {(data) => {
           const d = data();
           const space = d.space;

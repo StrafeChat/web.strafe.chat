@@ -1,4 +1,5 @@
 import type { Component } from 'solid-js';
+import { RoomsBarResizeHandle } from './RoomsBarResizeHandle';
 import { createSignal, For, Show } from 'solid-js';
 import { A, useLocation, useMatch} from '@solidjs/router';
 import { UserArea } from './UserArea';
@@ -167,7 +168,7 @@ const ConvItem: Component<ConvItemProps> = (props) => {
     <Show
       when={props.href}
       fallback={
-        <button type="button" class={base} onContextMenu={(e) => props.onContextMenu?.(e)}>
+        <button type="button" class={base} data-avatar-hover onContextMenu={(e) => props.onContextMenu?.(e)}>
           {content}
         </button>
       }
@@ -176,6 +177,7 @@ const ConvItem: Component<ConvItemProps> = (props) => {
         <A
           href={href()}
           end
+          data-avatar-hover
           class={base}
           activeClass={appListRowActive}
           onContextMenu={(e) => props.onContextMenu?.(e)}
@@ -241,7 +243,7 @@ export const RoomsBar: Component = () => {
 
   return (
     <aside
-      class={`flex w-[calc(100vw-72px)] shrink-0 flex-col overflow-hidden pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:w-[240px] md:pb-0 ${appChannelRail}`}
+      class={`relative flex w-[calc(100vw-72px)] shrink-0 flex-col overflow-hidden pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:w-[var(--rooms-bar-width,240px)] md:pb-0 ${appChannelRail}`}
     >
       <div class="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
         {/* Match RoomHeader / SpaceRoomsBar: h-12 + border-b separates header from content */}
@@ -394,6 +396,7 @@ export const RoomsBar: Component = () => {
         <VoiceDock variant="rail" />
         <UserArea />
       </Show>
+      <RoomsBarResizeHandle />
     </aside>
   );
 };

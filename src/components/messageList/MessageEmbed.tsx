@@ -7,6 +7,7 @@ import { MessageBody, guardClick } from './MessageBody';
 import { EmbedShell } from './LinkPreview';
 import { Button } from '../ui/Button';
 import { appearance } from '../../stores/appearance';
+import { maybeAnimatedUrl, windowFocused } from '../../lib/media/windowFocus';
 import { openMediaViewer } from '../../stores/mediaViewer';
 import { fitWithin } from '../../lib/attachments/format';
 import { getMediaDimensions, recordMediaDimensions } from '../../lib/mediaDimensions';
@@ -246,7 +247,8 @@ const EmbedIcon: Component<{
   const [loaded, setLoaded] = createSignal(false);
   let img: HTMLImageElement | undefined;
   let canvas: HTMLCanvasElement | undefined;
-  const still = () => appearance.reduceMotion;
+  // Held for reduced motion, and while the app is in the background when it may animate.
+  const still = () => appearance.reduceMotion || (!windowFocused() && maybeAnimatedUrl(props.src));
   const draw = () => {
     if (img && canvas) drawFirstFrame(img, canvas, { width: props.size, height: props.size }, 'cover');
   };
@@ -262,7 +264,7 @@ const EmbedIcon: Component<{
         referrerpolicy="no-referrer"
         draggable={false}
         onLoad={() => setLoaded(true)}
-        class={`block size-full object-cover ${still() ? 'opacity-0' : ''}`}
+        class={`block size-full object-cover ${still() ? 'invisible' : ''}`}
       />
       <Show when={still()}>
         <canvas
@@ -308,7 +310,9 @@ const PictureFrame: Component<{
     const h = props.height || getMediaDimensions(props.src)?.height;
     return w && h ? fitWithin(w, h, maxW(), maxH()) : null;
   });
-  const still = () => appearance.reduceMotion;
+  // Held for reduced motion (any picture), and while the app is in the background (one whose
+  // URL names an animated format).
+  const still = () => appearance.reduceMotion || (!windowFocused() && (maybeAnimated(props.source) || maybeAnimatedUrl(props.src)));
   const playing = () => !still() || active();
 
   const drawStill = () => {
@@ -350,7 +354,7 @@ const PictureFrame: Component<{
           draggable={false}
           onLoad={onLoad}
           onError={() => setFailed(true)}
-          class={`rounded transition-opacity duration-300 ${loaded() && playing() ? 'opacity-100' : 'opacity-0'} ${
+          class={`rounded transition-opacity duration-300 ${loaded() && playing() ? 'opacity-100' : 'opacity-0'} ${loaded() && !playing() ? 'invisible' : ''} ${
             box() ? 'absolute inset-0 size-full object-contain' : loaded() ? sized() : 'absolute'
           }`}
         />

@@ -85,6 +85,7 @@ export default {
     noConversations: 'Nenhuma conversa ainda',
     openConversation: 'Abrir conversa',
     showRails: 'Mostrar espaços e salas',
+    resizeRooms: 'Redimensionar a lista de salas',
     railItemMentions_one: '{{name}}, {{count}} menção',
     railItemMentions_many: '{{name}}, {{count}} menções',
     railItemMentions_other: '{{name}}, {{count}} menções',

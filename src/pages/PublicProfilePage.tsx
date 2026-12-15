@@ -46,7 +46,7 @@ export default function PublicProfilePage() {
             {(p) => (
               <div class="space-y-5">
                 <div class="flex flex-col items-center gap-2 text-center">
-                  <MessageAvatar name={p().display_name || p().username} avatar={p().avatar} user={{ id: p().id }} class="size-20 text-2xl" />
+                  <MessageAvatar name={p().display_name || p().username} avatar={p().avatar} user={{ id: p().id }} animate class="size-20 text-2xl" />
                   <div>
                     <h1 class="text-lg font-semibold text-foreground">{p().display_name || p().username}</h1>
                     <p class="text-sm text-muted-foreground">@{p().username}</p>

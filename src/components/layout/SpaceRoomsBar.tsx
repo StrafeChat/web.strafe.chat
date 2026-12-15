@@ -1,4 +1,5 @@
 import { isSpaceChannelType } from '../../lib/forum';
+import { RoomsBarResizeHandle } from './RoomsBarResizeHandle';
 import type { Component } from 'solid-js';
 import { createSignal, createResource, createMemo, createEffect, For, Show, onMount, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -587,7 +588,7 @@ export const SpaceRoomsBar: Component = () => {
 
   return (
     <aside
-      class={`flex w-[calc(100vw-72px)] shrink-0 flex-col overflow-hidden pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:w-[240px] md:pb-0 ${appChannelRail}`}
+      class={`relative flex w-[calc(100vw-72px)] shrink-0 flex-col overflow-hidden pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:w-[var(--rooms-bar-width,240px)] md:pb-0 ${appChannelRail}`}
     >
       <div class="flex-1 flex flex-col min-h-0 overflow-hidden w-full">
         <div
@@ -915,6 +916,7 @@ export const SpaceRoomsBar: Component = () => {
         spaceId={spaceId()!}
         onCreated={afterChannelCreated}
       />
+      <RoomsBarResizeHandle />
     </aside>
   );
 };

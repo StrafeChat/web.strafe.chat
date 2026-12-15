@@ -365,6 +365,7 @@ export const UserProfilePopover: Component = () => {
                     name={subject()!.displayName}
                     avatar={subject()!.avatar}
                     user={subject()}
+                    animate
                     class="size-20 border-4 border-popover text-2xl font-semibold shadow-lg shadow-black/30 transition-opacity group-hover/avatar:opacity-90"
                   />
                   <span class="absolute bottom-0.5 end-0.5">

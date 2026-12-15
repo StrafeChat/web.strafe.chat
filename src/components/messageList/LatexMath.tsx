@@ -17,6 +17,9 @@ export const LatexMath: Component<LatexMathProps> = (props) => {
       return renderLatex(key.slice(sep + 1), key[0] === 'D');
     }
   );
+  // Read only once ready: a pending read would hold up any transition rendering the list.
+  const renderedReady = () => (rendered.state === 'ready' ? rendered() : undefined);
+
 
   const source = () => (
     <code class="latex-source" title={props.tex}>
@@ -25,7 +28,7 @@ export const LatexMath: Component<LatexMathProps> = (props) => {
   );
 
   return (
-    <Show when={rendered()} fallback={source()}>
+    <Show when={renderedReady()} fallback={source()}>
       {(result) => (
         <Show when={result().html} fallback={source()}>
           <span

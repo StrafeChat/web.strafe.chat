@@ -1,12 +1,18 @@
 import type { Component } from 'solid-js';
 import { Show, createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 import { userDefaultAvatarUrl, type AvatarUser } from '../../lib/userAvatar';
+import { animationsPlay, maybeAnimatedUrl } from '../../lib/media/windowFocus';
 
 interface MessageAvatarBase {
   name: string;
   avatar?: string | null;
   class?: string;
-  hoverPlay?: boolean;
+  /**
+   * Play an animated avatar whenever the app is focused (profile cards). Everywhere else an
+   * animated avatar holds its first frame and plays only while hovered - its own row when that
+   * row carries `data-avatar-hover`, else the avatar itself - as Discord's lists do.
+   */
+  animate?: boolean;
 }
 
 /**
@@ -86,8 +92,11 @@ export const MessageAvatar: Component<MessageAvatarProps> = (props) => {
     if (url) markFailed(url);
   };
 
+  // Only a picture that can animate needs holding: a still one is drawn as it is.
+  const holds = () => maybeAnimatedUrl(src()) && !(props.animate && animationsPlay());
+
   createEffect(() => {
-    if (!props.hoverPlay) {
+    if (!holds()) {
       setHovered(false);
       setFrameReady(false);
       return;
@@ -110,7 +119,7 @@ export const MessageAvatar: Component<MessageAvatarProps> = (props) => {
   createEffect(() => {
     const url = src();
     const canvas = still;
-    if (!props.hoverPlay || !url || !canvas) return;
+    if (!holds() || !url || !canvas) return;
     setFrameReady(false);
     const known = cachedStill(url);
     if (known) {
@@ -166,7 +175,7 @@ export const MessageAvatar: Component<MessageAvatarProps> = (props) => {
       <Show when={src()} fallback={(props.name?.[0] ?? '?').toUpperCase()}>
         {(url) => (
           <Show
-            when={props.hoverPlay}
+            when={holds()}
             fallback={<img loading="lazy" decoding="async" src={url()} alt="" class="size-full rounded-full object-cover" onError={onError} />}
           >
             <span class="relative block size-full">

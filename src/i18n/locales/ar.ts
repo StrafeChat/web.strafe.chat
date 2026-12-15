@@ -91,6 +91,7 @@ export default {
     noConversations: 'لا توجد محادثات بعد',
     openConversation: 'فتح المحادثة',
     showRails: 'إظهار المساحات والغرف',
+    resizeRooms: 'تغيير عرض قائمة الغرف',
     railItemMentions_zero: '{{name}}، لا إشارات',
     railItemMentions_one: '{{name}}، إشارة واحدة',
     railItemMentions_two: '{{name}}، إشارتان',

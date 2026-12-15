@@ -974,7 +974,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
     if (!content || !el) return;
     const repin = () => {
       if (!stickToBottom.current || isUserScrolling()) return;
-      if (el.scrollHeight - el.scrollTop - el.clientHeight <= 1) return; // already exactly there
+      if (el.scrollHeight - el.scrollTop - el.clientHeight < 0.5) return; // already exactly there
       programmatic(() => {
         el.scrollTop = el.scrollHeight;
       });
@@ -1483,7 +1483,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                           }
                         }}
                       >
-                        <MessageAvatar name={sender().name} avatar={sender().avatar} user={sender()} hoverPlay />
+                        <MessageAvatar name={sender().name} avatar={sender().avatar} user={sender()} />
                       </div>
                     </Show>
                   </div>

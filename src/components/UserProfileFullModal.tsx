@@ -410,6 +410,7 @@ export const UserProfileFullModal: Component = () => {
                 name={subject()!.displayName}
                 avatar={subject()!.avatar}
                 user={subject()}
+                animate
                 class="size-24 border-4 border-card text-2xl font-semibold shadow-lg shadow-black/30"
               />
               <span class="absolute bottom-1 end-1">

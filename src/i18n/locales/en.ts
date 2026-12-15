@@ -83,6 +83,7 @@ export default {
     noConversations: 'No conversations yet',
     openConversation: 'Open conversation',
     showRails: 'Show spaces and rooms',
+    resizeRooms: 'Resize room list',
     railItemMentions_one: '{{name}}, {{count}} mention',
     railItemMentions_other: '{{name}}, {{count}} mentions',
     railItemUnread_one: '{{name}}, {{count}} unread message',
