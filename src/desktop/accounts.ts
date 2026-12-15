@@ -15,7 +15,7 @@
 
 import { createEffect, createRoot, createSignal, on } from 'solid-js';
 import { invoke } from '@tauri-apps/api/core';
-import { auth } from '../stores/auth';
+import { auth, takeVoluntarySignOut } from '../stores/auth';
 import { electronBridge } from './electronBridge';
 import { getDesktopInstance, setDesktopInstance, type DesktopInstance } from './instanceOverride';
 import { isDesktop } from './env';
@@ -176,7 +176,8 @@ export async function restoreDesktopSession(): Promise<void> {
   }
   if (!raw || typeof raw.active !== 'string' || !Array.isArray(raw.accounts)) return;
   const acc = raw.accounts.filter(isAccount).find((a) => a.id === raw.active);
-  if (!acc) return;
+  // A signed-out account (its session expired) has no token to put back.
+  if (!acc || !acc.token) return;
   setDesktopInstance(acc.instance);
   try {
     window.localStorage.setItem(SESSION_KEY, acc.token);
@@ -238,7 +239,13 @@ export async function initDesktopAccounts(): Promise<void> {
         (token, prev) => {
           if (prev && !token) {
             const id = activeId();
-            if (id) void removeDesktopAccount(id);
+            if (!id) return;
+            // Only a sign-out the person chose forgets the account. A session that expired or
+            // was revoked keeps it, signed out: removing it also dropped what was set for it
+            // (game sharing) the first time the app restarted - an update, say - after the
+            // session ran out, and signing back in started from nothing.
+            if (takeVoluntarySignOut()) void removeDesktopAccount(id);
+            else void markDesktopAccountSignedOut(id);
           }
         },
         { defer: true },
@@ -255,6 +262,19 @@ export async function switchDesktopAccount(id: string): Promise<void> {
   // page - still signed in as the current one until the reload - must not pass that on.
   setSwitching(true);
   setDesktopInstance(acc.instance);
+  if (!acc.token) {
+    // Signed out (its session ran out): to the sign-in form on its instance. Signing in
+    // there makes it the active account again, with everything set for it.
+    try {
+      window.localStorage.removeItem(SESSION_KEY);
+    } catch {
+      /* ignore */
+    }
+    setActiveId(null);
+    await persist();
+    window.location.assign('/login');
+    return;
+  }
   try {
     window.localStorage.setItem(SESSION_KEY, acc.token);
   } catch {
@@ -288,6 +308,14 @@ export async function beginAddDesktopAccount(): Promise<void> {
  * account the person removes goes through forgetDesktopAccount, which ends its session. */
 export async function removeDesktopAccount(id: string): Promise<void> {
   setAccounts((list) => list.filter((a) => a.id !== id));
+  if (activeId() === id) setActiveId(null);
+  await persist();
+}
+
+/** Keep an account whose session ended without the person signing out: no token (it is dead
+ * anyway), and no longer the active one, until they sign in to it again. */
+export async function markDesktopAccountSignedOut(id: string): Promise<void> {
+  setAccounts((list) => list.map((a) => (a.id === id ? { ...a, token: '' } : a)));
   if (activeId() === id) setActiveId(null);
   await persist();
 }

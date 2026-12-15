@@ -122,6 +122,25 @@ export function logout() {
   clearRecentEmoji();
 }
 
+/**
+ * Whether the sign-out under way is one the person asked for (Sign out, deleting the account).
+ * The desktop app forgets an account - and what was set for it, like game sharing - only then;
+ * a session that expired or was revoked keeps the account on the device, marked signed out,
+ * so signing back in picks everything up again (desktop/accounts.ts).
+ */
+let voluntarySignOut = false;
+
+export function markVoluntarySignOut(): void {
+  voluntarySignOut = true;
+}
+
+/** Read once by whoever handles the sign-out. */
+export function takeVoluntarySignOut(): boolean {
+  const v = voluntarySignOut;
+  voluntarySignOut = false;
+  return v;
+}
+
 /** How long signing out waits for the instance to confirm before going ahead anyway. */
 const SIGN_OUT_TIMEOUT_MS = 5_000;
 
@@ -137,6 +156,7 @@ const SIGN_OUT_TIMEOUT_MS = 5_000;
  * still holds the previous account's messages, members and presence in memory.
  */
 export async function signOut(): Promise<void> {
+  markVoluntarySignOut();
   if (auth.token) {
     // api() reads the token as it is called, so the request keeps it even when the timeout
     // lets logout() clear it first.

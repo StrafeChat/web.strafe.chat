@@ -3514,6 +3514,7 @@ export default {
       removeConfirm: '¿Quitar {{name}} en {{domain}} de este dispositivo? Puedes volver a iniciar sesión cuando quieras.',
       saved: 'Tus cuentas',
       savedHint: 'Elige una para continuar o inicia sesión con otra cuenta arriba.',
+      signedOut: 'Sesión cerrada. Elígela para volver a iniciar sesión.',
     },
     update: {
       checking: 'Buscando actualizaciones…',

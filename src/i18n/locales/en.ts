@@ -3469,6 +3469,7 @@ export default {
       removeConfirm: 'Remove {{name}} on {{domain}} from this device? You can sign in again any time.',
       saved: 'Your accounts',
       savedHint: 'Pick one to continue, or sign in to another account above.',
+      signedOut: 'Signed out. Choose it to sign in again.',
     },
     update: {
       checking: 'Checking for updates…',

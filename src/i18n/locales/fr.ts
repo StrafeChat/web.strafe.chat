@@ -3515,6 +3515,7 @@ export default {
       removeConfirm: 'Retirer {{name}} sur {{domain}} de cet appareil ? Vous pourrez vous reconnecter à tout moment.',
       saved: 'Vos comptes',
       savedHint: 'Choisissez-en un pour continuer, ou connectez-vous à un autre compte ci-dessus.',
+      signedOut: 'Déconnecté. Choisissez-le pour vous reconnecter.',
     },
     update: {
       checking: 'Recherche de mises à jour…',

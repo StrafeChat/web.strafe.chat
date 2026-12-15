@@ -3515,6 +3515,7 @@ export default {
       removeConfirm: 'Remover {{name}} em {{domain}} deste dispositivo? Você pode entrar de novo quando quiser.',
       saved: 'Suas contas',
       savedHint: 'Escolha uma para continuar ou entre com outra conta acima.',
+      signedOut: 'Sessão encerrada. Escolha para entrar novamente.',
     },
     update: {
       checking: 'Procurando atualizações…',

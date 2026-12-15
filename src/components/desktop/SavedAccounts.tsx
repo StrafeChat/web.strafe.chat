@@ -40,6 +40,9 @@ export const DesktopSavedAccounts: Component = () => {
                     <span class="block truncate text-xs text-muted-foreground" dir="ltr">
                       @{acc.username} · {acc.instance.domain}
                     </span>
+                    <Show when={!acc.token}>
+                      <span class="block truncate text-xs text-warning">{t('desktop.accounts.signedOut')}</span>
+                    </Show>
                   </span>
                   <i class="fa-solid fa-chevron-right text-xs text-muted-foreground rtl:rotate-180" aria-hidden="true" />
                 </button>

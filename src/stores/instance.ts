@@ -2,7 +2,7 @@ import { createStore } from 'solid-js/store';
 import { api } from '../api/client';
 import { getInstanceCapabilities } from '../api/instance';
 import { disconnectStargate, onStargateEvent } from '../services/stargate/client';
-import { auth, logout } from './auth';
+import { auth, logout, markVoluntarySignOut } from './auth';
 import type { GifProviderId } from '../lib/gif/providers';
 
 /**
@@ -261,6 +261,9 @@ export async function signOutDeletedAccount(userId: string | undefined, reason: 
       .catch((err) => console.warn('[e2ee] could not wipe the deleted account\'s local store', err));
     await Promise.race([wipe, new Promise((resolve) => setTimeout(resolve, 4000))]);
   }
+  // A deleted account is gone for good: the desktop app forgets it rather than keeping it to
+  // sign back in to.
+  markVoluntarySignOut();
   logout();
   window.location.assign(`/login?reason=${reason}`);
 }

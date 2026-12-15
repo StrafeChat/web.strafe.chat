@@ -79,6 +79,9 @@ export const DesktopAccountSection: Component<{ onClose: () => void }> = (props)
                       <span class="block truncate text-[11px] text-muted-foreground" dir="ltr">
                         @{acc.username} · {acc.instance.domain}
                       </span>
+                      <Show when={!acc.token}>
+                        <span class="block truncate text-[11px] text-warning">{t('desktop.accounts.signedOut')}</span>
+                      </Show>
                     </span>
                     <Show when={active()}>
                       <i class="fa-solid fa-check text-xs text-primary" aria-hidden="true" />

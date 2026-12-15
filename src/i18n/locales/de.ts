@@ -3468,6 +3468,7 @@ export default {
       removeConfirm: '{{name}} auf {{domain}} von diesem Gerät entfernen? Du kannst dich jederzeit wieder anmelden.',
       saved: 'Deine Konten',
       savedHint: 'Wähle eines aus, um fortzufahren, oder melde dich oben mit einem anderen Konto an.',
+      signedOut: 'Abgemeldet. Wähle es aus, um dich erneut anzumelden.',
     },
     update: {
       checking: 'Suche nach Updates…',
