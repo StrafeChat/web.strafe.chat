@@ -15,7 +15,7 @@ function sourceRevision(): string {
  if (process.env.STRAFE_BUILD_REVISION) return process.env.STRAFE_BUILD_REVISION;
  try {
   const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  const dirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' }).trim();
+  const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim();
   return revision + (dirty ? '+dirty' : '');
  } catch { return 'unknown'; }
 }
