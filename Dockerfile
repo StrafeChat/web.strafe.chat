@@ -15,7 +15,8 @@ COPY . .
 ARG VCS_REF
 RUN STRAFE_BUILD_REVISION="$VCS_REF" npm run build
 
-FROM nginx:1.27-alpine
+FROM nginx:1.30-alpine
+RUN apk upgrade --no-cache
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker/security-headers.conf /etc/nginx/snippets/security-headers.conf
