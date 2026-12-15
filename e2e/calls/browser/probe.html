@@ -1,0 +1,16 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>LiveKit probe</title>
+    <!-- A participant Strafe never admitted: LiveKit's own client, a server-minted token,
+         and (mode=keys) only the media keys the test hands it. See probe.js. -->
+    <script>
+      window.__CALLS_CFG = { rawFrames: new URLSearchParams(location.search).get('mode') === 'raw' };
+    </script>
+    <script src="/__probe/instrument.js"></script>
+    <script src="/__probe/livekit-client.umd.js"></script>
+    <script src="/__probe/probe.js"></script>
+  </head>
+  <body></body>
+</html>

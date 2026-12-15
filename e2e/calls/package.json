@@ -1,0 +1,12 @@
+{
+  "name": "strafe-call-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Encrypted-call tests: real Chromium clients against a full stack (see calls.spec.mjs and .github/workflows/call-e2e.yml).",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

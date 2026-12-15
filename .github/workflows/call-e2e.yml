@@ -1,0 +1,149 @@
+name: Encrypted calls (E2E)
+# Real Chromium clients in end-to-end encrypted calls against a full stack: equinox (API +
+# stargate) built from source, Scylla, Redis, LiveKit with its webhook, and this repository's
+# production build. What is asserted, and how, is described in e2e/calls/calls.spec.mjs.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      equinox_ref:
+        description: equinox branch, tag or commit to test against
+        default: scale-out
+permissions:
+  contents: read
+concurrency:
+  group: call-e2e-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  EQUINOX_REF: ${{ inputs.equinox_ref || 'scale-out' }}
+jobs:
+  calls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SCYLLA_HOSTS: 127.0.0.1
+      SCYLLA_KEYSPACE: calls_e2e
+      REDIS_ADDR: 127.0.0.1:6379
+      PORT: '4000'
+      STARGATE_PORT: '4001'
+      LOG_LEVEL: info
+      WEB_URL: http://127.0.0.1:3100
+      CAPTCHA: 'false'
+      EMAIL_VERIFICATION: 'false'
+      EMAIL_BLOCK_DISPOSABLE: 'false'
+      INVITE_ONLY: 'false'
+      LIVEKIT_URL: ws://127.0.0.1:7880
+      LIVEKIT_INTERNAL_URL: http://127.0.0.1:7880
+      LIVEKIT_API_KEY: callse2e
+      STRAFE_API_URL: http://127.0.0.1:4000
+      STRAFE_STARGATE_URL: ws://127.0.0.1:4001/events
+      LIVEKIT_WS_URL: ws://127.0.0.1:7880
+      LIVEKIT_HTTP_URL: http://127.0.0.1:7880
+      CALLS_WEB_PORT: '3100'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: web
+      - uses: actions/checkout@v4
+        with:
+          repository: StrafeChat/equinox
+          ref: ${{ env.EQUINOX_REF }}
+          path: equinox
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: equinox/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            web/e2e/calls/package-lock.json
+
+      - name: Generate secrets
+        run: |
+          secret=$(openssl rand -hex 32); echo "::add-mask::$secret"; echo "LIVEKIT_API_SECRET=$secret" >> "$GITHUB_ENV"
+          totp=$(openssl rand -hex 32); echo "::add-mask::$totp"; echo "TOTP_ENCRYPTION_KEY=$totp" >> "$GITHUB_ENV"
+
+      - name: Start Scylla, Redis and LiveKit
+        run: |
+          docker run -d --name calls-redis -p 127.0.0.1:6379:6379 redis:7-alpine
+          docker run -d --name calls-scylla -p 127.0.0.1:9042:9042 scylladb/scylla:5.4 --smp 1 --memory 750M --overprovisioned 1 --developer-mode 1
+          # Dev mode, host network, the API's webhook; keys from this run only.
+          docker run -d --name calls-livekit --network host \
+            -e LIVEKIT_CONFIG="$(printf 'port: 7880\nrtc:\n  tcp_port: 7881\n  port_range_start: 50000\n  port_range_end: 50200\n  use_external_ip: false\n  node_ip: 127.0.0.1\nkeys:\n  %s: %s\nwebhook:\n  api_key: %s\n  urls:\n    - http://127.0.0.1:4000/voice/webhook\nlogging:\n  level: info\n' "$LIVEKIT_API_KEY" "$LIVEKIT_API_SECRET" "$LIVEKIT_API_KEY")" \
+            livekit/livekit-server:v1.14.0 --dev --node-ip 127.0.0.1
+
+      - name: Build equinox
+        working-directory: equinox
+        run: |
+          echo "equinox $(git rev-parse HEAD)"
+          mkdir -p ../bin
+          go build -o ../bin/ ./cmd/api ./cmd/stargate ./cmd/migrate
+
+      - name: Build the web client
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Playwright
+        working-directory: web/e2e/calls
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          # An audio server, so Chromium has an output device and audio contexts run.
+          sudo apt-get install -y pulseaudio >/dev/null
+          pulseaudio --start --exit-idle-time=-1 || echo "pulseaudio did not start; continuing"
+
+      - name: Migrate a fresh keyspace
+        working-directory: equinox
+        run: |
+          for attempt in $(seq 1 90); do
+            if docker exec calls-scylla curl -sf http://localhost:10000/storage_service/native_transport | grep -q true; then break; fi
+            sleep 2
+          done
+          ../bin/migrate -create-keyspace
+
+      - name: Start equinox
+        working-directory: equinox
+        run: |
+          mkdir -p ../logs
+          nohup ../bin/api > ../logs/api.log 2>&1 &
+          nohup ../bin/stargate > ../logs/stargate.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:4000/ > ../logs/root.json; then break; fi
+            sleep 1
+          done
+          cat ../logs/root.json
+          node -e 'const r=require("../logs/root.json"); if(!r.features?.voice?.enabled){console.error("voice is not enabled"); process.exit(1)}'
+          for attempt in $(seq 1 30); do
+            if curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4001/ | grep -qv '000'; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:7880/ && echo " livekit up"
+
+      - name: Encrypted call tests
+        working-directory: web/e2e/calls
+        run: npx playwright test
+
+      - name: Service logs
+        if: always()
+        run: |
+          docker logs calls-livekit > logs/livekit.log 2>&1 || true
+          docker logs calls-scylla > logs/scylla.log 2>&1 || true
+          tail -n 200 logs/api.log || true
+          tail -n 60 logs/stargate.log || true
+          tail -n 80 logs/livekit.log || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: call-e2e-results
+          path: |
+            web/e2e/calls/test-results
+            web/e2e/calls/playwright-report
+            logs
+          retention-days: 14
