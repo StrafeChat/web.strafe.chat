@@ -52,8 +52,11 @@ export const ReplyReference: Component<ReplyReferenceProps> = (props) => {
   const senderNameColor = createMemo(() => {
     const r = replied();
     if (!r) return undefined;
-    const own = sender()?.colour;
-    if (own) return own;
+    // A webhook or bridged author is not the account that posted it: a bridged person must
+    // not wear the bridge bot's role colour, only their own when the bridge allows one. The
+    // same rule as the message header.
+    const s = sender();
+    if (s?.webhook) return s.colour;
     const p = props.participants?.find((x) => x.id === r.sender_id);
     return memberNameColorHex((p as { roles?: string[] } | undefined)?.roles, props.spaceRoles);
   });

@@ -157,6 +157,8 @@ html.long-press-menus :is(input, textarea, [contenteditable='true']) {
   }
 }
 .msg-jump-flash {
+  /* Square, edge to edge: the row's own rounding (for hover) bent the bar into a bracket. */
+  border-radius: 0;
   background-color: color-mix(in srgb, var(--color-primary) 28%, transparent);
   box-shadow: inset 3px 0 0 0 var(--color-primary);
   animation: msg-jump-fade 2s ease-out 1.2s forwards;
