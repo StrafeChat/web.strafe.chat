@@ -157,3 +157,14 @@ export const brandIcons = ['bluesky', 'discord', 'github', 'mastodon', 'slack', 
 
 /** Extra names available to new components, independent of legacy Font Awesome spelling. */
 export const semanticIcons = ['space', 'room', 'section', 'pm', 'group-pm', 'forum', 'voice', 'microphone', 'encrypted', 'federation', 'announcement', 'home', 'settings'];
+
+/** Standalone controls: Fill adds a box behind these; Bold keeps rounded, solid marks. */
+export const standaloneIcons = new Set([
+  'plus', 'minus', 'x', 'check', 'checks', 'list',
+  'dots-three', 'dots-three-vertical', 'dots-six-vertical',
+  'caret-up', 'caret-down', 'caret-left', 'caret-right',
+  'arrow-up', 'arrow-down', 'arrow-left', 'arrow-right',
+  'corners-in', 'corners-out', 'arrows-out',
+  'text-align-left', 'text-t', 'text-aa', 'code', 'radical',
+  'spinner', 'spinner-gap', 'link', 'link-break',
+]);

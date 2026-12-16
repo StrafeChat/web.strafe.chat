@@ -2,7 +2,7 @@
 
 ## Interface icons
 
-**Strafe Solid** combines original Strafe product glyphs with the **Fill** weight from
+**Strafe Solid** combines original Strafe product glyphs with **Fill** and standalone **Bold** artwork from
 [Phosphor Icons 2.1.1](https://github.com/phosphor-icons/core) (MIT). Genuine service logos
 use [Font Awesome Free](https://fontawesome.com/license/free) artwork (CC BY 4.0).
 The pack is bundled locally as SVG, with no remote requests or icon-font download.

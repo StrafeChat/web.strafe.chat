@@ -109,7 +109,7 @@ export const RoomBridgeBadge: Component<{ spaceId: string | undefined; roomId: s
         data-bridge-badge
         onClick={() => setOpen((v) => !v)}
       >
-        <Icon class={`fa-solid ${active().length ? 'fa-bridge' : 'fa-link-slash'} text-xs`} aria-hidden="true" />
+        <Icon class={`fa-solid ${active().length ? 'fa-bridge' : 'fa-link-slash'} size-4 max-md:size-5`} aria-hidden="true" />
         <span class="hidden max-w-[12rem] truncate lg:inline">{label()}</span>
       </button>
       <Show when={open() && anchor()}>

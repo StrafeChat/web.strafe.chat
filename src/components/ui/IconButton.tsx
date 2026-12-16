@@ -26,6 +26,12 @@ const sizeStyles: Record<NonNullable<IconButtonProps['size']>, string> = {
   lg: 'size-9 rounded-lg text-base',
 };
 
+const glyphSizes: Record<NonNullable<IconButtonProps['size']>, string> = {
+  sm: 'size-4',
+  md: 'size-[18px]',
+  lg: 'size-5',
+};
+
 const toneStyles: Record<NonNullable<IconButtonProps['tone']>, string> = {
   default: 'text-muted-foreground enabled:hover:bg-accent enabled:hover:text-foreground',
   subtle: 'text-muted-foreground/60 enabled:hover:bg-accent enabled:hover:text-foreground',
@@ -55,7 +61,7 @@ export const IconButton: Component<IconButtonProps> = (props) => {
       } ${local.class ?? ''}`}
       {...rest}
     >
-      <Icon class={local.icon} aria-hidden="true" />
+      <Icon class={`${local.icon} ${glyphSizes[size()]}`} aria-hidden="true" />
     </button>
   );
 };
