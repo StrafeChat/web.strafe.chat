@@ -261,7 +261,7 @@ export const AppShell: Component<AppShellProps> = (props) => {
         </Show>
 
         <main
-          class={`relative flex min-h-0 flex-col overflow-hidden ${appShellCanvas} ${
+          class={`app-conversation relative flex min-h-0 flex-col overflow-hidden ${appShellCanvas} ${
             mobile() ? 'w-screen shrink-0' : 'min-w-0 flex-1'
           }`}
         >

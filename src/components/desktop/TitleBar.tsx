@@ -2,7 +2,7 @@ import type { Component } from 'solid-js';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { desktopPlatform, desktopShell } from '../../desktop/env';
 import { desktopWindow } from '../../desktop/native';
-import { authGlassTint } from '../auth/authLayout';
+import { appTitleBar } from '../../theme/appChrome';
 import { t } from '../../i18n';
 
 const controlClass =
@@ -66,7 +66,7 @@ export const DesktopTitleBar: Component = () => {
     <div
       data-tauri-drag-region
       onDblClick={onBarDoubleClick}
-      class={`desktop-drag-region fixed inset-x-0 top-0 z-[500] flex h-[var(--desktop-titlebar-height)] select-none items-center border-b border-border ${authGlassTint} ${
+      class={`desktop-drag-region fixed inset-x-0 top-0 z-[500] flex h-[var(--desktop-titlebar-height)] select-none items-center ${appTitleBar} ${
         mac ? 'ps-[78px]' : 'ps-3'
       }`}
     >

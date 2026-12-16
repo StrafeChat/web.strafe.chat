@@ -57,3 +57,35 @@
 [data-theme='light'] *::-webkit-scrollbar-thumb:hover {
   background: hsl(0 0% 0% / 0.28);
 }
+
+/* The shell's layers come from each theme, including custom themes. Never store these
+   derived colours in a second palette. The title bar and space rail are the same paint. */
+:root {
+  --shell-frame: var(--color-card);
+  --shell-navigation: color-mix(in srgb, var(--color-card) 82%, var(--color-background));
+}
+.app-shell,
+.app-title-bar,
+.app-space-rail {
+  background: var(--shell-frame);
+}
+.app-space-rail {
+  border-start-start-radius: var(--radius-xl);
+}
+.app-room-rail {
+  background: var(--shell-navigation);
+  border-start-end-radius: var(--radius-xl);
+}
+.app-header-bar,
+.app-conversation {
+  background: var(--color-background);
+}
+.app-room-rail .app-header-bar {
+  background: var(--shell-navigation);
+}
+@media (min-width: 768px) {
+  .app-conversation {
+    border-start-start-radius: var(--radius-xl);
+    border-top: 1px solid color-mix(in srgb, var(--color-border) 50%, transparent);
+  }
+}
