@@ -65,13 +65,13 @@ export const WebhookTag: Component<{ webhook?: WebhookTagSubject; size?: 'xs' | 
             when={follow()}
             fallback={
               <span class={`${base()} bg-primary text-white`} title={t('badges.webhook')} aria-label={t('badges.webhook')}>
-                {t('badges.webhookTag')}
+                <span class="tag-caps">{t('badges.webhookTag')}</span>
               </span>
             }
           >
             <span class={`${base()} gap-1 bg-primary text-white`} title={followLabel()} aria-label={followLabel()} data-follow-tag>
               <i class="fa-solid fa-bullhorn text-[0.85em]" aria-hidden="true" />
-              {t('announcements.copyTag')}
+              <span class="tag-caps">{t('announcements.copyTag')}</span>
             </span>
           </Show>
         }
@@ -83,7 +83,7 @@ export const WebhookTag: Component<{ webhook?: WebhookTagSubject; size?: 'xs' | 
           data-bridge-tag
         >
           <i class="fa-solid fa-bridge text-[0.85em] opacity-80" aria-hidden="true" />
-          <span class="max-w-[10rem] truncate">{platform()}</span>
+          <span class="tag-caps max-w-[10rem] truncate py-[0.12em]">{platform()}</span>
         </span>
       </Show>
     </Show>

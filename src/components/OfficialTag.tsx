@@ -23,7 +23,7 @@ export const OfficialTag: Component<{ system?: boolean; size?: 'xs' | 'sm' | 'md
           aria-label={t('badges.official')}
         >
           <i class="fa-solid fa-circle-check text-[0.85em]" aria-hidden="true" />
-          {t('badges.officialTag')}
+          <span class="tag-caps">{t('badges.officialTag')}</span>
         </span>
       ) : null}
     </>

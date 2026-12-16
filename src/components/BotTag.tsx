@@ -8,7 +8,8 @@ import { t } from '../i18n';
  * identity. Renders nothing for people, so it can be placed unconditionally.
  *
  * A compact neutral label, centered on the name's line box (self-center in a flex row,
- * align-middle inline). Identity stays visible without competing with brand actions.
+ * align-middle inline). Identity stays visible without competing with brand actions. The
+ * word sits in `.tag-caps` (index.css) so its capitals, not its line box, are centered.
  */
 export const BotTag: Component<{ bot?: boolean; size?: 'xs' | 'sm' | 'md'; class?: string }> = (props) => {
   const sizing = () =>
@@ -25,7 +26,7 @@ export const BotTag: Component<{ bot?: boolean; size?: 'xs' | 'sm' | 'md'; class
           title={t('badges.bot')}
           aria-label={t('badges.bot')}
         >
-          {t('badges.botTag')}
+          <span class="tag-caps">{t('badges.botTag')}</span>
         </span>
       ) : null}
     </>

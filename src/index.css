@@ -443,6 +443,23 @@ html.desktop {
 html.desktop body {
   padding-top: var(--desktop-titlebar-height);
 }
+/* Uppercase identity tags (BOT, WEBHOOK, OFFICIAL, a bridge's platform). A flex box centers
+   the text's line box, which keeps room under the baseline for descenders that capitals never
+   use, so the word sat high in its pill. text-box trims the text to cap height and baseline so
+   the capitals themselves are centered; a browser without it (Firefox, for now) gets a nudge
+   the size of a typical UI font's descender imbalance. The UI font is system-ui, which differs
+   per platform, so a fixed pixel offset would be wrong somewhere. */
+.tag-caps {
+  display: block;
+  line-height: 1;
+}
+@supports (text-box: trim-both cap alphabetic) {
+  .tag-caps { text-box: trim-both cap alphabetic; }
+}
+@supports not (text-box: trim-both cap alphabetic) {
+  .tag-caps { transform: translateY(0.07em); }
+}
+
 /* Phones. The composer clears the home bar, except while the keyboard covers it anyway; on
    iOS the shell follows the area the keyboard leaves visible (lib/touchInput.ts,
    installVisualViewportSizing). */
