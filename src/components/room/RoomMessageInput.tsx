@@ -627,10 +627,13 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
 
   return (
     <>
+      <Show when={!appearance.typingBelowComposer}>
+        <TypingIndicator people={props.typingUsers ?? []} />
+      </Show>
       <Show
         when={!props.noSendMessage}
         fallback={
-          <div class={`shrink-0 px-4 pt-2 max-md:px-2 ${appearance.typingBelowComposer ? '' : 'pb-3 max-md:pb-1'}`}>
+          <div class={`shrink-0 px-4 max-md:px-2 ${appearance.typingBelowComposer ? 'pt-2' : 'pt-0.5 pb-3 max-md:pb-1'}`}>
             <div class={`pointer-events-auto flex min-h-11 items-center gap-2.5 border border-border px-4 py-3 text-sm text-muted-foreground ${appComposerCard} ${appComposerStrip}`}>
               <Icon class="fa-solid fa-lock text-xs" aria-hidden="true" />
               {props.noSendMessage}
@@ -646,8 +649,8 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
             }
             props.onSubmit(e);
           }}
-          class={`relative shrink-0 px-4 pt-2 max-md:px-2 max-md:pt-2 max-md:pb-1 *:pointer-events-auto ${
-            appearance.typingBelowComposer ? 'pb-1.5' : 'pb-3'
+          class={`relative shrink-0 px-4 max-md:px-2 max-md:pb-1 *:pointer-events-auto ${
+            appearance.typingBelowComposer ? 'pt-2 pb-1.5' : 'pt-0.5 pb-3'
           }`}
           onDragEnter={(e) => {
             if (!props.onAddFiles || !e.dataTransfer?.types.includes('Files')) return;
@@ -1108,7 +1111,9 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
           </Show>
         </form>
       </Show>
-      <TypingIndicator people={props.typingUsers ?? []} />
+      <Show when={appearance.typingBelowComposer}>
+        <TypingIndicator people={props.typingUsers ?? []} />
+      </Show>
     </>
   );
 };

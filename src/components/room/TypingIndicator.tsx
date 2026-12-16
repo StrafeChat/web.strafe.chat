@@ -68,11 +68,12 @@ export const TypingDots: Component = () => (
 );
 
 /**
- * A pill floating just above the composer, over the newest messages: the faces of everyone
- * currently typing, overlapping into one stack, then the animated dots and the usual
- * "X is typing…" line. It takes no room of its own (it is positioned against the composer
- * dock), so nothing is held empty under the composer while nobody types. Appearance →
- * "Typing indicator under the message box" brings back the older row under the composer.
+ * A slim row right above the composer: the faces of everyone currently typing, overlapping
+ * into one stack, then the animated dots and the usual "X is typing…" line. It is a row of
+ * the composer dock (not floated over the list), so the dock's measured height - and with it
+ * the message list's bottom padding - always includes it and it never covers the newest
+ * message. The row's height is kept while nobody types so the list does not jump each time
+ * someone starts. Appearance → "Typing indicator under the message box" moves it below.
  *
  * Each face is explicitly stacked (`relative` + a descending z-index) rather than left to
  * paint order, so the first person - the one the sentence names first - sits on top and the
@@ -86,11 +87,11 @@ export const TypingIndicator: Component<TypingIndicatorProps> = (props) => {
       class={
         appearance.typingBelowComposer
           ? 'pointer-events-none flex h-6 shrink-0 items-center px-4'
-          : 'pointer-events-none absolute bottom-full start-0 z-10 flex items-center px-4 pb-0.5 max-md:px-2'
+          : 'pointer-events-none flex h-5 shrink-0 items-center px-5 max-md:px-3'
       }
     >
       <Show when={props.people.length > 0}>
-        <p class="flex min-w-0 items-center gap-2 rounded-full bg-card/95 py-0.5 ps-1 pe-2.5 text-xs text-muted-foreground shadow-md shadow-black/20" aria-live="polite" aria-atomic="true">
+        <p class="flex min-w-0 items-center gap-1.5 text-xs leading-none text-muted-foreground" aria-live="polite" aria-atomic="true">
           <TypingFaces people={props.people} />
           <TypingDots />
           <span class="truncate">{message(props.people.slice(0, MAX_NAMED + 1))}</span>
