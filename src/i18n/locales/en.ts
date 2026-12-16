@@ -3210,7 +3210,7 @@ export default {
       spaceProfileNotOwn: 'Only the member can change their own space avatar, banner, pronouns, About Me or bio.',
       spaceProfileImage: 'Upload an image for a space avatar or banner, or remove it.',
       aboutMeTooLong: 'About Me can be at most 190 characters.',
-      bioTooLong: 'Bio can be at most 190 characters.',
+      bioTooLong: 'Bio can be at most 1000 characters.',
       pronounsTooLong: 'Pronouns can be at most 40 characters.',
       memberNotFound: 'That person is not a member of this space.',
       roleHierarchy: "You can't do that to someone whose highest role is at or above yours.",

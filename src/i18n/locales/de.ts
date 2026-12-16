@@ -3209,7 +3209,7 @@ export default {
       spaceProfileNotOwn: 'Nur das Mitglied selbst kann Space-Avatar, Space-Banner, Pronomen, Über mich oder Bio in seinem Space-Profil ändern.',
       spaceProfileImage: 'Lade ein Bild als Space-Avatar oder Space-Banner hoch oder entferne es.',
       aboutMeTooLong: '„Über mich“ darf höchstens 190 Zeichen lang sein.',
-      bioTooLong: 'Die Bio darf höchstens 190 Zeichen lang sein.',
+      bioTooLong: 'Die Bio darf höchstens 1000 Zeichen lang sein.',
       pronounsTooLong: 'Pronomen dürfen höchstens 40 Zeichen lang sein.',
       memberNotFound: 'Diese Person ist kein Mitglied dieses Space.',
       roleHierarchy: 'Das geht nicht bei jemandem, dessen höchste Rolle gleich hoch wie deine oder höher ist.',

@@ -3254,7 +3254,7 @@ export default {
       spaceProfileNotOwn: 'Só o próprio membro pode alterar o avatar, o banner, os pronomes, o "Sobre mim" ou a bio do seu perfil do espaço.',
       spaceProfileImage: 'Envie uma imagem para o avatar ou o banner do espaço, ou remova-a.',
       aboutMeTooLong: 'O campo "Sobre mim" pode ter no máximo 190 caracteres.',
-      bioTooLong: 'A bio pode ter no máximo 190 caracteres.',
+      bioTooLong: 'A bio pode ter no máximo 1000 caracteres.',
       pronounsTooLong: 'Os pronomes podem ter no máximo 40 caracteres.',
       memberNotFound: 'Essa pessoa não é membro deste espaço.',
       roleHierarchy: 'Você não pode fazer isso com alguém cujo cargo mais alto está no mesmo nível do seu ou acima.',

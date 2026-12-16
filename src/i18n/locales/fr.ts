@@ -3254,7 +3254,7 @@ export default {
       spaceProfileNotOwn: "Seul le membre lui-même peut changer l'avatar, la bannière, les pronoms, le « À propos de moi » ou la bio de son profil d'espace.",
       spaceProfileImage: "Téléversez une image pour l'avatar ou la bannière d'espace, ou retirez-la.",
       aboutMeTooLong: 'Le champ « À propos de moi » peut contenir 190 caractères au maximum.',
-      bioTooLong: 'La bio peut contenir 190 caractères au maximum.',
+      bioTooLong: 'La bio peut contenir 1000 caractères au maximum.',
       pronounsTooLong: 'Les pronoms peuvent contenir 40 caractères au maximum.',
       memberNotFound: "Cette personne n'est pas membre de cet espace.",
       roleHierarchy: "Vous ne pouvez pas faire cela à quelqu'un dont le rôle le plus élevé est égal ou supérieur au vôtre.",
