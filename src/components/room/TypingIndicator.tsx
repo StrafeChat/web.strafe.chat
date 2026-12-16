@@ -67,8 +67,10 @@ export const TypingDots: Component = () => (
 );
 
 /**
- * The row under the composer: the faces of everyone currently typing, overlapping into one
- * stack, then the animated dots and the usual "X is typing…" line.
+ * A pill floating just above the composer, over the newest messages: the faces of everyone
+ * currently typing, overlapping into one stack, then the animated dots and the usual
+ * "X is typing…" line. It takes no room of its own (it is positioned against the composer
+ * dock), so nothing is held empty under the composer while nobody types.
  *
  * Each face is explicitly stacked (`relative` + a descending z-index) rather than left to
  * paint order, so the first person - the one the sentence names first - sits on top and the
@@ -78,7 +80,7 @@ export const TypingDots: Component = () => (
  */
 export const TypingIndicator: Component<TypingIndicatorProps> = (props) => {
   return (
-    <div class="pointer-events-none flex h-6 shrink-0 items-center px-4">
+    <div class="pointer-events-none absolute bottom-full start-0 z-10 flex items-center px-4 pb-0.5 max-md:px-2">
       <Show when={props.people.length > 0}>
         <p class="flex min-w-0 items-center gap-2 rounded-full bg-card/95 py-0.5 ps-1 pe-2.5 text-xs text-muted-foreground shadow-md shadow-black/20" aria-live="polite" aria-atomic="true">
           <TypingFaces people={props.people} />
