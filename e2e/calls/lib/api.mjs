@@ -9,15 +9,26 @@ export const LIVEKIT_WS = process.env.LIVEKIT_WS_URL ?? 'ws://127.0.0.1:7880';
 const LK_KEY = process.env.LIVEKIT_API_KEY ?? '';
 const LK_SECRET = process.env.LIVEKIT_API_SECRET ?? '';
 
+// The API's rate limits stay on in the test: a 429 (registration allows a few accounts a
+// minute per address, and this test makes seven) is waited out as a client would, for up to
+// two minutes per request.
 export async function api(method, path, { token, body } = {}) {
-  const res = await fetch(API_URL + path, {
-    method,
-    headers: {
-      ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const deadline = Date.now() + 120_000;
+  let res;
+  for (;;) {
+    res = await fetch(API_URL + path, {
+      method,
+      headers: {
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    if (res.status !== 429 || Date.now() > deadline) break;
+    const wait = Math.min(30, Math.max(1, Number(res.headers.get('retry-after')) || 6));
+    await res.text();
+    await new Promise((r) => setTimeout(r, wait * 1000));
+  }
   const text = await res.text();
   let json = null;
   try {

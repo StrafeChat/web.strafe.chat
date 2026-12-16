@@ -241,7 +241,7 @@ async function waitForKeyIndex(probePage, who, ok, timeout = 45_000) {
 // ---- setup ----------------------------------------------------------------------------------
 
 test.beforeAll(async () => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000); // registering seven accounts waits out the rate limit
   state.browsers = [];
   state.logs = {};
   state.media = writeAllMedia(mkdtempSync(join(tmpdir(), 'calls-e2e-')));
