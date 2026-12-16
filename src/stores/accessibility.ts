@@ -65,10 +65,13 @@ export function initAccessibility() {
   const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   createRoot(() => {
     createEffect(() => {
-      // The filter sits on the app root, not <html>, so fixed overlays keep the viewport
-      // as their containing block.
+      // The filter sits on <html>, the one element whose filter does not become the
+      // containing block of fixed descendants. On #root it did: the desktop title bar
+      // (fixed, top 0) then sat 32px down, below the body's title-bar padding, and moved
+      // with any scroll of the document - a black strip above it. <html> also reaches the
+      // dialogs and menus portalled into <body>, outside #root.
       const sat = accessibility.saturation;
-      style!.textContent = sat < 100 ? `#root { filter: saturate(${sat / 100}); }` : '';
+      style!.textContent = sat < 100 ? `html { filter: saturate(${sat / 100}); }` : '';
       document.documentElement.classList.toggle('underline-links', accessibility.underlineLinks);
     });
     createEffect(() => {
