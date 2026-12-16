@@ -2940,6 +2940,7 @@ export default {
         descriptions: {
           'strafe-dark': 'The default look.',
           'strafe-light': 'Same sage accent on a bright canvas.',
+          forest: 'Forest surfaces with sage accents.',
           midnight: 'Deeper blacks for OLED.',
           ocean: 'Cool blues.',
           dusk: 'Warm purples.',

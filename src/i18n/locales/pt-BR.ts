@@ -2984,6 +2984,7 @@ export default {
         descriptions: {
           'strafe-dark': 'O visual padrão.',
           'strafe-light': 'O mesmo destaque verde-sálvia sobre um fundo claro.',
+          forest: 'Superfícies verde-floresta com detalhes em sálvia.',
           midnight: 'Pretos mais profundos para OLED.',
           ocean: 'Azuis frios.',
           dusk: 'Roxos quentes.',

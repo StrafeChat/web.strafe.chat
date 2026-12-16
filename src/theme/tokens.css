@@ -6,8 +6,8 @@
 :root {
   /* Accent – neutral hover fill (the theme engine in stores/appearance.ts overrides every
    * --color-* token at runtime; these are the no-JS / first-paint defaults) */
-  --color-accent: #34483b;
-  --color-accent-foreground: #f0f5ee;
+  --color-accent: #383d46;
+  --color-accent-foreground: #f0f1f3;
 
   /* Layout – responsive widths */
   --space-bar-width: 72px;

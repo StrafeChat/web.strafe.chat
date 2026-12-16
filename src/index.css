@@ -2,34 +2,34 @@
 
 /* Strafe design system – aligned with strafe_chat globals */
 @theme {
-  --color-background: #202823;
-  --color-foreground: #edf3ed;
+  --color-background: #24262b;
+  --color-foreground: #f0f1f3;
 
-  --color-card: #17211c;
-  --color-card-foreground: #edf3ed;
+  --color-card: #191b20;
+  --color-card-foreground: #f0f1f3;
 
-  --color-popover: #25332b;
-  --color-popover-foreground: #edf3ed;
+  --color-popover: #2b2e35;
+  --color-popover-foreground: #f0f1f3;
 
   /* Sage brand fill with dark forest ink for readable buttons. */
   --color-primary: #92c4a0;
   --color-primary-foreground: #10251a;
   --color-primary-hover: #add5b7;
 
-  --color-secondary: #2b3a31;
-  --color-secondary-foreground: #e3ece4;
+  --color-secondary: #30333b;
+  --color-secondary-foreground: #e4e7ec;
 
-  --color-muted: #2b3a31;
-  --color-muted-foreground: #afbeb3;
+  --color-muted: #30333b;
+  --color-muted-foreground: #b3b8c3;
 
-  --color-accent: #34483b;
-  --color-accent-foreground: #f0f5ee;
+  --color-accent: #383d46;
+  --color-accent-foreground: #f0f1f3;
 
   --color-destructive: #c3444d;
   --color-destructive-foreground: #ffffff;
 
-  --color-border: #3a4b40;
-  --color-input: #4d6354;
+  --color-border: #3d424c;
+  --color-input: #505662;
   --color-ring: #92c4a0;
 
   /* Cautions (unencrypted labels, warnings) and the presence dots - theme tokens too */
