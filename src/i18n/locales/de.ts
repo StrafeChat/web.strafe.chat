@@ -2897,7 +2897,7 @@ export default {
       aboutMeHint: 'Nur einfaches Markdown (fett, kursiv, Links, Code). Wird angezeigt, wenn andere deine Profilkarte öffnen.',
       bio: 'Bio',
       bioPlaceholder: 'Längerer Profiltext',
-      bioHint: "Markdown, sicheres HTML und LaTeX. Zeilenumbrüche bleiben erhalten; Vorschau unten.",
+      bioHint: "Markdown, sicheres HTML und LaTeX. Zeilenumbrüche bleiben erhalten; Vorschau unten. Emoji und :Kurzcodes: werden unterstützt.",
       bioFormatting: {
         title: "Bio formatieren",
         help: "Formatierungshilfe",

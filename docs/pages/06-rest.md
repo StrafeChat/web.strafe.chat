@@ -67,7 +67,7 @@ Update the account's profile: `display_name` (max 32 characters), `bio` (max 800
 
 ### Bio formatting
 
-Account, bot and per-space bios share an 8,000 Unicode character limit (after trimming). About Me remains a separate 190-character summary. Bio source preserves line breaks and supports Markdown headings, lists, tables, links, code and quotes; safe HTML such as `<details>`, `<summary>`, `<u>`, `<mark>`, `<sub>` and `<sup>`; and LaTeX math using `$…$`, `$$…$$`, `\(…\)`, `\[…\]` or fenced `math` / `latex` / `tex` blocks. The full profile and editor preview use the same renderer. Scripts, custom styles and embedded media are removed. Math renders locally with KaTeX, with HTML and URL commands disabled.
+Account, bot and per-space bios share an 8,000 Unicode character limit (after trimming). About Me remains a separate 190-character summary. Bio source preserves line breaks and supports Markdown headings, lists, tables, links, code and quotes; safe HTML such as `<details>`, `<summary>`, `<u>`, `<mark>`, `<sub>` and `<sup>`; and LaTeX math using `$…$`, `$$…$$`, `\(…\)`, `\[…\]` or fenced `math` / `latex` / `tex` blocks. Unicode emoji and `:shortcodes:` use the viewer’s selected emoji provider. Custom emoji use `<:name:id>` / `<a:name:id>` and can be inserted with the bio editor’s emoji picker. Emoji inside code samples stay literal; unknown shortcodes and unavailable custom emoji remain readable. The full profile and editor preview use the same renderer. Scripts, custom styles and embedded media are removed. Math renders locally with KaTeX, with HTML and URL commands disabled.
 
 
 ### Default avatars

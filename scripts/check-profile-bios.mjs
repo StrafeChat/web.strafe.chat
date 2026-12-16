@@ -21,6 +21,7 @@ async function fixture(mode, width = 1100, manyMutuals = false) {
     const req = route.request();
     const url = new URL(req.url());
     if (url.hostname === 'tracker.invalid') { leaks.push(req.url()); return route.abort(); }
+    if (url.pathname.includes('/v1/emoji/') || url.pathname.startsWith('/fixture-cdn/')) return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="10" fill="#fac440"/></svg>' });
     if (!url.pathname.startsWith('/fixture-api')) return route.continue();
     let data = [];
     if (manyMutuals && url.pathname.endsWith('/mutuals')) data = { friends: Array.from({ length: 200 }, (_, i) => `friend-${i}`), spaces: Array.from({ length: 30 }, (_, i) => `space-${i}`) };
@@ -50,6 +51,49 @@ try {
   assert.equal(await preview.locator('pre code').textContent(), 'const price = "$5";\n');
   await preview.locator('summary').click();
   assert.equal(await preview.locator('details').getAttribute('open'), '');
+  // Emoji use the same provider/components as messages, without allowing author images.
+  const emojiBio = 'Hello 🫪 😀 👩🏽‍💻 :grinning: <:party_blob:123> <a:dance:124> <:gone:999> :not_a_real_short_code: <mark>🥳</mark> `😀 :grinning: <:party_blob:123>`';
+  await editor.fill(emojiBio);
+  await page.waitForFunction(() => document.querySelectorAll('[data-bio-preview] img.emoji').length === 7);
+  assert.equal(await preview.locator('img[alt="😀"]').count(), 2);
+  assert.equal(await preview.locator('img[alt="🫪"]').count(), 1, 'New Unicode 17 emoji render in bios');
+  assert.equal(await preview.locator('img[alt="👩🏽‍💻"]').count(), 1);
+  assert.equal(await preview.locator('img[alt=":party_blob:"]').count(), 1);
+  assert.equal(await preview.locator('img[alt=":dance:"]').count(), 1);
+  assert((await preview.textContent()).includes(':gone:'));
+  assert((await preview.textContent()).includes(':not_a_real_short_code:'));
+  assert.equal(await preview.locator('code img').count(), 0);
+  assert.equal(await preview.locator('code').textContent(), '😀 :grinning: <:party_blob:123>');
+  await preview.locator('img[alt="👩🏽‍💻"]').dispatchEvent('error');
+  assert.equal(await preview.locator('.emoji-native').textContent(), '👩🏽‍💻', 'Missing provider artwork falls back to the native glyph');
+  await page.locator('#openmoji-emoji').click();
+  assert((await preview.locator('img[alt="😀"]').first().getAttribute('src')).includes('/openmoji/'));
+  await page.locator('#noto-emoji').click();
+  assert((await preview.locator('img[alt="😀"]').first().getAttribute('src')).includes('/noto/'));
+  await page.locator('#native-emoji').click();
+  assert.equal(await preview.locator('.emoji-native').count(), 5);
+  assert.equal(await preview.locator('img.emoji').count(), 2, 'Custom emoji remain images with the native provider');
+  await page.locator('#twemoji-emoji').click();
+  assert((await preview.locator('img[alt="😀"]').first().getAttribute('src')).includes('/twemoji/'));
+  await editor.fill('');
+  await page.getByRole('button', { name: 'Emoji', exact: true }).click();
+  const search = page.getByPlaceholder('Search emoji');
+  await search.fill('party_blob');
+  await search.press('Escape');
+  assert.equal(await page.getByPlaceholder('Search emoji').count(), 0);
+  await page.getByRole('button', { name: 'Emoji', exact: true }).click();
+  await search.fill('party_blob');
+  await page.getByRole('button', { name: ':party_blob:', exact: true }).click();
+  assert.equal(await editor.inputValue(), '<:party_blob:123>');
+  assert.equal(await preview.locator('img[alt=":party_blob:"]').count(), 1);
+  await page.locator('#open-profile').click();
+  await page.getByRole('dialog').waitFor();
+  assert.equal(await page.getByRole('dialog').locator('.profile-bio img[alt=":party_blob:"]').count(), 1, 'Full profiles and previews render the same custom emoji');
+  await page.keyboard.press('Escape');
+  await editor.fill('Text <span data-bio-emoji="123">fake</span> [https://example.com/:grinning:](https://example.com/:grinning:)');
+  assert.equal(await preview.locator('img').count(), 0);
+  assert.equal(await preview.locator('[data-bio-emoji]').count(), 0);
+  assert.equal(await preview.locator('a').textContent(), 'https://example.com/:grinning:');
   await editor.fill('Selected');
   await editor.selectText();
   await page.getByRole('button', { name: 'Bold', exact: true }).click();
@@ -143,7 +187,7 @@ try {
     await form.close();
   }
   assert.deepEqual(errors, []);
-  console.log('Bio browser checks passed: user/bot saves, limits, formatting, math, sanitization and mobile/full profiles.');
+  console.log('Bio browser checks passed: saves, limits, emoji/picker/providers, formatting, math, sanitization, long mutual lists and mobile/full profiles.');
 } finally {
   await browser?.close();
   await server.close();

@@ -2898,7 +2898,7 @@ export default {
       aboutMeHint: 'Basic Markdown only (bold, italic, links, code). Shown when others open your profile card.',
       bio: 'Bio',
       bioPlaceholder: 'Longer profile text',
-      bioHint: "Markdown, safe HTML and LaTeX. Line breaks are preserved; preview below.",
+      bioHint: "Markdown, safe HTML and LaTeX. Line breaks are preserved; preview below. Emoji and :shortcodes: are supported.",
       bioFormatting: {
         title: "Bio formatting",
         help: "Formatting help",

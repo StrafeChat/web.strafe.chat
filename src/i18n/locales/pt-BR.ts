@@ -2942,7 +2942,7 @@ export default {
       aboutMeHint: 'Apenas Markdown básico (negrito, itálico, links, código). Aparece quando alguém abre seu cartão de perfil.',
       bio: 'Bio',
       bioPlaceholder: 'Texto de perfil mais longo',
-      bioHint: "Markdown, HTML seguro e LaTeX. As quebras de linha são preservadas; prévia abaixo.",
+      bioHint: "Markdown, HTML seguro e LaTeX. As quebras de linha são preservadas; prévia abaixo. Emojis e :códigos_curtos: são aceitos.",
       bioFormatting: {
         title: "Formatação da bio",
         help: "Ajuda de formatação",

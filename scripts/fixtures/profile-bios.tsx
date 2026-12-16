@@ -5,6 +5,8 @@ import { TransProvider } from '@mbarzda/solid-i18next';
 import en from '../../src/i18n/locales/en';
 import { setRelationships } from '../../src/stores/relationships';
 import { setSpaces } from '../../src/stores/spaces';
+import { setEmojiProvider } from '../../src/stores/appearance';
+import { setCustomEmojis } from '../../src/stores/customEmojis';
 import { setAuth } from '../../src/stores/auth';
 import { ProfileBioEditor } from '../../src/components/ProfileBioEditor';
 import { ProfileSettingsPage } from '../../src/components/settings/ProfileSettingsPage';
@@ -15,6 +17,11 @@ import '../../src/index.css';
 import { installOverlayScrollbars } from '../../src/lib/overlayScrollbars';
 installOverlayScrollbars();
 window.__STRAFE_CONFIG__ = { apiUrl: `${location.origin}/fixture-api` };
+const bioCustomEmoji = [
+  { id: '123', name: 'party_blob', space_id: 'test-space', animated: false, url: `${location.origin}/fixture-cdn/party.png` },
+  { id: '124', name: 'dance', space_id: 'test-space', animated: true, url: `${location.origin}/fixture-cdn/dance.gif` },
+];
+setCustomEmojis({ bySpaceId: { 'test-space': bioCustomEmoji }, byId: Object.fromEntries(bioCustomEmoji.map((emoji) => [emoji.id, emoji])), missing: { '999': true }, loaded: true });
 setAuth('user', { id: '7', username: 'tester', display_name: 'Tester' });
 function Fixture() {
   const mode = new URLSearchParams(location.search).get('mode') ?? 'editor';
@@ -29,6 +36,10 @@ function Fixture() {
       <Match when={mode === 'editor'}>
         <ProfileBioEditor value={bio()} onValueChange={setBio} />
         <button id="open-profile" onClick={() => openUserProfileFullModal({ userId: '8', username: 'helper', displayName: 'Helper', bot: false, spaceId: 'test-space', spaceRoles: [{ id: 'role', name: 'Member role', color: 0 }], joinedAtLabel: 'January 1, 2026', bio: bio(), aboutMe: 'Profile summary', birthday: '01-01' })}>Open profile</button>
+        <button id="native-emoji" onClick={() => setEmojiProvider('native')}>Native emoji</button>
+        <button id="twemoji-emoji" onClick={() => setEmojiProvider('twemoji')}>Twemoji</button>
+        <button id="noto-emoji" onClick={() => setEmojiProvider('noto')}>Noto</button>
+        <button id="openmoji-emoji" onClick={() => setEmojiProvider('openmoji')}>OpenMoji</button>
         <UserProfileFullModal />
       </Match>
       <Match when={mode === 'user'}>

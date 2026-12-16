@@ -3156,7 +3156,7 @@ export default {
       aboutMeHint: 'Markdown أساسي فقط (غامق، مائل، روابط، كود). يُعرض عندما يفتح الآخرون بطاقة ملفك الشخصي.',
       bio: 'السيرة',
       bioPlaceholder: 'نص أطول للملف الشخصي',
-      bioHint: "Markdown وHTML آمن وLaTeX. تُحفظ فواصل الأسطر؛ المعاينة أدناه.",
+      bioHint: "Markdown وHTML آمن وLaTeX. تُحفظ فواصل الأسطر؛ المعاينة أدناه. الرموز التعبيرية و:الاختصارات: مدعومة.",
       bioFormatting: {
         title: "تنسيق السيرة",
         help: "مساعدة التنسيق",

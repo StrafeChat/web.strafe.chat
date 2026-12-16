@@ -1,8 +1,9 @@
 import type { Component } from 'solid-js';
-import { For, createUniqueId } from 'solid-js';
+import { For, Show, createSignal, createUniqueId } from 'solid-js';
 import { fieldLabelClass } from './ui/Input';
 import { Textarea } from './ui/Textarea';
 import { Icon } from './ui/Icon';
+import { EmojiPicker } from './emoji/EmojiPicker';
 import { ProfileBio } from './ProfileBio';
 import { inputMaxLength, profileTextLength, SPACE_PROFILE_LIMITS, spaceProfileFieldError } from '../lib/spaceProfileLimits';
 import { t } from '../i18n';
@@ -16,6 +17,7 @@ export const ProfileBioEditor: Component<{
   disabled?: boolean;
 }> = (props) => {
   let textarea: HTMLTextAreaElement | undefined;
+  const [pickerOpen, setPickerOpen] = createSignal(false);
   const hintId = createUniqueId();
   const inputId = createUniqueId();
   const controls = [
@@ -30,11 +32,11 @@ export const ProfileBioEditor: Component<{
     { key: 'details', icon: 'fa-chevron-down', before: '\n<details>\n<summary>', after: '</summary>\n\n</details>\n' },
     { key: 'table', icon: 'fa-table', before: '\n| ', after: ' |\n| --- |\n| … |\n' },
   ];
-  function insert(before: string, after: string, sample?: string) {
+  function insert(before: string, after: string, sample?: string, replace = false) {
     if (!textarea || props.disabled) return;
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
-    const selected = props.value.slice(start, end) || sample || t('settings.profile.bioFormatting.text');
+    const selected = replace ? (sample ?? '') : props.value.slice(start, end) || sample || t('settings.profile.bioFormatting.text');
     const next = props.value.slice(0, start) + before + selected + after + props.value.slice(end);
     // Toolbar insertions obey the same cap as a typed/pasted draft.
     if (profileTextLength(next) > SPACE_PROFILE_LIMITS.bio) return;
@@ -48,6 +50,11 @@ export const ProfileBioEditor: Component<{
     <div class="min-w-0 space-y-3" data-bio-editor>
       <label for={props.id ?? inputId} class={fieldLabelClass}>{props.label ?? t('settings.profile.bio')}</label>
       <div class="flex flex-wrap gap-1 rounded-xl border border-border/60 bg-background/30 p-1.5" role="toolbar" aria-label={t('settings.profile.bioFormatting.title')}>
+        <button type="button" title={t('composer.emoji')} aria-label={t('composer.emoji')} aria-expanded={pickerOpen()} disabled={props.disabled}
+          onMouseDown={(e) => e.preventDefault()} onClick={() => setPickerOpen(!pickerOpen())}
+          class="flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:size-9">
+          <Icon class="fa-solid fa-face-smile text-lg md:text-base" />
+        </button>
         <For each={controls}>{(control) => (
           <button type="button" title={t(`settings.profile.bioFormatting.${control.key}`)} aria-label={t(`settings.profile.bioFormatting.${control.key}`)}
             disabled={props.disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(control.before, control.after, control.sample)}
@@ -56,6 +63,22 @@ export const ProfileBioEditor: Component<{
           </button>
         )}</For>
       </div>
+      <Show when={pickerOpen() && !props.disabled}>
+        <div class="h-[22rem] w-full max-w-sm overflow-hidden rounded-xl border border-border" role="region" aria-label={t('emoji.picker.title')}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            setPickerOpen(false);
+            textarea?.focus();
+          }}>
+          <EmojiPicker embedded onClose={() => setPickerOpen(false)} onPick={(pick) => {
+            const text = pick.custom ? `<${pick.custom.animated ? 'a' : ''}:${pick.custom.name}:${pick.custom.id}>` : pick.unicode;
+            insert('', '', text, true);
+            setPickerOpen(false);
+          }} />
+        </div>
+      </Show>
       <Textarea ref={(el) => { textarea = el; }} id={props.id ?? inputId}
         value={props.value} onInput={(e) => props.onValueChange(e.currentTarget.value)} disabled={props.disabled}
         maxLength={inputMaxLength('bio')} rows={12} class="min-h-[280px] border-border bg-background/60 font-mono text-sm"
