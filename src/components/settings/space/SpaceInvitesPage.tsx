@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, For, onMount, Show } from 'solid-js';
 import { createSpaceInvite, deleteSpaceInvite, listSpaceInvites, type SpaceInvite } from '../../../api/spaces';
@@ -131,7 +132,7 @@ export const SpaceInvitesPage: Component<Props> = (props) => {
               disabled={creating()}
             />
             <Button class="shrink-0" onClick={() => void create()} loading={creating()}>
-              <i class="fa-solid fa-link text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-link text-xs" aria-hidden="true" />
               {t('spaceSettings.invites.create')}
             </Button>
           </div>
@@ -143,7 +144,7 @@ export const SpaceInvitesPage: Component<Props> = (props) => {
         <div class="flex items-center justify-between gap-3">
           <h3 class={settingsSectionTitle}>{t('spaceSettings.invites.activeTitle', { count: invites().length })}</h3>
           <Button size="sm" variant="ghost" onClick={() => void refresh()} disabled={loading()}>
-            <i class="fa-solid fa-rotate text-xs" aria-hidden="true" />
+            <Icon class="fa-solid fa-rotate text-xs" aria-hidden="true" />
             {t('common.retry')}
           </Button>
         </div>

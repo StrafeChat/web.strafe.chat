@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -130,7 +131,7 @@ export const VoiceStatsPopover: Component = () => {
 
   const Audio: Component<{ stats: AudioStreamStats }> = (props) => (
     <span class="flex items-center gap-1.5 tabular-nums text-muted-foreground">
-      <i class="fa-solid fa-microphone w-3 text-center text-[10px] text-muted-foreground/70" aria-hidden="true" />
+      <Icon class="fa-solid fa-microphone w-3 text-center text-[10px] text-muted-foreground/70" aria-hidden="true" />
       <span>
         {t('voice.stats.loss')}{' '}
         <span class={props.stats.lossPct > 2 ? 'font-medium text-warning' : 'text-foreground/85'}>{fmtPct(props.stats.lossPct)}</span> ·{' '}
@@ -141,7 +142,7 @@ export const VoiceStatsPopover: Component = () => {
   );
   const Video: Component<{ stats: VideoStreamStats; label: string }> = (props) => (
     <span class="flex items-center gap-1.5 tabular-nums text-muted-foreground">
-      <i class="fa-solid fa-video w-3 text-center text-[10px] text-muted-foreground/70" aria-hidden="true" />
+      <Icon class="fa-solid fa-video w-3 text-center text-[10px] text-muted-foreground/70" aria-hidden="true" />
       <span>
         {props.label} {props.stats.width}×{props.stats.height} · {props.stats.fps} fps · {t('voice.stats.loss')}{' '}
         <span class={props.stats.lossPct > 2 ? 'font-medium text-warning' : 'text-foreground/85'}>{fmtPct(props.stats.lossPct)}</span> ·{' '}
@@ -175,7 +176,7 @@ export const VoiceStatsPopover: Component = () => {
             </div>
             <Show when={voice.session.encrypted}>
               <span class="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                <i class="fa-solid fa-lock text-[8px]" aria-hidden="true" />
+                <Icon class="fa-solid fa-lock text-[8px]" aria-hidden="true" />
                 E2EE
               </span>
             </Show>

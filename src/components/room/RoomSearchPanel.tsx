@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createSignal, on } from 'solid-js';
 import type { DecryptedMessage } from '../../stores/messages';
@@ -168,13 +169,13 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
         >
           <Show when={localOnly()}>
             <p class="mb-2 flex items-start gap-1.5 rounded-lg bg-muted/30 px-2 py-1.5 text-[10px] leading-snug text-muted-foreground">
-              <i class="fa-solid fa-lock mt-0.5 text-[9px]" aria-hidden="true" />
+              <Icon class="fa-solid fa-lock mt-0.5 text-[9px]" aria-hidden="true" />
               {t('room.search.e2eeNote')}
             </p>
           </Show>
           <Show when={encryptedRooms() > 0}>
             <p class="mb-2 flex items-start gap-1.5 rounded-lg bg-muted/30 px-2 py-1.5 text-[10px] leading-snug text-muted-foreground">
-              <i class="fa-solid fa-lock mt-0.5 text-[9px]" aria-hidden="true" />
+              <Icon class="fa-solid fa-lock mt-0.5 text-[9px]" aria-hidden="true" />
               {t('room.search.encryptedRooms', { count: encryptedRooms() })}
             </p>
           </Show>
@@ -190,7 +191,7 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
               <section class="mb-3">
                 <Show when={group.showHeader}>
                   <h3 class={`${appSectionLabel} mb-1.5 flex items-center gap-1.5 px-1`}>
-                    <i class="fa-solid fa-hashtag text-[10px]" aria-hidden="true" />
+                    <Icon class="fa-solid fa-hashtag text-[10px]" aria-hidden="true" />
                     <span class="truncate normal-case tracking-normal text-[12px] text-foreground">
                       {channelName(group.roomId)}
                     </span>

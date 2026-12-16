@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import {
@@ -245,7 +246,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
           />
         </div>
         <Button size="sm" variant="ghost" class="sm:ms-auto" onClick={() => void load(true)} disabled={loading()}>
-          <i class="fa-solid fa-rotate text-xs" aria-hidden="true" />
+          <Icon class="fa-solid fa-rotate text-xs" aria-hidden="true" />
           {t('common.retry')}
         </Button>
       </div>
@@ -268,7 +269,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
                         }`}
                         aria-hidden="true"
                       >
-                        <i class={`fa-solid ${ACTION_ICON[e.action_type] ?? 'fa-pen'}`} />
+                        <Icon class={`fa-solid ${ACTION_ICON[e.action_type] ?? 'fa-pen'}`} />
                       </span>
                     </div>
                     <div class="min-w-0 flex-1">
@@ -313,7 +314,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
                         aria-label={t('spaceSettings.audit.toggleDetails')}
                         onClick={() => toggle(e.id)}
                       >
-                        <i class={`fa-solid fa-chevron-${open() ? 'up' : 'down'}`} aria-hidden="true" />
+                        <Icon class={`fa-solid fa-chevron-${open() ? 'up' : 'down'}`} aria-hidden="true" />
                       </button>
                     </Show>
                   </div>

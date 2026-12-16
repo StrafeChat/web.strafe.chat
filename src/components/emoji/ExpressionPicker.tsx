@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show, createEffect, createSignal, on, onCleanup } from 'solid-js';
 import { appMenuPanel } from '../../theme/appChrome';
@@ -97,11 +98,11 @@ export const ExpressionPicker: Component<ExpressionPickerProps> = (props) => {
     >
       <div class="flex shrink-0 items-center gap-1 border-b border-border/70 p-1.5" role="tablist" aria-label={t('composer.expressionPicker')}>
         <button type="button" role="tab" aria-selected={tab() === 'emoji'} class={tabBtn('emoji')} onClick={() => pickTab('emoji')}>
-          <i class="fa-solid fa-face-smile" aria-hidden="true" />
+          <Icon class="fa-solid fa-face-smile" aria-hidden="true" />
           {t('composer.emoji')}
         </button>
         <button type="button" role="tab" aria-selected={tab() === 'gif'} class={tabBtn('gif')} onClick={() => pickTab('gif')}>
-          <i class="fa-solid fa-film" aria-hidden="true" />
+          <Icon class="fa-solid fa-film" aria-hidden="true" />
           {t('gif.tab')}
         </button>
       </div>

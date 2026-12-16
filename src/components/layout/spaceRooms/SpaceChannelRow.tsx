@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Icon';
 import { isForumRoom, isLinkRoom } from '../../../lib/forum';
 import { openLinkRoom } from '../../../lib/linkRooms';
 import type { Component } from 'solid-js';
@@ -182,7 +183,7 @@ export const SpaceChannelRow: Component<SpaceChannelRowProps> = (props) => {
                 props.onInvite!(props.room);
               }}
             >
-              <i class="fa-solid fa-user-plus text-[11px]" aria-hidden="true" />
+              <Icon class="fa-solid fa-user-plus text-[11px]" aria-hidden="true" />
             </button>
           </Show>
           <Show when={props.onEditRoom}>
@@ -197,17 +198,17 @@ export const SpaceChannelRow: Component<SpaceChannelRowProps> = (props) => {
                 props.onEditRoom!(props.room);
               }}
             >
-              <i class="fa-solid fa-gear text-[11px]" aria-hidden="true" />
+              <Icon class="fa-solid fa-gear text-[11px]" aria-hidden="true" />
             </button>
           </Show>
         </span>
       </Show>
       <Show when={muted()}>
-        <i class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground/70" aria-hidden="true" />
+        <Icon class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground/70" aria-hidden="true" />
       </Show>
       <Show when={isVoice() && (voiceCount() > 0 || (props.room.user_limit ?? 0) > 0)}>
         <span class="shrink-0 text-[10px] tabular-nums text-muted-foreground/80">
-          <i class="fa-solid fa-user me-0.5 text-[9px]" aria-hidden="true" />
+          <Icon class="fa-solid fa-user me-0.5 text-[9px]" aria-hidden="true" />
           {voiceCount()}
           <Show when={(props.room.user_limit ?? 0) > 0}>/{props.room.user_limit}</Show>
         </span>

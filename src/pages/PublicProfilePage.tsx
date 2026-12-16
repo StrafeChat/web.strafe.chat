@@ -1,3 +1,4 @@
+import { Icon } from '../components/ui/Icon';
 import { createResource, For, Show } from 'solid-js';
 import { A, useParams } from '@solidjs/router';
 import { getPublicProfile } from '../api/connections';
@@ -57,7 +58,7 @@ export default function PublicProfilePage() {
                     <For each={p().connections}>
                       {(c) => (
                         <li class="flex items-center gap-3 rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
-                          <i class={`${connectionIcon(c.provider)} w-5 text-center text-base text-muted-foreground`} aria-hidden="true" />
+                          <Icon class={`${connectionIcon(c.provider)} w-5 text-center text-base text-muted-foreground`} aria-hidden="true" />
                           <div class="min-w-0 flex-1">
                             <Show when={c.url} fallback={<p class="truncate text-sm font-medium text-foreground">{c.name}</p>}>
                               {(href) => (
@@ -72,7 +73,7 @@ export default function PublicProfilePage() {
                             </p>
                           </div>
                           <Show when={c.verified}>
-                            <i class="fa-solid fa-circle-check text-sm text-primary" aria-label={t('connections.verified')} />
+                            <Icon class="fa-solid fa-circle-check text-sm text-primary" aria-label={t('connections.verified')} />
                           </Show>
                         </li>
                       )}

@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { createStore, produce } from 'solid-js/store';
@@ -394,7 +395,7 @@ export const SpaceEmojiSettings: Component<{ spaceId: string }> = (props) => {
           }}
           data-testid="emoji-dropzone"
         >
-          <i class="fa-solid fa-cloud-arrow-up text-2xl text-muted-foreground" aria-hidden="true" />
+          <Icon class="fa-solid fa-cloud-arrow-up text-2xl text-muted-foreground" aria-hidden="true" />
           <p class="text-sm font-medium text-foreground">{t('spaceEmoji.bulk.dropTitle')}</p>
           <p class="max-w-md text-xs text-muted-foreground">{t('spaceEmoji.bulk.dropHint')}</p>
           <Button type="button" variant="secondary" size="sm" onClick={() => fileInput?.click()} disabled={busy()} loading={reading()}>
@@ -434,7 +435,7 @@ export const SpaceEmojiSettings: Component<{ spaceId: string }> = (props) => {
                 {(row) => (
                   <li class="flex items-center gap-3 px-3 py-2" data-testid="emoji-review-row">
                     <div class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background/60">
-                      <Show when={row.previewUrl} fallback={<i class="fa-regular fa-file text-muted-foreground" aria-hidden="true" />}>
+                      <Show when={row.previewUrl} fallback={<Icon class="fa-regular fa-file text-muted-foreground" aria-hidden="true" />}>
                         <img src={row.previewUrl} alt="" class="size-full object-contain" onError={() => dropPreview(row.key)} />
                       </Show>
                     </div>
@@ -464,7 +465,7 @@ export const SpaceEmojiSettings: Component<{ spaceId: string }> = (props) => {
                         data-testid="emoji-review-status"
                       >
                         <Show when={row.status === 'uploading'}>
-                          <i class="fa-solid fa-spinner fa-spin me-1" aria-hidden="true" />
+                          <Icon class="fa-solid fa-spinner fa-spin me-1" aria-hidden="true" />
                         </Show>
                         {statusText(row)}
                       </p>

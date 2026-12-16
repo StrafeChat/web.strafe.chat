@@ -1,3 +1,4 @@
+import { Icon } from '../components/ui/Icon';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { useNavigate, useSearchParams, A } from '@solidjs/router';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
@@ -388,7 +389,7 @@ export default function Register() {
             <CardContent class={authCardContentClass}>
               <div class="flex flex-col items-center gap-3 text-center">
                 <span class="flex size-14 items-center justify-center rounded-full bg-primary/15 text-primary">
-                  <i class="fa-solid fa-envelope-open-text text-2xl" aria-hidden="true" />
+                  <Icon class="fa-solid fa-envelope-open-text text-2xl" aria-hidden="true" />
                 </span>
                 <p class="text-xs leading-relaxed text-muted-foreground">{t('auth.register.verify.hint')}</p>
               </div>

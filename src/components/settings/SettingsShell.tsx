@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { createContext, createSignal, For, Show, useContext } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -190,14 +191,14 @@ export function SettingsNav<T extends string = string>(props: SettingsNavProps<T
                       mobile.setView('panel');
                     }}
                   >
-                    <i
+                    <Icon
                       class={`fa-solid ${item.icon} w-4 shrink-0 text-center text-[13px] ${
                         props.active === item.id ? 'text-primary' : 'opacity-85'
                       }`}
                       aria-hidden="true"
                     />
                     <span class="truncate">{item.label}</span>
-                    <i class="fa-solid fa-chevron-right ms-auto text-[11px] text-muted-foreground/70 md:hidden" aria-hidden="true" />
+                    <Icon class="fa-solid fa-chevron-right ms-auto text-[11px] text-muted-foreground/70 md:hidden" aria-hidden="true" />
                   </button>
                 )}
               </For>

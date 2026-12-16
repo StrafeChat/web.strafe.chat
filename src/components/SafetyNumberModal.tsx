@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, createEffect, For, Show } from 'solid-js';
 import { auth } from '../stores/auth';
@@ -113,7 +114,7 @@ export const SafetyNumberModal: Component = () => {
                         <span class="text-xs font-medium text-muted-foreground">{t('settings.devices.deviceLabel', { id: d.deviceId })}</span>
                         <Show when={d.verified}>
                           <span class="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">
-                            <i class="fa-solid fa-circle-check" aria-hidden="true" /> {t('safety.verified')}
+                            <Icon class="fa-solid fa-circle-check" aria-hidden="true" /> {t('safety.verified')}
                           </span>
                         </Show>
                       </div>

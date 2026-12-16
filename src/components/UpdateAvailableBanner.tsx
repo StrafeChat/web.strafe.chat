@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
 import { updateAvailable } from '../stores/updateAvailable';
@@ -12,7 +13,7 @@ export const UpdateAvailableBanner: Component = () => (
   <Show when={updateAvailable()}>
     <div class="pointer-events-none fixed inset-x-0 bottom-0 z-[350] flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div class="pointer-events-auto flex items-center gap-3 rounded-full border border-primary/40 bg-card/95 px-4 py-2 text-sm shadow-lg shadow-black/25 backdrop-blur-md">
-        <i class="fa-solid fa-arrow-rotate-right text-primary" aria-hidden="true" />
+        <Icon class="fa-solid fa-arrow-rotate-right text-primary" aria-hidden="true" />
         <span class="text-foreground">{t('update.available')}</span>
         <button
           type="button"

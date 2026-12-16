@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { kickSpaceMember, type Space, type SpaceMember, type SpaceRole } from '../../../api/spaces';
@@ -282,7 +283,7 @@ export const SpaceMembersPage: Component<Props> = (props) => {
                             subline={globalHint()}
                           />
                           <Show when={isOwner(m.id)}>
-                            <i class="fa-solid fa-crown text-[11px] text-amber-400" title={t('room.members.owner')} aria-hidden="true" />
+                            <Icon class="fa-solid fa-crown text-[11px] text-amber-400" title={t('room.members.owner')} aria-hidden="true" />
                           </Show>
                           <span class={`ms-auto size-2 shrink-0 rounded-full ${online() ? 'bg-status-online' : 'bg-muted-foreground/40'}`} title={status() ?? 'offline'} />
                         </div>

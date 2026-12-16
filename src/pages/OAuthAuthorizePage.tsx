@@ -1,3 +1,4 @@
+import { Icon } from '../components/ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createResource, createSignal, ErrorBoundary, For, Show } from 'solid-js';
 import { useSearchParams } from '@solidjs/router';
@@ -207,7 +208,7 @@ const OAuthAuthorizePage: Component = () => {
               fallback={(e) => (
                 <CardContent class={`${authCardContentClass} min-h-40`}>
                   <div class="text-center">
-                    <i class="fa-solid fa-triangle-exclamation mb-2 text-2xl text-destructive" aria-hidden="true" />
+                    <Icon class="fa-solid fa-triangle-exclamation mb-2 text-2xl text-destructive" aria-hidden="true" />
                     <p class="text-sm text-foreground">{describeError(e)}</p>
                   </div>
                 </CardContent>
@@ -222,7 +223,7 @@ const OAuthAuthorizePage: Component = () => {
                       fallback={<p class="text-center text-sm text-muted-foreground">{t('common.loading')}</p>}
                     >
                       <div class="text-center">
-                        <i class="fa-solid fa-triangle-exclamation mb-2 text-2xl text-destructive" aria-hidden="true" />
+                        <Icon class="fa-solid fa-triangle-exclamation mb-2 text-2xl text-destructive" aria-hidden="true" />
                         <p class="text-sm text-foreground">{info.error ? describeError(info.error) : t('oauth.invalidRequest')}</p>
                       </div>
                     </Show>
@@ -237,7 +238,7 @@ const OAuthAuthorizePage: Component = () => {
                         <CardHeader class={authCardHeaderClass}>
                           <div class="mb-3 flex justify-center">
                             <span class="flex size-16 items-center justify-center rounded-full bg-primary/15 text-primary">
-                              <i class="fa-solid fa-check text-2xl" aria-hidden="true" />
+                              <Icon class="fa-solid fa-check text-2xl" aria-hidden="true" />
                             </span>
                           </div>
                           <CardTitle class="text-center text-xl font-bold text-foreground">
@@ -369,7 +370,7 @@ const OAuthAuthorizePage: Component = () => {
                               {(scope) => (
                                 <li class="flex items-start gap-3">
                                   <span class="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary">
-                                    <i class={`fa-solid ${SCOPE_ICON[scope] ?? 'fa-circle-check'} text-[11px]`} aria-hidden="true" />
+                                    <Icon class={`fa-solid ${SCOPE_ICON[scope] ?? 'fa-circle-check'} text-[11px]`} aria-hidden="true" />
                                   </span>
                                   <span class="text-sm leading-6 text-foreground">{t(`oauth.scopes.${scopeKey(scope)}`)}</span>
                                 </li>

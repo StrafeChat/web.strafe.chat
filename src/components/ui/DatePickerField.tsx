@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import type { Component } from 'solid-js';
 import { Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { useReactiveTranslate } from '../../i18n';
@@ -346,7 +347,7 @@ export const DatePickerField: Component<DatePickerFieldProps> = (props) => {
                 class="inline-flex w-fit items-center gap-1.5 rounded-lg px-1 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
                 onClick={() => setPickMode('days')}
               >
-                <i class="fa-solid fa-arrow-left text-[10px]" />
+                <Icon class="fa-solid fa-arrow-left text-[10px]" />
                 {t('datepicker.backToCalendar')}
               </button>
               <p class="text-xs font-medium text-muted-foreground">{t('datepicker.year')}</p>
@@ -385,7 +386,7 @@ export const DatePickerField: Component<DatePickerFieldProps> = (props) => {
               class="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground active:bg-accent/80"
               onClick={() => setPickMode('days')}
             >
-              <i class="fa-solid fa-arrow-left text-[10px]" />
+              <Icon class="fa-solid fa-arrow-left text-[10px]" />
               {t('datepicker.backToCalendar')}
             </button>
             <div class="grid grid-cols-3 gap-1.5 rounded-xl border border-border bg-muted/25 p-1.5">
@@ -420,7 +421,7 @@ export const DatePickerField: Component<DatePickerFieldProps> = (props) => {
             onClick={prevMonth}
             aria-label={t('datepicker.prevMonth')}
           >
-            <i class="fa-solid fa-chevron-left text-xs" />
+            <Icon class="fa-solid fa-chevron-left text-xs" />
           </button>
           <div class="flex min-w-0 flex-1 items-center justify-center gap-1">
             <button
@@ -447,7 +448,7 @@ export const DatePickerField: Component<DatePickerFieldProps> = (props) => {
             onClick={nextMonth}
             aria-label={t('datepicker.nextMonth')}
           >
-            <i class="fa-solid fa-chevron-right text-xs" />
+            <Icon class="fa-solid fa-chevron-right text-xs" />
           </button>
         </div>
 
@@ -522,7 +523,7 @@ export const DatePickerField: Component<DatePickerFieldProps> = (props) => {
           class="pointer-events-none inline-flex shrink-0 items-center justify-center text-muted-foreground"
           aria-hidden="true"
         >
-          <i class="fa-solid fa-calendar-days fa-fw text-[15px] leading-none" />
+          <Icon class="fa-solid fa-calendar-days fa-fw text-[15px] leading-none" />
         </span>
       </button>
 
@@ -565,7 +566,7 @@ export const DatePickerField: Component<DatePickerFieldProps> = (props) => {
                   onClick={() => setOpen(false)}
                   aria-label={t('datepicker.close')}
                 >
-                  <i class="fa-solid fa-xmark text-lg leading-none" />
+                  <Icon class="fa-solid fa-xmark text-lg leading-none" />
                 </button>
               </div>
               <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2 pt-3">

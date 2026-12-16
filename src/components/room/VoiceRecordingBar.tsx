@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show } from 'solid-js';
 import { IconButton } from '../ui/IconButton';
@@ -43,7 +44,7 @@ export const VoiceRecordingBar: Component<VoiceRecordingBarProps> = (props) => {
         title={t('attachments.voice.stop')}
         onClick={() => props.onStop()}
       >
-        <i class="fa-solid fa-stop text-xs" aria-hidden="true" />
+        <Icon class="fa-solid fa-stop text-xs" aria-hidden="true" />
       </button>
 
       <div class="min-w-0 flex-1">

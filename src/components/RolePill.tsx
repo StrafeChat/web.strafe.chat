@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import type { ProfileRole } from '../stores/userProfilePopover';
 import { spaceRoleColorHex } from '../lib/spacePermissions';
@@ -69,7 +70,7 @@ export const RolePill: Component<RolePillProps> = (props) => {
             props.onRemove?.();
           }}
         >
-          <i class="fa-solid fa-xmark text-[9px]" aria-hidden="true" />
+          <Icon class="fa-solid fa-xmark text-[9px]" aria-hidden="true" />
         </button>
       )}
     </span>

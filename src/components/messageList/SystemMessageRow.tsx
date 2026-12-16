@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo, Show } from 'solid-js';
 import type { DecryptedMessage } from '../../stores/messages';
@@ -193,7 +194,7 @@ export const SystemMessageRow: Component<SystemMessageRowProps> = (props) => {
             when={meta().avatar}
             fallback={
               <span class={`flex size-6 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ${meta().tone.chip}`}>
-                <i class={`fa-solid ${meta().icon} text-[10px]`} aria-hidden="true" />
+                <Icon class={`fa-solid ${meta().icon} text-[10px]`} aria-hidden="true" />
               </span>
             }
           >
@@ -214,7 +215,7 @@ export const SystemMessageRow: Component<SystemMessageRowProps> = (props) => {
               <span
                 class={`absolute -bottom-0.5 -end-1 flex size-3.5 items-center justify-center rounded-full ring-2 ring-background ${meta().tone.badge}`}
               >
-                <i class={`fa-solid ${meta().icon} text-[6px] text-white`} aria-hidden="true" />
+                <Icon class={`fa-solid ${meta().icon} text-[6px] text-white`} aria-hidden="true" />
               </span>
             </span>
           </Show>

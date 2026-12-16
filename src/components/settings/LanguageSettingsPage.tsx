@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show } from 'solid-js';
 import { LOCALES, RTL_LOCALES, currentLanguage, setLanguage, t } from '../../i18n';
@@ -42,7 +43,7 @@ export const LanguageSettingsPage: Component = () => {
                     </Show>
                   </span>
                   <Show when={selected()}>
-                    <i class="fa-solid fa-circle-check text-primary" aria-hidden="true" />
+                    <Icon class="fa-solid fa-circle-check text-primary" aria-hidden="true" />
                   </Show>
                 </button>
               );

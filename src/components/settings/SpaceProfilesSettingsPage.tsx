@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, Match, on, onCleanup, Show, Switch, untrack } from 'solid-js';
 import { useLocation } from '@solidjs/router';
@@ -404,7 +405,7 @@ export const SpaceProfilesSettingsPage: Component<SpaceProfilesSettingsPageProps
                 class="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => props.onEditMainProfile?.()}
               >
-                <i class="fa-solid fa-user text-xs" aria-hidden="true" />
+                <Icon class="fa-solid fa-user text-xs" aria-hidden="true" />
                 {t('settings.spaceProfiles.editMain')}
               </button>
             </Show>
@@ -520,7 +521,7 @@ export const SpaceProfilesSettingsPage: Component<SpaceProfilesSettingsPageProps
                     <Show when={!nickLocked()}>
                       <div class={fieldCard}>
                         <div class={settingsRowIcon}>
-                          <i class="fa-solid fa-signature text-sm" />
+                          <Icon class="fa-solid fa-signature text-sm" />
                         </div>
                         <div class="min-w-0 flex-1 space-y-2">
                           <label for="space-profile-nick" class="text-[15px] font-semibold text-foreground">
@@ -543,7 +544,7 @@ export const SpaceProfilesSettingsPage: Component<SpaceProfilesSettingsPageProps
                     </Show>
                     <div class={fieldCard}>
                       <div class={settingsRowIcon}>
-                        <i class="fa-solid fa-venus-mars text-sm" />
+                        <Icon class="fa-solid fa-venus-mars text-sm" />
                       </div>
                       <div class="min-w-0 flex-1 space-y-2">
                         <label for="space-profile-pronouns" class="text-[15px] font-semibold text-foreground">
@@ -564,7 +565,7 @@ export const SpaceProfilesSettingsPage: Component<SpaceProfilesSettingsPageProps
                     </div>
                     <div class={fieldCard}>
                       <div class={settingsRowIcon}>
-                        <i class="fa-regular fa-note-sticky text-sm" />
+                        <Icon class="fa-regular fa-note-sticky text-sm" />
                       </div>
                       <div class="min-w-0 flex-1 space-y-2">
                         <label for="space-profile-about" class="text-[15px] font-semibold text-foreground">
@@ -586,7 +587,7 @@ export const SpaceProfilesSettingsPage: Component<SpaceProfilesSettingsPageProps
                     </div>
                     <div class={fieldCard}>
                       <div class={settingsRowIcon}>
-                        <i class="fa-solid fa-align-left text-sm" />
+                        <Icon class="fa-solid fa-align-left text-sm" />
                       </div>
                       <div class="min-w-0 flex-1 space-y-2">
                         <label for="space-profile-bio" class="text-[15px] font-semibold text-foreground">
@@ -632,7 +633,7 @@ export const SpaceProfilesSettingsPage: Component<SpaceProfilesSettingsPageProps
                       onClick={() => void resetProfile()}
                     >
                       <Show when={!resetting()}>
-                        <i class="fa-solid fa-eraser text-xs" aria-hidden="true" />
+                        <Icon class="fa-solid fa-eraser text-xs" aria-hidden="true" />
                       </Show>
                       {t('settings.spaceProfiles.reset')}
                     </Button>

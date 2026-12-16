@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Icon';
 import type { Component } from 'solid-js';
 import { userOptionLabel } from '../../../stores/instance';
 import { createMemo, createSignal, Show } from 'solid-js';
@@ -102,7 +103,7 @@ export const SpaceDangerZone: Component<Props> = (props) => {
               <p class="mt-0.5 text-xs leading-snug text-muted-foreground">{t('spaceSettings.danger.transferBody')}</p>
             </div>
             <Button variant="outline" class="shrink-0" disabled={candidates().length === 0} onClick={openTransfer}>
-              <i class="fa-solid fa-crown text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-crown text-xs" aria-hidden="true" />
               {t('spaceSettings.danger.transferAction')}
             </Button>
           </div>
@@ -112,7 +113,7 @@ export const SpaceDangerZone: Component<Props> = (props) => {
               <p class="mt-0.5 text-xs leading-snug text-muted-foreground">{t('spaceSettings.danger.deleteBody')}</p>
             </div>
             <Button variant="destructive" class="shrink-0" onClick={openDelete}>
-              <i class="fa-solid fa-trash text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-trash text-xs" aria-hidden="true" />
               {t('spaceSettings.danger.deleteAction')}
             </Button>
           </div>

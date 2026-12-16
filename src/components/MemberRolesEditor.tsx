@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -276,7 +277,7 @@ export const MemberRolesEditor: Component<Props> = (props) => {
               setMenuOpen((o) => !o);
             }}
           >
-            <i class="fa-solid fa-plus text-xs" />
+            <Icon class="fa-solid fa-plus text-xs" />
           </button>
           <Show when={menuOpen()}>
             <Portal mount={document.body}>

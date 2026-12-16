@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo } from 'solid-js';
 import type { MediaPlayer } from './createMediaPlayer';
@@ -37,7 +38,7 @@ export const VolumeControl: Component<{ player: MediaPlayer; alwaysOpen?: boolea
         title={props.player.muted() ? t('attachments.player.unmute') : t('attachments.player.mute')}
         onClick={() => props.player.toggleMute()}
       >
-        <i class={`fa-solid ${icon()} text-sm`} aria-hidden="true" />
+        <Icon class={`fa-solid ${icon()} text-sm`} aria-hidden="true" />
       </button>
       <div
         class={`flex h-8 items-center overflow-hidden transition-[width,margin] duration-200 ${

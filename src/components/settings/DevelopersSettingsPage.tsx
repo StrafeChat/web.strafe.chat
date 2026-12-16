@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, createMemo, onMount, For, Show, batch } from 'solid-js';
 import {
@@ -491,7 +492,7 @@ export const DevelopersSettingsPage: Component = () => {
           <p class="px-0.5 text-sm text-muted-foreground">{t('settings.developers.intro')}</p>
           <div class="flex flex-wrap items-center gap-2">
             <Button onClick={() => setCreateOpen(true)} class="w-full sm:w-auto">
-              <i class="fa-solid fa-plus text-xs" aria-hidden="true" /> {t('settings.developers.newApp')}
+              <Icon class="fa-solid fa-plus text-xs" aria-hidden="true" /> {t('settings.developers.newApp')}
             </Button>
             <a
               href={docsUrl()}
@@ -499,7 +500,7 @@ export const DevelopersSettingsPage: Component = () => {
               rel="noopener"
               class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted/40"
             >
-              <i class="fa-solid fa-book text-xs" aria-hidden="true" /> {t('settings.developers.docs')}
+              <Icon class="fa-solid fa-book text-xs" aria-hidden="true" /> {t('settings.developers.docs')}
             </a>
           </div>
 
@@ -528,7 +529,7 @@ export const DevelopersSettingsPage: Component = () => {
                           {t('badges.botTag')}
                         </span>
                       </Show>
-                      <i class="fa-solid fa-chevron-right text-xs text-muted-foreground" aria-hidden="true" />
+                      <Icon class="fa-solid fa-chevron-right text-xs text-muted-foreground" aria-hidden="true" />
                     </button>
                   )}
                 </For>
@@ -583,7 +584,7 @@ export const DevelopersSettingsPage: Component = () => {
               class="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
               onClick={closeDetail}
             >
-              <i class="fa-solid fa-chevron-left text-xs" aria-hidden="true" /> {t('settings.developers.backToApps')}
+              <Icon class="fa-solid fa-chevron-left text-xs" aria-hidden="true" /> {t('settings.developers.backToApps')}
             </button>
             <a
               href={docsUrl()}
@@ -591,7 +592,7 @@ export const DevelopersSettingsPage: Component = () => {
               rel="noopener"
               class="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
             >
-              <i class="fa-solid fa-book text-[11px]" aria-hidden="true" /> {t('settings.developers.docs')}
+              <Icon class="fa-solid fa-book text-[11px]" aria-hidden="true" /> {t('settings.developers.docs')}
             </a>
           </div>
 
@@ -617,7 +618,7 @@ export const DevelopersSettingsPage: Component = () => {
               <AppIcon name={app().name} icon={app().icon} class="size-16 text-2xl" />
               <span class="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/55 text-white opacity-0 transition-opacity group-hover/icon:opacity-100 group-focus-visible/icon:opacity-100">
                 <Show when={!iconUploading()} fallback={<span class="size-5 animate-spin rounded-full border-2 border-white border-t-transparent" />}>
-                  <i class="fa-solid fa-camera text-base" aria-hidden="true" />
+                  <Icon class="fa-solid fa-camera text-base" aria-hidden="true" />
                 </Show>
               </span>
             </button>
@@ -644,7 +645,7 @@ export const DevelopersSettingsPage: Component = () => {
             {(s) => (
               <div class="space-y-2 rounded-xl border border-primary/40 bg-primary/10 p-4">
                 <div class="flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <i class="fa-solid fa-triangle-exclamation text-primary" aria-hidden="true" />
+                  <Icon class="fa-solid fa-triangle-exclamation text-primary" aria-hidden="true" />
                   {t('settings.developers.secretOnce', { what: t(s().labelKey) })}
                 </div>
                 <div class="flex items-center gap-2">
@@ -711,7 +712,7 @@ export const DevelopersSettingsPage: Component = () => {
               }
             >
               <div class="flex items-center gap-3">
-                <Show when={app().bot} fallback={<div class={settingsRowIcon}><i class="fa-solid fa-robot" aria-hidden="true" /></div>}>
+                <Show when={app().bot} fallback={<div class={settingsRowIcon}><Icon class="fa-solid fa-robot" aria-hidden="true" /></div>}>
                   {(bot) => <MessageAvatar name={bot().display_name || bot().username} avatar={bot().avatar} user={bot()} class="size-10 text-sm" />}
                 </Show>
                 <div class="min-w-0 flex-1">
@@ -755,7 +756,7 @@ export const DevelopersSettingsPage: Component = () => {
                   onClick={(e) => followAuthorizeLink(e, installOptions())}
                   class="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
                 >
-                  <i class="fa-solid fa-plus text-[10px]" aria-hidden="true" /> {t('settings.developers.addToSpace')}
+                  <Icon class="fa-solid fa-plus text-[10px]" aria-hidden="true" /> {t('settings.developers.addToSpace')}
                 </a>
               </div>
 

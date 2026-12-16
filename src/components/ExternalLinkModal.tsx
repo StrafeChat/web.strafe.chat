@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createSignal, on, Show } from 'solid-js';
 import {
@@ -70,7 +71,7 @@ export const ExternalLinkModal: Component = () => {
           </Button>
           <Button onClick={handleVisit}>
             {t('externalLink.visit')}
-            <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true" />
+            <Icon class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true" />
           </Button>
         </div>
       </ResponsiveDialog>

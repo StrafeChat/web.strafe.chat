@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './icons/icons.css';
 
 /* Strafe design system – aligned with strafe_chat globals */
 @theme {

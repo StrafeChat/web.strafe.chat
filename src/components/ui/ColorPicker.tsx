@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, createUniqueId, onCleanup, Show, untrack } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -402,7 +403,7 @@ export const ColorPicker: Component<ColorPickerProps> = (props) => {
                 aria-hidden="true"
               />
               <span class="font-mono text-xs uppercase text-foreground">{color()}</span>
-              <i class="fa-solid fa-chevron-down ms-auto shrink-0 text-[10px] text-muted-foreground" aria-hidden="true" />
+              <Icon class="fa-solid fa-chevron-down ms-auto shrink-0 text-[10px] text-muted-foreground" aria-hidden="true" />
             </>
           }
         >
@@ -502,7 +503,7 @@ export const ColorPicker: Component<ColorPickerProps> = (props) => {
                     title={t('colorPicker.pickFromScreen')}
                     data-color-picker-eyedropper
                   >
-                    <i class="fa-solid fa-eye-dropper text-sm" aria-hidden="true" />
+                    <Icon class="fa-solid fa-eye-dropper text-sm" aria-hidden="true" />
                   </button>
                 </Show>
               </div>

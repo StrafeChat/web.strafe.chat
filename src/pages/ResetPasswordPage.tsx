@@ -1,3 +1,4 @@
+import { Icon } from '../components/ui/Icon';
 import { createSignal, onMount, Show } from 'solid-js';
 import { A, useSearchParams } from '@solidjs/router';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
@@ -144,7 +145,7 @@ export default function ResetPasswordPage() {
             <CardContent class={authCardContentClass}>
               <div class="flex justify-center">
                 <span class="flex size-14 items-center justify-center rounded-full bg-primary/15 text-primary">
-                  <i class="fa-solid fa-circle-check text-2xl" aria-hidden="true" />
+                  <Icon class="fa-solid fa-circle-check text-2xl" aria-hidden="true" />
                 </span>
               </div>
             </CardContent>

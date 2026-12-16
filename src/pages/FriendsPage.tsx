@@ -1,3 +1,4 @@
+import { Icon } from '../components/ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { MobileRailsOpenButton } from '../components/layout/MobileRailsOpenButton';
 import { createSignal, For, Show } from 'solid-js';
@@ -79,7 +80,7 @@ const RowAction: Component<{
     }`}
   >
     <Show when={!props.busy} fallback={<span class="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}>
-      <i class={`fa-solid ${props.icon}`} aria-hidden="true" />
+      <Icon class={`fa-solid ${props.icon}`} aria-hidden="true" />
     </Show>
   </button>
 );
@@ -369,7 +370,7 @@ const FriendsPage: Component = () => {
 
   const addFriendButton = (size: 'sm' | 'md' = 'md') => (
     <Button size={size} class="shrink-0 whitespace-nowrap" onClick={() => setShowAddModal(true)}>
-      <i class="fa-solid fa-user-plus text-xs" aria-hidden="true" />
+      <Icon class="fa-solid fa-user-plus text-xs" aria-hidden="true" />
       {t('friends.addFriend')}
     </Button>
   );
@@ -412,7 +413,7 @@ const FriendsPage: Component = () => {
                     onClick={copyMyHandle}
                   >
                     {myHandle()}
-                    <i class={`text-[0.7rem] ${copiedHandle() ? 'fa-solid fa-check text-primary' : 'fa-regular fa-copy'}`} aria-hidden="true" />
+                    <Icon class={`text-[0.7rem] ${copiedHandle() ? 'fa-solid fa-check text-primary' : 'fa-regular fa-copy'}`} aria-hidden="true" />
                   </button>
                   <span class="sr-only" aria-live="polite">{copiedHandle() ? t('friends.copied') : ''}</span>
                 </p>
@@ -431,7 +432,7 @@ const FriendsPage: Component = () => {
       <div class={`${appPageHeader} gap-3`}>
         <MobileRailsOpenButton />
         <div class="flex min-w-0 items-center gap-2">
-          <i class="fa-solid fa-user-group shrink-0 text-muted-foreground" aria-hidden="true" />
+          <Icon class="fa-solid fa-user-group shrink-0 text-muted-foreground" aria-hidden="true" />
           <h1 class={appPageTitle}>{t('nav.friends')}</h1>
         </div>
         {/* Four tabs, a title and a button do not fit in 375px: on a phone the tabs get

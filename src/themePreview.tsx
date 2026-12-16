@@ -1,5 +1,4 @@
 import './index.css';
-import '@fortawesome/fontawesome-free/css/all.min.css';
 import { createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { TransProvider } from '@mbarzda/solid-i18next';

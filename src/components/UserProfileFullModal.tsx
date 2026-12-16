@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
@@ -50,7 +51,7 @@ const BannerIconButton: Component<{
     class="flex size-8 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur transition-colors hover:bg-black/65 hover:text-white"
     onClick={(e) => p.onClick(e)}
   >
-    <i class={`${p.icon} text-[13px]`} />
+    <Icon class={`${p.icon} text-[13px]`} />
   </button>
 );
 
@@ -181,7 +182,7 @@ const MutualFriendRow: Component<{ rel: Relationship; onOpen: () => void }> = (p
         {formatHandle(props.rel.user)}
       </p>
     </div>
-    <i class="fa-solid fa-chevron-right text-[10px] text-muted-foreground" aria-hidden="true" />
+    <Icon class="fa-solid fa-chevron-right text-[10px] text-muted-foreground" aria-hidden="true" />
   </button>
 );
 
@@ -201,7 +202,7 @@ const MutualSpaceRow: Component<{ space: Space; onOpen: () => void }> = (props) 
           {props.space.description?.trim() || t('profile.mutual.sharedSpace')}
         </span>
       </span>
-      <i class="fa-solid fa-chevron-right text-[10px] text-muted-foreground" aria-hidden="true" />
+      <Icon class="fa-solid fa-chevron-right text-[10px] text-muted-foreground" aria-hidden="true" />
     </button>
   );
 };

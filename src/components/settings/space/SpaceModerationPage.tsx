@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { createSignal, For, onMount, Show } from 'solid-js';
 import {
@@ -31,7 +32,7 @@ interface Props {
 const Row: Component<{ icon: string; title: string; description: string; control: JSX.Element }> = (props) => (
   <div class={settingsRowShell}>
     <div class={settingsRowIcon}>
-      <i class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
+      <Icon class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
     </div>
     <div class="min-w-0 flex-1">
       <p class="text-[15px] font-semibold text-foreground">{props.title}</p>
@@ -122,7 +123,7 @@ export const SpaceModerationPage: Component<Props> = (props) => {
                   }}
                 >
                   <div class={`${settingsRowIcon} ${on() ? 'text-primary' : ''}`}>
-                    <i class={`fa-solid ${on() ? 'fa-circle-dot' : 'fa-circle'} text-sm`} aria-hidden="true" />
+                    <Icon class={`fa-solid ${on() ? 'fa-circle-dot' : 'fa-circle'} text-sm`} aria-hidden="true" />
                   </div>
                   <div class="min-w-0 flex-1">
                     <p class="text-[15px] font-semibold text-foreground">{t(`spaceSettings.moderation.levels.${LEVEL_KEYS[lvl]}.title`)}</p>

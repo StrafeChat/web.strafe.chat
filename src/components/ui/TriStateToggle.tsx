@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import type { Component } from 'solid-js';
 import { t } from '../../i18n';
 
@@ -31,7 +32,7 @@ export const TriStateToggle: Component<{
           if (!props.disabled) props.onChange(opt.value);
         }}
       >
-        <i class={`fa-solid ${opt.icon}`} aria-hidden="true" />
+        <Icon class={`fa-solid ${opt.icon}`} aria-hidden="true" />
       </button>
     ))}
   </div>

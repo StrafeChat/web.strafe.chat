@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
 import type { RoomParticipant } from '../../api/rooms';
@@ -48,7 +49,7 @@ export const ForwardedMessage: Component<{
   return (
     <div class="mt-0.5 flex max-w-[min(40rem,100%)] flex-col gap-1" data-forwarded-message>
       <div class="flex items-center gap-1.5 text-xs italic text-muted-foreground">
-        <i class="fa-solid fa-share text-[11px]" aria-hidden="true" />
+        <Icon class="fa-solid fa-share text-[11px]" aria-hidden="true" />
         <span>{t('forward.label')}</span>
       </div>
       <div class="flex min-w-0 flex-col gap-1.5 border-s-[3px] border-border ps-3">

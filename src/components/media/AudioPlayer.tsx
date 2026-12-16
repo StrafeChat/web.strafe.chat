@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createResource, onCleanup } from 'solid-js';
 import { createMediaPlayer } from './createMediaPlayer';
@@ -99,9 +100,9 @@ export const AudioPlayer: Component<AudioPlayerProps> = (props) => {
       >
         <Show
           when={!(player.waiting() && player.playing())}
-          fallback={<i class="fa-solid fa-circle-notch animate-spin text-base" aria-hidden="true" />}
+          fallback={<Icon class="fa-solid fa-circle-notch animate-spin text-base" aria-hidden="true" />}
         >
-          <i
+          <Icon
             class={`fa-solid ${player.playing() ? 'fa-pause' : player.ended() ? 'fa-rotate-left' : 'fa-play'} ${player.playing() || player.ended() ? '' : 'ms-0.5'} text-base`}
             aria-hidden="true"
           />
@@ -133,7 +134,7 @@ export const AudioPlayer: Component<AudioPlayerProps> = (props) => {
               aria-label={t('attachments.downloadNamed', { name: props.filename })}
               title={t('attachments.download')}
             >
-              <i class="fa-solid fa-download text-sm" aria-hidden="true" />
+              <Icon class="fa-solid fa-download text-sm" aria-hidden="true" />
             </a>
           </Show>
         </div>

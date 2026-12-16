@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show, createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 import { createMediaPlayer } from './createMediaPlayer';
@@ -222,12 +223,12 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
           title={label()}
           onClick={() => player.toggle()}
         >
-          <i class={`fa-solid ${player.ended() ? 'fa-rotate-left' : 'fa-play'} ${player.ended() ? 'text-xl' : 'ms-1 text-2xl'}`} aria-hidden="true" />
+          <Icon class={`fa-solid ${player.ended() ? 'fa-rotate-left' : 'fa-play'} ${player.ended() ? 'text-xl' : 'ms-1 text-2xl'}`} aria-hidden="true" />
         </button>
       </Show>
       <Show when={player.waiting() && player.playing()}>
         <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <i class="fa-solid fa-circle-notch animate-spin text-3xl text-white/80" aria-hidden="true" />
+          <Icon class="fa-solid fa-circle-notch animate-spin text-3xl text-white/80" aria-hidden="true" />
         </div>
       </Show>
 
@@ -249,7 +250,7 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
             title={label()}
             onClick={() => player.toggle()}
           >
-            <i class={`fa-solid ${player.playing() ? 'fa-pause' : 'fa-play'} text-sm`} aria-hidden="true" />
+            <Icon class={`fa-solid ${player.playing() ? 'fa-pause' : 'fa-play'} text-sm`} aria-hidden="true" />
           </button>
           <VolumeControl player={player} />
           <Show when={!compact()}>
@@ -295,7 +296,7 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
                   >
                     {formatRate(r)}
                     <Show when={player.rate() === r}>
-                      <i class="fa-solid fa-check text-[10px]" aria-hidden="true" />
+                      <Icon class="fa-solid fa-check text-[10px]" aria-hidden="true" />
                     </Show>
                   </button>
                 ))}
@@ -310,7 +311,7 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
               title={t('attachments.player.pip')}
               onClick={() => void togglePip()}
             >
-              <i class="fa-solid fa-window-restore text-sm" aria-hidden="true" />
+              <Icon class="fa-solid fa-window-restore text-sm" aria-hidden="true" />
             </button>
           </Show>
           <Show when={props.downloadUrl}>
@@ -323,7 +324,7 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
               aria-label={t('attachments.downloadNamed', { name: props.filename })}
               title={t('attachments.download')}
             >
-              <i class="fa-solid fa-download text-sm" aria-hidden="true" />
+              <Icon class="fa-solid fa-download text-sm" aria-hidden="true" />
             </a>
           </Show>
           <button
@@ -333,7 +334,7 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
             title={fullscreen() ? t('attachments.player.exitFullscreen') : t('attachments.player.fullscreen')}
             onClick={() => void toggleFullscreen()}
           >
-            <i class={`fa-solid ${fullscreen() ? 'fa-compress' : 'fa-expand'} text-sm`} aria-hidden="true" />
+            <Icon class={`fa-solid ${fullscreen() ? 'fa-compress' : 'fa-expand'} text-sm`} aria-hidden="true" />
           </button>
         </div>
       </div>

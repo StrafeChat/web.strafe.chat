@@ -1,0 +1,24 @@
+@layer base {
+  .strafe-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+    vertical-align: -0.125em;
+    overflow: visible;
+    fill: currentColor;
+  }
+
+  .strafe-icon.fa-fw { width: 1.25em; }
+  .strafe-icon.fa-spin { animation: strafe-icon-spin 2s linear infinite; }
+}
+
+@keyframes strafe-icon-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strafe-icon.fa-spin { animation: none; }
+}
+
+html.reduce-motion .strafe-icon.fa-spin { animation: none; }

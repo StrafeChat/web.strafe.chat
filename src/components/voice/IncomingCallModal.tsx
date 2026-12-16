@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
@@ -36,7 +37,7 @@ export const IncomingCallModal: Component = () => {
       >
         <div class="flex flex-col items-center gap-5 py-2 text-center" data-incoming-call>
           <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-muted/50 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-            <i class="fa-solid fa-lock text-[9px] text-primary" aria-hidden="true" />
+            <Icon class="fa-solid fa-lock text-[9px] text-primary" aria-hidden="true" />
             <span>{t('voice.e2ee')}</span>
           </span>
 
@@ -75,7 +76,7 @@ export const IncomingCallModal: Component = () => {
                 aria-label={t('voice.incoming.decline')}
                 onClick={() => void declineIncomingCall()}
               >
-                <i class="fa-solid fa-phone-slash" aria-hidden="true" />
+                <Icon class="fa-solid fa-phone-slash" aria-hidden="true" />
               </button>
               <span class="text-xs font-medium text-muted-foreground">{t('voice.incoming.decline')}</span>
             </div>
@@ -87,7 +88,7 @@ export const IncomingCallModal: Component = () => {
                 aria-label={t('voice.incoming.acceptVideo')}
                 onClick={() => void accept(true)}
               >
-                <i class="fa-solid fa-video" aria-hidden="true" />
+                <Icon class="fa-solid fa-video" aria-hidden="true" />
               </button>
               <span class="text-xs font-medium text-muted-foreground">{t('voice.dockCamera')}</span>
             </div>
@@ -99,7 +100,7 @@ export const IncomingCallModal: Component = () => {
                 aria-label={t('voice.incoming.accept')}
                 onClick={() => void accept(false)}
               >
-                <i class="fa-solid fa-phone" aria-hidden="true" />
+                <Icon class="fa-solid fa-phone" aria-hidden="true" />
               </button>
               <span class="text-xs font-medium text-muted-foreground">{t('voice.incoming.accept')}</span>
             </div>

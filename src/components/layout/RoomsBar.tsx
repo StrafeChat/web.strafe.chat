@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { RoomsBarResizeHandle } from './RoomsBarResizeHandle';
 import { createSignal, For, Show } from 'solid-js';
@@ -70,7 +71,7 @@ const PaneButton: Component<PaneButtonProps> = (props) => {
       }}
     >
       <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
-        <i class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
+        <Icon class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
       </div>
       <span class="min-w-0 truncate text-sm font-medium">{props.label}</span>
       <Show when={(props.badge ?? 0) > 0}>
@@ -119,7 +120,7 @@ const ConvItem: Component<ConvItemProps> = (props) => {
           fallback={<MessageAvatar name={props.name} avatar={props.avatar} user={props.avatarUser} class="size-8 text-[13px]" />}
         >
           <div class="flex size-8 items-center justify-center rounded-full bg-muted">
-            <i class="fa-solid fa-user-group text-sm text-muted-foreground" aria-hidden="true" />
+            <Icon class="fa-solid fa-user-group text-sm text-muted-foreground" aria-hidden="true" />
           </div>
         </Show>
         <Show when={props.presenceUserId}>
@@ -138,7 +139,7 @@ const ConvItem: Component<ConvItemProps> = (props) => {
           <BotTag bot={props.bot} size="xs" class="ms-0" />
           <OfficialTag system={props.system} size="xs" class="ms-0" />
           <Show when={props.muted}>
-            <i class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground/70" aria-hidden="true" />
+            <Icon class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground/70" aria-hidden="true" />
           </Show>
         </span>
         <Show

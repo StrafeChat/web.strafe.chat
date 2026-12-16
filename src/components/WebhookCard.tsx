@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { Show, createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -193,7 +194,7 @@ export const WebhookCard: Component = () => {
                   }
                 >
                   <p class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-                    <i class={`${bridgePlatformIcon(bridge()?.platform)} text-[11px]`} aria-hidden="true" />
+                    <Icon class={`${bridgePlatformIcon(bridge()?.platform)} text-[11px]`} aria-hidden="true" />
                     <span class="truncate">
                       {bridge()?.externalBot ? t('bridges.card.botOn', { platform: platform() }) : t('bridges.card.userOn', { platform: platform() })}
                     </span>
@@ -255,7 +256,7 @@ export const WebhookCard: Component = () => {
                 <Show when={namesake()}>
                   {(m) => (
                     <p class="flex flex-wrap items-center gap-1 rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-foreground" data-bridge-namesake>
-                      <i class="fa-solid fa-circle-info text-warning" aria-hidden="true" />
+                      <Icon class="fa-solid fa-circle-info text-warning" aria-hidden="true" />
                       <span>{t('bridges.card.notTheMember')}</span>
                       <button
                         type="button"
@@ -277,7 +278,7 @@ export const WebhookCard: Component = () => {
                         requestOpenExternalLink(url());
                       }}
                     >
-                      <i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true" />
+                      <Icon class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true" />
                       {t('bridges.card.openProfile', { platform: platform() })}
                     </button>
                   )}
@@ -288,7 +289,7 @@ export const WebhookCard: Component = () => {
                       when={!blocked()}
                       fallback={
                         <p class="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
-                          <i class="fa-solid fa-check text-emerald-500" aria-hidden="true" />
+                          <Icon class="fa-solid fa-check text-emerald-500" aria-hidden="true" />
                           {t('bridges.block.done', { name: s().name })}
                         </p>
                       }
@@ -299,7 +300,7 @@ export const WebhookCard: Component = () => {
                         data-bridge-block
                         onClick={() => void block()}
                       >
-                        <i class="fa-solid fa-user-slash text-[11px]" aria-hidden="true" />
+                        <Icon class="fa-solid fa-user-slash text-[11px]" aria-hidden="true" />
                         {t('bridges.block.fromBridge')}
                       </button>
                     </Show>

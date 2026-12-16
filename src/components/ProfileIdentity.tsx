@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { Match, Show, Switch } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
@@ -146,7 +147,7 @@ export const ProfileIdentity: Component<ProfileIdentityProps> = (props) => {
                 {/* Another instance is worth pointing out; our own is just context. */}
                 <span class={`shrink-0 ${remote() ? 'text-primary' : ''}`}>@{domain()}</span>
               </Show>
-              <i class="fa-regular fa-copy shrink-0 text-[10px]" aria-hidden="true" />
+              <Icon class="fa-regular fa-copy shrink-0 text-[10px]" aria-hidden="true" />
             </button>
           </Match>
         </Switch>

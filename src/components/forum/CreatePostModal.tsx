@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createMemo, createSignal } from 'solid-js';
 import { MAX_POST_TAGS, type ForumTag, type SpaceRoom } from '../../api/spaces';
@@ -167,7 +168,7 @@ export const CreatePostModal: Component<{
             />
             <div class="flex flex-wrap items-center gap-2">
               <Button type="button" size="sm" variant="outline" disabled={busy()} onClick={() => fileInput?.click()}>
-                <i class="fa-solid fa-paperclip me-1.5" aria-hidden="true" />
+                <Icon class="fa-solid fa-paperclip me-1.5" aria-hidden="true" />
                 {t('forum.addFiles')}
               </Button>
               <For each={draft.items()}>
@@ -180,7 +181,7 @@ export const CreatePostModal: Component<{
                       aria-label={t('forum.removeFile', { name: item.file.name })}
                       onClick={() => draft.remove(item.localId)}
                     >
-                      <i class="fa-solid fa-xmark" aria-hidden="true" />
+                      <Icon class="fa-solid fa-xmark" aria-hidden="true" />
                     </button>
                   </span>
                 )}

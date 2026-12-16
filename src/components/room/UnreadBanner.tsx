@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Accessor, Component } from 'solid-js';
 import { Show, createEffect, createSignal, on } from 'solid-js';
 import type { UnreadBannerInfo } from '../../stores/readState';
@@ -70,7 +71,7 @@ export const UnreadBanner: Component<UnreadBannerProps> = (props) => (
             onClick={props.onMarkAsRead}
           >
             {t('room.unread.markAsRead')}
-            <i class="fa-solid fa-check-double text-[11px]" aria-hidden="true" />
+            <Icon class="fa-solid fa-check-double text-[11px]" aria-hidden="true" />
           </button>
         </div>
       </div>

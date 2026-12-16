@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show, createMemo } from 'solid-js';
 import type { DecryptedMessage } from '../../stores/messages';
@@ -68,14 +69,14 @@ export const ReplyReference: Component<ReplyReferenceProps> = (props) => {
   return (
     <div class="mb-1 flex h-5 min-w-0 items-center gap-1.5 text-xs">
       <Show when={props.compact}>
-        <i class="fa-solid fa-reply -scale-x-100 text-[10px] text-muted-foreground" aria-hidden="true" />
+        <Icon class="fa-solid fa-reply -scale-x-100 text-[10px] text-muted-foreground" aria-hidden="true" />
       </Show>
       <Show
         when={replied()}
         fallback={
           <span class="flex min-w-0 items-center gap-1.5 italic text-muted-foreground">
             <span class="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted">
-              <i class="fa-solid fa-ban text-[9px]" aria-hidden="true" />
+              <Icon class="fa-solid fa-ban text-[9px]" aria-hidden="true" />
             </span>
             <span class="truncate">{t('messages.replyMissing')}</span>
           </span>

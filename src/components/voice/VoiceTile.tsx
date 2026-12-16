@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, onCleanup, Show } from 'solid-js';
 import type { VoiceState } from '../../api/voice';
@@ -118,7 +119,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
               fallback={
                 <div class="relative flex flex-col items-center gap-2.5 text-muted-foreground">
                   <div class="flex size-12 items-center justify-center rounded-2xl border border-white/10 bg-black/35 backdrop-blur-sm">
-                    <i class="fa-solid fa-display text-lg text-foreground/75" aria-hidden="true" />
+                    <Icon class="fa-solid fa-display text-lg text-foreground/75" aria-hidden="true" />
                   </div>
                   <span class="text-xs font-medium">{t('voice.streamLoading')}</span>
                 </div>
@@ -127,7 +128,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
               {/* Stopped watching: nothing is downloaded, and one click brings it back. */}
               <div class="relative flex flex-col items-center gap-2.5 px-4 text-center text-muted-foreground" data-stream-unwatched>
                 <div class="flex size-11 items-center justify-center rounded-2xl border border-white/10 bg-black/35">
-                  <i class="fa-solid fa-eye-slash text-base text-muted-foreground" aria-hidden="true" />
+                  <Icon class="fa-solid fa-eye-slash text-base text-muted-foreground" aria-hidden="true" />
                 </div>
                 <Show when={!props.compact}>
                   <span class="max-w-[16rem] text-xs leading-snug">{t('voice.notWatching', { name: props.name })}</span>
@@ -190,7 +191,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
           </span>
         </Show>
         <Show when={props.kind === 'screen'}>
-          <i class="fa-solid fa-display text-[10px] text-white/80" aria-hidden="true" />
+          <Icon class="fa-solid fa-display text-[10px] text-white/80" aria-hidden="true" />
         </Show>
         <span class="truncate">{props.kind === 'screen' ? t('voice.screenOf', { name: props.name }) : props.name}</span>
         <Show when={props.kind === 'user'}>
@@ -209,7 +210,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
               class="flex size-6 items-center justify-center rounded-full border border-amber-400/30 bg-black/65 text-amber-300 backdrop-blur-md"
               title={t('voice.status.priority')}
             >
-              <i class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true" />
+              <Icon class="fa-solid fa-bullhorn text-[10px]" aria-hidden="true" />
             </span>
           </Show>
           <Show when={props.state.self_stream}>
@@ -217,7 +218,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
               class="flex size-6 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-md"
               title={t('voice.status.streaming')}
             >
-              <i class="fa-solid fa-display text-[10px]" aria-hidden="true" />
+              <Icon class="fa-solid fa-display text-[10px]" aria-hidden="true" />
             </span>
           </Show>
           <Show when={muted()}>
@@ -229,7 +230,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
               }`}
               title={props.state.mute ? t('voice.status.serverMuted') : t('voice.status.muted')}
             >
-              <i class="fa-solid fa-microphone-slash text-[10px]" aria-hidden="true" />
+              <Icon class="fa-solid fa-microphone-slash text-[10px]" aria-hidden="true" />
             </span>
           </Show>
           <Show when={deafened()}>
@@ -241,7 +242,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
               }`}
               title={props.state.deaf ? t('voice.status.serverDeafened') : t('voice.status.deafened')}
             >
-              <i class="fa-solid fa-volume-xmark text-[10px]" aria-hidden="true" />
+              <Icon class="fa-solid fa-volume-xmark text-[10px]" aria-hidden="true" />
             </span>
           </Show>
         </div>
@@ -266,7 +267,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
                   setStreamMuted(props.state.user_id, !streamMuted());
                 }}
               >
-                <i class={`fa-solid ${streamMuted() ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs`} aria-hidden="true" />
+                <Icon class={`fa-solid ${streamMuted() ? 'fa-volume-xmark' : 'fa-volume-high'} text-xs`} aria-hidden="true" />
               </button>
             </Tooltip>
           </Show>
@@ -283,7 +284,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
                   setStreamWatching(props.state.user_id, false);
                 }}
               >
-                <i class="fa-solid fa-eye-slash text-xs" aria-hidden="true" />
+                <Icon class="fa-solid fa-eye-slash text-xs" aria-hidden="true" />
               </button>
             </Tooltip>
           </Show>
@@ -294,7 +295,7 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
               aria-label={t('voice.fullscreen')}
               onClick={toggleFullscreen}
             >
-              <i class="fa-solid fa-expand text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-expand text-xs" aria-hidden="true" />
             </button>
           </Tooltip>
         </div>

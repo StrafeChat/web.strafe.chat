@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show, createMemo, createResource } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
@@ -48,7 +49,7 @@ export const MessageThreadFooter: Component<{ threadId: string; spaceId?: string
             navigate(`/spaces/${th().space_id ?? props.spaceId}/rooms/${th().id}`);
           }}
         >
-          <i class={`fa-solid ${th().thread?.private ? 'fa-lock' : 'fa-comments'} shrink-0 text-[11px] text-muted-foreground`} aria-hidden="true" />
+          <Icon class={`fa-solid ${th().thread?.private ? 'fa-lock' : 'fa-comments'} shrink-0 text-[11px] text-muted-foreground`} aria-hidden="true" />
           <span class="truncate font-medium text-foreground">{th().name}</span>
           <span class="shrink-0 text-muted-foreground">
             · {t('threads.messageCount', { count: th().thread?.message_count ?? 0 })}

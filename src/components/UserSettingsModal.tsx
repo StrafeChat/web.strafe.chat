@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, createMemo, Show, createEffect } from 'solid-js';
 import { userSettingsOpen, closeUserSettings, takePendingSettingsSection, hasPendingSettingsSection } from '../stores/userSettingsModal';
@@ -169,7 +170,7 @@ export const UserSettingsModal: Component = () => {
             <Show when={section() === 'account' && accountDirty()}>
               <Button size="sm" loading={isSavingProfile()} onClick={handleSaveProfile}>
                 <Show when={!isSavingProfile()}>
-                  <i class="fa-solid fa-check text-xs" aria-hidden="true" />
+                  <Icon class="fa-solid fa-check text-xs" aria-hidden="true" />
                 </Show>
                 {t('common.saveChanges')}
               </Button>

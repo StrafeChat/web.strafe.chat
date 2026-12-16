@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, onMount, For, Show } from 'solid-js';
 import { listGrants, revokeGrant, scopeKey, type OAuthGrant } from '../../api/developers';
@@ -83,7 +84,7 @@ export const AuthorizedAppsSettingsPage: Component = () => {
                       <For each={g.scopes}>
                         {(scope) => (
                           <li class="flex items-center gap-2 text-xs text-foreground/90">
-                            <i class="fa-solid fa-check text-[10px] text-primary" aria-hidden="true" />
+                            <Icon class="fa-solid fa-check text-[10px] text-primary" aria-hidden="true" />
                             <span>{t(`oauth.scopes.${scopeKey(scope)}`, { defaultValue: scope })}</span>
                           </li>
                         )}

@@ -1,3 +1,4 @@
+import { Icon } from '../components/ui/Icon';
 import { RoomThreadsPanel } from '../components/room/RoomThreadsPanel';
 import { ForumView } from '../components/forum/ForumView';
 import { LinkRoomView } from '../components/forum/LinkRoomView';
@@ -1190,7 +1191,7 @@ const SpacePage: Component = () => {
                     }}
                     data-follow-room
                   >
-                    <i class="fa-solid fa-bullhorn text-[11px]" aria-hidden="true" />
+                    <Icon class="fa-solid fa-bullhorn text-[11px]" aria-hidden="true" />
                     {t('announcements.follow')}
                   </button>
                 </Show>
@@ -1349,7 +1350,7 @@ const SpacePage: Component = () => {
               </Show>
               <Show when={isThread() && currentRoom()?.thread?.archived}>
                 <div class="shrink-0 border-b border-border/60 bg-muted/20 px-4 py-2 text-center text-xs text-muted-foreground">
-                  <i class="fa-solid fa-box-archive me-1.5 text-[10px]" aria-hidden="true" />
+                  <Icon class="fa-solid fa-box-archive me-1.5 text-[10px]" aria-hidden="true" />
                   {currentRoom()?.thread?.locked ? t('threads.archivedBannerLocked') : t('threads.archivedBanner')}
                 </div>
               </Show>

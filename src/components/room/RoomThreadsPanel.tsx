@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createSignal } from 'solid-js';
 import type { SpaceRoom } from '../../api/spaces';
@@ -62,13 +63,13 @@ export const RoomThreadsPanel: Component<RoomThreadsPanelProps> = (props) => {
       onClick={() => props.onOpenThread(thread.id)}
     >
       <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground">
-        <i class={`fa-solid ${thread.thread?.private ? 'fa-lock' : 'fa-comments'} text-[11px]`} aria-hidden="true" />
+        <Icon class={`fa-solid ${thread.thread?.private ? 'fa-lock' : 'fa-comments'} text-[11px]`} aria-hidden="true" />
       </span>
       <span class="min-w-0 flex-1">
         <span class="flex items-center gap-1.5">
           <span class="truncate text-[13px] font-semibold text-foreground">{thread.name}</span>
           <Show when={thread.thread?.locked}>
-            <i class="fa-solid fa-lock shrink-0 text-[9px] text-muted-foreground" aria-hidden="true" />
+            <Icon class="fa-solid fa-lock shrink-0 text-[9px] text-muted-foreground" aria-hidden="true" />
           </Show>
           <Show when={thread.thread?.joined}>
             <span class="shrink-0 rounded-full bg-primary/15 px-1.5 py-px text-[10px] font-medium text-primary">{t('threads.joined')}</span>
@@ -95,20 +96,20 @@ export const RoomThreadsPanel: Component<RoomThreadsPanelProps> = (props) => {
     <aside class={`flex max-h-[min(70vh,32rem)] w-full flex-col overflow-hidden md:w-96 ${appFloatPanel}`} aria-label={t('threads.title')}>
       <div class="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-4 pb-3 pt-4">
         <h2 class={`${appSectionLabel} flex items-center gap-1.5`}>
-          <i class="fa-solid fa-comments text-[11px]" aria-hidden="true" />
+          <Icon class="fa-solid fa-comments text-[11px]" aria-hidden="true" />
           {t('threads.title')}
         </h2>
         <Show when={props.canCreate || props.canCreatePrivate}>
           <div class="flex items-center gap-1">
             <Show when={props.canCreatePrivate}>
               <Button type="button" size="sm" variant="ghost" onClick={() => props.onCreate(true)} title={t('threads.newPrivate')}>
-                <i class="fa-solid fa-lock me-1.5 text-[10px]" aria-hidden="true" />
+                <Icon class="fa-solid fa-lock me-1.5 text-[10px]" aria-hidden="true" />
                 {t('threads.private')}
               </Button>
             </Show>
             <Show when={props.canCreate}>
               <Button type="button" size="sm" onClick={() => props.onCreate(false)}>
-                <i class="fa-solid fa-plus me-1.5 text-[10px]" aria-hidden="true" />
+                <Icon class="fa-solid fa-plus me-1.5 text-[10px]" aria-hidden="true" />
                 {t('threads.new')}
               </Button>
             </Show>
@@ -128,7 +129,7 @@ export const RoomThreadsPanel: Component<RoomThreadsPanelProps> = (props) => {
           aria-expanded={showArchived()}
         >
           <span>{t('threads.archived')}</span>
-          <i class={`fa-solid ${showArchived() ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px]`} aria-hidden="true" />
+          <Icon class={`fa-solid ${showArchived() ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px]`} aria-hidden="true" />
         </button>
         <Show when={showArchived()}>
           <Show when={!loadingArchived()} fallback={<p class="px-2 py-2 text-xs text-muted-foreground">{t('common.loading')}</p>}>

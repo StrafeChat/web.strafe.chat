@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show } from 'solid-js';
 import { MessageAvatar } from '../messageList/MessageAvatar';
@@ -44,7 +45,7 @@ export const DesktopSavedAccounts: Component = () => {
                       <span class="block truncate text-xs text-warning">{t('desktop.accounts.signedOut')}</span>
                     </Show>
                   </span>
-                  <i class="fa-solid fa-chevron-right text-xs text-muted-foreground rtl:rotate-180" aria-hidden="true" />
+                  <Icon class="fa-solid fa-chevron-right text-xs text-muted-foreground rtl:rotate-180" aria-hidden="true" />
                 </button>
                 <IconButton icon="fa-regular fa-trash-can" label={t('desktop.accounts.remove')} onClick={() => void remove(acc)} />
               </li>

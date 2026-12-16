@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
 import { instance } from '../stores/instance';
@@ -61,7 +62,7 @@ export const ProfileMemberSince: Component<{
             >
               <Show
                 when={space()}
-                fallback={<i class="fa-solid fa-layer-group text-xs text-muted-foreground" aria-hidden="true" />}
+                fallback={<Icon class="fa-solid fa-layer-group text-xs text-muted-foreground" aria-hidden="true" />}
               >
                 {(sp) => (
                   <span

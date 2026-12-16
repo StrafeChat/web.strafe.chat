@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
@@ -139,7 +140,7 @@ export const CreateSpaceModal: Component<CreateSpaceModalProps> = (props) => {
                   disabled={loading()}
                   data-discord-template-open
                 >
-                  <i class="fa-brands fa-discord" aria-hidden="true" />
+                  <Icon class="fa-brands fa-discord" aria-hidden="true" />
                   {t('createSpace.template.start')}
                 </button>
               }

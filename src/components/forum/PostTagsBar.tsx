@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createSignal, untrack } from 'solid-js';
 import { MAX_POST_TAGS, type SpaceRoom } from '../../api/spaces';
@@ -30,7 +31,7 @@ export const PostTagsBar: Component<{
       <div class="flex flex-wrap items-center gap-1.5 border-b border-border/60 px-4 py-2" data-post-tags>
         <Show when={props.post.post?.pinned}>
           <span class="inline-flex h-5 items-center gap-1 rounded-full bg-primary/15 px-1.5 text-[11px] font-medium text-primary">
-            <i class="fa-solid fa-thumbtack text-[9px]" aria-hidden="true" />
+            <Icon class="fa-solid fa-thumbtack text-[9px]" aria-hidden="true" />
             {t('forum.pinned')}
           </span>
         </Show>
@@ -41,7 +42,7 @@ export const PostTagsBar: Component<{
             class="inline-flex h-5 items-center gap-1 rounded-full px-1.5 text-[11px] text-muted-foreground hover:bg-muted/60 hover:text-foreground"
             onClick={() => setEditing(true)}
           >
-            <i class="fa-solid fa-tag text-[9px]" aria-hidden="true" />
+            <Icon class="fa-solid fa-tag text-[9px]" aria-hidden="true" />
             {t('forum.editTags')}
           </button>
         </Show>

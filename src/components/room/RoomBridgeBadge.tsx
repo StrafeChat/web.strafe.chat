@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -108,7 +109,7 @@ export const RoomBridgeBadge: Component<{ spaceId: string | undefined; roomId: s
         data-bridge-badge
         onClick={() => setOpen((v) => !v)}
       >
-        <i class={`fa-solid ${active().length ? 'fa-bridge' : 'fa-link-slash'} text-xs`} aria-hidden="true" />
+        <Icon class={`fa-solid ${active().length ? 'fa-bridge' : 'fa-link-slash'} text-xs`} aria-hidden="true" />
         <span class="hidden max-w-[12rem] truncate lg:inline">{label()}</span>
       </button>
       <Show when={open() && anchor()}>
@@ -126,7 +127,7 @@ export const RoomBridgeBadge: Component<{ spaceId: string | undefined; roomId: s
                 {(b) => (
                   <div class="py-3" data-bridge-summary={b.id}>
                     <div class="flex items-center gap-2">
-                      <i class={`${bridgePlatformIcon(b.platform)} text-sm text-muted-foreground`} aria-hidden="true" />
+                      <Icon class={`${bridgePlatformIcon(b.platform)} text-sm text-muted-foreground`} aria-hidden="true" />
                       <span class="min-w-0 truncate text-sm font-semibold text-foreground">{bridgePlatformLabel(b.platform, b.platform_name)}</span>
                       <Show when={b.state !== 'active'}>
                         <span class="ms-auto shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
@@ -177,7 +178,7 @@ export const RoomBridgeBadge: Component<{ spaceId: string | undefined; roomId: s
               </p>
               <div class="flex items-center justify-between gap-2 rounded-lg bg-muted/30 px-2.5 py-2">
                 <p class="min-w-0 text-xs text-foreground" data-bridge-consent-state={consent()}>
-                  <i
+                  <Icon
                     class={`fa-solid ${consent() === 'allow' ? 'fa-share-from-square text-muted-foreground' : 'fa-eye-slash text-muted-foreground'} me-1.5`}
                     aria-hidden="true"
                   />

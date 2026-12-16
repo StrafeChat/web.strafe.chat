@@ -1,3 +1,4 @@
+import { Icon } from '../components/ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
@@ -96,7 +97,7 @@ const DiscoverPage: Component = () => {
       <div class={`${appPageHeader} gap-3`}>
         <MobileRailsOpenButton />
         <div class="flex min-w-0 items-center gap-2">
-          <i class="fa-solid fa-compass text-muted-foreground" aria-hidden="true" />
+          <Icon class="fa-solid fa-compass text-muted-foreground" aria-hidden="true" />
           <h1 class={appPageTitle}>{t('discover.title')}</h1>
         </div>
         <div class="hidden md:block">
@@ -186,7 +187,7 @@ const DiscoverPage: Component = () => {
                                 <Show when={card().origin_domain}>
                                   {(domain) => (
                                     <p class="truncate text-[11px] text-primary" title={t('discover.hostedOn', { domain: domain() })}>
-                                      <i class="fa-solid fa-globe text-[10px]" aria-hidden="true" /> {domain()}
+                                      <Icon class="fa-solid fa-globe text-[10px]" aria-hidden="true" /> {domain()}
                                     </p>
                                   )}
                                 </Show>
@@ -238,7 +239,7 @@ const BotCard: Component<{ entry: DiscoverEntry; onAdd: () => void }> = (props) 
       </Show>
       <div class="mt-auto pt-1">
         <Button size="sm" class="w-full" onClick={props.onAdd}>
-          <i class="fa-solid fa-plus text-[10px]" aria-hidden="true" /> {t('discover.addBot')}
+          <Icon class="fa-solid fa-plus text-[10px]" aria-hidden="true" /> {t('discover.addBot')}
         </Button>
       </div>
     </article>

@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createSignal, onCleanup } from 'solid-js';
 import { discordTemplateCode, previewDiscordTemplate, type DiscordTemplatePreview, type SpaceRoom } from '../api/spaces';
@@ -98,7 +99,7 @@ export const DiscordTemplatePicker: Component<DiscordTemplatePickerProps> = (pro
       />
       <Show when={loading()}>
         <div class="flex items-center gap-2 text-xs text-muted-foreground" role="status">
-          <i class="fa-solid fa-spinner fa-spin" aria-hidden="true" />
+          <Icon class="fa-solid fa-spinner fa-spin" aria-hidden="true" />
           {t('createSpace.template.loading')}
         </div>
       </Show>
@@ -106,7 +107,7 @@ export const DiscordTemplatePicker: Component<DiscordTemplatePickerProps> = (pro
         {(p) => (
           <div class="overflow-hidden rounded-lg border border-border bg-muted/30" data-discord-template-preview>
             <div class="flex items-start gap-3 border-b border-border px-3 py-2.5">
-              <i class="fa-brands fa-discord mt-0.5 text-base text-muted-foreground" aria-hidden="true" />
+              <Icon class="fa-brands fa-discord mt-0.5 text-base text-muted-foreground" aria-hidden="true" />
               <div class="min-w-0 flex-1">
                 <div class="truncate text-sm font-semibold text-foreground">{p.name}</div>
                 <div class="text-xs text-muted-foreground">
@@ -125,7 +126,7 @@ export const DiscordTemplatePicker: Component<DiscordTemplatePickerProps> = (pro
                       <li class="flex items-center gap-1 px-1 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground first:pt-0">
                         <span class="truncate">{room.name}</span>
                         <Show when={room.private}>
-                          <i class="fa-solid fa-lock text-[9px]" title={t('room.privateBadge')} aria-hidden="true" />
+                          <Icon class="fa-solid fa-lock text-[9px]" title={t('room.privateBadge')} aria-hidden="true" />
                         </Show>
                       </li>
                     }

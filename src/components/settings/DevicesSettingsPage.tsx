@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, onMount, For, Show } from 'solid-js';
 import { getBackupVersion, listOwnDevices, revokeDevice, type DeviceInfo } from '../../api/devices';
@@ -151,7 +152,7 @@ export const DevicesSettingsPage: Component = () => {
         <h3 class={sectionTitle}>{t('settings.devices.codeTitle')}</h3>
         <div class={rowShell}>
           <div class={rowIcon}>
-            <i class="fa-solid fa-fingerprint text-sm" aria-hidden="true" />
+            <Icon class="fa-solid fa-fingerprint text-sm" aria-hidden="true" />
           </div>
           <div class="min-w-0 flex-1">
             <p class="text-[15px] font-semibold text-foreground">{t('settings.devices.safetyNumber')}</p>
@@ -169,7 +170,7 @@ export const DevicesSettingsPage: Component = () => {
             when={storeError()}
             fallback={
               <Button size="sm" variant="outline" class="shrink-0" disabled={!ownFingerprint()} onClick={copyFingerprint}>
-                <i class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'} text-xs`} aria-hidden="true" />
+                <Icon class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'} text-xs`} aria-hidden="true" />
                 {copied() ? t('common.copied') : t('common.copy')}
               </Button>
             }
@@ -189,7 +190,7 @@ export const DevicesSettingsPage: Component = () => {
         <div class="rounded-xl border border-border bg-muted/20" data-backup-card>
           <div class="flex items-start gap-4 px-4 pt-4">
             <div class={rowIcon}>
-              <i class="fa-solid fa-key text-sm" aria-hidden="true" />
+              <Icon class="fa-solid fa-key text-sm" aria-hidden="true" />
             </div>
             <div class="min-w-0 flex-1 space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
@@ -212,7 +213,7 @@ export const DevicesSettingsPage: Component = () => {
                   {/* `n`, not `count`: i18next reads `count` as a plural selector, and these are
                       label-plus-number lines that need no agreement in any locale. */}
                   <li class="flex items-center gap-2">
-                    <i class="fa-solid fa-box-archive w-3.5 text-center text-[11px]" aria-hidden="true" />
+                    <Icon class="fa-solid fa-box-archive w-3.5 text-center text-[11px]" aria-hidden="true" />
                     <span>
                       {t('settings.devices.backupSaved', { n: backup()?.backedUp ?? 0 })}
                       <Show when={(backup()?.pending ?? 0) > 0}>
@@ -222,7 +223,7 @@ export const DevicesSettingsPage: Component = () => {
                     </span>
                   </li>
                   <li class="flex items-center gap-2" data-backup-unlock>
-                    <i class={`fa-solid ${backup()?.hasPassphrase ? 'fa-brain' : 'fa-key'} w-3.5 text-center text-[11px]`} aria-hidden="true" />
+                    <Icon class={`fa-solid ${backup()?.hasPassphrase ? 'fa-brain' : 'fa-key'} w-3.5 text-center text-[11px]`} aria-hidden="true" />
                     <span>{backup()?.hasPassphrase ? t('settings.devices.backupOpensWithBoth') : t('settings.devices.backupOpensWithCode')}</span>
                   </li>
                 </ul>
@@ -261,13 +262,13 @@ export const DevicesSettingsPage: Component = () => {
               {/* Only useful on a device missing history the backup has - so it stays a
                   deliberate action here rather than a prompt the flow raises on its own. */}
               <Button size="sm" variant="outline" loading={backupBusy()} onClick={() => runBackupAction(restore)}>
-                <i class="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true" />
+                <Icon class="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true" />
                 {t('settings.devices.backupRestore')}
               </Button>
               {/* A passphrase is a second way into the same backup: adding, changing or removing
                   it never touches the backup or its recovery code. */}
               <Button size="sm" variant="outline" loading={backupBusy()} onClick={() => runBackupAction(setPassphraseWithPrompt)} data-backup-passphrase>
-                <i class="fa-solid fa-brain text-xs" aria-hidden="true" />
+                <Icon class="fa-solid fa-brain text-xs" aria-hidden="true" />
                 {backup()?.hasPassphrase ? t('settings.devices.backupChangePassphrase') : t('settings.devices.backupSetPassphrase')}
               </Button>
               <Show when={backup()?.hasPassphrase}>
@@ -287,7 +288,7 @@ export const DevicesSettingsPage: Component = () => {
         <Show when={legacyBackup()}>
           <div class={rowShell}>
             <div class={rowIcon}>
-              <i class="fa-solid fa-clock-rotate-left text-sm" aria-hidden="true" />
+              <Icon class="fa-solid fa-clock-rotate-left text-sm" aria-hidden="true" />
             </div>
             <div class="min-w-0 flex-1">
               <p class="text-[15px] font-semibold text-foreground">{t('settings.devices.legacyTitle')}</p>
@@ -317,7 +318,7 @@ export const DevicesSettingsPage: Component = () => {
                 return (
                   <div class={rowShell}>
                     <div class={rowIcon}>
-                      <i class="fa-solid fa-display text-sm" aria-hidden="true" />
+                      <Icon class="fa-solid fa-display text-sm" aria-hidden="true" />
                     </div>
                     <div class="min-w-0 flex-1">
                       <p class="flex items-center gap-2 text-[15px] font-semibold text-foreground">

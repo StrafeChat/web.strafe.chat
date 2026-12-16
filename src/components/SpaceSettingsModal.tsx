@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { userOptionLabel } from '../stores/instance';
 import { resolveProfile } from '../lib/spaceProfile';
@@ -778,7 +779,7 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
                                     data-tooltip={t('spaceSettings.members.roleLocked')}
                                     aria-label={t('spaceSettings.members.roleLocked')}
                                   >
-                                    <i class="fa-solid fa-lock text-[10px]" aria-hidden="true" />
+                                    <Icon class="fa-solid fa-lock text-[10px]" aria-hidden="true" />
                                   </span>
                                 </Show>
                               }
@@ -793,7 +794,7 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
                                 data-tooltip={t('spaceSettings.dragToReorder')}
                                 aria-label={t('spaceSettings.reorderRole', { name: r.name })}
                               >
-                                <i class="fa-solid fa-grip-vertical" />
+                                <Icon class="fa-solid fa-grip-vertical" />
                               </span>
                             </Show>
 
@@ -808,12 +809,12 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
                                 data-tooltip={t('spaceSettings.botRoleHint')}
                                 aria-label={t('spaceSettings.botRole')}
                               >
-                                <i class="fa-solid fa-robot" aria-hidden="true" />
+                                <Icon class="fa-solid fa-robot" aria-hidden="true" />
                               </span>
                             </Show>
                             <Show when={!isEveryone}>
                               <span class="ms-auto shrink-0 text-[11px] tabular-nums text-muted-foreground/70">
-                                <i class="fa-solid fa-user me-0.5 text-[9px]" aria-hidden="true" />
+                                <Icon class="fa-solid fa-user me-0.5 text-[9px]" aria-hidden="true" />
                                 {roleMemberCount(r.id)}
                               </span>
                             </Show>
@@ -845,7 +846,7 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
                       aria-label={t('spaceSettings.newRoleName')}
                     />
                     <Button type="submit" size="sm" class="h-9 shrink-0" disabled={busy() || !newRoleName().trim()}>
-                      <i class="fa-solid fa-plus text-xs" aria-hidden="true" />
+                      <Icon class="fa-solid fa-plus text-xs" aria-hidden="true" />
                       {t('common.add')}
                     </Button>
                   </form>
@@ -866,13 +867,13 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
                         <p class="text-sm text-muted-foreground">{t('spaceSettings.editRoleHint')}</p>
                         <Show when={r().bot_id}>
                           <p class="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
-                            <i class="fa-solid fa-robot mt-1 shrink-0 text-xs text-primary" aria-hidden="true" />
+                            <Icon class="fa-solid fa-robot mt-1 shrink-0 text-xs text-primary" aria-hidden="true" />
                             <span>{t('spaceSettings.botRoleOrderHint')}</span>
                           </p>
                         </Show>
                         <Show when={!roleEditable(r())}>
                           <p class="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
-                            <i class="fa-solid fa-lock mt-1 shrink-0 text-xs" aria-hidden="true" />
+                            <Icon class="fa-solid fa-lock mt-1 shrink-0 text-xs" aria-hidden="true" />
                             <span>{t('spaceSettings.members.roleLocked')}</span>
                           </p>
                         </Show>
@@ -885,7 +886,7 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
                           onClick={() => removeRole()}
                           disabled={busy()}
                         >
-                          <i class="fa-solid fa-trash text-xs" aria-hidden="true" />
+                          <Icon class="fa-solid fa-trash text-xs" aria-hidden="true" />
                           {t('spaceSettings.deleteRole')}
                         </Button>
                       </Show>
@@ -1100,7 +1101,7 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
                                           disabled={busy()}
                                           onClick={() => toggleMemberInRole(m.id, false)}
                                         >
-                                          <i class="fa-solid fa-xmark" aria-hidden="true" />
+                                          <Icon class="fa-solid fa-xmark" aria-hidden="true" />
                                         </button>
                                       </Show>
                                     </div>
@@ -1137,7 +1138,7 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
                                         onClick={() => toggleMemberInRole(m.id, true)}
                                       >
                                         <MemberCell m={m} />
-                                        <i class="fa-solid fa-plus shrink-0 text-xs text-muted-foreground" aria-hidden="true" />
+                                        <Icon class="fa-solid fa-plus shrink-0 text-xs text-muted-foreground" aria-hidden="true" />
                                       </button>
                                     )}
                                   </For>

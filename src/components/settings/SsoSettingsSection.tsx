@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { Button } from '../ui/Button';
@@ -72,7 +73,7 @@ export const SsoSettingsSection: Component = () => {
         <h3 class={settingsSectionTitle}>{t('sso.settings.sectionTitle')}</h3>
         <div class={`${settingsRowShell} flex-wrap`}>
           <div class={settingsRowIcon}>
-            <i class="fa-solid fa-right-to-bracket" aria-hidden="true" />
+            <Icon class="fa-solid fa-right-to-bracket" aria-hidden="true" />
           </div>
           <div class="min-w-0 flex-1">
             <p class="text-sm font-medium text-foreground">{label()}</p>

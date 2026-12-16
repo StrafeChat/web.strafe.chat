@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import type { Component, JSX } from 'solid-js';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -25,6 +26,11 @@ import { Emoji } from '../emoji/Emoji';
  */
 
 type Side = 'right' | 'left' | 'top' | 'bottom';
+type TooltipElement = HTMLElement | SVGElement;
+
+function isTooltipElement(node: unknown): node is TooltipElement {
+  return node instanceof HTMLElement || node instanceof SVGElement;
+}
 
 const GAP = 10;
 const EDGE = 8;
@@ -62,7 +68,7 @@ function isSide(v: string | null): v is Side {
 }
 
 /** True when the element already conveys its name to assistive tech without the title. */
-function hasAccessibleName(el: HTMLElement): boolean {
+function hasAccessibleName(el: TooltipElement): boolean {
   if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')) return true;
   if ((el.textContent ?? '').trim()) return true;
   const img = el.querySelector('img[alt]');
@@ -80,8 +86,8 @@ const ARIA_BACKFILLED_ATTR = 'data-tooltip-aria-backfilled';
  * element had no other accessible name); an empty `title=""` - the codebase's "defer to a
  * wrapping <Tooltip>" marker (e.g. the MessageList hover toolbar) - is simply removed, leaving
  * the wrapper's data-tooltip to supply the label. */
-function adoptNativeTitle(el: HTMLElement): void {
-  // Leave semantic/native-name titles alone (iframe/abbr rely on them; SVG isn't HTMLElement).
+function adoptNativeTitle(el: TooltipElement): void {
+  // Leave semantic/native-name titles alone (iframe/abbr rely on them).
   const tag = el.tagName;
   if (tag === 'IFRAME' || tag === 'ABBR') return;
   const title = el.getAttribute('title');
@@ -127,7 +133,7 @@ export const TooltipHost: Component = () => {
   // reaction's tooltip, as in Discord), and `data-tooltip-emphasis` colours part of it.
   const [media, setMedia] = createSignal<{ emoji?: string; image?: string } | null>(null);
   const [emphasis, setEmphasis] = createSignal<string | null>(null);
-  const readExtras = (el: HTMLElement) => {
+  const readExtras = (el: TooltipElement) => {
     const emoji = el.getAttribute('data-tooltip-emoji') || undefined;
     const image = el.getAttribute('data-tooltip-image') || undefined;
     setMedia(emoji || image ? { emoji, image } : null);
@@ -138,7 +144,7 @@ export const TooltipHost: Component = () => {
   };
   const [placement, setPlacement] = createSignal<Placement | null>(null);
   let bubbleEl: HTMLDivElement | undefined;
-  let target: HTMLElement | null = null;
+  let target: TooltipElement | null = null;
   let openTimer: number | undefined;
   // Watches the open target's `data-tooltip` so a reactive label (e.g. a reaction pill whose
   // "who reacted" list resolves after the bubble already opened) updates in place.
@@ -194,7 +200,7 @@ export const TooltipHost: Component = () => {
     setPlacement(null);
   }
 
-  function openFor(el: HTMLElement) {
+  function openFor(el: TooltipElement) {
     const text = el.getAttribute('data-tooltip') ?? '';
     if (!text) {
       hide();
@@ -243,14 +249,14 @@ export const TooltipHost: Component = () => {
    * then returns the nearest explicit `data-tooltip` - a <Tooltip> wrapper, or a title just
    * adopted into one. This is what lets an outer <Tooltip label> win over an inner control that
    * carries only `title=""`. */
-  function hostFrom(node: EventTarget | null): HTMLElement | null {
+  function hostFrom(node: EventTarget | null): TooltipElement | null {
     if (!(node instanceof Element)) return null;
     // A subtree can opt out of tooltips entirely by carrying `data-no-tooltip` (the emoji/GIF
     // picker does): still strip any native title so no browser bubble shows - preserving it as an
     // aria-label - but never open a custom bubble either.
     const suppressed = !!node.closest('[data-no-tooltip]');
     const titled = node.closest('[title]');
-    if (titled instanceof HTMLElement) {
+    if (isTooltipElement(titled)) {
       if (suppressed) {
         const tag = titled.tagName;
         const title = titled.getAttribute('title');
@@ -264,7 +270,7 @@ export const TooltipHost: Component = () => {
     }
     if (suppressed) return null;
     const host = node.closest('[data-tooltip]');
-    return host instanceof HTMLElement ? host : null;
+    return isTooltipElement(host) ? host : null;
   }
 
   onMount(() => {
@@ -299,7 +305,7 @@ export const TooltipHost: Component = () => {
     const titleObserver = new MutationObserver((records) => {
       for (const r of records) {
         const el = r.target;
-        if (el instanceof HTMLElement && el.hasAttribute(ADOPTED_ATTR) && el.hasAttribute('title')) {
+        if (isTooltipElement(el) && el.hasAttribute(ADOPTED_ATTR) && el.hasAttribute('title')) {
           adoptNativeTitle(el);
         }
       }
@@ -377,7 +383,7 @@ export const TooltipHost: Component = () => {
                 <span class="flex items-center gap-1.5">
                   <span>{label()}</span>
                   <Show when={badge() === 'official'}>
-                    <i class="fa-solid fa-circle-check text-xs text-primary" aria-hidden="true" />
+                    <Icon class="fa-solid fa-circle-check text-xs text-primary" aria-hidden="true" />
                   </Show>
                 </span>
                 <For each={detail()}>

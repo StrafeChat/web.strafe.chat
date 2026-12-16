@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo, createResource, createSignal, For, Show, untrack } from 'solid-js';
 import {
@@ -90,7 +91,7 @@ export const ThemeCard: Component<{ entry: DiscoverEntry; onOpen: () => void }> 
         </Button>
         <Button size="sm" class="flex-1" variant={active() ? 'outline' : 'primary'} loading={busy()} disabled={active()} onClick={() => void install()}>
           <Show when={active()} fallback={installed() ? t('discover.themes.use') : t('discover.themes.install')}>
-            <i class="fa-solid fa-check text-[10px]" aria-hidden="true" /> {t('discover.themes.inUse')}
+            <Icon class="fa-solid fa-check text-[10px]" aria-hidden="true" /> {t('discover.themes.inUse')}
           </Show>
         </Button>
       </div>
@@ -115,7 +116,7 @@ export const InstallThemeButton: Component<{ entry: DiscoverEntry; onDone?: () =
         }
       }}
     >
-      <i class="fa-solid fa-download text-xs" aria-hidden="true" /> {installed() ? t('discover.themes.reinstall') : t('discover.themes.install')}
+      <Icon class="fa-solid fa-download text-xs" aria-hidden="true" /> {installed() ? t('discover.themes.reinstall') : t('discover.themes.install')}
     </Button>
   );
 };
@@ -248,7 +249,7 @@ export const MyThemesPanel: Component<{ onChanged: () => void }> = (props) => {
       <div class="flex items-center justify-between gap-2">
         <p class={appSectionLabel}>{t('discover.themes.yours')}</p>
         <Button size="sm" onClick={() => setPublishing({})}>
-          <i class="fa-solid fa-upload text-xs" aria-hidden="true" /> {t('discover.themes.publish')}
+          <Icon class="fa-solid fa-upload text-xs" aria-hidden="true" /> {t('discover.themes.publish')}
         </Button>
       </div>
       <Show when={error()}>
@@ -266,7 +267,7 @@ export const MyThemesPanel: Component<{ onChanged: () => void }> = (props) => {
                   <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-medium text-foreground">{e.theme?.name}</p>
                     <p class="truncate text-xs text-muted-foreground">
-                      <i class={`fa-solid ${st().icon} text-[10px]`} aria-hidden="true" /> {t(st().key)}
+                      <Icon class={`fa-solid ${st().icon} text-[10px]`} aria-hidden="true" /> {t(st().key)}
                       <Show when={e.note}> · {e.note}</Show>
                     </p>
                   </div>

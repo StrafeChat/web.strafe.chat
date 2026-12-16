@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import type { Component, JSX } from 'solid-js';
 import { createUniqueId, Show, splitProps } from 'solid-js';
 
@@ -31,7 +32,7 @@ export const FieldError: Component<{ message?: string }> = (props) => (
   <Show when={props.message}>
     {(message) => (
       <div class="flex gap-1.5 text-xs text-destructive" role="alert">
-        <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0 text-destructive" aria-hidden="true" />
+        <Icon class="fa-solid fa-circle-exclamation mt-0.5 shrink-0 text-destructive" aria-hidden="true" />
         <span>{message()}</span>
       </div>
     )}

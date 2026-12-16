@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { t } from '../i18n';
 
@@ -22,7 +23,7 @@ export const OfficialTag: Component<{ system?: boolean; size?: 'xs' | 'sm' | 'md
           title={t('badges.official')}
           aria-label={t('badges.official')}
         >
-          <i class="fa-solid fa-circle-check text-[0.85em]" aria-hidden="true" />
+          <Icon class="fa-solid fa-circle-check text-[0.85em]" aria-hidden="true" />
           <span class="tag-caps">{t('badges.officialTag')}</span>
         </span>
       ) : null}

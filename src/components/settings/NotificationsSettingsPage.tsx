@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { createSignal, For, Show } from 'solid-js';
 import {
@@ -18,7 +19,7 @@ import { t } from '../../i18n';
 const Row: Component<{ icon: string; title: string; description: string; control: JSX.Element }> = (props) => (
   <div class={settingsRowShell}>
     <div class={settingsRowIcon}>
-      <i class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
+      <Icon class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
     </div>
     <div class="min-w-0 flex-1">
       <p class="text-[15px] font-semibold text-foreground">{props.title}</p>
@@ -50,7 +51,7 @@ const ModePicker: Component<{
               }`}
               onClick={() => props.onChange(opt.value)}
             >
-              <i class={`fa-solid ${opt.icon} mt-0.5 w-4 text-center text-muted-foreground`} aria-hidden="true" />
+              <Icon class={`fa-solid ${opt.icon} mt-0.5 w-4 text-center text-muted-foreground`} aria-hidden="true" />
               <span class="min-w-0">
                 <span class="block text-sm font-semibold text-foreground">{opt.title}</span>
                 <span class="block text-xs text-muted-foreground">{opt.hint}</span>
@@ -184,7 +185,7 @@ export const NotificationsSettingsPage: Component = () => {
         <h3 class={settingsSectionTitle}>{t('settings.notifications.testTitle')}</h3>
         <div class="flex items-center gap-3">
           <Button variant="outline" onClick={test} disabled={!notificationPrefs.sounds && !notificationPrefs.desktop}>
-            <i class={`fa-solid ${tested() ? 'fa-check' : 'fa-play'} text-xs`} aria-hidden="true" />
+            <Icon class={`fa-solid ${tested() ? 'fa-check' : 'fa-play'} text-xs`} aria-hidden="true" />
             {t('settings.notifications.test')}
           </Button>
           <Show when={!notificationPrefs.sounds && !notificationPrefs.desktop}>

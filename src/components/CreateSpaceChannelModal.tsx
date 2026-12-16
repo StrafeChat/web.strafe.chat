@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, Show, createMemo } from 'solid-js';
 import { createSpaceRoom, ROOM_TYPE_FORUM, ROOM_TYPE_LINK, type SpaceRoom } from '../api/spaces';
@@ -124,7 +125,7 @@ export const CreateSpaceRoomModal: Component<{
       onClick={() => setType(value)}
     >
       <span class={`flex size-9 shrink-0 items-center justify-center rounded-lg ${type() === value ? 'bg-primary/15 text-primary' : 'bg-muted/60 text-muted-foreground'}`}>
-        <i class={`fa-solid ${icon} text-sm`} aria-hidden="true" />
+        <Icon class={`fa-solid ${icon} text-sm`} aria-hidden="true" />
       </span>
       <span class="min-w-0">
         <span class="block text-sm font-semibold text-foreground">{label}</span>
@@ -172,7 +173,7 @@ export const CreateSpaceRoomModal: Component<{
                 class="ps-8"
                 autofocus
               />
-              <i
+              <Icon
                 class={`fa-solid ${KIND_ICON[type()]} pointer-events-none absolute start-3 top-[2.45rem] text-xs text-muted-foreground`}
                 aria-hidden="true"
               />
@@ -201,7 +202,7 @@ export const CreateSpaceRoomModal: Component<{
                 disabled={loading()}
                 label={
                   <span class="inline-flex items-center gap-1.5">
-                    <i class="fa-solid fa-lock text-[11px] text-primary" aria-hidden="true" />
+                    <Icon class="fa-solid fa-lock text-[11px] text-primary" aria-hidden="true" />
                     {t('createRoom.e2ee')}
                   </span>
                 }

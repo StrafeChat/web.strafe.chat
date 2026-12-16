@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show } from 'solid-js';
 import { badgesFor } from '../lib/badges';
@@ -50,7 +51,7 @@ export const UserBadges: Component<UserBadgesProps> = (props) => {
                 aria-label={label}
                 role="img"
               >
-                <i class={`fa-solid ${b.icon}`} style={{ color: b.color, 'font-size': `${px()}px` }} aria-hidden="true" />
+                <Icon class={`fa-solid ${b.icon}`} style={{ color: b.color, 'font-size': `${px()}px` }} aria-hidden="true" />
               </span>
             );
           }}

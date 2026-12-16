@@ -1,3 +1,4 @@
+import { Icon } from '../components/ui/Icon';
 import type { Component } from 'solid-js';
 import { formatHandle, instance } from '../stores/instance';
 import { createEffect, createMemo, createResource, createSignal, For, Show } from 'solid-js';
@@ -172,10 +173,10 @@ const Dashboard: Component = () => {
             aria-label={t('admin.back')}
             onClick={() => navigate('/')}
           >
-            <i class="fa-solid fa-arrow-left" aria-hidden="true" />
+            <Icon class="fa-solid fa-arrow-left" aria-hidden="true" />
           </button>
           <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary ring-1 ring-inset ring-primary/25">
-            <i class="fa-solid fa-shield-halved text-lg" aria-hidden="true" />
+            <Icon class="fa-solid fa-shield-halved text-lg" aria-hidden="true" />
           </div>
           <div class="min-w-0 flex-1">
             <h1 class="text-lg font-semibold leading-tight">{t('admin.title')}</h1>
@@ -263,14 +264,14 @@ const Overview: Component<{
           aria-hidden="true"
         />
         <span class={`flex size-11 shrink-0 items-center justify-center rounded-xl text-lg ${t0.chip}`}>
-          <i class={`fa-solid ${opts.icon}`} aria-hidden="true" />
+          <Icon class={`fa-solid ${opts.icon}`} aria-hidden="true" />
         </span>
         <span class="min-w-0 flex-1">
           <span class="block text-2xl font-semibold leading-tight tabular-nums">{opts.value}</span>
           <span class="block truncate text-xs text-muted-foreground">{opts.label}</span>
         </span>
         <Show when={opts.onClick}>
-          <i
+          <Icon
             class="fa-solid fa-arrow-right shrink-0 text-xs text-muted-foreground opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 -translate-x-1"
             aria-hidden="true"
           />
@@ -339,7 +340,7 @@ const Overview: Component<{
       </Show>
       <div class="flex flex-wrap items-center gap-3">
         <Button variant="outline" size="sm" onClick={props.onRefresh}>
-          <i class="fa-solid fa-rotate text-xs" aria-hidden="true" /> {t('admin.refresh')}
+          <Icon class="fa-solid fa-rotate text-xs" aria-hidden="true" /> {t('admin.refresh')}
         </Button>
         <p class="text-xs text-muted-foreground">{t('admin.overview.hint')}</p>
       </div>
@@ -391,7 +392,7 @@ const Users: Component<{ focusUser: string | null; onOpenReport: (id: string) =>
           <form onSubmit={search} class="flex items-center gap-2">
             <SearchInput value={query()} onValueChange={setQuery} placeholder={t('admin.users.searchPlaceholder')} wrapperClass="flex-1" />
             <Button type="submit" size="sm" loading={searching()}>
-              <i class="fa-solid fa-magnifying-glass text-xs" aria-hidden="true" /> {t('admin.users.search')}
+              <Icon class="fa-solid fa-magnifying-glass text-xs" aria-hidden="true" /> {t('admin.users.search')}
             </Button>
           </form>
           <p class="text-xs text-muted-foreground">{t('admin.users.searchHint')}</p>
@@ -422,7 +423,7 @@ const Users: Component<{ focusUser: string | null; onOpenReport: (id: string) =>
                   </div>
                 </div>
                 <Show when={selected() === u.id}>
-                  <i class="fa-solid fa-chevron-right shrink-0 text-xs text-primary" aria-hidden="true" />
+                  <Icon class="fa-solid fa-chevron-right shrink-0 text-xs text-primary" aria-hidden="true" />
                 </Show>
               </button>
             )}
@@ -463,7 +464,7 @@ const Users: Component<{ focusUser: string | null; onOpenReport: (id: string) =>
 const DeletedAccountCard: Component<{ result: AccountDeletionResult }> = (props) => (
   <div class={`${settingsGroupFrame} space-y-3`}>
     <div class="flex items-center gap-2 text-sm font-medium text-primary">
-      <i class="fa-solid fa-circle-check" aria-hidden="true" />
+      <Icon class="fa-solid fa-circle-check" aria-hidden="true" />
       {t(props.result.kind === 'bot' ? 'admin.users.delete.doneBot' : 'admin.users.delete.done', { username: props.result.username })}
     </div>
     <p class="text-xs text-muted-foreground">{t('admin.users.delete.doneHint')}</p>
@@ -617,17 +618,17 @@ const UserPanel: Component<{
                   <span class="text-sm text-muted-foreground">{tag(d().user)}</span>
                   <Show when={d().instance_admin}>
                     <span class="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary">
-                      <i class="fa-solid fa-shield-halved text-[10px]" aria-hidden="true" /> {t('admin.users.adminBadge')}
+                      <Icon class="fa-solid fa-shield-halved text-[10px]" aria-hidden="true" /> {t('admin.users.adminBadge')}
                     </span>
                   </Show>
                   <Show when={d().user.home_domain}>
                     <span class="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 text-[11px] text-muted-foreground">
-                      <i class="fa-solid fa-globe text-[10px]" aria-hidden="true" /> {t('admin.users.remote', { domain: d().user.home_domain ?? '' })}
+                      <Icon class="fa-solid fa-globe text-[10px]" aria-hidden="true" /> {t('admin.users.remote', { domain: d().user.home_domain ?? '' })}
                     </span>
                   </Show>
                   <Show when={d().ban}>
                     <span class="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2 py-0.5 text-[11px] font-medium text-destructive">
-                      <i class="fa-solid fa-ban text-[10px]" aria-hidden="true" /> {t('admin.users.bannedBadge')}
+                      <Icon class="fa-solid fa-ban text-[10px]" aria-hidden="true" /> {t('admin.users.bannedBadge')}
                     </span>
                   </Show>
                 </div>
@@ -651,7 +652,7 @@ const UserPanel: Component<{
           <Show when={d().ban} fallback={
             <Show when={!d().user.home_domain}>
               <Button variant="destructive" size="sm" onClick={() => setBanOpen(true)}>
-                <i class="fa-solid fa-ban text-xs" aria-hidden="true" /> {t('admin.users.ban')}
+                <Icon class="fa-solid fa-ban text-xs" aria-hidden="true" /> {t('admin.users.ban')}
               </Button>
             </Show>
           }>
@@ -691,10 +692,10 @@ const UserPanel: Component<{
                         disabled={badgeSaving()}
                         onClick={() => void toggleBadge(d().user.id, b.bit)}
                       >
-                        <i class={`fa-solid ${b.icon} text-[13px]`} style={{ color: on() ? b.color : undefined }} aria-hidden="true" />
+                        <Icon class={`fa-solid ${b.icon} text-[13px]`} style={{ color: on() ? b.color : undefined }} aria-hidden="true" />
                         {t(`badges.${b.id}`)}
                         <Show when={on()}>
-                          <i class="fa-solid fa-check text-[10px] text-primary" aria-hidden="true" />
+                          <Icon class="fa-solid fa-check text-[10px] text-primary" aria-hidden="true" />
                         </Show>
                       </button>
                     );
@@ -709,7 +710,7 @@ const UserPanel: Component<{
               <div class={settingsSectionTitle}>{t('admin.users.recovery')}</div>
               <p class="px-0.5 text-xs text-muted-foreground">{t('admin.users.recoveryHint')}</p>
               <Button variant="outline" size="sm" disabled={recoveryBusy()} onClick={() => void regenerateRecovery(d())}>
-                <i class="fa-solid fa-key text-xs" aria-hidden="true" /> {t('admin.users.recoveryRegen')}
+                <Icon class="fa-solid fa-key text-xs" aria-hidden="true" /> {t('admin.users.recoveryRegen')}
               </Button>
               <Show when={recoveryResult()}>
                 {(r) => (
@@ -717,7 +718,7 @@ const UserPanel: Component<{
                     when={!r().emailed}
                     fallback={
                       <p class="flex items-center gap-2 text-sm text-primary">
-                        <i class="fa-solid fa-envelope-circle-check text-xs" aria-hidden="true" />
+                        <Icon class="fa-solid fa-envelope-circle-check text-xs" aria-hidden="true" />
                         {t('admin.users.recoveryEmailed')}
                       </p>
                     }
@@ -732,7 +733,7 @@ const UserPanel: Component<{
                         size="sm"
                         onClick={() => void navigator.clipboard?.writeText((r().codes ?? []).join('\n'))}
                       >
-                        <i class="fa-solid fa-copy text-xs" aria-hidden="true" /> {t('admin.users.recoveryCopy')}
+                        <Icon class="fa-solid fa-copy text-xs" aria-hidden="true" /> {t('admin.users.recoveryCopy')}
                       </Button>
                     </div>
                   </Show>
@@ -761,11 +762,11 @@ const UserPanel: Component<{
               </Show>
               <div class="flex items-center gap-2">
                 <Button size="sm" disabled={noticeBusy() || !noticeText().trim()} onClick={() => void sendNotice(d())}>
-                  <i class="fa-solid fa-paper-plane text-xs" aria-hidden="true" /> {t('admin.users.noticeSend')}
+                  <Icon class="fa-solid fa-paper-plane text-xs" aria-hidden="true" /> {t('admin.users.noticeSend')}
                 </Button>
                 <Show when={noticeSent()}>
                   <span class="flex items-center gap-1.5 text-sm text-primary">
-                    <i class="fa-solid fa-circle-check text-xs" aria-hidden="true" />
+                    <Icon class="fa-solid fa-circle-check text-xs" aria-hidden="true" />
                     {t('admin.users.noticeSent')}
                   </span>
                 </Show>
@@ -780,7 +781,7 @@ const UserPanel: Component<{
                 <For each={d().sessions}>
                   {(s) => (
                     <div class={settingsRowShell}>
-                      <div class={settingsRowIcon}><i class="fa-solid fa-laptop" aria-hidden="true" /></div>
+                      <div class={settingsRowIcon}><Icon class="fa-solid fa-laptop" aria-hidden="true" /></div>
                       <div class="min-w-0 flex-1">
                         <div class="truncate text-sm">{s.user_agent || t('common.unknown')}</div>
                         <div class="truncate text-xs text-muted-foreground">{s.ip_address} · {when(s.created_at)}</div>
@@ -815,7 +816,7 @@ const UserPanel: Component<{
                 <For each={d().reports}>
                   {(r) => (
                     <button type="button" class={`${settingsRowShell} w-full text-start`} onClick={() => props.onOpenReport(r.id)}>
-                      <div class={settingsRowIcon}><i class="fa-solid fa-flag" aria-hidden="true" /></div>
+                      <div class={settingsRowIcon}><Icon class="fa-solid fa-flag" aria-hidden="true" /></div>
                       <div class="min-w-0 flex-1">
                         <div class="text-sm">{t(`report.reasons.${r.reason}`)}</div>
                         <div class="text-xs text-muted-foreground">{t(`admin.reports.status.${r.status}`)} · {when(r.created_at)}</div>
@@ -839,7 +840,7 @@ const UserPanel: Component<{
                         {t(d().user.bot ? 'admin.users.deleteBotHint' : 'admin.users.deleteAccountHint')}
                       </p>
                       <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
-                        <i class={`fa-solid ${d().user.bot ? 'fa-robot' : 'fa-user-xmark'} text-xs`} aria-hidden="true" />{' '}
+                        <Icon class={`fa-solid ${d().user.bot ? 'fa-robot' : 'fa-user-xmark'} text-xs`} aria-hidden="true" />{' '}
                         {t(d().user.bot ? 'admin.users.deleteBot' : 'admin.users.deleteAccount')}
                       </Button>
                     </>
@@ -1081,12 +1082,12 @@ const Reports: Component<{ focusReport: string | null; onOpenUser: (id: string) 
                       onClick={() => setSelected(r.report.id)}
                     >
                       <div class={`${settingsRowIcon} ${selected() === r.report.id ? 'bg-primary/15 text-primary' : ''}`}>
-                        <i class={`fa-solid ${r.report.target_type === 'space' ? 'fa-layer-group' : 'fa-user'}`} aria-hidden="true" />
+                        <Icon class={`fa-solid ${r.report.target_type === 'space' ? 'fa-layer-group' : 'fa-user'}`} aria-hidden="true" />
                       </div>
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
                           <span class="inline-flex items-center gap-1 rounded-full bg-destructive/12 px-2 py-0.5 text-[11px] font-medium text-destructive">
-                            <i class="fa-solid fa-flag text-[9px]" aria-hidden="true" />
+                            <Icon class="fa-solid fa-flag text-[9px]" aria-hidden="true" />
                             {t(`report.reasons.${r.report.reason}`)}
                           </span>
                           <span class="truncate text-sm font-medium">{targetLabel(r)}</span>
@@ -1096,7 +1097,7 @@ const Reports: Component<{ focusReport: string | null; onOpenUser: (id: string) 
                         </div>
                       </div>
                       <Show when={selected() === r.report.id}>
-                        <i class="fa-solid fa-chevron-right shrink-0 text-xs text-primary" aria-hidden="true" />
+                        <Icon class="fa-solid fa-chevron-right shrink-0 text-xs text-primary" aria-hidden="true" />
                       </Show>
                     </button>
                   )}
@@ -1385,7 +1386,7 @@ const IPBans: Component = () => {
               <For each={list()}>
                 {(row, i) => (
                   <div style={{ 'animation-delay': `${Math.min(i() * 30, 300)}ms` }} class={`admin-row-in ${settingsRowShell}`}>
-                    <div class={`${settingsRowIcon} bg-destructive/10 text-destructive`}><i class="fa-solid fa-network-wired" aria-hidden="true" /></div>
+                    <div class={`${settingsRowIcon} bg-destructive/10 text-destructive`}><Icon class="fa-solid fa-network-wired" aria-hidden="true" /></div>
                     <div class="min-w-0 flex-1">
                       <div class="truncate font-mono text-sm">{row.ban.cidr}</div>
                       <div class="truncate text-xs text-muted-foreground">
@@ -1481,7 +1482,7 @@ const Audit: Component<{ onOpenUser: (id: string) => void }> = (props) => {
                   <div class="relative flex w-9 shrink-0 justify-center">
                     <span class="absolute inset-y-0 w-px bg-border/70" aria-hidden="true" />
                     <span class="relative mt-2.5 flex size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground">
-                      <i class={`fa-solid ${AUDIT_ICON[row.entry.action] ?? 'fa-circle-info'} text-xs`} aria-hidden="true" />
+                      <Icon class={`fa-solid ${AUDIT_ICON[row.entry.action] ?? 'fa-circle-info'} text-xs`} aria-hidden="true" />
                     </span>
                   </div>
                   <div class={`${settingsRowShell} min-w-0 flex-1`}>
@@ -1640,7 +1641,7 @@ const FedRow: Component<{ dom: string; busy: boolean; removable: boolean; onRemo
       }
     >
       <Button variant="ghost" size="sm" disabled={props.busy} onClick={() => props.onRemove(props.dom)} aria-label={t('admin.federation.remove')}>
-        <i class="fa-solid fa-xmark text-xs" aria-hidden="true" /> {t('admin.federation.remove')}
+        <Icon class="fa-solid fa-xmark text-xs" aria-hidden="true" /> {t('admin.federation.remove')}
       </Button>
     </Show>
   </div>
@@ -1672,7 +1673,7 @@ const FederationDomainList: Component<{
   return (
     <section class={`flex flex-col overflow-hidden rounded-2xl border bg-card/40 ${meta().section}`}>
       <header class={`flex items-center gap-2 px-4 py-3 ${meta().header}`}>
-        <i class={`fa-solid ${meta().icon}`} aria-hidden="true" />
+        <Icon class={`fa-solid ${meta().icon}`} aria-hidden="true" />
         <h3 class="text-sm font-semibold">
           {props.kind === 'allow' ? t('admin.federation.allowHeading') : t('admin.federation.blockHeading')}
         </h3>
@@ -1698,7 +1699,7 @@ const FederationDomainList: Component<{
           variant={props.kind === 'allow' ? 'primary' : 'destructive'}
           disabled={props.busy || !value().trim()}
         >
-          <i class={`fa-solid ${props.kind === 'allow' ? 'fa-plus' : 'fa-ban'} text-xs`} aria-hidden="true" />
+          <Icon class={`fa-solid ${props.kind === 'allow' ? 'fa-plus' : 'fa-ban'} text-xs`} aria-hidden="true" />
           {props.kind === 'allow' ? t('admin.federation.addAllow') : t('admin.federation.addBlock')}
         </Button>
       </form>
@@ -1760,14 +1761,14 @@ const FederationPanel: Component = () => {
             when={p().enabled}
             fallback={
               <div class={`${settingsGroupFrame} flex items-center gap-3 text-sm text-muted-foreground`}>
-                <i class="fa-solid fa-plug-circle-xmark text-lg" aria-hidden="true" />
+                <Icon class="fa-solid fa-plug-circle-xmark text-lg" aria-hidden="true" />
                 {t('admin.federation.disabled')}
               </div>
             }
           >
             <div class="flex items-center gap-3">
               <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-lg text-primary">
-                <i class="fa-solid fa-globe" aria-hidden="true" />
+                <Icon class="fa-solid fa-globe" aria-hidden="true" />
               </div>
               <div class="min-w-0">
                 <h2 class="text-base font-semibold">{t('admin.federation.title')}</h2>
@@ -1782,7 +1783,7 @@ const FederationPanel: Component = () => {
                   : 'border-primary/30 bg-primary/5 text-foreground'
               }`}
             >
-              <i
+              <Icon
                 class={`fa-solid mt-0.5 ${allowlistActive() ? 'fa-lock text-amber-400' : 'fa-lock-open text-primary'}`}
                 aria-hidden="true"
               />
@@ -1814,7 +1815,7 @@ const FederationPanel: Component = () => {
 
             <Show when={(p().env_allow?.length ?? 0) + (p().env_block?.length ?? 0) > 0}>
               <p class="flex items-center gap-2 text-xs text-muted-foreground">
-                <i class="fa-solid fa-circle-info text-[11px]" aria-hidden="true" />
+                <Icon class="fa-solid fa-circle-info text-[11px]" aria-hidden="true" />
                 {t('admin.federation.envHint')}
               </p>
             </Show>

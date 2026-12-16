@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component, Resource } from 'solid-js';
 import { For, Show } from 'solid-js';
 import { Button } from '../ui/Button';
@@ -56,7 +57,7 @@ export const AdminLoadingScreen: Component<{ label?: string; hint?: string }> = 
     />
     <div class="relative flex size-20 items-center justify-center">
       <span class="absolute inset-0 rounded-3xl bg-primary/10 ring-1 ring-inset ring-primary/20" aria-hidden="true" />
-      <i class="fa-solid fa-shield-halved text-2xl text-primary" aria-hidden="true" />
+      <Icon class="fa-solid fa-shield-halved text-2xl text-primary" aria-hidden="true" />
       <span class="absolute -inset-1.5 animate-spin rounded-[24px] border-2 border-primary/20 border-t-primary" aria-hidden="true" />
     </div>
     <div class="relative text-center">

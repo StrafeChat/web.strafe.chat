@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { Button } from '../ui/Button';
@@ -71,7 +72,7 @@ function suggestedName(program: string): string {
 const Row: Component<{ icon: string; title: JSX.Element; description?: JSX.Element; control?: JSX.Element }> = (props) => (
   <div class={settingsRowShell}>
     <div class={settingsRowIcon}>
-      <i class={`${props.icon} text-sm`} aria-hidden="true" />
+      <Icon class={`${props.icon} text-sm`} aria-hidden="true" />
     </div>
     <div class="min-w-0 flex-1">
       <p class="text-[15px] font-semibold text-foreground">{props.title}</p>
@@ -280,7 +281,7 @@ export const ActivitySettingsPage: Component = () => {
                     {(g) => (
                       <div class={`${settingsRowShell} flex-wrap`}>
                         <div class={settingsRowIcon}>
-                          <i class={`fa-solid ${g.hidden ? 'fa-eye-slash' : 'fa-gamepad'} text-sm`} aria-hidden="true" />
+                          <Icon class={`fa-solid ${g.hidden ? 'fa-eye-slash' : 'fa-gamepad'} text-sm`} aria-hidden="true" />
                         </div>
                         <Show
                           when={editing() === g.key}
@@ -519,7 +520,7 @@ const AddGameDialog: Component<{ onClose: () => void; onAdded: () => void }> = (
                     }`}
                     onClick={() => pick(p)}
                   >
-                    <i
+                    <Icon
                       class={`fa-solid ${picked() === p.id ? 'fa-circle-dot text-primary' : 'fa-circle text-muted-foreground/40'} text-xs`}
                       aria-hidden="true"
                     />

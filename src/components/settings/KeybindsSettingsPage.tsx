@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { createSignal, For, Show } from 'solid-js';
 import {
@@ -22,7 +23,7 @@ import { t } from '../../i18n';
 const Row: Component<{ icon: string; title: string; description: string; control: JSX.Element }> = (props) => (
   <div class={settingsRowShell}>
     <div class={settingsRowIcon}>
-      <i class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
+      <Icon class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
     </div>
     <div class="min-w-0 flex-1">
       <p class="text-[15px] font-semibold text-foreground">{props.title}</p>
@@ -119,7 +120,7 @@ export const KeybindsSettingsPage: Component = () => {
               return (
                 <div class="flex items-center gap-3 px-3 py-2.5">
                   <div class={`${settingsRowIcon} size-8`}>
-                    <i class={`fa-solid ${ACTION_ICONS[action]} text-xs`} aria-hidden="true" />
+                    <Icon class={`fa-solid ${ACTION_ICONS[action]} text-xs`} aria-hidden="true" />
                   </div>
                   <div class="min-w-0 flex-1">
                     <p class="text-sm font-medium text-foreground">{t(`settings.keybinds.actions.${action}`)}</p>

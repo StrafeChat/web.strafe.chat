@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { Show, createSignal } from 'solid-js';
 import { PresenceDot } from '../PresenceDot';
@@ -154,7 +155,7 @@ const PhoneRoomHeader: Component<RoomHeaderProps> = (props) => {
           onClick={openSheet}
         >
           <span class="flex max-w-full items-center gap-1.5">
-            <i class={`fa-solid ${props.headerIcon} shrink-0 text-sm text-muted-foreground`} aria-hidden="true" />
+            <Icon class={`fa-solid ${props.headerIcon} shrink-0 text-sm text-muted-foreground`} aria-hidden="true" />
             <h1 class={`flex min-w-0 items-center ${appPageTitle}`}>
               <span class="truncate">{props.name}</span>
               <BotTag bot={props.bot} size="sm" />
@@ -164,12 +165,12 @@ const PhoneRoomHeader: Component<RoomHeaderProps> = (props) => {
               {(uid) => <PresenceDot userId={uid()} class="size-2 shrink-0" />}
             </Show>
             <Show when={props.e2ee}>
-              <i class="fa-solid fa-lock shrink-0 text-[10px] text-primary" aria-label={t('room.e2eeBadge')} />
+              <Icon class="fa-solid fa-lock shrink-0 text-[10px] text-primary" aria-label={t('room.e2eeBadge')} />
             </Show>
             <Show when={props.muted}>
-              <i class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground" aria-label={t('room.notify.muted')} />
+              <Icon class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground" aria-label={t('room.notify.muted')} />
             </Show>
-            <i class="fa-solid fa-chevron-right shrink-0 text-[9px] text-muted-foreground" aria-hidden="true" />
+            <Icon class="fa-solid fa-chevron-right shrink-0 text-[9px] text-muted-foreground" aria-hidden="true" />
           </span>
           <Show when={props.topic?.trim() || props.parentName}>
             <span class="max-w-full truncate text-xs leading-tight text-muted-foreground">
@@ -238,13 +239,13 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => (
             onClick={() => props.onOpenParent?.()}
             title={parent()}
           >
-            <i class="fa-solid fa-hashtag text-[11px]" aria-hidden="true" />
+            <Icon class="fa-solid fa-hashtag text-[11px]" aria-hidden="true" />
             <span class="max-w-[10rem] truncate">{parent()}</span>
-            <i class="fa-solid fa-chevron-right text-[9px]" aria-hidden="true" />
+            <Icon class="fa-solid fa-chevron-right text-[9px]" aria-hidden="true" />
           </button>
         )}
       </Show>
-      <i class={`fa-solid ${props.headerIcon} shrink-0 text-muted-foreground`} aria-hidden="true" />
+      <Icon class={`fa-solid ${props.headerIcon} shrink-0 text-muted-foreground`} aria-hidden="true" />
       <h1 class={`flex min-w-0 items-center ${appPageTitle}`}>
         <span class="truncate">{props.name}</span>
         <BotTag bot={props.bot} size="sm" />
@@ -259,7 +260,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => (
             class={`${appHeaderIndicator} cursor-default !px-1`}
             aria-label={t('room.e2eeBadge')}
           >
-            <i class="fa-solid fa-lock text-[10px]" aria-hidden="true" />
+            <Icon class="fa-solid fa-lock text-[10px]" aria-hidden="true" />
           </span>
         </Tooltip>
       </Show>

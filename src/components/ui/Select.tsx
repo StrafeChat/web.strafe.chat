@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import type { Component, JSX } from 'solid-js';
 import { children, createEffect, createUniqueId, splitProps } from 'solid-js';
 import { fieldLabelClass, inputBaseClass } from './Input';
@@ -51,7 +52,7 @@ export const Select: Component<SelectProps> = (props) => {
         >
           {resolved()}
         </select>
-        <i
+        <Icon
           class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground"
           aria-hidden="true"
         />

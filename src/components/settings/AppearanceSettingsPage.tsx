@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import {
@@ -56,7 +57,7 @@ const sectionTitle = settingsSectionTitle;
 const SettingRow: Component<{ icon: string; title: string; description: string; control: JSX.Element }> = (props) => (
   <div class={rowShell}>
     <div class={rowIcon}>
-      <i class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
+      <Icon class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
     </div>
     <div class="min-w-0 flex-1">
       <p class="text-[15px] font-semibold text-foreground">{props.title}</p>
@@ -123,7 +124,7 @@ export const AppearanceSettingsPage: Component = () => {
           <h3 class={sectionTitle}>{t('settings.appearance.theme.title')}</h3>
           <div class="flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => importInput?.click()}>
-              <i class="fa-solid fa-file-import text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-file-import text-xs" aria-hidden="true" />
               {t('settings.appearance.theme.import')}
             </Button>
             <input
@@ -137,7 +138,7 @@ export const AppearanceSettingsPage: Component = () => {
               }}
             />
             <Button size="sm" variant="outline" onClick={() => openEditor(themes().find((th) => th.id === appearance.themeId) ?? null)}>
-              <i class="fa-solid fa-plus text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-plus text-xs" aria-hidden="true" />
               {t('settings.appearance.theme.create')}
             </Button>
           </div>
@@ -172,7 +173,7 @@ export const AppearanceSettingsPage: Component = () => {
                         </span>
                       </span>
                       <Show when={selected()}>
-                        <i class="fa-solid fa-circle-check text-primary" aria-hidden="true" />
+                        <Icon class="fa-solid fa-circle-check text-primary" aria-hidden="true" />
                       </Show>
                     </div>
                   </button>
@@ -229,7 +230,7 @@ export const AppearanceSettingsPage: Component = () => {
             onClick={() => openEditor(themes().find((th) => th.id === appearance.themeId) ?? null)}
           >
             <span class="flex size-9 items-center justify-center rounded-full bg-muted/60">
-              <i class="fa-solid fa-plus" aria-hidden="true" />
+              <Icon class="fa-solid fa-plus" aria-hidden="true" />
             </span>
             <span class="text-sm font-medium">{t('settings.appearance.theme.new')}</span>
             <span class="text-[11px]">{t('settings.appearance.theme.newHint')}</span>
@@ -542,7 +543,7 @@ export const AppearanceSettingsPage: Component = () => {
           />
           <div class="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={applyCss} disabled={!cssDirty()}>
-              <i class="fa-solid fa-check text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-check text-xs" aria-hidden="true" />
               {t('common.apply')}
             </Button>
             <Button size="sm" variant="outline" onClick={() => setCssDraft(appearance.customCss)} disabled={!cssDirty()}>

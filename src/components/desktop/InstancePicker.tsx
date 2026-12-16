@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 import { fieldLabelClass, inputBaseClass, inputErrorClass } from '../ui/Input';
@@ -133,7 +134,7 @@ export const InstancePicker: Component<{ disabled?: boolean; onReady: (ready: bo
         {t('desktop.instance.label')}
       </label>
       <div class="relative">
-        <i
+        <Icon
           class="fa-solid fa-globe pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground"
           aria-hidden="true"
         />
@@ -162,13 +163,13 @@ export const InstancePicker: Component<{ disabled?: boolean; onReady: (ready: bo
         />
         <span class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-sm" aria-hidden="true">
           <Show when={status() === 'resolving'}>
-            <i class="fa-solid fa-arrows-rotate animate-spin text-muted-foreground" />
+            <Icon class="fa-solid fa-arrows-rotate animate-spin text-muted-foreground" />
           </Show>
           <Show when={status() === 'ok'}>
-            <i class="fa-solid fa-circle-check text-primary" />
+            <Icon class="fa-solid fa-circle-check text-primary" />
           </Show>
           <Show when={status() === 'error'}>
-            <i class="fa-solid fa-circle-exclamation text-destructive" />
+            <Icon class="fa-solid fa-circle-exclamation text-destructive" />
           </Show>
         </span>
       </div>

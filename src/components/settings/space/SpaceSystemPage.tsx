@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { createEffect, createMemo, createResource, createSignal, For, Show, onCleanup } from 'solid-js';
 import {
@@ -32,7 +33,7 @@ interface Props {
 const Row: Component<{ icon: string; title: string; description: string; control: JSX.Element }> = (props) => (
   <div class={settingsRowShell}>
     <div class={settingsRowIcon}>
-      <i class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
+      <Icon class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
     </div>
     <div class="min-w-0 flex-1">
       <p class="text-[15px] font-semibold text-foreground">{props.title}</p>
@@ -165,13 +166,13 @@ export const SpaceSystemPage: Component<Props> = (props) => {
                   }`}
                   onClick={() => void patch({ default_message_notifications: opt.value })}
                 >
-                  <i class={`fa-solid ${opt.icon} mt-0.5 w-4 text-center text-muted-foreground`} aria-hidden="true" />
+                  <Icon class={`fa-solid ${opt.icon} mt-0.5 w-4 text-center text-muted-foreground`} aria-hidden="true" />
                   <span class="min-w-0">
                     <span class="block text-sm font-semibold text-foreground">{opt.title}</span>
                     <span class="block text-xs text-muted-foreground">{opt.hint}</span>
                   </span>
                   <Show when={selected()}>
-                    <i class="fa-solid fa-circle-check ms-auto text-primary" aria-hidden="true" />
+                    <Icon class="fa-solid fa-circle-check ms-auto text-primary" aria-hidden="true" />
                   </Show>
                 </button>
               );
@@ -241,7 +242,7 @@ export const SpaceSystemPage: Component<Props> = (props) => {
                   {spaceWidgetUrl(props.spaceId)}
                 </div>
                 <Button type="button" variant="outline" class="shrink-0" onClick={() => void copyWidgetUrl()}>
-                  <i class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'} text-xs`} aria-hidden="true" />
+                  <Icon class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'} text-xs`} aria-hidden="true" />
                   {copied() ? t('common.copied') : t('common.copy')}
                 </Button>
               </div>

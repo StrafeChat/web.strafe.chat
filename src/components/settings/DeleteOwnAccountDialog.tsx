@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import { deleteOwnAccount, getOwnDeletionPreview, type OwnDeletionPreview } from '../../api/users';
@@ -145,7 +146,7 @@ export const DeleteOwnAccountDialog: Component<{ onClose: () => void }> = (props
             when={previewRes.error}
             fallback={
               <p class="py-6 text-center text-sm text-muted-foreground">
-                <i class="fa-solid fa-spinner fa-spin me-2" aria-hidden="true" />
+                <Icon class="fa-solid fa-spinner fa-spin me-2" aria-hidden="true" />
                 {t('settings.security.deleteAccount.loading')}
               </p>
             }
@@ -184,17 +185,17 @@ export const DeleteOwnAccountDialog: Component<{ onClose: () => void }> = (props
                     <div class={settingsSectionTitle}>{t('settings.security.deleteAccount.removed')}</div>
                     <ul class="space-y-1 text-sm">
                       <li class="flex items-start gap-2">
-                        <i class="fa-solid fa-id-badge mt-1 w-4 text-center text-xs text-muted-foreground" aria-hidden="true" />
+                        <Icon class="fa-solid fa-id-badge mt-1 w-4 text-center text-xs text-muted-foreground" aria-hidden="true" />
                         <span>{t('settings.security.deleteAccount.removedIdentity', { username: username() })}</span>
                       </li>
                       <li class="flex items-start gap-2">
-                        <i class="fa-solid fa-user-group mt-1 w-4 text-center text-xs text-muted-foreground" aria-hidden="true" />
+                        <Icon class="fa-solid fa-user-group mt-1 w-4 text-center text-xs text-muted-foreground" aria-hidden="true" />
                         <span>{t('settings.security.deleteAccount.removedProfile')}</span>
                       </li>
                       <For each={countLines()}>
                         {(l) => (
                           <li class="flex items-start gap-2">
-                            <i class={`fa-solid ${l.icon} mt-1 w-4 text-center text-xs text-muted-foreground`} aria-hidden="true" />
+                            <Icon class={`fa-solid ${l.icon} mt-1 w-4 text-center text-xs text-muted-foreground`} aria-hidden="true" />
                             <span>{t(`settings.security.deleteAccount.count.${l.key}`, { count: l.count })}</span>
                           </li>
                         )}
@@ -297,7 +298,7 @@ export const DeleteOwnAccountDialog: Component<{ onClose: () => void }> = (props
                   when={!ssoConfirmed()}
                   fallback={
                     <p class="flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm text-foreground">
-                      <i class="fa-solid fa-circle-check text-primary" aria-hidden="true" />
+                      <Icon class="fa-solid fa-circle-check text-primary" aria-hidden="true" />
                       {t('sso.confirm.done')}
                     </p>
                   }

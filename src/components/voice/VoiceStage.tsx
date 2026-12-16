@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { VoiceState } from '../../api/voice';
@@ -244,7 +245,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
           <div class="flex items-center gap-2">
             <Show when={s().encrypted}>
               <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-popover/70 px-2.5 py-1 text-[11px] font-medium text-foreground/90 backdrop-blur-md">
-                <i class="fa-solid fa-lock text-[9px] text-primary" aria-hidden="true" />
+                <Icon class="fa-solid fa-lock text-[9px] text-primary" aria-hidden="true" />
                 <span>{t('voice.e2ee')}</span>
               </span>
             </Show>
@@ -272,7 +273,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
             class="mx-auto flex items-center justify-center gap-2 rounded-full bg-warning px-4 py-1.5 text-xs font-semibold text-black shadow-lg transition-transform hover:brightness-105 active:scale-95"
             onClick={() => void enableAudioPlayback()}
           >
-            <i class={`fa-solid ${s().videoBlocked ? 'fa-play' : 'fa-volume-high'}`} aria-hidden="true" />
+            <Icon class={`fa-solid ${s().videoBlocked ? 'fa-play' : 'fa-volume-high'}`} aria-hidden="true" />
             {s().videoBlocked ? t('voice.enablePlayback') : t('voice.enableAudio')}
           </button>
         </Show>
@@ -280,7 +281,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
           {(key) => (
             <div class="mx-auto flex max-w-lg items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/90 px-3.5 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-md">
               <span class="flex items-center gap-2">
-                <i class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true" />
+                <Icon class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true" />
                 <span>{t(key())}</span>
               </span>
               <button
@@ -289,14 +290,14 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
                 onClick={() => setVoice('session', 'error', null)}
                 aria-label={t('common.close')}
               >
-                <i class="fa-solid fa-xmark" aria-hidden="true" />
+                <Icon class="fa-solid fa-xmark" aria-hidden="true" />
               </button>
             </div>
           )}
         </Show>
         <Show when={connected() && (s().serverMute || s().serverDeaf || s().suppress)}>
           <div class="mx-auto inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-popover/80 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">
-            <i class="fa-solid fa-microphone-slash text-[10px] text-destructive" aria-hidden="true" />
+            <Icon class="fa-solid fa-microphone-slash text-[10px] text-destructive" aria-hidden="true" />
             <span>{s().serverDeaf ? t('voice.serverDeafened') : s().serverMute ? t('voice.serverMuted') : t('voice.suppressed')}</span>
           </div>
         </Show>
@@ -323,7 +324,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
                 <span class="absolute -inset-4 rounded-full bg-primary/10 blur-xl" aria-hidden="true" />
                 <span class="absolute -inset-2 rounded-full border border-primary/15" aria-hidden="true" />
                 <div class="relative flex size-16 items-center justify-center rounded-full border border-white/10 bg-card/85 text-primary shadow-xl shadow-black/35 backdrop-blur-md">
-                  <i class={`fa-solid ${props.kind === 'call' ? 'fa-phone' : 'fa-volume-high'} text-2xl`} aria-hidden="true" />
+                  <Icon class={`fa-solid ${props.kind === 'call' ? 'fa-phone' : 'fa-volume-high'} text-2xl`} aria-hidden="true" />
                 </div>
               </div>
               <div class="space-y-1">
@@ -401,12 +402,12 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
             <div class="flex flex-col items-center gap-2.5">
               <div class="flex flex-wrap items-center justify-center gap-2.5 rounded-full border border-white/10 bg-popover/75 p-2 shadow-2xl shadow-black/40 backdrop-blur-xl">
                 <Button size="md" class="rounded-full px-5" loading={busy()} disabled={busy() || !perms().connect} onClick={() => void join(false)}>
-                  <i class={`fa-solid ${props.kind === 'call' ? 'fa-phone' : 'fa-volume-high'} text-xs`} aria-hidden="true" />
+                  <Icon class={`fa-solid ${props.kind === 'call' ? 'fa-phone' : 'fa-volume-high'} text-xs`} aria-hidden="true" />
                   {props.kind === 'call' ? (states().length > 0 ? t('voice.joinCall') : t('voice.startCall')) : t('voice.join')}
                 </Button>
                 <Show when={perms().video}>
                   <Button size="md" variant="outline" class="rounded-full px-4" loading={busy()} disabled={busy() || !perms().connect} onClick={() => void join(true)}>
-                    <i class="fa-solid fa-video text-xs" aria-hidden="true" />
+                    <Icon class="fa-solid fa-video text-xs" aria-hidden="true" />
                     {props.kind === 'call' && states().length === 0 ? t('voice.startVideoCall') : t('voice.joinWithVideo')}
                   </Button>
                 </Show>
@@ -430,7 +431,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
                 disabled={s().serverMute || s().suppress}
                 onClick={toggleMute}
               >
-                <i class={`fa-solid ${micOff() ? 'fa-microphone-slash' : 'fa-microphone'}`} aria-hidden="true" />
+                <Icon class={`fa-solid ${micOff() ? 'fa-microphone-slash' : 'fa-microphone'}`} aria-hidden="true" />
               </button>
             </Tooltip>
             <Tooltip label={s().selfDeaf ? t('voice.undeafen') : t('voice.deafen')} inline side="top">
@@ -442,7 +443,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
                 disabled={s().serverDeaf}
                 onClick={toggleDeafen}
               >
-                <i class={`fa-solid ${s().selfDeaf || s().serverDeaf ? 'fa-volume-xmark' : 'fa-headphones'}`} aria-hidden="true" />
+                <Icon class={`fa-solid ${s().selfDeaf || s().serverDeaf ? 'fa-volume-xmark' : 'fa-headphones'}`} aria-hidden="true" />
               </button>
             </Tooltip>
             <Tooltip label={s().camera ? t('voice.cameraOff') : t('voice.cameraOn')} inline side="top">
@@ -454,7 +455,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
                 disabled={!perms().video || !videoReady()}
                 onClick={toggleCamera}
               >
-                <i class={`fa-solid ${s().camera ? 'fa-video' : 'fa-video-slash'}`} aria-hidden="true" />
+                <Icon class={`fa-solid ${s().camera ? 'fa-video' : 'fa-video-slash'}`} aria-hidden="true" />
               </button>
             </Tooltip>
             <Tooltip label={s().screen ? t('voice.stopSharing') : t('voice.shareScreen')} inline side="top">
@@ -466,7 +467,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
                 disabled={!perms().video || !videoReady() || typeof navigator.mediaDevices?.getDisplayMedia !== 'function'}
                 onClick={() => (s().screen ? void setScreenShareEnabled(false) : openScreenShareDialog())}
               >
-                <i class="fa-solid fa-display" aria-hidden="true" />
+                <Icon class="fa-solid fa-display" aria-hidden="true" />
               </button>
             </Tooltip>
 
@@ -484,7 +485,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
                 aria-label={noiseSuppressionEnabled() ? t('voice.noiseSuppressionOff') : t('voice.noiseSuppressionOn')}
                 onClick={toggleNoiseSuppression}
               >
-                <i class="fa-solid fa-wind" aria-hidden="true" />
+                <Icon class="fa-solid fa-wind" aria-hidden="true" />
               </button>
             </Tooltip>
             <Show when={props.kind === 'call' && notInCall().length > 0}>
@@ -495,7 +496,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
                   aria-label={t('voice.ringAgain')}
                   onClick={() => void ringMembers(props.roomId, notInCall()).catch(() => undefined)}
                 >
-                  <i class="fa-solid fa-bell" aria-hidden="true" />
+                  <Icon class="fa-solid fa-bell" aria-hidden="true" />
                 </button>
               </Tooltip>
             </Show>
@@ -506,7 +507,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
                 aria-label={t('voice.stats.title')}
                 onClick={(e) => toggleVoiceStats(e.currentTarget)}
               >
-                <i class="fa-solid fa-signal" aria-hidden="true" />
+                <Icon class="fa-solid fa-signal" aria-hidden="true" />
               </button>
             </Tooltip>
 
@@ -519,7 +520,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
                 aria-label={t('voice.leave')}
                 onClick={() => void leaveVoiceRoom()}
               >
-                <i class="fa-solid fa-phone-slash" aria-hidden="true" />
+                <Icon class="fa-solid fa-phone-slash" aria-hidden="true" />
               </button>
             </Tooltip>
           </div>

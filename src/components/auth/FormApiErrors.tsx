@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show } from 'solid-js';
 
@@ -21,7 +22,7 @@ export const FormApiErrors: Component<FormApiErrorsProps> = (props) => {
           <For each={lines()}>
             {(line) => (
               <li class="flex gap-2 text-start text-sm leading-snug text-destructive">
-                <i
+                <Icon
                   class="fa-solid fa-circle-exclamation mt-0.5 shrink-0 text-[0.85rem] text-destructive"
                   aria-hidden="true"
                 />

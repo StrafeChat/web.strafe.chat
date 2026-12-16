@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
 import type { SpaceRoom } from '../../api/spaces';
@@ -15,7 +16,7 @@ export const LinkRoomView: Component<{ room: SpaceRoom }> = (props) => (
   <div class="flex min-h-0 flex-1 items-center justify-center p-6" data-link-room={props.room.id}>
     <div class="flex max-w-md flex-col items-center gap-3 text-center">
       <span class="flex size-12 items-center justify-center rounded-full bg-muted/50 text-muted-foreground">
-        <i class="fa-solid fa-arrow-up-right-from-square text-lg" aria-hidden="true" />
+        <Icon class="fa-solid fa-arrow-up-right-from-square text-lg" aria-hidden="true" />
       </span>
       <h2 class="text-lg font-semibold text-foreground">{props.room.name}</h2>
       <Show when={props.room.link_url} fallback={<p class="text-sm text-muted-foreground">{t('linkRoom.noUrl')}</p>}>

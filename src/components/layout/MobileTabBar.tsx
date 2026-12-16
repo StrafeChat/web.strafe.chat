@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createMemo } from 'solid-js';
 import { MessageAvatar } from '../messageList/MessageAvatar';
@@ -63,7 +64,7 @@ export const MobileTabBar: Component<MobileTabBarProps> = (props) => {
               <span class="relative flex h-6 items-center justify-center">
                 <Show
                   when={tab.id === 'you'}
-                  fallback={<i class={`${tab.icon} text-[17px]`} aria-hidden="true" />}
+                  fallback={<Icon class={`${tab.icon} text-[17px]`} aria-hidden="true" />}
                 >
                   <span class="relative">
                     <MessageAvatar

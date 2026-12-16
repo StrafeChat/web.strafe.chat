@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup } from 'solid-js';
 import { FORUM_LAYOUT_GALLERY, FORUM_LAYOUT_LIST, FORUM_SORT_CREATION, type SpaceRoom } from '../../api/spaces';
@@ -238,7 +239,7 @@ export const ForumView: Component<{
   const Meta: Component<{ post: ForumPost }> = (p) => (
     <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
       <span class="flex items-center gap-1" title={t('forum.replies', { count: replies(p.post) })}>
-        <i class="fa-regular fa-message text-[11px]" aria-hidden="true" />
+        <Icon class="fa-regular fa-message text-[11px]" aria-hidden="true" />
         <span class="tabular-nums">{replies(p.post)}</span>
       </span>
       <Show when={lastActive(p.post)}>
@@ -275,10 +276,10 @@ export const ForumView: Component<{
       <div class="min-w-0 flex-1 space-y-1.5">
         <div class="flex min-w-0 items-center gap-1.5">
           <Show when={isPinned(p.post)}>
-            <i class="fa-solid fa-thumbtack shrink-0 text-xs text-primary" aria-label={t('forum.pinned')} />
+            <Icon class="fa-solid fa-thumbtack shrink-0 text-xs text-primary" aria-label={t('forum.pinned')} />
           </Show>
           <Show when={isLocked(p.post)}>
-            <i class="fa-solid fa-lock shrink-0 text-xs text-muted-foreground" aria-label={t('forum.locked')} />
+            <Icon class="fa-solid fa-lock shrink-0 text-xs text-muted-foreground" aria-label={t('forum.locked')} />
           </Show>
           <span class="truncate text-[15px] font-semibold text-foreground">{String(p.post.name ?? '')}</span>
         </div>
@@ -319,7 +320,7 @@ export const ForumView: Component<{
         when={imageOf(p.post)}
         fallback={
           <div class="flex aspect-video items-center justify-center bg-muted/40 text-muted-foreground/60">
-            <i class="fa-solid fa-comments text-2xl" aria-hidden="true" />
+            <Icon class="fa-solid fa-comments text-2xl" aria-hidden="true" />
           </div>
         }
       >
@@ -328,7 +329,7 @@ export const ForumView: Component<{
       <div class="flex min-w-0 flex-1 flex-col gap-1.5 p-3">
         <div class="flex min-w-0 items-center gap-1.5">
           <Show when={isPinned(p.post)}>
-            <i class="fa-solid fa-thumbtack shrink-0 text-xs text-primary" aria-label={t('forum.pinned')} />
+            <Icon class="fa-solid fa-thumbtack shrink-0 text-xs text-primary" aria-label={t('forum.pinned')} />
           </Show>
           <span class="truncate text-sm font-semibold text-foreground">{String(p.post.name ?? '')}</span>
         </div>
@@ -374,7 +375,7 @@ export const ForumView: Component<{
               onClick={() => setGuidelinesOpen(!guidelinesOpen())}
             >
               <span class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('forum.guidelines')}</span>
-              <i class={`fa-solid ${guidelinesOpen() ? 'fa-chevron-up' : 'fa-chevron-down'} text-[11px] text-muted-foreground`} aria-hidden="true" />
+              <Icon class={`fa-solid ${guidelinesOpen() ? 'fa-chevron-up' : 'fa-chevron-down'} text-[11px] text-muted-foreground`} aria-hidden="true" />
             </button>
             <Show when={guidelinesOpen()}>
               <div class="mt-2 break-words text-sm text-foreground/90">
@@ -407,7 +408,7 @@ export const ForumView: Component<{
               data-tooltip={t('forum.layoutList')}
               onClick={() => setLayout(FORUM_LAYOUT_LIST)}
             >
-              <i class="fa-solid fa-list text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-list text-xs" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -417,12 +418,12 @@ export const ForumView: Component<{
               data-tooltip={t('forum.layoutGallery')}
               onClick={() => setLayout(FORUM_LAYOUT_GALLERY)}
             >
-              <i class="fa-solid fa-table-cells-large text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-table-cells-large text-xs" aria-hidden="true" />
             </button>
           </div>
           <Show when={props.canCreatePost}>
             <Button type="button" onClick={() => setComposing(true)} data-new-post>
-              <i class="fa-solid fa-plus me-1.5" aria-hidden="true" />
+              <Icon class="fa-solid fa-plus me-1.5" aria-hidden="true" />
               {t('forum.newPost')}
             </Button>
           </Show>
@@ -442,7 +443,7 @@ export const ForumView: Component<{
           when={!loading() || posts().length > 0}
           fallback={
             <p class="py-10 text-center text-sm text-muted-foreground">
-              <i class="fa-solid fa-spinner fa-spin me-2" aria-hidden="true" />
+              <Icon class="fa-solid fa-spinner fa-spin me-2" aria-hidden="true" />
               {t('common.loading')}
             </p>
           }
@@ -452,7 +453,7 @@ export const ForumView: Component<{
             fallback={
               <div class="flex flex-col items-center gap-3 py-12 text-center">
                 <span class="flex size-12 items-center justify-center rounded-full bg-muted/50 text-muted-foreground">
-                  <i class="fa-solid fa-comments text-lg" aria-hidden="true" />
+                  <Icon class="fa-solid fa-comments text-lg" aria-hidden="true" />
                 </span>
                 <p class="text-sm text-muted-foreground">
                   {error() ? t('forum.loadFailed') : query() || tagFilter().length ? t('forum.noMatches') : t('forum.empty')}
@@ -483,7 +484,7 @@ export const ForumView: Component<{
             aria-expanded={showArchived()}
             onClick={toggleArchived}
           >
-            <i class={`fa-solid ${showArchived() ? 'fa-chevron-down' : 'fa-chevron-right'} text-[11px]`} aria-hidden="true" />
+            <Icon class={`fa-solid ${showArchived() ? 'fa-chevron-down' : 'fa-chevron-right'} text-[11px]`} aria-hidden="true" />
             {t('forum.archived')}
           </button>
           <Show when={showArchived()}>

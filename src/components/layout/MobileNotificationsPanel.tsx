@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createMemo, createSignal } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
@@ -108,13 +109,13 @@ export const MobileNotificationsPanel: Component = () => {
                             fallback={<MessageAvatar name={item.name} avatar={item.avatar} user={item.avatarUser} class="size-9 shrink-0 text-xs" />}
                           >
                             <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted/40 text-muted-foreground">
-                              <i class="fa-solid fa-user-group text-xs" aria-hidden="true" />
+                              <Icon class="fa-solid fa-user-group text-xs" aria-hidden="true" />
                             </span>
                           </Show>
                         }
                       >
                         <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted/40 text-muted-foreground">
-                          <i class="fa-solid fa-hashtag text-xs" aria-hidden="true" />
+                          <Icon class="fa-solid fa-hashtag text-xs" aria-hidden="true" />
                         </span>
                       </Show>
                       <div class="min-w-0 flex-1">

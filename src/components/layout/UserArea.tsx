@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { createSignal, Show, For, onCleanup, onMount, createEffect } from 'solid-js';
@@ -297,7 +298,7 @@ export const UserArea: Component = () => {
                   title={t('userArea.copyUsername')}
                 >
                   {copiedField() === 'username' ? t('common.copied') : username()}
-                  <i
+                  <Icon
                     class={`fa-solid ${copiedField() === 'username' ? 'fa-check text-primary' : 'fa-regular fa-copy'} text-[10px]`}
                     aria-hidden="true"
                   />
@@ -310,7 +311,7 @@ export const UserArea: Component = () => {
                   {t('userArea.customStatus')}
                 </label>
                 <div class="relative">
-                  <i
+                  <Icon
                     class="fa-regular fa-face-smile pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground"
                     aria-hidden="true"
                   />
@@ -346,7 +347,7 @@ export const UserArea: Component = () => {
                 >
                   <span class={`size-2.5 shrink-0 rounded-full ${currentStatusColor()}`} />
                   {statusLabel(p()?.status)}
-                  <i
+                  <Icon
                     class={`fa-solid fa-chevron-right ml-auto text-xs text-muted-foreground transition-transform ${
                       statusMenuOpen() ? 'rotate-90' : ''
                     }`}
@@ -369,7 +370,7 @@ export const UserArea: Component = () => {
                           <span class={`size-2.5 shrink-0 rounded-full ${opt.color}`} />
                           {t(opt.labelKey)}
                           <Show when={(p()?.status ?? 'offline') === opt.id}>
-                            <i class="fa-solid fa-check ml-auto text-xs text-primary" aria-hidden="true" />
+                            <Icon class="fa-solid fa-check ml-auto text-xs text-primary" aria-hidden="true" />
                           </Show>
                         </button>
                       )}
@@ -386,7 +387,7 @@ export const UserArea: Component = () => {
                       navigate('/admin');
                     }}
                   >
-                    <i class="fa-solid fa-shield-halved w-4 text-center text-muted-foreground" aria-hidden="true" />
+                    <Icon class="fa-solid fa-shield-halved w-4 text-center text-muted-foreground" aria-hidden="true" />
                     {t('userArea.adminDashboard')}
                   </button>
                 </Show>
@@ -395,7 +396,7 @@ export const UserArea: Component = () => {
                   class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-foreground transition-colors hover:bg-accent/60"
                   onClick={copyUserId}
                 >
-                  <i
+                  <Icon
                     class={`${copiedField() === 'id' ? 'fa-solid fa-check text-primary' : 'fa-regular fa-id-card text-muted-foreground'} w-4 text-center`}
                     aria-hidden="true"
                   />
@@ -422,7 +423,7 @@ export const UserArea: Component = () => {
                     openUserSettings('account');
                   }}
                 >
-                  <i class="fa-solid fa-pen text-xs" aria-hidden="true" />
+                  <Icon class="fa-solid fa-pen text-xs" aria-hidden="true" />
                   {t('userArea.editProfile')}
                 </Button>
               </div>

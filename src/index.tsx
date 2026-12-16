@@ -1,6 +1,5 @@
 /* @refresh reload */
 import './index.css';
-import '@fortawesome/fontawesome-free/css/all.min.css';
 // The interface fonts are bundled, not fetched from Google: no third party learns who opens the
 // app, and no cross-origin stylesheet holds up the first paint. Each file covers only its
 // unicode-range, so a browser downloads just the scripts a page actually shows.

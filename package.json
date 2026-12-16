@@ -14,10 +14,14 @@
     "check:default-avatar": "node scripts/check-default-avatar.mjs",
     "check:perm-bits": "node scripts/check-perm-bits.mjs",
     "check:theme-css": "node scripts/check-theme-css.mjs",
+    "icons:build": "node scripts/build-icons.mjs",
+    "check:icons": "node scripts/build-icons.mjs --check",
     "serve": "vite preview"
   },
   "license": "MIT",
   "devDependencies": {
+    "@fortawesome/fontawesome-free": "7.2.0",
+    "@phosphor-icons/core": "2.1.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/qrcode": "^1.5.6",
     "eslint": "^9.39.5",
@@ -33,7 +37,6 @@
     "@cap.js/widget": "^0.1.58",
     "@fontsource/inter": "^5.3.2",
     "@fontsource/outfit": "^5.3.1",
-    "@fortawesome/fontawesome-free": "^7.2.0",
     "@friendlycaptcha/sdk": "^1.1.1",
     "@matrix-org/matrix-sdk-crypto-wasm": "^18.9.0",
     "@mbarzda/solid-i18next": "^1.4.1",

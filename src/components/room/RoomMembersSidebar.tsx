@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import type { RoomParticipant } from '../../api/rooms';
@@ -543,7 +544,7 @@ const MemberRow: Component<{
             </span>
             <BotTag bot={props.p.bot} size="xs" class="ms-0" />
             {props.creatorId != null && props.p.id === props.creatorId && (
-              <i class="fa-solid fa-crown shrink-0 text-[10px] text-amber-400" title={t('room.members.owner')} aria-hidden="true" />
+              <Icon class="fa-solid fa-crown shrink-0 text-[10px] text-amber-400" title={t('room.members.owner')} aria-hidden="true" />
             )}
           </p>
           <Show

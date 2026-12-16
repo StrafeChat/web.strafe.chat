@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createSignal, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -246,7 +247,7 @@ export const ContextMenu: Component = () => {
                 onClick={(e) => activate(item, e, e.currentTarget)}
               >
                 {item.icon && (
-                  <i
+                  <Icon
                     class={`fa-solid ${item.icon} ${appMenuIcon}`}
                     style={item.color ? { color: item.color } : undefined}
                     aria-hidden="true"
@@ -254,10 +255,10 @@ export const ContextMenu: Component = () => {
                 )}
                 <span class="min-w-0 flex-1 truncate">{item.label}</span>
                 <Show when={item.checked}>
-                  <i class="fa-solid fa-check text-xs text-primary" aria-hidden="true" />
+                  <Icon class="fa-solid fa-check text-xs text-primary" aria-hidden="true" />
                 </Show>
                 <Show when={!nested && item.submenu?.length}>
-                  <i class="fa-solid fa-chevron-right text-[10px] text-muted-foreground" aria-hidden="true" />
+                  <Icon class="fa-solid fa-chevron-right text-[10px] text-muted-foreground" aria-hidden="true" />
                 </Show>
               </button>
             </>
@@ -315,7 +316,7 @@ export const ContextMenu: Component = () => {
               class={appMenuItemDefault}
               onClick={() => setSheetStack((stack) => stack.slice(0, -1))}
             >
-              <i class={`fa-solid fa-arrow-left ${appMenuIcon}`} aria-hidden="true" />
+              <Icon class={`fa-solid fa-arrow-left ${appMenuIcon}`} aria-hidden="true" />
               <span class="min-w-0 flex-1 truncate">{t('common.back')}</span>
             </button>
             <div class={appMenuSeparator} role="separator" />

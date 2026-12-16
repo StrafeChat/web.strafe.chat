@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo, createSignal, For, Match, Show, Switch, untrack } from 'solid-js';
 import { Checkbox } from './ui/Checkbox';
@@ -68,11 +69,11 @@ const ShowCodeView: Component<{ code: string }> = (props) => {
       </p>
       <div class="flex gap-2">
         <Button type="button" variant="outline" class="flex-1" onClick={copy}>
-          <i class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'} text-xs`} aria-hidden="true" />
+          <Icon class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'} text-xs`} aria-hidden="true" />
           {copied() ? t('common.copied') : t('common.copy')}
         </Button>
         <Button type="button" variant="outline" class="flex-1" onClick={download}>
-          <i class="fa-solid fa-download text-xs" aria-hidden="true" />
+          <Icon class="fa-solid fa-download text-xs" aria-hidden="true" />
           {t('recovery.download')}
         </Button>
       </div>
@@ -280,7 +281,7 @@ const PassphraseForm: Component<{ onDone: (passphrase: string) => void; onBack: 
         error={mismatch() && (touched() || second().length >= first().length) ? t('recovery.passphraseMismatch') : undefined}
       />
       <p class="flex gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs leading-snug text-amber-200/90">
-        <i class="fa-solid fa-triangle-exclamation mt-0.5 text-amber-400" aria-hidden="true" />
+        <Icon class="fa-solid fa-triangle-exclamation mt-0.5 text-amber-400" aria-hidden="true" />
         <span>{t('recovery.passphraseWarning')}</span>
       </p>
       <div class={appDialogActions}>
@@ -299,7 +300,7 @@ const PassphraseForm: Component<{ onDone: (passphrase: string) => void; onBack: 
 const Point: Component<{ icon: string; title: string; body: string }> = (props) => (
   <li class="flex gap-3">
     <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
-      <i class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
+      <Icon class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
     </span>
     <span class="min-w-0">
       <span class="block text-sm font-semibold text-foreground">{props.title}</span>
@@ -320,7 +321,7 @@ const Choice: Component<{ selected: boolean; icon: string; title: string; badge:
     }`}
     onClick={() => props.onSelect()}
   >
-    <i class={`fa-solid ${props.icon} mt-0.5 w-5 text-center text-primary`} aria-hidden="true" />
+    <Icon class={`fa-solid ${props.icon} mt-0.5 w-5 text-center text-primary`} aria-hidden="true" />
     <span class="min-w-0 flex-1">
       <span class="flex flex-wrap items-center gap-2">
         <span class="text-sm font-semibold text-foreground">{props.title}</span>
@@ -381,7 +382,7 @@ const SetupIntroView: Component<{ startAtChoice: boolean }> = (props) => {
         <Match when={step() === 'backup'}>
           <p class="text-sm leading-relaxed text-muted-foreground">{t('recovery.setup.backupBody')}</p>
           <p class="flex gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs leading-snug text-muted-foreground">
-            <i class="fa-solid fa-shield-halved mt-0.5 text-primary" aria-hidden="true" />
+            <Icon class="fa-solid fa-shield-halved mt-0.5 text-primary" aria-hidden="true" />
             <span>{t('recovery.setup.backupLocked')}</span>
           </p>
           <div class="space-y-2" role="radiogroup" aria-label={t('recovery.setup.backupTitle')}>

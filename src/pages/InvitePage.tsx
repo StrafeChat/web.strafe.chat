@@ -1,3 +1,4 @@
+import { Icon } from '../components/ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, createResource, Show } from 'solid-js';
 import { useParams, useNavigate, A } from '@solidjs/router';
@@ -123,7 +124,7 @@ const InvitePage: Component = () => {
           <Show when={invalid()}>
             <CardHeader class={authCardHeaderClass}>
               <div class="mb-3 flex size-14 items-center justify-center rounded-2xl bg-muted/40 text-muted-foreground">
-                <i class="fa-solid fa-link-slash text-2xl" aria-hidden="true" />
+                <Icon class="fa-solid fa-link-slash text-2xl" aria-hidden="true" />
               </div>
               <CardTitle class="text-2xl font-bold tracking-tight text-foreground">{t('invite.invalidTitle')}</CardTitle>
               <CardDescription class="mt-2 text-base leading-relaxed">{t('invite.invalidBody')}</CardDescription>

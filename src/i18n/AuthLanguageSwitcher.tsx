@@ -1,3 +1,4 @@
+import { Icon } from '../components/ui/Icon';
 import { createSignal, onMount, onCleanup, For, Show } from 'solid-js';
 import { useTransContext } from '@mbarzda/solid-i18next';
 import { I18N_STORAGE_KEY, LOCALES, SUPPORTED_LOCALES, applyDocumentLangDir } from './config';
@@ -81,7 +82,7 @@ export function AuthLanguageSwitcher() {
             class="flex w-11 shrink-0 flex-col items-center justify-center border-s border-border/60 bg-muted/20 ps-1 pe-1 transition-colors group-hover:bg-muted/35"
             aria-hidden="true"
           >
-            <i
+            <Icon
               class={`fa-solid fa-chevron-down text-[0.65rem] text-muted-foreground transition-transform duration-200 ${open() ? 'rotate-180' : ''}`}
             />
           </span>
@@ -117,7 +118,7 @@ export function AuthLanguageSwitcher() {
                     </span>
                     <span class="min-w-0 flex-1">{l.label}</span>
                     <Show when={active()}>
-                      <i class="fa-solid fa-check shrink-0 text-xs text-primary" aria-hidden="true" />
+                      <Icon class="fa-solid fa-check shrink-0 text-xs text-primary" aria-hidden="true" />
                     </Show>
                   </button>
                 );

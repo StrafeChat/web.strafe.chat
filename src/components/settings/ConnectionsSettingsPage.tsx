@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createSignal, For, Show, onMount } from 'solid-js';
 import {
@@ -109,7 +110,7 @@ const AddConnection: Component<{
     <div class={`${settingsGroupFrame} space-y-4`} data-connection-add={id()}>
       <div class="flex items-center gap-3">
         <div class={settingsRowIcon}>
-          <i class={`${connectionIcon(id())} text-base`} aria-hidden="true" />
+          <Icon class={`${connectionIcon(id())} text-base`} aria-hidden="true" />
         </div>
         <p class="text-[15px] font-semibold text-foreground">{connectionLabel(id())}</p>
       </div>
@@ -358,7 +359,7 @@ export const ConnectionsSettingsPage: Component = () => {
               <For each={providers()}>
                 {(p) => (
                   <Button variant="outline" size="sm" onClick={() => setAdding(p)} data-connection-provider={p.id}>
-                    <i class={`${connectionIcon(p.id)} me-2`} aria-hidden="true" />
+                    <Icon class={`${connectionIcon(p.id)} me-2`} aria-hidden="true" />
                     {connectionLabel(p.id)}
                   </Button>
                 )}
@@ -380,7 +381,7 @@ export const ConnectionsSettingsPage: Component = () => {
             {(c, i) => (
               <div class={`${settingsRowShell} flex-wrap ${asking() === key(c) ? 'ring-2 ring-primary/60' : ''}`} data-connection-row={key(c)}>
                 <div class={settingsRowIcon}>
-                  <i class={`${connectionIcon(c.provider)} text-base`} aria-hidden="true" />
+                  <Icon class={`${connectionIcon(c.provider)} text-base`} aria-hidden="true" />
                 </div>
                 <div class="min-w-0 flex-1">
                   <Show
@@ -399,13 +400,13 @@ export const ConnectionsSettingsPage: Component = () => {
                       when={c.verified}
                       fallback={
                         <span class="text-warning" title={t('connections.notVerifiedHint')}>
-                          <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true" />
+                          <Icon class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true" />
                           {t('connections.notVerified')}
                         </span>
                       }
                     >
                       <span class="text-primary">
-                        <i class="fa-solid fa-circle-check me-1" aria-hidden="true" />
+                        <Icon class="fa-solid fa-circle-check me-1" aria-hidden="true" />
                         {t('connections.verified')}
                       </span>
                     </Show>
@@ -430,17 +431,17 @@ export const ConnectionsSettingsPage: Component = () => {
                   </div>
                   <Show when={PROOF_PROVIDERS.includes(c.provider)}>
                     <Button variant="ghost" size="sm" aria-label={t('connections.recheck')} title={t('connections.recheck')} disabled={rowBusy() !== null} onClick={() => void rowAction(c, () => recheckConnection(c))}>
-                      <i class="fa-solid fa-rotate" aria-hidden="true" />
+                      <Icon class="fa-solid fa-rotate" aria-hidden="true" />
                     </Button>
                   </Show>
                   <Button variant="ghost" size="sm" aria-label={t('connections.moveUp')} title={t('connections.moveUp')} disabled={i() === 0 || rowBusy() !== null} onClick={() => move(c, -1)}>
-                    <i class="fa-solid fa-arrow-up" aria-hidden="true" />
+                    <Icon class="fa-solid fa-arrow-up" aria-hidden="true" />
                   </Button>
                   <Button variant="ghost" size="sm" aria-label={t('connections.moveDown')} title={t('connections.moveDown')} disabled={i() === list().length - 1 || rowBusy() !== null} onClick={() => move(c, 1)}>
-                    <i class="fa-solid fa-arrow-down" aria-hidden="true" />
+                    <Icon class="fa-solid fa-arrow-down" aria-hidden="true" />
                   </Button>
                   <Button variant="ghost" size="sm" aria-label={t('common.remove')} title={t('common.remove')} disabled={rowBusy() !== null} onClick={() => void remove(c)} data-connection-remove>
-                    <i class="fa-solid fa-trash-can text-destructive" aria-hidden="true" />
+                    <Icon class="fa-solid fa-trash-can text-destructive" aria-hidden="true" />
                   </Button>
                 </div>
                 <Show when={rowErr()?.key === key(c)}>
@@ -459,7 +460,7 @@ export const ConnectionsSettingsPage: Component = () => {
             <div class={settingsGroupFrame}>
               <div class={settingsRowShell}>
                 <div class={settingsRowIcon}>
-                  <i class="fa-solid fa-id-card text-sm" aria-hidden="true" />
+                  <Icon class="fa-solid fa-id-card text-sm" aria-hidden="true" />
                 </div>
                 <div class="min-w-0 flex-1">
                   <p class="text-[15px] font-semibold text-foreground">{t('connections.publicPage.label')}</p>

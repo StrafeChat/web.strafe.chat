@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createMemo, createSignal, onCleanup, onMount, untrack } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
@@ -117,11 +118,11 @@ const RoomLinkPill: Component<{ href: string; fallback: import('solid-js').JSX.E
             data-room-link={tg().messageId ? 'message' : 'room'}
             onClick={guardClick(props.href)}
           >
-            <i class={`fa-solid ${roomLinkIcon(tg())} text-[0.8em]`} aria-hidden="true" />
+            <Icon class={`fa-solid ${roomLinkIcon(tg())} text-[0.8em]`} aria-hidden="true" />
             <span class="truncate">{tg().name}</span>
             <Show when={tg().messageId}>
-              <i class="fa-solid fa-chevron-right text-[0.6em] opacity-70" aria-hidden="true" />
-              <i class="fa-regular fa-message text-[0.8em]" aria-hidden="true" />
+              <Icon class="fa-solid fa-chevron-right text-[0.6em] opacity-70" aria-hidden="true" />
+              <Icon class="fa-regular fa-message text-[0.8em]" aria-hidden="true" />
             </Show>
           </a>
         );

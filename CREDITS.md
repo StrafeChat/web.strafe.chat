@@ -1,5 +1,14 @@
 # Credits — third-party assets
 
+## Interface icons
+
+**Strafe Solid** combines original Strafe product glyphs with the **Fill** weight from
+[Phosphor Icons 2.1.1](https://github.com/phosphor-icons/core) (MIT). Genuine service logos
+use [Font Awesome Free](https://fontawesome.com/license/free) artwork (CC BY 4.0).
+The pack is bundled locally as SVG, with no remote requests or icon-font download.
+Licence notices ship at `/licenses/phosphor-icons.txt` and `/licenses/font-awesome.txt`.
+See `src/icons/README.md` for the sources, conventions and build command.
+
 ## Emoji artwork
 
 The Unicode emoji picker offers three artwork sets. They are **not** loaded from a

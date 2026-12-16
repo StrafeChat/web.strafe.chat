@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
 import {
@@ -27,7 +28,7 @@ import { t } from '../../i18n';
 const Row: Component<{ icon: string; title: string; description: string; control: JSX.Element }> = (props) => (
   <div class={settingsRowShell}>
     <div class={settingsRowIcon}>
-      <i class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
+      <Icon class={`fa-solid ${props.icon} text-sm`} aria-hidden="true" />
     </div>
     <div class="min-w-0 flex-1">
       <p class="text-[15px] font-semibold text-foreground">{props.title}</p>
@@ -239,7 +240,7 @@ export const VoiceVideoSettingsPage: Component = () => {
           <h3 class={settingsSectionTitle}>{t('settings.voice.devicesTitle')}</h3>
           <Show when={supported && !labelsKnown()}>
             <Button size="sm" variant="outline" onClick={() => void requestAccess(false)}>
-              <i class="fa-solid fa-unlock text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-unlock text-xs" aria-hidden="true" />
               {t('settings.voice.allowAccess')}
             </Button>
           </Show>
@@ -296,7 +297,7 @@ export const VoiceVideoSettingsPage: Component = () => {
           <p class="text-xs text-muted-foreground">{t('settings.voice.micTestHint')}</p>
           <div class="flex items-center gap-3">
             <Button size="sm" variant={micTesting() ? 'destructive' : 'outline'} disabled={!supported} onClick={() => (micTesting() ? stopMic() : void startMic())}>
-              <i class={`fa-solid ${micTesting() ? 'fa-stop' : 'fa-microphone'} text-xs`} aria-hidden="true" />
+              <Icon class={`fa-solid ${micTesting() ? 'fa-stop' : 'fa-microphone'} text-xs`} aria-hidden="true" />
               {micTesting() ? t('settings.voice.stopTest') : t('settings.voice.startTest')}
             </Button>
             <div class="relative h-3 flex-1 overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(micLevel())} aria-label={t('settings.voice.level')}>
@@ -551,7 +552,7 @@ export const VoiceVideoSettingsPage: Component = () => {
               disabled={!supported || cameraStarting()}
               onClick={() => (cameraOn() ? stopCamera() : void startCamera())}
             >
-              <i class={`fa-solid ${cameraOn() ? 'fa-video-slash' : 'fa-video'} text-xs`} aria-hidden="true" />
+              <Icon class={`fa-solid ${cameraOn() ? 'fa-video-slash' : 'fa-video'} text-xs`} aria-hidden="true" />
               {cameraOn() ? t('settings.voice.stopPreview') : t('settings.voice.testVideo')}
             </Button>
           </div>

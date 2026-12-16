@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { OfficialTag } from '../OfficialTag';
 import { Show } from 'solid-js';
@@ -55,7 +56,7 @@ export const MessageListIntro: Component<MessageListIntroProps> = (props) => (
     <Show when={props.isNotes}>
       <div class="flex flex-col items-center text-center pb-6 shrink-0">
         <div class="shrink-0 mb-3 size-16 rounded-full bg-primary/20 flex items-center justify-center">
-          <i class="fa-solid fa-note-sticky text-2xl text-foreground" />
+          <Icon class="fa-solid fa-note-sticky text-2xl text-foreground" />
         </div>
         <p class="text-base font-semibold text-foreground">{t('intro.notesTitle')}</p>
         <p class="text-sm text-muted-foreground mt-5">{t('intro.notesBody')}</p>
@@ -64,7 +65,7 @@ export const MessageListIntro: Component<MessageListIntroProps> = (props) => (
     <Show when={props.roomType === 2}>
       <div class="flex flex-col items-center text-center pb-6 shrink-0">
         <div class="shrink-0 mb-3 size-16 rounded-full bg-primary/20 flex items-center justify-center">
-          <i class="fa-solid fa-user-group text-2xl text-foreground" />
+          <Icon class="fa-solid fa-user-group text-2xl text-foreground" />
         </div>
         <p class="text-base font-semibold text-foreground">{props.roomName || t('intro.groupTitle')}</p>
         <p class="text-sm text-muted-foreground mt-5">{t('intro.groupBody')}</p>
@@ -74,7 +75,7 @@ export const MessageListIntro: Component<MessageListIntroProps> = (props) => (
       {(th) => (
         <div class="flex flex-col items-center pb-6 text-center shrink-0">
           <div class="mb-3 flex size-16 shrink-0 items-center justify-center rounded-full bg-primary/20">
-            <i class={`fa-solid ${th().private ? 'fa-lock' : 'fa-comments'} text-2xl text-foreground`} aria-hidden="true" />
+            <Icon class={`fa-solid ${th().private ? 'fa-lock' : 'fa-comments'} text-2xl text-foreground`} aria-hidden="true" />
           </div>
           <p class="text-2xl font-bold text-foreground">{th().name}</p>
           <p class="mt-1 text-sm text-muted-foreground">{t('threads.startedBy', { name: th().ownerName })}</p>
@@ -91,7 +92,7 @@ export const MessageListIntro: Component<MessageListIntroProps> = (props) => (
     <Show when={props.roomType === 3}>
       <div class="flex flex-col items-start pb-4 shrink-0">
         <div class="shrink-0 mb-3 size-16 rounded-full bg-primary/20 flex items-center justify-center">
-          <i class={`fa-solid ${props.e2eeEnabled ? 'fa-lock' : 'fa-hashtag'} text-2xl text-foreground`} aria-hidden="true" />
+          <Icon class={`fa-solid ${props.e2eeEnabled ? 'fa-lock' : 'fa-hashtag'} text-2xl text-foreground`} aria-hidden="true" />
         </div>
         <p class="text-2xl font-bold text-foreground">{t('intro.roomWelcome', { name: props.roomName || t('intro.roomFallback') })}</p>
         <p class="mt-1 text-sm text-muted-foreground">
@@ -101,7 +102,7 @@ export const MessageListIntro: Component<MessageListIntroProps> = (props) => (
         </p>
         <Show when={props.e2eeEnabled}>
           <p class="mt-3 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs text-foreground/90">
-            <i class="fa-solid fa-lock text-[11px] text-primary" aria-hidden="true" />
+            <Icon class="fa-solid fa-lock text-[11px] text-primary" aria-hidden="true" />
             {t('intro.roomEncrypted')}
           </p>
         </Show>

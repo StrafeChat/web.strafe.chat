@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createSignal } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
@@ -64,7 +65,7 @@ export const MobileYouPanel: Component = () => {
           aria-label={t('common.settings')}
           onClick={() => openUserSettings()}
         >
-          <i class="fa-solid fa-gear" aria-hidden="true" />
+          <Icon class="fa-solid fa-gear" aria-hidden="true" />
         </button>
       </div>
 
@@ -113,7 +114,7 @@ export const MobileYouPanel: Component = () => {
         <h2 class={`${appSectionLabel} mt-6 px-1 pb-1.5`}>{t('mobile.you.shortcuts')}</h2>
         <div class="flex flex-col gap-1">
           <button type="button" class={`${appListRow} ${appListRowIdle}`} onClick={() => go('/friends')}>
-            <i class="fa-solid fa-user-group w-5 text-center text-sm text-muted-foreground" aria-hidden="true" />
+            <Icon class="fa-solid fa-user-group w-5 text-center text-sm text-muted-foreground" aria-hidden="true" />
             <span class="flex-1">{t('nav.friends')}</span>
             <Show when={requestCount() > 0}>
               <span class="rounded-full bg-destructive px-1.5 text-[11px] font-bold leading-5 text-destructive-foreground">
@@ -122,11 +123,11 @@ export const MobileYouPanel: Component = () => {
             </Show>
           </button>
           <button type="button" class={`${appListRow} ${appListRowIdle}`} onClick={() => go('/notes')}>
-            <i class="fa-solid fa-note-sticky w-5 text-center text-sm text-muted-foreground" aria-hidden="true" />
+            <Icon class="fa-solid fa-note-sticky w-5 text-center text-sm text-muted-foreground" aria-hidden="true" />
             <span class="flex-1">{t('nav.notes')}</span>
           </button>
           <button type="button" class={`${appListRow} ${appListRowIdle}`} onClick={() => openUserSettings()}>
-            <i class="fa-solid fa-gear w-5 text-center text-sm text-muted-foreground" aria-hidden="true" />
+            <Icon class="fa-solid fa-gear w-5 text-center text-sm text-muted-foreground" aria-hidden="true" />
             <span class="flex-1">{t('common.settings')}</span>
           </button>
         </div>

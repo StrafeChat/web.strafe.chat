@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup } from 'solid-js';
 import { appearance, setGifProvider } from '../../stores/appearance';
@@ -186,14 +187,14 @@ export const GifPicker: Component<GifPickerProps> = (props) => {
       <div ref={(el) => (gridEl = el)} class="min-h-0 flex-1 overflow-y-auto p-2" onScroll={maybeLoadMore}>
         <Show when={state() === 'config'}>
           <div class="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
-            <i class="fa-solid fa-film text-2xl text-muted-foreground/60" aria-hidden="true" />
+            <Icon class="fa-solid fa-film text-2xl text-muted-foreground/60" aria-hidden="true" />
             <p class="text-sm font-medium text-foreground">{t('gif.notConfiguredTitle', { provider: gifProviderInfo(provider()).name })}</p>
             <p class="text-xs leading-snug text-muted-foreground">{t('gif.notConfiguredBody')}</p>
           </div>
         </Show>
         <Show when={state() === 'error'}>
           <div class="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
-            <i class="fa-solid fa-triangle-exclamation text-2xl text-muted-foreground/60" aria-hidden="true" />
+            <Icon class="fa-solid fa-triangle-exclamation text-2xl text-muted-foreground/60" aria-hidden="true" />
             <p class="text-sm text-muted-foreground">{t('gif.error')}</p>
             <button type="button" class="text-xs font-medium text-primary hover:underline" onClick={() => void load(true)}>
               {t('common.retry')}
@@ -228,7 +229,7 @@ export const GifPicker: Component<GifPickerProps> = (props) => {
           </div>
           <Show when={loading()}>
             <div class="flex justify-center py-3">
-              <i class="fa-solid fa-circle-notch animate-spin text-muted-foreground" aria-hidden="true" />
+              <Icon class="fa-solid fa-circle-notch animate-spin text-muted-foreground" aria-hidden="true" />
             </div>
           </Show>
         </Show>

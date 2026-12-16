@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, Show, untrack } from 'solid-js';
 import { Button } from '../ui/Button';
@@ -137,7 +138,7 @@ export const ChangeEmailDialog: Component<{
           when={!ssoConfirmed()}
           fallback={
             <p class="flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm text-foreground">
-              <i class="fa-solid fa-circle-check text-primary" aria-hidden="true" />
+              <Icon class="fa-solid fa-circle-check text-primary" aria-hidden="true" />
               {t('sso.confirm.done')}
             </p>
           }

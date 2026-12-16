@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show } from 'solid-js';
 import type { DecryptedMessage } from '../../stores/messages';
@@ -69,7 +70,7 @@ export const DeleteMessageModal: Component<DeleteMessageModalProps> = (props) =>
                           when={attachmentKind(att.contentType, att.filename) === 'image' && !att.encryption && (att.previewUrl || att.url)}
                           fallback={
                             <span class="flex min-w-0 max-w-full items-center gap-2 rounded-md border border-border/70 bg-muted/40 px-2 py-1 text-xs">
-                              <i class={`fa-solid ${fileIcon(att.contentType, att.filename)} text-muted-foreground`} aria-hidden="true" />
+                              <Icon class={`fa-solid ${fileIcon(att.contentType, att.filename)} text-muted-foreground`} aria-hidden="true" />
                               <span class="truncate text-foreground">{att.filename}</span>
                               <span class="shrink-0 text-muted-foreground">{formatFileSize(att.size)}</span>
                             </span>

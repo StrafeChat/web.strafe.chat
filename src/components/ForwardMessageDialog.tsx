@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { ApiError } from '../api/ApiError';
@@ -147,7 +148,7 @@ export const ForwardMessageDialog: Component = () => {
           <SearchInput value={query()} onValueChange={setQuery} placeholder={t('forward.search')} aria-label={t('forward.search')} />
           <Show when={sourceEncrypted()}>
             <p class="flex gap-2 text-xs text-muted-foreground" role="note">
-              <i class="fa-solid fa-lock mt-0.5 text-primary" aria-hidden="true" />
+              <Icon class="fa-solid fa-lock mt-0.5 text-primary" aria-hidden="true" />
               <span>{t('forward.encryptedOnly')}</span>
             </p>
           </Show>
@@ -158,12 +159,12 @@ export const ForwardMessageDialog: Component = () => {
                 const full = () => !on() && picked().length >= MAX_FORWARD_TARGETS;
                 return (
                   <div class={`flex items-center gap-3 rounded-lg px-2 py-1.5 ${allowed(d) ? 'hover:bg-muted/40' : 'opacity-50'}`} data-forward-target={d.id}>
-                    <i class={`fa-solid ${d.icon} w-4 text-center text-sm text-muted-foreground`} aria-hidden="true" />
+                    <Icon class={`fa-solid ${d.icon} w-4 text-center text-sm text-muted-foreground`} aria-hidden="true" />
                     <div class="min-w-0 flex-1">
                       <p class="truncate text-sm text-foreground">
                         {d.name}
                         <Show when={d.encrypted}>
-                          <i class="fa-solid fa-lock ms-1.5 text-[10px] text-primary" aria-label={t('room.e2eeBadge')} />
+                          <Icon class="fa-solid fa-lock ms-1.5 text-[10px] text-primary" aria-label={t('room.e2eeBadge')} />
                         </Show>
                       </p>
                       <Show when={d.where || !allowed(d)}>

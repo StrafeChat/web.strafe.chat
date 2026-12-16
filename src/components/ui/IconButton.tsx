@@ -1,8 +1,9 @@
+import { Icon } from './Icon';
 import type { Component, JSX } from 'solid-js';
 import { splitProps } from 'solid-js';
 
 interface IconButtonProps extends JSX.ButtonHTMLAttributes<HTMLButtonElement> {
-  /** Full Font Awesome class, e.g. `fa-solid fa-gear`. */
+  /** Strafe Solid name or a compatible shared icon string, e.g. `fa-solid fa-gear`. */
   icon: string;
   /** Accessible name; also used as the hover title unless `title` is given. */
   label: string;
@@ -54,7 +55,7 @@ export const IconButton: Component<IconButtonProps> = (props) => {
       } ${local.class ?? ''}`}
       {...rest}
     >
-      <i class={local.icon} aria-hidden="true" />
+      <Icon class={local.icon} aria-hidden="true" />
     </button>
   );
 };

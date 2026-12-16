@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { createSignal, onMount, Show } from 'solid-js';
 import { Button } from '../ui/Button';
@@ -18,7 +19,7 @@ import { t } from '../../i18n';
 const Row: Component<{ icon: string; title: string; description: string; control: JSX.Element }> = (props) => (
   <div class={settingsRowShell}>
     <div class={settingsRowIcon}>
-      <i class={`${props.icon} text-sm`} aria-hidden="true" />
+      <Icon class={`${props.icon} text-sm`} aria-hidden="true" />
     </div>
     <div class="min-w-0 flex-1">
       <p class="text-[15px] font-semibold text-foreground">{props.title}</p>

@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createSignal, createUniqueId, For, onCleanup, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -182,7 +183,7 @@ export const MenuSelect: Component<MenuSelectProps> = (props) => {
         onKeyDown={onTriggerKeyDown}
       >
         <span class="min-w-0 flex-1 truncate">{selectedLabel()}</span>
-        <i
+        <Icon
           class={`fa-solid fa-chevron-down shrink-0 text-[11px] text-muted-foreground transition-transform ${open() ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
@@ -219,7 +220,7 @@ export const MenuSelect: Component<MenuSelectProps> = (props) => {
                 >
                   <span class="min-w-0 flex-1 truncate">{option.label}</span>
                   <Show when={option.value === props.value}>
-                    <i class="fa-solid fa-check text-xs text-primary" aria-hidden="true" />
+                    <Icon class="fa-solid fa-check text-xs text-primary" aria-hidden="true" />
                   </Show>
                 </button>
               )}

@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import type { Component, JSX } from 'solid-js';
 import { createUniqueId, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -30,7 +31,7 @@ export interface ResponsiveDialogProps {
   /** Standard header: title, optional description and optional icon chip. */
   title?: JSX.Element;
   description?: JSX.Element;
-  /** Font Awesome class, e.g. `fa-solid fa-key`. */
+  /** Strafe Solid name or a compatible shared icon string. */
   icon?: string;
   /** Colours the icon chip. */
   tone?: DialogTone;
@@ -131,7 +132,7 @@ export const ResponsiveDialog: Component<ResponsiveDialogProps> = (props) => {
                       props.centered ? 'mb-3 size-12 text-xl' : 'size-10 text-base'
                     }`}
                   >
-                    <i class={props.icon} aria-hidden="true" />
+                    <Icon class={props.icon} aria-hidden="true" />
                   </div>
                 </Show>
                 <div class="min-w-0">

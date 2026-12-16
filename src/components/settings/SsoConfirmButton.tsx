@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { Button } from '../ui/Button';
@@ -52,7 +53,7 @@ export const SsoConfirmButton: Component<{
           </div>
         </Show>
         <Button type="button" variant="outline" class="w-full" loading={busy()} disabled={props.disabled} onClick={() => void run()}>
-          <i class="fa-solid fa-right-to-bracket mr-2" aria-hidden="true" />
+          <Icon class="fa-solid fa-right-to-bracket mr-2" aria-hidden="true" />
           {instance.sso.buttonLabel || t('sso.defaultButton')}
         </Button>
         <Show when={error()}>

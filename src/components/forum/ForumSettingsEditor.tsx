@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createSignal, untrack } from 'solid-js';
 import {
@@ -41,7 +42,7 @@ const EmojiField: Component<{
           disabled={props.disabled}
           onClick={() => setOpen(!open())}
         >
-          <Show when={props.value} fallback={<i class="fa-regular fa-face-smile text-sm" aria-hidden="true" />}>
+          <Show when={props.value} fallback={<Icon class="fa-regular fa-face-smile text-sm" aria-hidden="true" />}>
             <ForumEmojiGlyph emoji={props.value} class="!size-5" />
           </Show>
         </button>
@@ -52,7 +53,7 @@ const EmojiField: Component<{
             aria-label={t('forum.settings.clearEmoji')}
             onClick={() => props.onChange(undefined)}
           >
-            <i class="fa-solid fa-xmark" aria-hidden="true" />
+            <Icon class="fa-solid fa-xmark" aria-hidden="true" />
           </button>
         </Show>
       </div>
@@ -169,14 +170,14 @@ export const ForumSettingsEditor: Component<{
                   disabled={props.disabled}
                   onClick={() => setTags((prev) => prev.filter((_, j) => j !== i()))}
                 >
-                  <i class="fa-solid fa-trash text-xs" aria-hidden="true" />
+                  <Icon class="fa-solid fa-trash text-xs" aria-hidden="true" />
                 </button>
               </div>
             )}
           </For>
         </div>
         <Button type="button" size="sm" variant="outline" disabled={props.disabled || tags().length >= MAX_FORUM_TAGS} onClick={addTag}>
-          <i class="fa-solid fa-plus me-1.5" aria-hidden="true" />
+          <Icon class="fa-solid fa-plus me-1.5" aria-hidden="true" />
           {t('forum.settings.addTag')}
         </Button>
         <Checkbox

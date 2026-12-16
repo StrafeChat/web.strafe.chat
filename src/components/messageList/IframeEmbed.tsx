@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show, createSignal } from 'solid-js';
 import type { VideoEmbed } from '../../lib/embeds/providers';
@@ -33,7 +34,7 @@ export const IframeEmbed: Component<{ embed: VideoEmbed; poster?: string; title?
             </Show>
             <span class="absolute inset-0 bg-black/25 transition-colors group-hover:bg-black/10" />
             <span class="relative flex size-14 items-center justify-center rounded-full bg-black/65 text-white shadow-lg transition-transform group-hover:scale-105 group-hover:bg-black/80">
-              <i class="fa-solid fa-play ms-1 text-xl" aria-hidden="true" />
+              <Icon class="fa-solid fa-play ms-1 text-xl" aria-hidden="true" />
             </span>
             <span class="absolute bottom-1.5 end-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white/90">
               {props.embed.provider}

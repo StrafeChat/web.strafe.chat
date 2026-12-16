@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, onMount, createEffect, createMemo, Show } from 'solid-js';
 import { auth, setAuthUser, signOut } from '../../stores/auth';
@@ -257,7 +258,7 @@ export const ProfileSettingsPage: Component<ProfileSettingsPageProps> = (props) 
             <div class="space-y-2">
               <div class={fieldCard}>
                 <div class={fieldIcon}>
-                  <i class="fa-solid fa-signature text-sm" />
+                  <Icon class="fa-solid fa-signature text-sm" />
                 </div>
                 <div class="min-w-0 flex-1 space-y-2">
                   <label class="text-[15px] font-semibold text-foreground">{t('settings.profile.displayName')}</label>
@@ -276,7 +277,7 @@ export const ProfileSettingsPage: Component<ProfileSettingsPageProps> = (props) 
               </div>
               <div class={fieldCard}>
                 <div class={fieldIcon}>
-                  <i class="fa-solid fa-venus-mars text-sm" />
+                  <Icon class="fa-solid fa-venus-mars text-sm" />
                 </div>
                 <div class="min-w-0 flex-1 space-y-2">
                   <label class="text-[15px] font-semibold text-foreground">{t('settings.profile.pronouns')}</label>
@@ -296,7 +297,7 @@ export const ProfileSettingsPage: Component<ProfileSettingsPageProps> = (props) 
               </div>
               <div class={fieldCard}>
                 <div class={fieldIcon}>
-                  <i class="fa-regular fa-note-sticky text-sm" />
+                  <Icon class="fa-regular fa-note-sticky text-sm" />
                 </div>
                 <div class="min-w-0 flex-1 space-y-2">
                   <label class="text-[15px] font-semibold text-foreground">{t('settings.profile.aboutMe')}</label>
@@ -316,7 +317,7 @@ export const ProfileSettingsPage: Component<ProfileSettingsPageProps> = (props) 
               </div>
               <div class={fieldCard}>
                 <div class={fieldIcon}>
-                  <i class="fa-solid fa-align-left text-sm" />
+                  <Icon class="fa-solid fa-align-left text-sm" />
                 </div>
                 <div class="min-w-0 flex-1 space-y-2">
                   <label class="text-[15px] font-semibold text-foreground">{t('settings.profile.bio')}</label>
@@ -348,7 +349,7 @@ export const ProfileSettingsPage: Component<ProfileSettingsPageProps> = (props) 
               </div>
               <div class={fieldCard}>
                 <div class={fieldIcon}>
-                  <i class="fa-solid fa-at text-sm" />
+                  <Icon class="fa-solid fa-at text-sm" />
                 </div>
                 <div class="min-w-0 flex-1 space-y-2">
                   <label class="text-[15px] font-semibold text-foreground">{t('settings.profile.username')}</label>
@@ -367,7 +368,7 @@ export const ProfileSettingsPage: Component<ProfileSettingsPageProps> = (props) 
             </h3>
             <div class={fieldCard}>
               <div class={fieldIcon}>
-                <i class="fa-solid fa-cake-candles text-sm" />
+                <Icon class="fa-solid fa-cake-candles text-sm" />
               </div>
               <div class="min-w-0 flex-1 space-y-1">
                 <p class="text-[15px] font-semibold text-foreground">{t('settings.profile.birthdayShow')}</p>
@@ -401,13 +402,13 @@ export const ProfileSettingsPage: Component<ProfileSettingsPageProps> = (props) 
             </h3>
             <div class="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={copyUserId}>
-                <i class="fa-regular fa-copy me-2 text-xs" />
+                <Icon class="fa-regular fa-copy me-2 text-xs" />
                 {t('userArea.copyUserId')}
               </Button>
             </div>
             <div class="pt-1">
               <Button variant="destructive" size="md" loading={signingOut()} onClick={() => void handleLogout()}>
-                <i class="fa-solid fa-right-from-bracket me-2" />
+                <Icon class="fa-solid fa-right-from-bracket me-2" />
                 {t('settings.profile.logOut')}
               </Button>
             </div>

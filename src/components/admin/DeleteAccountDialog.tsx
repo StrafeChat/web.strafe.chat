@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import {
@@ -149,7 +150,7 @@ export const DeleteAccountDialog: Component<{
             fallback={
               <Show
                 when={previewRes.error}
-                fallback={<p class="py-6 text-center text-sm text-muted-foreground"><i class="fa-solid fa-spinner fa-spin me-2" aria-hidden="true" />{t('admin.loading')}</p>}
+                fallback={<p class="py-6 text-center text-sm text-muted-foreground"><Icon class="fa-solid fa-spinner fa-spin me-2" aria-hidden="true" />{t('admin.loading')}</p>}
               >
                 <div class="space-y-3">
                   <p class="text-sm text-destructive">{translateAccountDeletionError(previewRes.error, t).join(' ')}</p>
@@ -186,7 +187,7 @@ export const DeleteAccountDialog: Component<{
                               when={!app().orphan}
                               fallback={<span class="text-muted-foreground">{t('admin.users.delete.orphanBot')}</span>}
                             >
-                              <i class="fa-solid fa-cube me-1.5 text-xs text-muted-foreground" aria-hidden="true" />
+                              <Icon class="fa-solid fa-cube me-1.5 text-xs text-muted-foreground" aria-hidden="true" />
                               {t('admin.users.delete.botApplication', { name: app().name ?? '', owner: nameOf(app().owner) })}
                             </Show>
                           </p>
@@ -197,13 +198,13 @@ export const DeleteAccountDialog: Component<{
                         <div class={settingsSectionTitle}>{t('admin.users.delete.removed')}</div>
                         <ul class="space-y-1 text-sm">
                           <li class="flex items-center gap-2">
-                            <i class="fa-solid fa-id-badge w-4 text-center text-xs text-muted-foreground" aria-hidden="true" />
+                            <Icon class="fa-solid fa-id-badge w-4 text-center text-xs text-muted-foreground" aria-hidden="true" />
                             {t(isBot() ? 'admin.users.delete.removedIdentityBot' : 'admin.users.delete.removedIdentity', { username: username() })}
                           </li>
                           <For each={countLines()}>
                             {(l) => (
                               <li class="flex items-center gap-2">
-                                <i class={`fa-solid ${l.icon} w-4 text-center text-xs text-muted-foreground`} aria-hidden="true" />
+                                <Icon class={`fa-solid ${l.icon} w-4 text-center text-xs text-muted-foreground`} aria-hidden="true" />
                                 {t(`admin.users.delete.count.${l.key}`, { count: l.count })}
                               </li>
                             )}
@@ -218,13 +219,13 @@ export const DeleteAccountDialog: Component<{
 
                       <Show when={props.banned}>
                         <p class="flex gap-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-                          <i class="fa-solid fa-network-wired mt-0.5" aria-hidden="true" />
+                          <Icon class="fa-solid fa-network-wired mt-0.5" aria-hidden="true" />
                           <span>{t('admin.users.delete.ipBanNote')}</span>
                         </p>
                       </Show>
                       <Show when={remoteInstances() > 0}>
                         <p class="flex gap-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-                          <i class="fa-solid fa-globe mt-0.5" aria-hidden="true" />
+                          <Icon class="fa-solid fa-globe mt-0.5" aria-hidden="true" />
                           <span>
                             {t('admin.users.delete.count.remoteInstances', { count: remoteInstances() })}{' '}
                             {t('admin.users.delete.federationNote')}

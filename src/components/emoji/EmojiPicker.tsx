@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createResource, createSignal, on, onCleanup } from 'solid-js';
 import type { CustomEmoji } from '../../api/emojis';
@@ -226,7 +227,7 @@ export const EmojiPicker: Component<EmojiPickerProps> = (props) => {
       <div class="flex min-h-0 flex-1">
         <div class="flex w-12 shrink-0 flex-col items-center gap-1 overflow-y-auto border-e border-border/70 p-1.5" role="tablist" aria-label={t('emoji.picker.categories')}>
           <button type="button" role="tab" aria-selected={category() === 'recent'} class={railBtn(category() === 'recent')} title={t('emoji.picker.recent')} onClick={() => { setQuery(''); setCategory('recent'); }}>
-            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true" />
+            <Icon class="fa-solid fa-clock-rotate-left" aria-hidden="true" />
           </button>
           <For each={spaceCategories()}>
             {(s) => (
@@ -263,7 +264,7 @@ export const EmojiPicker: Component<EmojiPickerProps> = (props) => {
                   setCategory(`group:${g.id}`);
                 }}
               >
-                <i class={`fa-solid ${g.icon}`} aria-hidden="true" />
+                <Icon class={`fa-solid ${g.icon}`} aria-hidden="true" />
               </button>
             )}
           </For>

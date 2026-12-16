@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -174,7 +175,7 @@ export const VoiceUserMenu: Component = () => {
                 />
               </div>
               <button type="button" role="menuitemcheckbox" aria-checked={localMuted()} class={appMenuItemDefault} onClick={() => setUserLocalMuted(tg().userId, !localMuted())}>
-                <i class={`fa-solid ${localMuted() ? 'fa-volume-high' : 'fa-volume-xmark'} ${appMenuIcon}`} aria-hidden="true" />
+                <Icon class={`fa-solid ${localMuted() ? 'fa-volume-high' : 'fa-volume-xmark'} ${appMenuIcon}`} aria-hidden="true" />
                 {localMuted() ? t('voice.menu.unmuteLocal') : t('voice.menu.muteLocal')}
               </button>
             </Show>
@@ -200,7 +201,7 @@ export const VoiceUserMenu: Component = () => {
                 />
               </div>
               <button type="button" role="menuitemcheckbox" aria-checked={streamMuted()} class={appMenuItemDefault} onClick={() => setStreamMuted(tg().userId, !streamMuted())}>
-                <i class={`fa-solid ${streamMuted() ? 'fa-volume-high' : 'fa-volume-xmark'} ${appMenuIcon}`} aria-hidden="true" />
+                <Icon class={`fa-solid ${streamMuted() ? 'fa-volume-high' : 'fa-volume-xmark'} ${appMenuIcon}`} aria-hidden="true" />
                 {streamMuted() ? t('voice.menu.unmuteStream') : t('voice.menu.muteStream')}
               </button>
               <button
@@ -210,7 +211,7 @@ export const VoiceUserMenu: Component = () => {
                 class={appMenuItemDefault}
                 onClick={() => setStreamWatching(tg().userId, !!voice.unwatched[tg().userId])}
               >
-                <i class={`fa-solid ${voice.unwatched[tg().userId] ? 'fa-eye' : 'fa-eye-slash'} ${appMenuIcon}`} aria-hidden="true" />
+                <Icon class={`fa-solid ${voice.unwatched[tg().userId] ? 'fa-eye' : 'fa-eye-slash'} ${appMenuIcon}`} aria-hidden="true" />
                 {voice.unwatched[tg().userId] ? t('voice.watchStream') : t('voice.stopWatching')}
               </button>
             </Show>
@@ -224,7 +225,7 @@ export const VoiceUserMenu: Component = () => {
                   disabled={busy()}
                   onClick={() => void run(() => serverMute(tg().spaceId!, tg().userId, !state()?.mute))}
                 >
-                  <i class={`fa-solid fa-microphone-slash ${appMenuIcon}`} aria-hidden="true" />
+                  <Icon class={`fa-solid fa-microphone-slash ${appMenuIcon}`} aria-hidden="true" />
                   {state()?.mute ? t('voice.menu.serverUnmute') : t('voice.menu.serverMute')}
                 </button>
               </Show>
@@ -236,24 +237,24 @@ export const VoiceUserMenu: Component = () => {
                   disabled={busy()}
                   onClick={() => void run(() => serverDeafen(tg().spaceId!, tg().userId, !state()?.deaf))}
                 >
-                  <i class={`fa-solid fa-volume-xmark ${appMenuIcon}`} aria-hidden="true" />
+                  <Icon class={`fa-solid fa-volume-xmark ${appMenuIcon}`} aria-hidden="true" />
                   {state()?.deaf ? t('voice.menu.serverUndeafen') : t('voice.menu.serverDeafen')}
                 </button>
               </Show>
               <Show when={perms().moveMembers && otherVoiceRooms().length > 0}>
                 <button type="button" role="menuitem" aria-expanded={moveOpen()} class={`${appMenuItemDefault} justify-between`} onClick={() => setMoveOpen((o) => !o)}>
                   <span class="flex min-w-0 flex-1 items-center gap-2.5">
-                    <i class={`fa-solid fa-arrow-right-arrow-left ${appMenuIcon}`} aria-hidden="true" />
+                    <Icon class={`fa-solid fa-arrow-right-arrow-left ${appMenuIcon}`} aria-hidden="true" />
                     {t('voice.menu.move')}
                   </span>
-                  <i class={`fa-solid fa-chevron-right text-xs text-muted-foreground transition-transform ${moveOpen() ? 'rotate-90' : ''}`} aria-hidden="true" />
+                  <Icon class={`fa-solid fa-chevron-right text-xs text-muted-foreground transition-transform ${moveOpen() ? 'rotate-90' : ''}`} aria-hidden="true" />
                 </button>
                 <Show when={moveOpen()}>
                   <div class="my-1 max-h-48 space-y-0.5 overflow-y-auto rounded-xl bg-muted/25 p-1">
                     <For each={otherVoiceRooms()}>
                       {(r) => (
                         <button type="button" role="menuitem" class={appMenuItemDefault} disabled={busy()} onClick={() => void run(() => moveMember(tg().spaceId!, tg().userId, r.id))}>
-                          <i class={`fa-solid fa-volume-high ${appMenuIcon}`} aria-hidden="true" />
+                          <Icon class={`fa-solid fa-volume-high ${appMenuIcon}`} aria-hidden="true" />
                           <span class="truncate">{r.name}</span>
                         </button>
                       )}
@@ -263,7 +264,7 @@ export const VoiceUserMenu: Component = () => {
               </Show>
               <Show when={perms().moveMembers}>
                 <button type="button" role="menuitem" class={appMenuItemDanger} disabled={busy()} onClick={() => void run(() => disconnectMember(tg().spaceId!, tg().userId))}>
-                  <i class={`fa-solid fa-phone-slash ${appMenuIcon}`} aria-hidden="true" />
+                  <Icon class={`fa-solid fa-phone-slash ${appMenuIcon}`} aria-hidden="true" />
                   {t('voice.menu.disconnect')}
                 </button>
               </Show>

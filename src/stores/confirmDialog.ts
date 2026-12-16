@@ -15,7 +15,7 @@ export interface ConfirmDialogOptions {
   cancelLabel?: string;
   /** `danger` paints the confirm button red and shows a warning chip. */
   tone?: 'default' | 'danger';
-  /** Font Awesome class for the chip; defaults per tone. */
+  /** Shared icon name for the chip; defaults per tone. */
   icon?: string;
   /**
    * A notice rather than a question: only the confirm button is shown (label it with

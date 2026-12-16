@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createResource, onCleanup } from 'solid-js';
 import { createMediaPlayer } from './createMediaPlayer';
@@ -100,9 +101,9 @@ export const VoiceMessagePlayer: Component<VoiceMessagePlayerProps> = (props) =>
       >
         <Show
           when={!(player.waiting() && player.playing())}
-          fallback={<i class="fa-solid fa-circle-notch animate-spin text-sm" aria-hidden="true" />}
+          fallback={<Icon class="fa-solid fa-circle-notch animate-spin text-sm" aria-hidden="true" />}
         >
-          <i
+          <Icon
             class={`fa-solid ${player.playing() ? 'fa-pause' : player.ended() ? 'fa-rotate-left' : 'fa-play'} ${
               player.playing() || player.ended() ? '' : 'ms-0.5'
             } text-sm`}
@@ -182,7 +183,7 @@ export const VoiceMessagePlayer: Component<VoiceMessagePlayerProps> = (props) =>
           aria-label={props.filename ? t('attachments.downloadNamed', { name: props.filename }) : t('attachments.download')}
           title={t('attachments.download')}
         >
-          <i class="fa-solid fa-download text-sm" aria-hidden="true" />
+          <Icon class="fa-solid fa-download text-sm" aria-hidden="true" />
         </a>
       </Show>
       {props.children}

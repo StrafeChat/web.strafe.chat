@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { ApiError } from '../api/ApiError';
@@ -136,7 +137,7 @@ export const FollowAnnouncementDialog: Component = () => {
                       disabled={busy()}
                       data-follow-target={x.id}
                     >
-                      <i class="fa-solid fa-hashtag w-4 text-center text-sm text-muted-foreground" aria-hidden="true" />
+                      <Icon class="fa-solid fa-hashtag w-4 text-center text-sm text-muted-foreground" aria-hidden="true" />
                       <span class="min-w-0 flex-1">
                         <span class="block truncate text-sm">{x.name}</span>
                         <span class="block truncate text-xs text-muted-foreground">{x.space}</span>

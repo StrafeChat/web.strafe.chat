@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createSignal, on } from 'solid-js';
 import {
@@ -205,7 +206,7 @@ export const RoomBridgesPage: Component<Props> = (props) => {
 
       <Show when={props.encrypted && list().length > 0}>
         <div class="flex gap-2.5 rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5 text-sm text-foreground/90" role="note">
-          <i class="fa-solid fa-lock mt-0.5 text-muted-foreground" aria-hidden="true" />
+          <Icon class="fa-solid fa-lock mt-0.5 text-muted-foreground" aria-hidden="true" />
           <span>{t('bridges.manage.encryptedRoom')}</span>
         </div>
       </Show>
@@ -230,7 +231,7 @@ export const RoomBridgesPage: Component<Props> = (props) => {
               <div class="rounded-xl border border-border/70 bg-card/10" data-bridge-row={b.id}>
                 <div class="flex items-start gap-3 px-3 py-3">
                   <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted/60 text-muted-foreground">
-                    <i class={`${bridgePlatformIcon(b.platform)} text-base`} aria-hidden="true" />
+                    <Icon class={`${bridgePlatformIcon(b.platform)} text-base`} aria-hidden="true" />
                   </span>
                   <div class="min-w-0 flex-1">
                     <div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -265,7 +266,7 @@ export const RoomBridgesPage: Component<Props> = (props) => {
                       )}
                     </Show>
                     <p class="mt-0.5 text-xs text-muted-foreground">
-                      <i class="fa-solid fa-robot me-1 text-[10px]" aria-hidden="true" />
+                      <Icon class="fa-solid fa-robot me-1 text-[10px]" aria-hidden="true" />
                       {b.driver_name ? t('bridges.panel.runBy', { bot: b.driver_name }) : t('bridges.panel.runByBot')}
                       <Show when={b.created_at}>
                         {(when) => (
@@ -327,21 +328,21 @@ export const RoomBridgesPage: Component<Props> = (props) => {
                         fallback={
                           <Show when={b.state === 'paused' && b.state_reason !== 'driver_lost_permission'}>
                             <Button type="button" size="sm" variant="secondary" disabled={busy() || props.encrypted} onClick={() => void patch(b, { state: 'active' })}>
-                              <i class="fa-solid fa-play me-1.5 text-[10px]" aria-hidden="true" />
+                              <Icon class="fa-solid fa-play me-1.5 text-[10px]" aria-hidden="true" />
                               {t('bridges.manage.resume')}
                             </Button>
                           </Show>
                         }
                       >
                         <Button type="button" size="sm" variant="secondary" disabled={busy()} onClick={() => void patch(b, { state: 'paused' })}>
-                          <i class="fa-solid fa-pause me-1.5 text-[10px]" aria-hidden="true" />
+                          <Icon class="fa-solid fa-pause me-1.5 text-[10px]" aria-hidden="true" />
                           {t('bridges.manage.pause')}
                         </Button>
                       </Show>
                     </Show>
                     <Show when={props.canModerate}>
                       <Button type="button" size="sm" variant="outline" disabled={busy()} onClick={() => void toggleBlocks(b)} aria-expanded={openBlocks() === b.id}>
-                        <i class="fa-solid fa-user-slash me-1.5 text-[10px]" aria-hidden="true" />
+                        <Icon class="fa-solid fa-user-slash me-1.5 text-[10px]" aria-hidden="true" />
                         {t('bridges.manage.blocks')}
                       </Button>
                     </Show>
@@ -353,7 +354,7 @@ export const RoomBridgesPage: Component<Props> = (props) => {
                         data-bridge-remove
                         onClick={() => void remove(b)}
                       >
-                        <i class="fa-solid fa-trash me-1.5 text-[10px]" aria-hidden="true" />
+                        <Icon class="fa-solid fa-trash me-1.5 text-[10px]" aria-hidden="true" />
                         {t('bridges.manage.remove')}
                       </button>
                     </Show>

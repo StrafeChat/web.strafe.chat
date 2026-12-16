@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, onMount, Show } from 'solid-js';
 import { DISCOVER_TAGLINE_MAX, DISCOVER_TAGS_MAX, parseTags, type DiscoverListing, type ListingInput } from '../../api/discover';
@@ -116,7 +117,7 @@ export const DiscoverListingForm: Component<Props> = (props) => {
         <Show when={!props.blocked} fallback={<div class={`${settingsGroupFrame} text-sm text-muted-foreground`}>{props.blocked}</div>}>
           <div class={`${settingsGroupFrame} space-y-1`} data-discover-status={listing()?.status ?? 'none'}>
             <div class="flex items-center gap-2 text-sm font-medium text-foreground">
-              <i class={`fa-solid ${listing() ? STATUS_ICON[listing()!.status] : 'fa-circle text-muted-foreground'}`} aria-hidden="true" />
+              <Icon class={`fa-solid ${listing() ? STATUS_ICON[listing()!.status] : 'fa-circle text-muted-foreground'}`} aria-hidden="true" />
               {t(statusKey())}
             </div>
             <Show when={listing()}>

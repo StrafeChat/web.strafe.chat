@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, createUniqueId, For, onCleanup, Show } from 'solid-js';
 import { CheckboxBox } from './ui/Checkbox';
@@ -306,7 +307,7 @@ export const InviteSpaceModal: Component<InviteSpaceModalProps> = (props) => {
                 disabled={loading() || !code()}
                 data-autofocus
               >
-                <i class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'}`} aria-hidden="true" />
+                <Icon class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'}`} aria-hidden="true" />
                 {copied() ? t('common.copied') : t('common.copy')}
               </button>
             </div>
@@ -338,7 +339,7 @@ export const InviteSpaceModal: Component<InviteSpaceModalProps> = (props) => {
               class="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2.5 text-start"
               role="status"
             >
-              <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0 text-sm text-warning" aria-hidden="true" />
+              <Icon class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0 text-sm text-warning" aria-hidden="true" />
               <div class="min-w-0">
                 <p class="text-sm font-medium text-foreground">{t('invite.settingsChangedTitle')}</p>
                 <p class="mt-0.5 text-xs text-muted-foreground">{t('invite.settingsChangedBody')}</p>
@@ -358,7 +359,7 @@ export const InviteSpaceModal: Component<InviteSpaceModalProps> = (props) => {
             onClick={() => setFriendsOpen((open) => !open)}
           >
             <span class="flex min-w-0 items-center gap-2.5 text-sm font-medium text-foreground">
-              <i class="fa-solid fa-user-group text-xs text-muted-foreground" aria-hidden="true" />
+              <Icon class="fa-solid fa-user-group text-xs text-muted-foreground" aria-hidden="true" />
               <span class="truncate">{t('invite.sendToFriends')}</span>
               <Show when={selected().length > 0}>
                 <span class="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold tabular-nums text-primary-foreground">
@@ -366,7 +367,7 @@ export const InviteSpaceModal: Component<InviteSpaceModalProps> = (props) => {
                 </span>
               </Show>
             </span>
-            <i
+            <Icon
               class={`fa-solid ${friendsOpen() ? 'fa-chevron-up' : 'fa-chevron-down'} text-xs text-muted-foreground`}
               aria-hidden="true"
             />
@@ -449,7 +450,7 @@ export const InviteSpaceModal: Component<InviteSpaceModalProps> = (props) => {
                     loading={sending()}
                     onClick={() => void sendToSelected()}
                   >
-                    <i class="fa-solid fa-paper-plane text-xs" aria-hidden="true" />
+                    <Icon class="fa-solid fa-paper-plane text-xs" aria-hidden="true" />
                     {sending() ? t('invite.sending') : t('invite.send')}
                   </Button>
                 </div>
@@ -466,7 +467,7 @@ export const InviteSpaceModal: Component<InviteSpaceModalProps> = (props) => {
               onClick={handleRegenerate}
               disabled={loading() || sending()}
             >
-              <i class="fa-solid fa-rotate text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-rotate text-xs" aria-hidden="true" />
               {t('invite.regenerate')}
             </Button>
             <Button type="button" variant="outline" onClick={handleClose} disabled={loading() || sending()}>

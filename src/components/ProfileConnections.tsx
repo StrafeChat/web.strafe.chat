@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createSignal, For, Show } from 'solid-js';
 import type { ShownConnection } from '../api/connections';
@@ -52,10 +53,10 @@ export const ProfileConnections: Component<{ userId: string | undefined; compact
                     title={describe(c)}
                     onClick={() => open(c)}
                   >
-                    <i class={`${connectionIcon(c.provider)} text-[13px]`} aria-hidden="true" />
+                    <Icon class={`${connectionIcon(c.provider)} text-[13px]`} aria-hidden="true" />
                     <span class="truncate">{c.name}</span>
                     <Show when={c.verified}>
-                      <i class="fa-solid fa-circle-check text-[11px] text-primary" aria-label={t('connections.verified')} />
+                      <Icon class="fa-solid fa-circle-check text-[11px] text-primary" aria-label={t('connections.verified')} />
                     </Show>
                   </button>
                 )}
@@ -67,7 +68,7 @@ export const ProfileConnections: Component<{ userId: string | undefined; compact
             <For each={list()}>
               {(c) => (
                 <div class="flex items-center gap-3 rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
-                  <i class={`${connectionIcon(c.provider)} w-5 text-center text-base text-muted-foreground`} aria-hidden="true" />
+                  <Icon class={`${connectionIcon(c.provider)} w-5 text-center text-base text-muted-foreground`} aria-hidden="true" />
                   <div class="min-w-0 flex-1">
                     <Show when={c.url} fallback={<p class="truncate text-sm font-medium text-foreground">{c.name}</p>}>
                       <button type="button" class="max-w-full truncate text-start text-sm font-medium text-foreground hover:underline" onClick={() => open(c)}>
@@ -78,9 +79,9 @@ export const ProfileConnections: Component<{ userId: string | undefined; compact
                   </div>
                   <Show
                     when={c.verified}
-                    fallback={<i class="fa-solid fa-triangle-exclamation text-sm text-warning" title={t('connections.notVerified')} aria-label={t('connections.notVerified')} />}
+                    fallback={<Icon class="fa-solid fa-triangle-exclamation text-sm text-warning" title={t('connections.notVerified')} aria-label={t('connections.notVerified')} />}
                   >
-                    <i class="fa-solid fa-circle-check text-sm text-primary" title={describe(c)} aria-label={t('connections.verified')} />
+                    <Icon class="fa-solid fa-circle-check text-sm text-primary" title={describe(c)} aria-label={t('connections.verified')} />
                   </Show>
                 </div>
               )}

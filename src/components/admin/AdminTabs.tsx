@@ -1,9 +1,10 @@
+import { Icon } from '../ui/Icon';
 import { For, Show } from 'solid-js';
 import type { JSX } from 'solid-js';
 
 export interface AdminTabItem<T extends string> {
   id: T;
-  /** Full Font Awesome class, e.g. `fa-solid fa-users`. */
+  /** Strafe Solid name or a compatible shared icon string. */
   icon: string;
   label: string;
   /** Optional badge, e.g. the number of open reports. Hidden when zero/undefined. */
@@ -40,7 +41,7 @@ export function AdminTabs<T extends string>(props: AdminTabsProps<T>): JSX.Eleme
               data-admin-tab={item.id}
               onClick={() => props.onChange(item.id)}
             >
-              <i
+              <Icon
                 class={`fa-solid ${item.icon} text-[13px] transition-transform duration-200 ${
                   active() ? 'scale-110 text-primary' : 'group-hover:scale-110'
                 }`}
@@ -105,7 +106,7 @@ export function AdminFilterTabs<T extends string>(props: AdminFilterTabsProps<T>
               data-admin-filter-tab={item.id}
               onClick={() => props.onChange(item.id)}
             >
-              <i
+              <Icon
                 class={`fa-solid ${item.icon} text-xs transition-transform duration-200 ${
                   active() ? 'scale-110 text-primary' : 'group-hover:scale-110'
                 }`}

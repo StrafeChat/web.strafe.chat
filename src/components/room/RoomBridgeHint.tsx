@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show, createEffect, createMemo, createSignal } from 'solid-js';
 import { activeRoomBridges, ensureAccountBridgeConsent, ensureSpaceBridgeConsent, myBridgeConsentIn } from '../../stores/bridges';
@@ -72,7 +73,7 @@ export const RoomBridgeHint: Component<{ spaceId: string | undefined; roomId: st
   return (
     <Show when={show()}>
       <div class="pointer-events-auto flex items-center gap-2 px-3 pb-1.5 pt-0.5 text-xs text-muted-foreground" role="note" data-bridge-hint={consent()}>
-        <i class="fa-solid fa-bridge shrink-0 text-[11px] text-muted-foreground" aria-hidden="true" />
+        <Icon class="fa-solid fa-bridge shrink-0 text-[11px] text-muted-foreground" aria-hidden="true" />
         <p class="min-w-0 flex-1 leading-snug">
           {consent() === 'allow'
             ? t('bridges.hint.copied', { platforms: platforms() })
@@ -99,7 +100,7 @@ export const RoomBridgeHint: Component<{ spaceId: string | undefined; roomId: st
             if (k) remember(k);
           }}
         >
-          <i class="fa-solid fa-xmark text-[11px]" aria-hidden="true" />
+          <Icon class="fa-solid fa-xmark text-[11px]" aria-hidden="true" />
         </button>
       </div>
     </Show>

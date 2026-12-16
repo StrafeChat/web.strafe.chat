@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, onCleanup, onMount, For, Show, Switch, Match } from 'solid-js';
 import QRCode from 'qrcode';
@@ -154,7 +155,7 @@ const RecoveryCodesDialog: Component<{ codes: string[]; onClose: () => void }> =
           <For each={props.codes}>{(code) => <div class="text-center">{code}</div>}</For>
         </div>
         <Button type="button" variant="outline" class="w-full" onClick={copyAll}>
-          <i class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'} mr-2`} aria-hidden="true" />
+          <Icon class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'} mr-2`} aria-hidden="true" />
           {copied() ? t('settings.security.recoveryCodes.copied') : t('settings.security.recoveryCodes.copyAll')}
         </Button>
         <Button type="button" class="w-full" onClick={props.onClose}>
@@ -420,7 +421,7 @@ export const SecuritySettingsPage: Component = () => {
             <h3 class={settingsSectionTitle}>{t('settings.security.email.sectionTitle')}</h3>
             <div class={`${settingsRowShell} flex-wrap`}>
               <div class={settingsRowIcon}>
-                <i class="fa-solid fa-envelope" aria-hidden="true" />
+                <Icon class="fa-solid fa-envelope" aria-hidden="true" />
               </div>
               <div class="min-w-0 flex-1 basis-48">
                 {/* Wrap rather than truncate: the address is the one thing this row is about,
@@ -473,7 +474,7 @@ export const SecuritySettingsPage: Component = () => {
               {(pending) => (
                 <div class={`${settingsRowShell} flex-wrap`}>
                   <div class={settingsRowIcon}>
-                    <i class="fa-solid fa-clock" aria-hidden="true" />
+                    <Icon class="fa-solid fa-clock" aria-hidden="true" />
                   </div>
                   <div class="min-w-0 flex-1 basis-48">
                     <p class="text-sm font-medium text-foreground">{t('settings.security.email.pending.title')}</p>
@@ -527,7 +528,7 @@ export const SecuritySettingsPage: Component = () => {
               <h3 class={settingsSectionTitle}>{t('settings.security.totp.sectionTitle')}</h3>
               <div class={settingsRowShell}>
                 <div class={settingsRowIcon}>
-                  <i class="fa-solid fa-mobile-screen-button" aria-hidden="true" />
+                  <Icon class="fa-solid fa-mobile-screen-button" aria-hidden="true" />
                 </div>
                 <div class="min-w-0 flex-1">
                   <p class="text-sm font-medium text-foreground">{t('settings.security.totp.rowTitle')}</p>
@@ -558,7 +559,7 @@ export const SecuritySettingsPage: Component = () => {
                     hides passkeys on desktop for the same reason). Listing and removing still work. */}
                 <Show when={webauthnSupported() && !isDesktop()}>
                   <Button size="sm" variant="outline" loading={passkeyBusy()} onClick={() => void handleAddPasskey()}>
-                    <i class="fa-solid fa-plus mr-1.5 text-xs" aria-hidden="true" />
+                    <Icon class="fa-solid fa-plus mr-1.5 text-xs" aria-hidden="true" />
                     {t('settings.security.passkeys.add')}
                   </Button>
                 </Show>
@@ -578,7 +579,7 @@ export const SecuritySettingsPage: Component = () => {
                     {(cred) => (
                       <div class={settingsRowShell}>
                         <div class={settingsRowIcon}>
-                          <i class="fa-solid fa-passport" aria-hidden="true" />
+                          <Icon class="fa-solid fa-passport" aria-hidden="true" />
                         </div>
                         <div class="min-w-0 flex-1">
                           <p class="truncate text-sm font-medium text-foreground">{cred.name}</p>
@@ -605,7 +606,7 @@ export const SecuritySettingsPage: Component = () => {
                 <h3 class={settingsSectionTitle}>{t('settings.security.recoveryCodes.sectionTitle')}</h3>
                 <div class={settingsRowShell}>
                   <div class={settingsRowIcon}>
-                    <i class="fa-solid fa-key" aria-hidden="true" />
+                    <Icon class="fa-solid fa-key" aria-hidden="true" />
                   </div>
                   <div class="min-w-0 flex-1">
                     <p class="text-sm font-medium text-foreground">{t('settings.security.recoveryCodes.rowTitle')}</p>
@@ -628,7 +629,7 @@ export const SecuritySettingsPage: Component = () => {
         <h3 class={settingsSectionTitle}>{t('settings.security.deleteAccount.sectionTitle')}</h3>
         <div class={`${settingsRowShell} flex-wrap`}>
           <div class={settingsRowIcon}>
-            <i class="fa-solid fa-user-xmark text-destructive" aria-hidden="true" />
+            <Icon class="fa-solid fa-user-xmark text-destructive" aria-hidden="true" />
           </div>
           <div class="min-w-0 flex-1">
             <p class="text-sm font-medium text-foreground">{t('settings.security.deleteAccount.rowTitle')}</p>

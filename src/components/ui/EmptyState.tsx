@@ -1,9 +1,10 @@
+import { Icon } from './Icon';
 import type { Component, JSX } from 'solid-js';
 import { Show } from 'solid-js';
 import { appEmptyState, appEmptyStateBody, appEmptyStateIcon, appEmptyStateTitle } from '../../theme/appChrome';
 
 export interface EmptyStateProps {
-  /** Full Font Awesome class, e.g. `fa-solid fa-user-group`. */
+  /** Strafe Solid name or a compatible shared icon string. */
   icon: string;
   title?: string;
   body?: string;
@@ -20,7 +21,7 @@ export const EmptyState: Component<EmptyStateProps> = (props) => (
     when={props.size === 'page'}
     fallback={
       <div class={`${appEmptyState} ${props.class ?? ''}`}>
-        <i class={`${props.icon} ${appEmptyStateIcon}`} aria-hidden="true" />
+        <Icon class={`${props.icon} ${appEmptyStateIcon}`} aria-hidden="true" />
         <Show when={props.title}>
           <p class={appEmptyStateTitle}>{props.title}</p>
         </Show>
@@ -37,7 +38,7 @@ export const EmptyState: Component<EmptyStateProps> = (props) => (
       } ${props.class ?? ''}`}
     >
       <div class="mb-5 flex size-20 items-center justify-center rounded-full bg-muted/40 text-muted-foreground/70">
-        <i class={`${props.icon} text-3xl`} aria-hidden="true" />
+        <Icon class={`${props.icon} text-3xl`} aria-hidden="true" />
       </div>
       <Show when={props.title}>
         <h2 class="mb-2 text-xl font-semibold text-foreground">{props.title}</h2>

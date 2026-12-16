@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js';
 import { setScreenShareEnabled, voice } from '../../stores/voice';
@@ -68,7 +69,7 @@ const PortalOption: Component<{
     class={`${sourceTile} items-start gap-1 px-3 py-2.5 ${props.selected ? sourceOn : sourceOff}`}
     onClick={() => props.onSelect()}
   >
-    <i class={`fa-solid ${props.icon} text-base ${props.selected ? 'text-primary' : ''}`} aria-hidden="true" />
+    <Icon class={`fa-solid ${props.icon} text-base ${props.selected ? 'text-primary' : ''}`} aria-hidden="true" />
     <span class="text-sm font-medium text-foreground">{props.label}</span>
     <span class="text-[11px] leading-snug text-muted-foreground">{props.detail}</span>
   </button>
@@ -100,7 +101,7 @@ const SourceGroup: Component<{
                 <Show
                   when={source.thumbnail}
                   fallback={
-                    <i
+                    <Icon
                       class={`fa-solid ${source.kind === 'screen' ? 'fa-display' : 'fa-window-maximize'} text-lg text-white/40`}
                       aria-hidden="true"
                     />
@@ -272,7 +273,7 @@ export const ScreenShareDialog: Component = () => {
                 when={sources()}
                 fallback={
                   <p class="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground" role="status">
-                    <i class="fa-solid fa-circle-notch animate-spin" aria-hidden="true" />
+                    <Icon class="fa-solid fa-circle-notch animate-spin" aria-hidden="true" />
                     {t('voice.screenShare.loadingSources')}
                   </p>
                 }
@@ -405,7 +406,7 @@ export const ScreenShareDialog: Component = () => {
               {t('common.cancel')}
             </Button>
             <Button loading={busy()} disabled={busy() || (picking() && !chosen())} onClick={() => void share()}>
-              <i class="fa-solid fa-display text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-display text-xs" aria-hidden="true" />
               {t('voice.shareScreen')}
             </Button>
           </div>

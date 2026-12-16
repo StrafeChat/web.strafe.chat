@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import { isTouchKeyboard, returnSends } from '../../lib/touchInput';
 import { recordMediaDimensions } from '../../lib/mediaDimensions';
 import type { Component } from 'solid-js';
@@ -631,7 +632,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
         fallback={
           <div class={`shrink-0 px-4 pt-2 max-md:px-2 ${appearance.typingBelowComposer ? '' : 'pb-3 max-md:pb-1'}`}>
             <div class={`pointer-events-auto flex min-h-11 items-center gap-2.5 border border-border px-4 py-3 text-sm text-muted-foreground ${appComposerCard} ${appComposerStrip}`}>
-              <i class="fa-solid fa-lock text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-lock text-xs" aria-hidden="true" />
               {props.noSendMessage}
             </div>
           </div>
@@ -666,19 +667,19 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
         >
           <Show when={dragDepth() > 0}>
             <div class="pointer-events-none absolute inset-x-4 inset-y-0 z-20 flex items-center justify-center rounded-lg border-2 border-dashed border-primary bg-primary/10 text-sm font-medium text-primary">
-              <i class="fa-solid fa-paperclip me-2" aria-hidden="true" />
+              <Icon class="fa-solid fa-paperclip me-2" aria-hidden="true" />
               {t('composer.dropFiles')}
             </div>
           </Show>
           <Show when={props.attachmentError}>
             <p class="mb-1.5 flex items-center gap-1.5 text-xs text-destructive">
-              <i class="fa-solid fa-circle-exclamation" aria-hidden="true" />
+              <Icon class="fa-solid fa-circle-exclamation" aria-hidden="true" />
               {props.attachmentError}
             </p>
           </Show>
           <Show when={voiceError()}>
             <p class="mb-1.5 flex items-center gap-1.5 text-xs text-destructive">
-              <i class="fa-solid fa-circle-exclamation" aria-hidden="true" />
+              <Icon class="fa-solid fa-circle-exclamation" aria-hidden="true" />
               {voiceError()}
             </p>
           </Show>
@@ -696,7 +697,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={() => fileInputEl?.click()}
               >
-                <i class="fa-solid fa-plus text-lg" aria-hidden="true" />
+                <Icon class="fa-solid fa-plus text-lg" aria-hidden="true" />
               </button>
             </Show>
             <div class={`relative min-w-0 flex-1 ${appComposerCard} max-md:rounded-3xl`}>
@@ -740,7 +741,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                                   <Show
                                     when={kind === 'video' && att.previewUrl}
                                     fallback={
-                                      <i class={`fa-solid ${fileIcon(att.file.type, att.file.name)} text-2xl text-muted-foreground`} aria-hidden="true" />
+                                      <Icon class={`fa-solid ${fileIcon(att.file.type, att.file.name)} text-2xl text-muted-foreground`} aria-hidden="true" />
                                     }
                                   >
                                     <video src={att.previewUrl} muted class="size-full object-cover" />
@@ -770,7 +771,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
               <Show when={props.editMode}>
                 {(edit) => (
                   <div class={`flex min-h-11 items-center gap-2 rounded-t-3xl border border-b-0 border-input px-3 text-sm ${appComposerStrip}`}>
-                    <i class="fa-solid fa-pencil text-muted-foreground" aria-hidden="true" />
+                    <Icon class="fa-solid fa-pencil text-muted-foreground" aria-hidden="true" />
                     <span class="min-w-0 flex-1 text-muted-foreground">{t('messages.actions.edit')}</span>
                     <IconButton size="lg" icon="fa-solid fa-xmark" label={t('common.cancel')} onClick={() => edit().onCancel()} />
                   </div>
@@ -783,7 +784,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                       hasAttachments() ? 'border-t-0' : 'rounded-t-lg'
                     }`}
                   >
-                    <i class="fa-solid fa-reply shrink-0 -scale-x-100 text-[11px] text-muted-foreground" aria-hidden="true" />
+                    <Icon class="fa-solid fa-reply shrink-0 -scale-x-100 text-[11px] text-muted-foreground" aria-hidden="true" />
                     <span class="shrink-0 text-muted-foreground">{t('composer.replyingTo')}</span>
                     <span
                       class={`shrink-0 font-semibold ${reply().colorHex ? '' : 'text-foreground'}`}
@@ -962,7 +963,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                   title={props.editMode ? t('common.save') : t('common.send')}
                   aria-label={props.editMode ? t('common.save') : t('common.send')}
                 >
-                  <i class={`fa-solid ${props.editMode ? 'fa-check' : 'fa-paper-plane'} text-sm`} aria-hidden="true" />
+                  <Icon class={`fa-solid ${props.editMode ? 'fa-check' : 'fa-paper-plane'} text-sm`} aria-hidden="true" />
                 </button>
               }
             >
@@ -975,7 +976,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={() => void beginRecording()}
               >
-                <i class="fa-solid fa-microphone text-base" aria-hidden="true" />
+                <Icon class="fa-solid fa-microphone text-base" aria-hidden="true" />
               </button>
             </Show>
             {/* Desktop: a floating card, portaled to <body> and positioned above the toggle
@@ -1051,14 +1052,14 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                         </Show>
                         <Show when={c.kind === 'channel'}>
                           <span class="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
-                            <i class="fa-solid fa-hashtag text-xs" aria-hidden="true" />
+                            <Icon class="fa-solid fa-hashtag text-xs" aria-hidden="true" />
                           </span>
                           <span class="truncate">{c.label}</span>
                           <span class="truncate text-xs text-muted-foreground">{t('composer.room')}</span>
                         </Show>
                         <Show when={c.kind === 'special'}>
                           <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
-                            <i class="fa-solid fa-at text-[11px]" aria-hidden="true" />
+                            <Icon class="fa-solid fa-at text-[11px]" aria-hidden="true" />
                           </span>
                           <span class="truncate">@{c.label}</span>
                           <span class="truncate text-xs text-muted-foreground">

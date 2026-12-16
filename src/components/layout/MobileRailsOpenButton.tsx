@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
 import { isMdViewport, mobileNavFocus, openMobileRails } from '../../stores/mobileShellLayout';
@@ -12,7 +13,7 @@ export const MobileRailsOpenButton: Component = () => (
       aria-label={t('nav.showRails')}
       onClick={() => openMobileRails()}
     >
-      <i class="fa-solid fa-bars" />
+      <Icon class="fa-solid fa-bars" />
     </button>
   </Show>
 );

@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createSignal } from 'solid-js';
 import type { Embed, EmbedImage } from '../../api/messages';
@@ -400,13 +401,13 @@ const ExternalImageGate: Component<{ url: string; thumb?: boolean; onLoad: () =>
             aria-label={`${t('messages.embed.loadImage')}: ${t('messages.embed.externalImage', { host: host() })}. ${t('messages.embed.externalImageWarning')}`}
             onClick={() => props.onLoad()}
           >
-            <i class="fa-solid fa-image" aria-hidden="true" />
+            <Icon class="fa-solid fa-image" aria-hidden="true" />
             <span class="max-w-full truncate px-1 text-[10px]">{host()}</span>
           </button>
         }
       >
         <div class="flex max-w-sm items-center gap-3 rounded border border-dashed border-border bg-muted/20 p-3">
-          <i class="fa-solid fa-image shrink-0 text-lg text-muted-foreground" aria-hidden="true" />
+          <Icon class="fa-solid fa-image shrink-0 text-lg text-muted-foreground" aria-hidden="true" />
           <div class="min-w-0 flex-1">
             <div class="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{t('messages.embed.externalImage', { host: host() })}</div>
             <div class="text-xs text-muted-foreground">{t('messages.embed.externalImageWarning')}</div>

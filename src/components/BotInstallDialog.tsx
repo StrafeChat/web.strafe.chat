@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createResource, createSignal, For, on, Show } from 'solid-js';
 import { authorize, getAuthorizeInfo, type AuthorizeInfo, type InstallTarget } from '../api/developers';
@@ -152,7 +153,7 @@ export const BotInstallDialog: Component = () => {
       <div class="relative mb-3">
         <MessageAvatar name={botName()} avatar={d.bot?.avatar || d.application.icon} user={d.bot ?? d.application.id} class="size-16 text-xl" />
         <span class="absolute -bottom-1 -end-1 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-popover">
-          <i class="fa-solid fa-robot text-[10px]" aria-hidden="true" />
+          <Icon class="fa-solid fa-robot text-[10px]" aria-hidden="true" />
         </span>
       </div>
       <h2 id="bot-install-title" class="text-lg font-semibold leading-snug text-foreground" data-bot-install-title>
@@ -181,7 +182,7 @@ export const BotInstallDialog: Component = () => {
                   when={info.state === 'errored'}
                   fallback={<span class="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-label={t('common.loading')} />}
                 >
-                  <i class="fa-solid fa-triangle-exclamation text-2xl text-destructive" aria-hidden="true" />
+                  <Icon class="fa-solid fa-triangle-exclamation text-2xl text-destructive" aria-hidden="true" />
                   <p class="text-sm text-foreground" data-bot-install-error>
                     {describeAuthorizeError(info.error)}
                   </p>
@@ -307,7 +308,7 @@ export const BotInstallDialog: Component = () => {
                 <Show when={step() === 'done'}>
                   <div class="flex flex-col items-center text-center" data-bot-install-done>
                     <span class="mb-3 flex size-12 items-center justify-center rounded-full bg-success/15 text-success">
-                      <i class="fa-solid fa-check text-xl" aria-hidden="true" />
+                      <Icon class="fa-solid fa-check text-xl" aria-hidden="true" />
                     </span>
                     <p class="text-sm text-muted-foreground">{t('botInstall.addedBody', { bot: botName(), space: target()?.name ?? '' })}</p>
                   </div>
@@ -332,7 +333,7 @@ export const BotInstallDialog: Component = () => {
                   </Show>
                   <Show when={step() === 'permissions'}>
                     <Button variant="ghost" onClick={() => setStep('space')} disabled={busy() || locked()} class={locked() ? 'hidden' : ''}>
-                      <i class="fa-solid fa-chevron-left text-xs rtl:rotate-180" aria-hidden="true" /> {t('common.back')}
+                      <Icon class="fa-solid fa-chevron-left text-xs rtl:rotate-180" aria-hidden="true" /> {t('common.back')}
                     </Button>
                     <Button onClick={() => void install()} loading={busy()} data-bot-install-add>
                       {t('oauth.authorizeBot')}

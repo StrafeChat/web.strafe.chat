@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createMemo, createSignal, onMount } from 'solid-js';
 import { setAccountBridgeConsent } from '../../api/bridges';
@@ -73,7 +74,7 @@ export const PrivacySettingsPage: Component = () => {
         <div class={settingsGroupFrame}>
           <div class={settingsRowShell}>
             <div class={settingsRowIcon}>
-              <i class="fa-solid fa-bridge text-sm" aria-hidden="true" />
+              <Icon class="fa-solid fa-bridge text-sm" aria-hidden="true" />
             </div>
             <div class="min-w-0 flex-1">
               <p class="text-[15px] font-semibold text-foreground">{t('privacy.bridges.allow')}</p>
@@ -121,7 +122,7 @@ export const PrivacySettingsPage: Component = () => {
                       {t('privacy.bridges.bridgedWith', { platforms: x.platforms })} · {overrideLabel(x.space.id)}
                     </p>
                   </div>
-                  <i class="fa-solid fa-chevron-right text-xs text-muted-foreground" aria-hidden="true" />
+                  <Icon class="fa-solid fa-chevron-right text-xs text-muted-foreground" aria-hidden="true" />
                 </button>
               )}
             </For>

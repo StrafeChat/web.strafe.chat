@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -156,11 +157,11 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
             onClick={(e) => toggleVoiceStats(e.currentTarget)}
           >
             <span class={`flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-semibold leading-tight ${statusTone()}`}>
-              <i class={`fa-solid ${qualityIcon()} shrink-0 text-[11px]`} aria-hidden="true" />
+              <Icon class={`fa-solid ${qualityIcon()} shrink-0 text-[11px]`} aria-hidden="true" />
               <span class="truncate">{statusText()}</span>
             </span>
             <Show when={s().encrypted}>
-              <i class="fa-solid fa-lock shrink-0 text-[9px] text-primary/80" aria-hidden="true" title={t('voice.e2ee')} />
+              <Icon class="fa-solid fa-lock shrink-0 text-[9px] text-primary/80" aria-hidden="true" title={t('voice.e2ee')} />
             </Show>
             <Show when={elapsed()}>
               <span
@@ -194,12 +195,12 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
           title={`${roomName()} / ${spaceName()}`}
           onClick={() => navigate(href())}
         >
-          <i class={`fa-solid ${s().spaceId ? 'fa-volume-high' : 'fa-phone'} shrink-0 text-[10px] text-muted-foreground/70`} aria-hidden="true" />
+          <Icon class={`fa-solid ${s().spaceId ? 'fa-volume-high' : 'fa-phone'} shrink-0 text-[10px] text-muted-foreground/70`} aria-hidden="true" />
           <span class="min-w-0 flex-1 truncate">
             <span class="font-medium text-foreground/90 group-hover:text-foreground">{roomName()}</span>{' '}
             <span class="text-muted-foreground/60">/ {spaceName()}</span>
           </span>
-          <i class="fa-solid fa-chevron-right shrink-0 text-[9px] text-muted-foreground/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          <Icon class="fa-solid fa-chevron-right shrink-0 text-[9px] text-muted-foreground/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </button>
 
         {/* Who is in it. Speaking rings come from the same active-speaker data as the tiles. */}
@@ -247,7 +248,7 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
             title={s().camera ? t('voice.cameraOff') : t('voice.cameraOn')}
             onClick={toggleCamera}
           >
-            <i class={`fa-solid ${s().camera ? 'fa-video' : 'fa-video-slash'} text-[11px]`} aria-hidden="true" />
+            <Icon class={`fa-solid ${s().camera ? 'fa-video' : 'fa-video-slash'} text-[11px]`} aria-hidden="true" />
             <span class="truncate">{t('voice.dockCamera')}</span>
           </button>
           <button
@@ -258,7 +259,7 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
             title={s().screen ? t('voice.stopSharing') : t('voice.shareScreen')}
             onClick={() => (s().screen ? void setScreenShareEnabled(false) : openScreenShareDialog())}
           >
-            <i class="fa-solid fa-display text-[11px]" aria-hidden="true" />
+            <Icon class="fa-solid fa-display text-[11px]" aria-hidden="true" />
             <span class="truncate">{t('voice.dockScreen')}</span>
           </button>
         </div>

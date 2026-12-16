@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createSignal } from 'solid-js';
 import { listReactors, type MessageReaction, type Reactor } from '../../api/messages';
@@ -176,7 +177,7 @@ export const MessageReactions: Component<{
               add()(e.currentTarget);
             }}
           >
-            <i class="fa-regular fa-face-smile text-[13px]" aria-hidden="true" />
+            <Icon class="fa-regular fa-face-smile text-[13px]" aria-hidden="true" />
           </button>
         </Tooltip>
       )}

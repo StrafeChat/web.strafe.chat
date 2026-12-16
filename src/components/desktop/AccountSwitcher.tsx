@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, For, Show } from 'solid-js';
 import { MessageAvatar } from '../messageList/MessageAvatar';
@@ -51,9 +52,9 @@ export const DesktopAccountSection: Component<{ onClose: () => void }> = (props)
   return (
     <div class="border-t border-border/70 px-2 py-2">
       <button type="button" aria-expanded={open()} class={rowClass} onClick={() => setOpen((o) => !o)}>
-        <i class="fa-solid fa-user-group w-4 text-center text-muted-foreground" aria-hidden="true" />
+        <Icon class="fa-solid fa-user-group w-4 text-center text-muted-foreground" aria-hidden="true" />
         {t('desktop.accounts.switch')}
-        <i
+        <Icon
           class={`fa-solid fa-chevron-right ms-auto text-xs text-muted-foreground transition-transform ${open() ? 'rotate-90' : ''}`}
           aria-hidden="true"
         />
@@ -84,7 +85,7 @@ export const DesktopAccountSection: Component<{ onClose: () => void }> = (props)
                       </Show>
                     </span>
                     <Show when={active()}>
-                      <i class="fa-solid fa-check text-xs text-primary" aria-hidden="true" />
+                      <Icon class="fa-solid fa-check text-xs text-primary" aria-hidden="true" />
                     </Show>
                   </button>
                   <Show when={!active()}>
@@ -105,7 +106,7 @@ export const DesktopAccountSection: Component<{ onClose: () => void }> = (props)
             onClick={() => void beginAddDesktopAccount()}
           >
             <span class="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground">
-              <i class="fa-solid fa-plus text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-plus text-xs" aria-hidden="true" />
             </span>
             {t('desktop.accounts.add')}
           </button>
@@ -119,7 +120,7 @@ export const DesktopAccountSection: Component<{ onClose: () => void }> = (props)
         aria-busy={signingOut()}
         onClick={() => void signOut()}
       >
-        <i
+        <Icon
           class={`fa-solid ${signingOut() ? 'fa-circle-notch animate-spin' : 'fa-right-from-bracket'} w-4 text-center`}
           aria-hidden="true"
         />

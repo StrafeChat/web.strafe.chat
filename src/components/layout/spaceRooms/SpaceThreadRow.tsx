@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
 import { A } from '@solidjs/router';
@@ -52,10 +53,10 @@ export const SpaceThreadRow: Component<{
         </Show>
         <span class={`min-w-0 flex-1 truncate text-[13px] ${highlight() ? 'font-semibold text-foreground' : ''}`}>{props.room.name}</span>
         <Show when={props.room.thread?.locked}>
-          <i class="fa-solid fa-lock shrink-0 text-[9px] text-muted-foreground/70" aria-hidden="true" />
+          <Icon class="fa-solid fa-lock shrink-0 text-[9px] text-muted-foreground/70" aria-hidden="true" />
         </Show>
         <Show when={muted()}>
-          <i class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground/70" aria-hidden="true" />
+          <Icon class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground/70" aria-hidden="true" />
         </Show>
         <Show when={mentions() > 0 && !active()}>
           <span class="flex h-[16px] min-w-[16px] shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">

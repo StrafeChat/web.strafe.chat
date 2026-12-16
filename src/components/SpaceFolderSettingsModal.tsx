@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, untrack } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -327,14 +328,14 @@ export const SpaceFolderSettingsModal: Component<SpaceFolderSettingsModalProps> 
                 onClick={() => setIconMenuOpen((open) => !open)}
               >
                 <span class="flex size-7 shrink-0 items-center justify-center rounded-md border border-border/60 bg-muted/30 text-muted-foreground">
-                  <i class={icon() || 'fa-solid fa-folder'} aria-hidden="true" />
+                  <Icon class={icon() || 'fa-solid fa-folder'} aria-hidden="true" />
                 </span>
                 <span
                   class={`min-w-0 flex-1 truncate font-mono text-xs ${icon() ? 'text-foreground' : 'text-muted-foreground'}`}
                 >
                   {icon() || t('space.folders.chooseIcon')}
                 </span>
-                <i
+                <Icon
                   class={`fa-solid fa-chevron-down shrink-0 text-[11px] text-muted-foreground transition-transform duration-200 ${
                     iconMenuOpen() ? 'rotate-180' : ''
                   }`}
@@ -375,7 +376,7 @@ export const SpaceFolderSettingsModal: Component<SpaceFolderSettingsModalProps> 
                               setIconMenuOpen(false);
                             }}
                           >
-                            <i class={candidate} aria-hidden="true" />
+                            <Icon class={candidate} aria-hidden="true" />
                           </button>
                         )}
                       </For>
@@ -441,7 +442,7 @@ export const SpaceFolderSettingsModal: Component<SpaceFolderSettingsModalProps> 
                           }`}
                           aria-hidden="true"
                         >
-                          <i class="fa-solid fa-check" />
+                          <Icon class="fa-solid fa-check" />
                         </span>
                       </button>
                     );
@@ -454,7 +455,7 @@ export const SpaceFolderSettingsModal: Component<SpaceFolderSettingsModalProps> 
           <div class={`${appDialogActions} ${isEdit() ? 'sm:justify-between' : ''}`}>
             <Show when={isEdit()}>
               <Button type="button" variant="destructive" onClick={handleDelete} disabled={saving()}>
-                <i class="fa-solid fa-trash" aria-hidden="true" />
+                <Icon class="fa-solid fa-trash" aria-hidden="true" />
                 {t('space.folders.delete')}
               </Button>
             </Show>

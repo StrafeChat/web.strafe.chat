@@ -1,5 +1,6 @@
 import type { Component, JSX } from 'solid-js';
 import { Show } from 'solid-js';
+import { Icon } from './Icon';
 
 interface CheckboxProps {
   checked: boolean;
@@ -24,17 +25,10 @@ export const CheckboxBox: Component<{ checked: boolean; disabled?: boolean; clas
         : `border-muted-foreground/45 bg-background/40 ${props.disabled ? '' : 'group-hover/checkbox:border-primary/70 group-hover/checkbox:bg-primary/10'}`
     } ${props.class ?? ''}`}
   >
-    <svg
-      viewBox="0 0 16 16"
+    <Icon
+      name="check"
       class={`size-3 transition-[opacity,transform] duration-150 ${props.checked ? 'scale-100 opacity-100' : 'scale-50 opacity-0'}`}
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.4"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M3.5 8.5l3 3 6-6.5" />
-    </svg>
+    />
   </span>
 );
 

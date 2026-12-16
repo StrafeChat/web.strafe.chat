@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -274,7 +275,7 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
 
   return (
     <div class={props.fill ? 'relative min-w-0 flex-1' : 'relative hidden md:block'} ref={(el) => (wrapperEl = el)}>
-      <i
+      <Icon
         class="fa-solid fa-magnifying-glass pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground"
         aria-hidden="true"
       />
@@ -317,7 +318,7 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
             focusInput();
           }}
         >
-          <i class="fa-solid fa-xmark" aria-hidden="true" />
+          <Icon class="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </Show>
 
@@ -355,7 +356,7 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
                       onMouseEnter={() => setActiveIndex(i())}
                       onClick={() => choose(row)}
                     >
-                      <i
+                      <Icon
                         class={`w-4 shrink-0 text-center text-sm text-muted-foreground ${
                           row.kind === 'submit'
                             ? 'fa-solid fa-magnifying-glass'

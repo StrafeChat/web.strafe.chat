@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createSignal, For, Show } from 'solid-js';
 import { setMemberSpaceRoles, type SpaceMember, type SpaceRole } from '../../../api/spaces';
@@ -82,11 +83,11 @@ export const EditMemberRolesDialog: Component<Props> = (props) => {
                         when={role.bot_id}
                         fallback={
                           <Show when={locked()}>
-                            <i class="fa-solid fa-lock text-[10px] text-muted-foreground" title={t('spaceSettings.members.roleLocked')} aria-hidden="true" />
+                            <Icon class="fa-solid fa-lock text-[10px] text-muted-foreground" title={t('spaceSettings.members.roleLocked')} aria-hidden="true" />
                           </Show>
                         }
                       >
-                        <i class="fa-solid fa-robot text-[10px] text-primary" title={t('spaceSettings.botRoleHint')} aria-hidden="true" />
+                        <Icon class="fa-solid fa-robot text-[10px] text-primary" title={t('spaceSettings.botRoleHint')} aria-hidden="true" />
                       </Show>
                     </span>
                     <Toggle

@@ -1,3 +1,4 @@
+import { Icon } from '../components/ui/Icon';
 import { createSignal, onMount, Show } from 'solid-js';
 import { linkSsoWithTicket } from '../api/sso';
 import {
@@ -303,7 +304,7 @@ export default function Login() {
       <CardContent class={authCardContentClass}>
         <div class="flex justify-center">
           <span class="flex size-14 items-center justify-center rounded-full bg-primary/15 text-primary">
-            <i class="fa-solid fa-envelope-open-text text-2xl" aria-hidden="true" />
+            <Icon class="fa-solid fa-envelope-open-text text-2xl" aria-hidden="true" />
           </span>
         </div>
         <FormApiErrors messages={errorLines()} id="login-unverified-api-errors" />
@@ -391,7 +392,7 @@ export default function Login() {
                         disabled={!instanceReady() || loading()}
                         onClick={() => void startSso()}
                       >
-                        <i class="fa-solid fa-right-to-bracket mr-2" aria-hidden="true" />
+                        <Icon class="fa-solid fa-right-to-bracket mr-2" aria-hidden="true" />
                         {ssoLabel()}
                       </Button>
                       <Show when={showPasswordForm()}>
@@ -515,7 +516,7 @@ export default function Login() {
                   loading={webauthnBusy()}
                   onClick={() => void handleWebauthnLogin()}
                 >
-                  <i class="fa-solid fa-passport mr-2" aria-hidden="true" />
+                  <Icon class="fa-solid fa-passport mr-2" aria-hidden="true" />
                   {t('auth.login.mfa.webauthnPrompt')}
                 </Button>
                 <p class="text-center text-xs text-muted-foreground">{t('auth.login.mfa.webauthnHint')}</p>

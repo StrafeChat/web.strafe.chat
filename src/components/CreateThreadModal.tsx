@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createSignal, on } from 'solid-js';
 import {
@@ -132,7 +133,7 @@ export const CreateThreadModal: Component<CreateThreadModalProps> = (props) => {
           />
           <Show when={props.encrypted}>
             <p class="-mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
-              <i class="fa-solid fa-lock-open mt-0.5 text-[10px]" aria-hidden="true" />
+              <Icon class="fa-solid fa-lock-open mt-0.5 text-[10px]" aria-hidden="true" />
               {t('threads.nameNotEncrypted')}
             </p>
           </Show>

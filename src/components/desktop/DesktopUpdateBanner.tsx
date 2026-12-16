@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
 import { desktopUpdate, dismissDesktopUpdate, installDesktopUpdate } from '../../desktop/updater';
@@ -31,9 +32,9 @@ export const DesktopUpdateBanner: Component = () => {
         >
           <Show
             when={desktopUpdate.status === 'ready'}
-            fallback={<i class="fa-solid fa-arrows-rotate animate-spin text-primary" aria-hidden="true" />}
+            fallback={<Icon class="fa-solid fa-arrows-rotate animate-spin text-primary" aria-hidden="true" />}
           >
-            <i class="fa-solid fa-arrow-rotate-right text-primary" aria-hidden="true" />
+            <Icon class="fa-solid fa-arrow-rotate-right text-primary" aria-hidden="true" />
           </Show>
           <span class="text-foreground">{label()}</span>
           <Show when={desktopUpdate.status === 'ready'}>

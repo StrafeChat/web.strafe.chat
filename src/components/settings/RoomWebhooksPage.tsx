@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createSignal, on } from 'solid-js';
 import {
@@ -220,7 +221,7 @@ export const RoomWebhooksPage: Component<Props> = (props) => {
 
       <Show when={props.encrypted}>
         <div class="flex gap-2.5 rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5 text-sm text-foreground/90" role="note">
-          <i class="fa-solid fa-lock mt-0.5 text-muted-foreground" aria-hidden="true" />
+          <Icon class="fa-solid fa-lock mt-0.5 text-muted-foreground" aria-hidden="true" />
           <span>{t('webhooks.encryptedRoom')}</span>
         </div>
       </Show>
@@ -234,7 +235,7 @@ export const RoomWebhooksPage: Component<Props> = (props) => {
         fallback={
           <div>
             <Button type="button" onClick={startCreate} disabled={!canCreate()}>
-              <i class="fa-solid fa-plus me-1.5 text-xs" aria-hidden="true" />
+              <Icon class="fa-solid fa-plus me-1.5 text-xs" aria-hidden="true" />
               {t('webhooks.new')}
             </Button>
           </div>
@@ -252,7 +253,7 @@ export const RoomWebhooksPage: Component<Props> = (props) => {
             >
               <MessageAvatar name={newName()} avatar={newAvatar()} user={{ id: '0' }} class="size-14" />
               <span class="absolute -bottom-0.5 -end-0.5 flex size-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
-                <i class="fa-solid fa-camera" aria-hidden="true" />
+                <Icon class="fa-solid fa-camera" aria-hidden="true" />
               </span>
             </button>
             <div class="min-w-0 flex-1">
@@ -425,7 +426,7 @@ export const RoomWebhooksPage: Component<Props> = (props) => {
           >
             <div class="space-y-3" data-webhook-url-dialog>
               <div class="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5 text-sm text-foreground" role="alert">
-                <i class="fa-solid fa-triangle-exclamation mt-0.5 text-warning" aria-hidden="true" />
+                <Icon class="fa-solid fa-triangle-exclamation mt-0.5 text-warning" aria-hidden="true" />
                 <span>{t('webhooks.urlOnce', { room: props.roomLabel })}</span>
               </div>
               <div class="flex items-center gap-2">
@@ -436,7 +437,7 @@ export const RoomWebhooksPage: Component<Props> = (props) => {
               <p class="text-xs text-muted-foreground">{t('webhooks.urlHeaderHint')}</p>
               <div class={appDialogActions}>
                 <Button variant="secondary" onClick={() => void copyUrl(r().webhook.url)}>
-                  <i class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'} me-1.5 text-xs`} aria-hidden="true" />
+                  <Icon class={`fa-solid ${copied() ? 'fa-check' : 'fa-copy'} me-1.5 text-xs`} aria-hidden="true" />
                   {copied() ? t('common.copied') : t('webhooks.copyUrl')}
                 </Button>
                 <Button onClick={() => setRevealed(null)} data-autofocus>

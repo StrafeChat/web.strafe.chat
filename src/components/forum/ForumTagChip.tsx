@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
 import type { ForumEmoji, ForumTag } from '../../api/spaces';
@@ -47,7 +48,7 @@ export const ForumTagChip: Component<{
       <ForumEmojiGlyph emoji={props.tag.emoji} class={props.size === 'md' ? '!size-3.5' : '!size-3'} />
       <span class="truncate">{props.tag.name}</span>
       <Show when={props.tag.moderated}>
-        <i class="fa-solid fa-shield-halved text-[9px] opacity-70" aria-hidden="true" />
+        <Icon class="fa-solid fa-shield-halved text-[9px] opacity-70" aria-hidden="true" />
       </Show>
     </>
   );

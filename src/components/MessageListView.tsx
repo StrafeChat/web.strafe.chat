@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import { setMobileMessageEdit } from '../stores/mobileMessageEdit';
 import { messageLinkUrl } from '../lib/roomLinks';
 import { MessageThreadFooter } from './messageList/MessageThreadFooter';
@@ -355,7 +356,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
             toggleReactionPicker(msg.id, null, true);
           }}
         >
-          <i class="fa-solid fa-face-smile" aria-hidden="true" />
+          <Icon class="fa-solid fa-face-smile" aria-hidden="true" />
         </button>
       </div>
     );
@@ -1496,7 +1497,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                   <div class="flex items-center gap-3 py-3">
                     <div class="h-px flex-1 bg-border/60" />
                     <span class="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground/85">
-                      <i class="fa-solid fa-lock-open text-[10px]" />
+                      <Icon class="fa-solid fa-lock-open text-[10px]" />
                       {t('messages.noLongerEncrypted')}
                     </span>
                     <div class="h-px flex-1 bg-border/60" />
@@ -1506,7 +1507,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                   <div class="flex items-center gap-3 py-3">
                     <div class="h-px flex-1 bg-border/60" />
                     <span class="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground/85">
-                      <i class="fa-solid fa-lock text-[10px]" />
+                      <Icon class="fa-solid fa-lock text-[10px]" />
                       {t('messages.nowEncrypted')}
                     </span>
                     <div class="h-px flex-1 bg-border/60" />
@@ -2079,7 +2080,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
           class="flex shrink-0 items-center gap-1.5 rounded px-1 py-0.5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground/60"
         >
           {t('messages.jumpToPresent')}
-          <i class="fa-solid fa-arrow-down text-[10px]" aria-hidden="true" />
+          <Icon class="fa-solid fa-arrow-down text-[10px]" aria-hidden="true" />
         </button>
       </div>
     </Show>
@@ -2091,7 +2092,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
         aria-label={t('messages.jumpToPresent')}
         class="absolute end-4 z-10 flex size-9 items-center justify-center rounded-full border border-border bg-card/85 text-foreground shadow-lg shadow-black/30 backdrop-blur-xl transition-colors hover:bg-accent bottom-[calc(var(--composer-height,0px)+1rem)] max-md:bottom-4"
       >
-        <i class="fa-solid fa-arrow-down text-xs" aria-hidden="true" />
+        <Icon class="fa-solid fa-arrow-down text-xs" aria-hidden="true" />
       </button>
     </Show>
     </div>

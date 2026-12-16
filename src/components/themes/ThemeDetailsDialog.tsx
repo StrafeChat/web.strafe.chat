@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { createEffect, createResource, createSignal, For, onCleanup, Show } from 'solid-js';
 import type { DiscoverEntry } from '../../api/discover';
@@ -66,10 +67,10 @@ export const ThemeDetailsDialog: Component<{ entry: DiscoverEntry; onClose: () =
             </Show>
             <div class={appDialogActions}>
               <Button variant="ghost" onClick={() => downloadThemeCss(th())}>
-                <i class="fa-solid fa-download text-xs" aria-hidden="true" /> {t('themeEditor.downloadCss')}
+                <Icon class="fa-solid fa-download text-xs" aria-hidden="true" /> {t('themeEditor.downloadCss')}
               </Button>
               <Button variant={trying() ? 'primary' : 'outline'} aria-pressed={trying()} onClick={() => setTrying((v) => !v)}>
-                <i class={`fa-solid ${trying() ? 'fa-eye-slash' : 'fa-eye'} text-xs`} aria-hidden="true" />{' '}
+                <Icon class={`fa-solid ${trying() ? 'fa-eye-slash' : 'fa-eye'} text-xs`} aria-hidden="true" />{' '}
                 {trying() ? t('discover.themes.stopTrying') : t('discover.themes.tryIt')}
               </Button>
               {props.actions}

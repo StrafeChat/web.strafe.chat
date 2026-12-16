@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component, JSX, ParentComponent } from 'solid-js';
 import { Show, createMemo, createSignal, onMount, untrack } from 'solid-js';
 import { ensureLinkPreview, linkPreviews } from '../../stores/linkPreviews';
@@ -225,7 +226,7 @@ const Card: Component<{ d: LinkMetadata; fallbackUrl: string; arriving?: boolean
           </Show>
           <span class="absolute inset-0 flex items-center justify-center">
             <span class="flex size-12 items-center justify-center rounded-full bg-black/60 text-white transition-colors group-hover:bg-black/75">
-              <i class="fa-solid fa-play ms-0.5" aria-hidden="true" />
+              <Icon class="fa-solid fa-play ms-0.5" aria-hidden="true" />
             </span>
           </span>
         </a>

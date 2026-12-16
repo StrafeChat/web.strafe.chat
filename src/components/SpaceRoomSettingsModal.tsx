@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import { ForumSettingsEditor } from './forum/ForumSettingsEditor';
 import { defaultForumSettings, isForumRoom, isLinkRoom, normalizeLinkUrl } from '../lib/forum';
 import { Textarea } from './ui/Textarea';
@@ -464,7 +465,7 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
               />
               <div class="flex items-start gap-4 rounded-xl border border-border bg-muted/20 px-4 py-3.5" data-announcement-setting>
                 <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground">
-                  <i class="fa-solid fa-bullhorn text-sm" aria-hidden="true" />
+                  <Icon class="fa-solid fa-bullhorn text-sm" aria-hidden="true" />
                 </div>
                 <div class="min-w-0 flex-1">
                   <p class="text-[15px] font-semibold text-foreground">{t('announcements.setting')}</p>
@@ -540,7 +541,7 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
                   e2ee() ? 'bg-primary/15 text-primary' : 'bg-muted/60 text-muted-foreground'
                 }`}
               >
-                <i class={`fa-solid ${e2ee() ? 'fa-lock' : 'fa-lock-open'} text-sm`} aria-hidden="true" />
+                <Icon class={`fa-solid ${e2ee() ? 'fa-lock' : 'fa-lock-open'} text-sm`} aria-hidden="true" />
               </div>
               <div class="min-w-0 flex-1">
                 <p class="text-[15px] font-semibold text-foreground">{t('room.groupSettings.e2ee')}</p>
@@ -562,7 +563,7 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
 
             <Show when={e2ee() && !e2eeStored() && (activeWebhookCount() > 0 || activeBridgeCount() > 0)}>
               <p class="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground" role="note" data-e2ee-integrations-warning>
-                <i class="fa-solid fa-plug-circle-xmark mt-0.5 text-warning" aria-hidden="true" />
+                <Icon class="fa-solid fa-plug-circle-xmark mt-0.5 text-warning" aria-hidden="true" />
                 <span>
                   <Show when={activeWebhookCount() > 0}>{t('webhooks.e2eeWarning', { count: activeWebhookCount() })} </Show>
                   <Show when={activeBridgeCount() > 0}>

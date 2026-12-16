@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createSignal, For, Show, on, onCleanup } from 'solid-js';
 import { createStore } from 'solid-js/store';
@@ -258,7 +259,7 @@ export const ThemeEditorDialog: Component<ThemeEditorDialogProps> = (props) => {
                   error={cssProblem() ? themeCssProblemText(cssProblem()!) : undefined}
                 />
                 <button type="button" class="text-xs font-medium text-primary hover:underline" onClick={() => setShowVars((v) => !v)} aria-expanded={showVars()}>
-                  <i class={`fa-solid ${showVars() ? 'fa-chevron-down' : 'fa-chevron-right'} text-[10px]`} aria-hidden="true" /> {t('themeEditor.varsTitle')}
+                  <Icon class={`fa-solid ${showVars() ? 'fa-chevron-down' : 'fa-chevron-right'} text-[10px]`} aria-hidden="true" /> {t('themeEditor.varsTitle')}
                 </button>
                 <Show when={showVars()}>
                   <div class="space-y-2 rounded-xl border border-border/70 bg-card/20 p-3 text-xs" dir="ltr">
@@ -327,11 +328,11 @@ export const ThemeEditorDialog: Component<ThemeEditorDialogProps> = (props) => {
             <div class="rounded-xl border border-border/70 bg-card/20 p-3">
               <div class="flex flex-wrap items-center gap-2">
                 <Button size="sm" variant="outline" onClick={() => setImportOpen((o) => !o)}>
-                  <i class="fa-solid fa-paste text-xs" aria-hidden="true" />
+                  <Icon class="fa-solid fa-paste text-xs" aria-hidden="true" />
                   {t('themeEditor.importPaste')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => fileInput?.click()}>
-                  <i class="fa-solid fa-file-import text-xs" aria-hidden="true" />
+                  <Icon class="fa-solid fa-file-import text-xs" aria-hidden="true" />
                   {t('themeEditor.importFile')}
                 </Button>
                 <input
@@ -345,15 +346,15 @@ export const ThemeEditorDialog: Component<ThemeEditorDialogProps> = (props) => {
                   }}
                 />
                 <Button size="sm" variant="outline" onClick={() => downloadThemeCss(snapshot())} disabled={!!cssProblem()}>
-                  <i class="fa-solid fa-download text-xs" aria-hidden="true" />
+                  <Icon class="fa-solid fa-download text-xs" aria-hidden="true" />
                   {t('themeEditor.downloadCss')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => void copyAs('css')} disabled={!!cssProblem()}>
-                  <i class={`fa-solid ${copied() === 'css' ? 'fa-check' : 'fa-copy'} text-xs`} aria-hidden="true" />
+                  <Icon class={`fa-solid ${copied() === 'css' ? 'fa-check' : 'fa-copy'} text-xs`} aria-hidden="true" />
                   {copied() === 'css' ? t('common.copied') : t('themeEditor.copyCss')}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => void copyAs('json')}>
-                  <i class={`fa-solid ${copied() === 'json' ? 'fa-check' : 'fa-code'} text-xs`} aria-hidden="true" />
+                  <Icon class={`fa-solid ${copied() === 'json' ? 'fa-check' : 'fa-code'} text-xs`} aria-hidden="true" />
                   {copied() === 'json' ? t('common.copied') : t('themeEditor.copyJson')}
                 </Button>
                 <Show when={props.base}>

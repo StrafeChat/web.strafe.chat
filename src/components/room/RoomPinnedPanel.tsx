@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show } from 'solid-js';
 import type { DecryptedMessage } from '../../stores/messages';
@@ -44,7 +45,7 @@ export const RoomPinnedPanel: Component<RoomPinnedPanelProps> = (props) => {
     >
       <div class="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-4 pb-3 pt-4">
         <h2 class={`${appSectionLabel} flex items-center gap-1.5`}>
-          <i class="fa-solid fa-thumbtack text-[11px]" aria-hidden="true" />
+          <Icon class="fa-solid fa-thumbtack text-[11px]" aria-hidden="true" />
           {t('room.pinned')}
         </h2>
         <Show when={props.messages.length > 0}>

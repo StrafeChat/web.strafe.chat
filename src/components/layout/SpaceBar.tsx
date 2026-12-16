@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Space, SpaceRoom } from '../../api/spaces';
 import type { Component } from 'solid-js';
 import { incomingFriendRequests } from '../../lib/mobileNotifications';
@@ -31,20 +32,12 @@ import { spaceFolders, DEFAULT_FOLDER_COLOR, type SpaceFolder } from '../../stor
 import { spaceRailOrder } from '../../stores/spaceRailOrder';
 import { voice } from '../../stores/voice';
 
-const iconSize = 24;
-
 const HomeIcon = () => (
-  <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-    <polyline points="9 22 9 12 15 12 15 22" />
-  </svg>
+  <Icon name="home" class="size-6" />
 );
 
 const PlusIcon = () => (
-  <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-    <line x1="12" y1="5" x2="12" y2="19" />
-    <line x1="5" y1="12" x2="19" y2="12" />
-  </svg>
+  <Icon name="plus" class="size-6" />
 );
 
 const Divider = () => <div class="w-8 h-px bg-border rounded-sm mx-auto my-1" />;
@@ -171,7 +164,7 @@ const SpaceIcon: Component<SpaceIconProps> = (props) => {
           }`}
           aria-hidden="true"
         >
-          <i class={`fa-solid ${(props.voice?.streaming ?? 0) > 0 ? 'fa-display' : 'fa-volume-high'} text-[8px]`} />
+          <Icon class={`fa-solid ${(props.voice?.streaming ?? 0) > 0 ? 'fa-display' : 'fa-volume-high'} text-[8px]`} />
         </span>
       </Show>
     </>
@@ -256,7 +249,7 @@ const DmRailIcon: Component<DmRailIconProps> = (props) => {
           fallback={<MessageAvatar name={name()} avatar={other()?.avatar} user={other() ?? uid()} class="size-12 text-base" />}
         >
           <div class="flex size-12 items-center justify-center rounded-full bg-muted ring-1 ring-border/50">
-            <i class="fa-solid fa-user-group text-base text-muted-foreground" aria-hidden="true" />
+            <Icon class="fa-solid fa-user-group text-base text-muted-foreground" aria-hidden="true" />
           </div>
         </Show>
         <Show when={!isGroup() && other()?.id}>
@@ -783,7 +776,7 @@ export const SpaceBar: Component = () => {
                 >
                   <Show
                     when={folder.useSpaceIcons && collapsed() && !closing() && previewSpaces().length > 0}
-                    fallback={<i class={`${folder.icon || 'fa-solid fa-folder'} text-lg`} aria-hidden="true" />}
+                    fallback={<Icon class={`${folder.icon || 'fa-solid fa-folder'} text-lg`} aria-hidden="true" />}
                   >
                     <span class="flex size-10 flex-wrap content-center items-center justify-center gap-0.5 overflow-hidden rounded-[10px]">
                       <For each={previewSpaces()}>
@@ -799,7 +792,7 @@ export const SpaceBar: Component = () => {
                   </Show>
                   <Show when={isFolderTarget()}>
                     <span class="absolute inset-0 flex items-center justify-center rounded-[16px] bg-black/20">
-                      <i class="fa-solid fa-arrow-down animate-bounce text-xs text-white" aria-hidden="true" />
+                      <Icon class="fa-solid fa-arrow-down animate-bounce text-xs text-white" aria-hidden="true" />
                     </span>
                   </Show>
                   <Show when={collapsed() && folderMentions() > 0}>
@@ -861,7 +854,7 @@ export const SpaceBar: Component = () => {
               </For>
               <Show when={folderSpaces().length === 0}>
                 <div class="flex h-10 w-10 items-center justify-center rounded-lg text-[10px] text-muted-foreground">
-                  <i class="fa-solid fa-folder-open" aria-hidden="true" />
+                  <Icon class="fa-solid fa-folder-open" aria-hidden="true" />
                 </div>
               </Show>
             </div>
@@ -908,7 +901,7 @@ export const SpaceBar: Component = () => {
         </Tooltip>
         <Show when={isSpaceTarget()}>
           <span class="pointer-events-none absolute end-3 top-0 z-20 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-background">
-            <i class="fa-solid fa-folder-plus text-[8px]" aria-hidden="true" />
+            <Icon class="fa-solid fa-folder-plus text-[8px]" aria-hidden="true" />
           </span>
         </Show>
       </div>
@@ -1029,7 +1022,7 @@ export const SpaceBar: Component = () => {
                 : 'text-muted-foreground hover:text-foreground hover:bg-primary/20 rounded-[24px] hover:rounded-[16px]'
             }`}
           >
-            <i class="fa-solid fa-compass text-xl" aria-hidden="true" />
+            <Icon class="fa-solid fa-compass text-xl" aria-hidden="true" />
           </A>
         </div>
       </Tooltip>

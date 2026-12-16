@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo, For, Show } from 'solid-js';
 import type { VoiceState } from '../../api/voice';
@@ -88,13 +89,13 @@ export const VoiceChannelUsers: Component<VoiceChannelUsersProps> = (props) => {
                     </span>
                   </Show>
                   <Show when={st.self_video}>
-                    <i class="fa-solid fa-video text-primary/90" aria-hidden="true" title={t('voice.status.video')} />
+                    <Icon class="fa-solid fa-video text-primary/90" aria-hidden="true" title={t('voice.status.video')} />
                   </Show>
                   <Show when={st.self_mute || st.mute}>
-                    <i class={`fa-solid fa-microphone-slash ${st.mute ? 'text-destructive' : ''}`} aria-hidden="true" title={st.mute ? t('voice.status.serverMuted') : t('voice.status.muted')} />
+                    <Icon class={`fa-solid fa-microphone-slash ${st.mute ? 'text-destructive' : ''}`} aria-hidden="true" title={st.mute ? t('voice.status.serverMuted') : t('voice.status.muted')} />
                   </Show>
                   <Show when={st.self_deaf || st.deaf}>
-                    <i class={`fa-solid fa-volume-xmark ${st.deaf ? 'text-destructive' : ''}`} aria-hidden="true" title={st.deaf ? t('voice.status.serverDeafened') : t('voice.status.deafened')} />
+                    <Icon class={`fa-solid fa-volume-xmark ${st.deaf ? 'text-destructive' : ''}`} aria-hidden="true" title={st.deaf ? t('voice.status.serverDeafened') : t('voice.status.deafened')} />
                   </Show>
                 </span>
               </button>

@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createMemo, createResource, createSignal, onCleanup } from 'solid-js';
 import type { AttachmentView } from '../../lib/attachments/types';
@@ -173,7 +174,7 @@ const UploadProgress: Component<{ att: AttachmentView }> = (props) => (
 const AttachmentFailed: Component<{ att: AttachmentView; onRetry: () => void }> = (props) => (
   <div class="flex w-full max-w-md items-center gap-3 rounded-lg border border-border/80 bg-card/40 p-3">
     <span class="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/60 text-lg text-muted-foreground">
-      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true" />
+      <Icon class="fa-solid fa-triangle-exclamation" aria-hidden="true" />
     </span>
     <div class="min-w-0 flex-1">
       <p class="truncate text-sm font-medium text-foreground" title={props.att.filename}>
@@ -364,7 +365,7 @@ const FileCard: Component<{ att: AttachmentView; children?: import('solid-js').J
       <div class="relative flex w-full max-w-md flex-col gap-2 overflow-hidden rounded-lg border border-border/80 bg-card/40 p-3">
         <div class="flex items-center gap-3">
           <span class="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/60 text-lg text-muted-foreground">
-            <i class={`fa-solid ${fileIcon(props.att.contentType, props.att.filename)}`} aria-hidden="true" />
+            <Icon class={`fa-solid ${fileIcon(props.att.contentType, props.att.filename)}`} aria-hidden="true" />
           </span>
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-medium text-foreground" title={props.att.filename}>
@@ -374,7 +375,7 @@ const FileCard: Component<{ att: AttachmentView; children?: import('solid-js').J
               {formatFileSize(props.att.size)}
               <Show when={props.att.encryption}>
                 <span class="ms-1.5 inline-flex items-center gap-1" title={t('room.e2eeBadge')}>
-                  <i class="fa-solid fa-lock text-[9px]" aria-hidden="true" />
+                  <Icon class="fa-solid fa-lock text-[9px]" aria-hidden="true" />
                 </span>
               </Show>
             </p>
@@ -389,7 +390,7 @@ const FileCard: Component<{ att: AttachmentView; children?: import('solid-js').J
               title={t('attachments.download')}
               aria-label={t('attachments.downloadNamed', { name: props.att.filename })}
             >
-              <i class="fa-solid fa-download" aria-hidden="true" />
+              <Icon class="fa-solid fa-download" aria-hidden="true" />
             </a>
           </Show>
         </div>

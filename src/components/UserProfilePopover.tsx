@@ -1,3 +1,4 @@
+import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { Show, For, onMount, onCleanup, createEffect, createSignal, createMemo, createResource } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -60,7 +61,7 @@ const BannerIconButton: Component<{
     class="flex size-8 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur transition-colors hover:bg-black/65 hover:text-white"
     onClick={(e) => p.onClick(e)}
   >
-    <i class={`${p.icon} text-[13px]`} />
+    <Icon class={`${p.icon} text-[13px]`} />
   </button>
 );
 
@@ -421,7 +422,7 @@ export const UserProfilePopover: Component = () => {
                   onClick={editSpaceProfile}
                   class="flex w-full items-center justify-center gap-2 rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted/50"
                 >
-                  <i class="fa-solid fa-id-badge text-xs" aria-hidden="true" />
+                  <Icon class="fa-solid fa-id-badge text-xs" aria-hidden="true" />
                   {t('spaceProfile.edit')}
                 </button>
               </div>
@@ -434,7 +435,7 @@ export const UserProfilePopover: Component = () => {
                   onClick={addBotToSpace}
                   class="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
                 >
-                  <i class="fa-solid fa-plus text-xs" aria-hidden="true" />
+                  <Icon class="fa-solid fa-plus text-xs" aria-hidden="true" />
                   {t('profile.addToSpace')}
                 </button>
               </div>
@@ -525,7 +526,7 @@ export const UserProfilePopover: Component = () => {
                   aria-label={t('common.send')}
                   class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary-hover disabled:opacity-40 disabled:hover:bg-primary"
                 >
-                  <i class="fa-solid fa-paper-plane text-[11px]" />
+                  <Icon class="fa-solid fa-paper-plane text-[11px]" />
                 </button>
               </div>
             </form>

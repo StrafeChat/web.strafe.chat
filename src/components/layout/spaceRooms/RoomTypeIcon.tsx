@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Icon';
 import type { JSX } from 'solid-js';
 import { ROOM_TYPE_FORUM, ROOM_TYPE_LINK, type SpaceRoom } from '../../../api/spaces';
 import { t } from '../../../i18n';
@@ -5,47 +6,36 @@ import { t } from '../../../i18n';
 const ROOM_TYPE_VOICE = 4;
 
 export const ChevronDownIcon = (props: { class?: string }) => (
-  <svg class={props.class ?? 'size-4'} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-    <polyline points="6 9 12 15 18 9" />
-  </svg>
+  <Icon name="caret-down" class={props.class ?? 'size-4'} />
 );
 
 const HashIcon = () => (
-  <svg class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-    <line x1="4" y1="9" x2="20" y2="9" />
-    <line x1="4" y1="15" x2="20" y2="15" />
-    <line x1="10" y1="3" x2="8" y2="21" />
-    <line x1="16" y1="3" x2="14" y2="21" />
-  </svg>
+  <Icon name="room" class="size-4 shrink-0 text-muted-foreground" />
 );
 
 /** A voice room's speaker; exported for the room header, which shows the same icon. */
 export const SpeakerIcon = () => (
-  <svg class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-  </svg>
+  <Icon name="voice" class="size-4 shrink-0 text-muted-foreground" />
 );
 
 /** An announcement room: a megaphone where a text room has its hash. */
 const AnnouncementIcon = () => (
   <span class="flex size-4 shrink-0 items-center justify-center text-muted-foreground" title={t('announcements.roomBadge')}>
-    <i class="fa-solid fa-bullhorn text-[12px]" aria-hidden="true" />
+    <Icon name="announcement" class="size-4" />
   </span>
 );
 
 /** A forum room: speech bubbles where a text room has its hash. */
 const ForumIcon = () => (
   <span class="flex size-4 shrink-0 items-center justify-center text-muted-foreground" title={t('forum.roomBadge')}>
-    <i class="fa-solid fa-comments text-[12px]" aria-hidden="true" />
+    <Icon name="forum" class="size-4" />
   </span>
 );
 
 /** A link room: it opens somewhere else. */
 const LinkIcon = () => (
   <span class="flex size-4 shrink-0 items-center justify-center text-muted-foreground" title={t('linkRoom.roomBadge')}>
-    <i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true" />
+    <Icon name="arrow-square-out" class="size-4" />
   </span>
 );
 
@@ -81,7 +71,7 @@ export function roomTypeIcon(room: SpaceRoom, opts?: { private?: boolean }): JSX
         }`}
         aria-hidden="true"
       >
-        <i class="fa-solid fa-lock text-[7px] leading-none" />
+        <Icon class="fa-solid fa-lock text-[7px] leading-none" />
       </span>
     </span>
   );

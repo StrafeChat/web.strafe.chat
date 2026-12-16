@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import type { Component, JSX } from 'solid-js';
 import { splitProps } from 'solid-js';
 import { inputBaseClass } from './Input';
@@ -28,7 +29,7 @@ export const SearchInput: Component<SearchInputProps> = (props) => {
   const size = () => local.size ?? 'md';
   return (
     <div class={`relative ${local.wrapperClass ?? ''}`}>
-      <i
+      <Icon
         class={`fa-solid fa-magnifying-glass pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted-foreground ${iconClass[size()]}`}
         aria-hidden="true"
       />

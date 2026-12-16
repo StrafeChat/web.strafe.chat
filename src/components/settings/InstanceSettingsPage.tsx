@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, onMount, For, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
@@ -129,12 +130,12 @@ export const InstanceSettingsPage: Component = () => {
           navigate('/admin');
         }}
       >
-        <div class={settingsRowIcon}><i class="fa-solid fa-shield-halved" aria-hidden="true" /></div>
+        <div class={settingsRowIcon}><Icon class="fa-solid fa-shield-halved" aria-hidden="true" /></div>
         <div class="min-w-0 flex-1">
           <div class="text-sm font-medium text-foreground">{t('settings.instance.dashboard')}</div>
           <div class="text-xs text-muted-foreground">{t('settings.instance.dashboardHint')}</div>
         </div>
-        <i class="fa-solid fa-chevron-right text-xs text-muted-foreground" aria-hidden="true" />
+        <Icon class="fa-solid fa-chevron-right text-xs text-muted-foreground" aria-hidden="true" />
       </a>
 
       <div class={settingsSectionTitle}>{t('settings.instance.invitesTitle')}</div>
@@ -211,7 +212,7 @@ export const InstanceSettingsPage: Component = () => {
               {(inv) => (
                 <div class={settingsRowShell}>
                   <div class={settingsRowIcon}>
-                    <i class="fa-solid fa-ticket" aria-hidden="true" />
+                    <Icon class="fa-solid fa-ticket" aria-hidden="true" />
                   </div>
                   <div class="min-w-0 flex-1">
                     <div class="truncate font-mono text-sm font-semibold text-foreground">{inv.code}</div>
