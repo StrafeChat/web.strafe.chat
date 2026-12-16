@@ -6,7 +6,7 @@ import { ensureAccountBridgeConsent, ensureSpaceBridgeConsent, myBridgeConsentIn
 import { openSpaceBridgeConsent } from '../../stores/bridgeConsentDialog';
 import { requestOpenExternalLink } from '../../stores/externalLink';
 import { bridgePlatformIcon, bridgePlatformLabel, BRIDGES_LEARN_MORE } from '../../lib/bridgePlatforms';
-import { appSectionLabel, zLayer } from '../../theme/appChrome';
+import { appHeaderIndicatorButton, appSectionLabel, zLayer } from '../../theme/appChrome';
 import { t } from '../../i18n';
 
 const PANEL_WIDTH = 320;
@@ -98,11 +98,7 @@ export const RoomBridgeBadge: Component<{ spaceId: string | undefined; roomId: s
       <button
         ref={(el) => (rootEl = el)}
         type="button"
-        class={`flex h-6 min-w-0 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-xs font-medium ring-1 ring-inset transition-colors lg:px-2 ${
-          active().length
-            ? 'bg-sky-500/10 text-sky-600 ring-sky-500/25 hover:bg-sky-500/15 dark:text-sky-400'
-            : 'bg-muted text-muted-foreground ring-border hover:bg-muted/80'
-        }`}
+        class={appHeaderIndicatorButton}
         aria-expanded={open()}
         aria-haspopup="dialog"
         // Below lg the header has no room for the words: the glyph stays, named for
@@ -112,8 +108,8 @@ export const RoomBridgeBadge: Component<{ spaceId: string | undefined; roomId: s
         data-bridge-badge
         onClick={() => setOpen((v) => !v)}
       >
-        <i class="fa-solid fa-bridge text-[10px]" aria-hidden="true" />
-        <span class="hidden max-w-[12rem] truncate lg:inline">{badgeText()}</span>
+        <i class={`fa-solid ${active().length ? 'fa-bridge' : 'fa-link-slash'} text-xs`} aria-hidden="true" />
+        <span class="hidden max-w-[12rem] truncate lg:inline">{label()}</span>
       </button>
       <Show when={open() && anchor()}>
         <Portal>
@@ -121,14 +117,14 @@ export const RoomBridgeBadge: Component<{ spaceId: string | undefined; roomId: s
             data-bridge-panel
             role="dialog"
             aria-label={t('bridges.panel.title')}
-            class={`fixed ${zLayer.popover} max-h-[70vh] overflow-y-auto rounded-2xl border border-border bg-popover/95 p-4 shadow-2xl shadow-black/50 backdrop-blur-xl`}
+            class={`fixed ${zLayer.popover} max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-popover p-4 shadow-xl shadow-black/25`}
             style={{ top: `${anchor()!.top}px`, left: `${anchor()!.left}px`, width: `${PANEL_WIDTH}px`, 'max-width': 'calc(100vw - 16px)' }}
           >
             <p class="text-sm font-semibold text-foreground">{t('bridges.panel.title')}</p>
-            <div class="mt-3 space-y-3">
+            <div class="mt-2 divide-y divide-border/60">
               <For each={list()}>
                 {(b) => (
-                  <div class="rounded-xl border border-border/60 bg-card/20 p-3" data-bridge-summary={b.id}>
+                  <div class="py-3" data-bridge-summary={b.id}>
                     <div class="flex items-center gap-2">
                       <i class={`${bridgePlatformIcon(b.platform)} text-sm text-muted-foreground`} aria-hidden="true" />
                       <span class="min-w-0 truncate text-sm font-semibold text-foreground">{bridgePlatformLabel(b.platform, b.platform_name)}</span>
@@ -182,7 +178,7 @@ export const RoomBridgeBadge: Component<{ spaceId: string | undefined; roomId: s
               <div class="flex items-center justify-between gap-2 rounded-lg bg-muted/30 px-2.5 py-2">
                 <p class="min-w-0 text-xs text-foreground" data-bridge-consent-state={consent()}>
                   <i
-                    class={`fa-solid ${consent() === 'allow' ? 'fa-share-from-square text-sky-500' : 'fa-eye-slash text-muted-foreground'} me-1.5`}
+                    class={`fa-solid ${consent() === 'allow' ? 'fa-share-from-square text-muted-foreground' : 'fa-eye-slash text-muted-foreground'} me-1.5`}
                     aria-hidden="true"
                   />
                   {consent() === 'allow' ? t('bridges.panel.yoursCopied') : t('bridges.panel.yoursNotCopied')}
@@ -191,7 +187,7 @@ export const RoomBridgeBadge: Component<{ spaceId: string | undefined; roomId: s
                   {(sid) => (
                     <button
                       type="button"
-                      class="shrink-0 text-xs font-semibold text-primary hover:underline"
+                      class="min-h-11 shrink-0 rounded-md px-2 text-xs font-semibold text-primary hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       onClick={() => {
                         setOpen(false);
                         openSpaceBridgeConsent(sid());

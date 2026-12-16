@@ -25,6 +25,12 @@ export const appTitleBar = 'app-title-bar';
 /** The title row at the top of every page / column: h-12, and on a phone a thumb-sized h-14
  * that also clears the status bar of an installed app. Add `gap-*` / `justify-*` as needed. */
 export const appPageHeader = `flex h-12 shrink-0 items-center px-4 max-md:h-[calc(3.5rem+env(safe-area-inset-top))] max-md:pt-[env(safe-area-inset-top)] ${appHeaderBar}`;
+/** Quiet metadata beside a room name; interactive variants reveal detail on hover/focus. */
+export const appHeaderIndicator =
+  'inline-flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-muted-foreground';
+export const appHeaderIndicatorButton =
+  `${appHeaderIndicator} max-md:size-11 max-md:p-0 transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-accent/60 aria-expanded:text-foreground`;
+
 /** The h1 inside appPageHeader. */
 export const appPageTitle = 'text-base font-semibold text-foreground';
 

@@ -72,7 +72,7 @@ export const RoomBridgeHint: Component<{ spaceId: string | undefined; roomId: st
   return (
     <Show when={show()}>
       <div class="pointer-events-auto flex items-center gap-2 px-3 pb-1.5 pt-0.5 text-xs text-muted-foreground" role="note" data-bridge-hint={consent()}>
-        <i class="fa-solid fa-bridge shrink-0 text-[11px] text-sky-500" aria-hidden="true" />
+        <i class="fa-solid fa-bridge shrink-0 text-[11px] text-muted-foreground" aria-hidden="true" />
         <p class="min-w-0 flex-1 leading-snug">
           {consent() === 'allow'
             ? t('bridges.hint.copied', { platforms: platforms() })

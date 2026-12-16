@@ -1,7 +1,7 @@
 import type { Component, JSX } from 'solid-js';
 import { Show, createSignal } from 'solid-js';
 import { PresenceDot } from '../PresenceDot';
-import { appPageHeader, appPageTitle } from '../../theme/appChrome';
+import { appHeaderIndicator, appPageHeader, appPageTitle } from '../../theme/appChrome';
 import { MobileRailsOpenButton } from '../layout/MobileRailsOpenButton';
 import { IconButton } from '../ui/IconButton';
 import { Tooltip } from '../ui/Tooltip';
@@ -177,6 +177,7 @@ const PhoneRoomHeader: Component<RoomHeaderProps> = (props) => {
             </span>
           </Show>
         </button>
+        {props.badges}
         <Show when={props.onStartCall}>
           {(start) => (
             <>
@@ -184,14 +185,14 @@ const PhoneRoomHeader: Component<RoomHeaderProps> = (props) => {
                 size="lg"
                 icon="fa-solid fa-phone"
                 label={props.callActive ? t('voice.joinCall') : t('room.callVoice')}
-                class={props.callActive ? 'text-emerald-500' : ''}
+                class={props.callActive ? 'text-status-online' : ''}
                 onClick={() => start()(false)}
               />
               <IconButton
                 size="lg"
                 icon="fa-solid fa-video"
                 label={props.callActive ? t('voice.joinWithVideo') : t('room.callVideo')}
-                class={props.callActive ? 'text-emerald-500' : ''}
+                class={props.callActive ? 'text-status-online' : ''}
                 onClick={() => start()(true)}
               />
             </>
@@ -255,7 +256,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => (
       <Show when={props.e2ee}>
         <Tooltip label={t('room.e2eeBadge')} inline side="top">
           <span
-            class="flex size-5 shrink-0 cursor-default items-center justify-center rounded-md bg-primary/15 text-primary"
+            class={`${appHeaderIndicator} cursor-default !px-1`}
             aria-label={t('room.e2eeBadge')}
           >
             <i class="fa-solid fa-lock text-[10px]" aria-hidden="true" />
@@ -284,13 +285,13 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => (
               icon="fa-solid fa-phone"
               label={props.callActive ? t('voice.joinCall') : t('room.callVoice')}
               tone={props.callActive ? 'default' : 'default'}
-              class={props.callActive ? 'text-emerald-500 hover:text-emerald-400' : ''}
+              class={props.callActive ? 'text-status-online hover:text-status-online' : ''}
               onClick={() => start()(false)}
             />
             <IconButton
               icon="fa-solid fa-video"
               label={props.callActive ? t('voice.joinWithVideo') : t('room.callVideo')}
-              class={props.callActive ? 'text-emerald-500 hover:text-emerald-400' : ''}
+              class={props.callActive ? 'text-status-online hover:text-status-online' : ''}
               onClick={() => start()(true)}
             />
           </>
