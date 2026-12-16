@@ -18,7 +18,7 @@ import { confirmDialog } from '../../stores/confirmDialog';
 import { hasResettableSpaceProfile, resolveProfile, spaceMemberOf, spaceProfileResetPatch } from '../../lib/spaceProfile';
 import { memberCanChangeNickname } from '../../lib/spacePermissions';
 import { memberNameColorHex } from '../../lib/userProfilePopoverHelpers';
-import { markdownAndHtmlToSanitizedBioHtml } from '../../lib/profileRichText';
+import { ProfileBio } from '../ProfileBio';
 import { translateCaughtApiError } from '../../lib/formatApiError';
 import { inputMaxLength, spaceProfileFieldError } from '../../lib/spaceProfileLimits';
 import { Button } from '../ui/Button';
@@ -373,7 +373,6 @@ export const SpaceProfilesSettingsPage: Component<SpaceProfilesSettingsPageProps
     });
   });
   const effective = createMemo(() => resolveProfile(auth.user, member()));
-  const bioPreviewHtml = createMemo(() => markdownAndHtmlToSanitizedBioHtml(drafts().bio));
 
   return (
     <div class="flex min-w-0 flex-1 flex-col">
@@ -605,18 +604,7 @@ export const SpaceProfilesSettingsPage: Component<SpaceProfilesSettingsPageProps
                           class="min-h-[120px] border-border bg-background/60"
                         />
                         <p class="text-xs text-muted-foreground">{t('settings.spaceProfiles.usesMain')}</p>
-                        <Show when={bioPreviewHtml()}>
-                          <div class="rounded-lg border border-border bg-muted/25 px-3 py-3">
-                            <p class="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                              {t('common.preview')}
-                            </p>
-                            <div
-                              class="bio-preview text-sm leading-relaxed text-foreground [&_a]:text-primary [&_a]:underline [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:border [&_pre]:border-border [&_pre]:bg-muted/50 [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
-                              // eslint-disable-next-line solid/no-innerhtml -- DOMPurify-sanitised in lib/profileRichText.ts
-                              innerHTML={bioPreviewHtml()}
-                            />
-                          </div>
-                        </Show>
+                        <ProfileBio bio={drafts().bio} preview />
                       </div>
                     </div>
                   </div>

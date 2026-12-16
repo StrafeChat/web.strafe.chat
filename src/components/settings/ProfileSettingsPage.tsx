@@ -10,7 +10,7 @@ import { Textarea } from '../ui/Textarea';
 import { Toggle } from '../ui/Toggle';
 import { settingsSectionTitle } from './settingsChrome';
 import { ProfileMediaEditor } from './ProfileMediaEditor';
-import { markdownAndHtmlToSanitizedBioHtml } from '../../lib/profileRichText';
+import { ProfileBio } from '../ProfileBio';
 import { formatBirthday } from '../../lib/utils/birthday';
 import { t } from '../../i18n';
 
@@ -62,7 +62,6 @@ export const ProfileSettingsPage: Component<ProfileSettingsPageProps> = (props) 
   const user = () => auth.user;
   const displayName = () => user()?.display_name || user()?.username || '';
 
-  const bioPreviewHtml = createMemo(() => markdownAndHtmlToSanitizedBioHtml(bioDraft()));
   const birthdayLabel = createMemo(() => formatBirthday(birthday()));
 
   createEffect(() => {
@@ -333,18 +332,7 @@ export const ProfileSettingsPage: Component<ProfileSettingsPageProps> = (props) 
                     class="min-h-[200px] border-border bg-background/60"
                   />
                   <p class="text-xs text-muted-foreground">{t('settings.profile.bioHint')}</p>
-                  <Show when={bioPreviewHtml()}>
-                    <div class="rounded-lg border border-border bg-muted/25 px-3 py-3">
-                      <p class="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        {t('common.preview')}
-                      </p>
-                      <div
-                        class="bio-preview text-sm leading-relaxed text-foreground [&_a]:text-primary [&_a]:underline [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:border [&_pre]:border-border [&_pre]:bg-muted/50 [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
-                        // eslint-disable-next-line solid/no-innerhtml -- DOMPurify-sanitised in lib/profileRichText.ts
-                        innerHTML={bioPreviewHtml()}
-                      />
-                    </div>
-                  </Show>
+                  <ProfileBio bio={bioDraft()} preview />
                 </div>
               </div>
               <div class={fieldCard}>

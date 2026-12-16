@@ -131,7 +131,7 @@ export const ProfileIdentity: Component<ProfileIdentityProps> = (props) => {
               <span class="truncate">{tag()}</span>
               <Show when={domain()}>
                 {/* Another instance is worth pointing out; our own is just context. */}
-                <span class={`shrink-0 ${remote() ? 'text-primary' : ''}`}>@{domain()}</span>
+                <span class={`${props.alwaysShowDomain ? 'min-w-0 truncate' : 'shrink-0'} ${remote() ? 'text-primary' : ''}`}>@{domain()}</span>
               </Show>
             </button>
           </Match>
@@ -145,7 +145,7 @@ export const ProfileIdentity: Component<ProfileIdentityProps> = (props) => {
               <span class="truncate">{tag()}</span>
               <Show when={domain()}>
                 {/* Another instance is worth pointing out; our own is just context. */}
-                <span class={`shrink-0 ${remote() ? 'text-primary' : ''}`}>@{domain()}</span>
+                <span class={`${props.alwaysShowDomain ? 'min-w-0 truncate' : 'shrink-0'} ${remote() ? 'text-primary' : ''}`}>@{domain()}</span>
               </Show>
               <Icon class="fa-regular fa-copy shrink-0 text-[10px]" aria-hidden="true" />
             </button>

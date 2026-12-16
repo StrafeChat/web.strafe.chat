@@ -1,0 +1,20 @@
+@layer components {
+  .profile-bio { overflow-wrap: anywhere; }
+  .profile-bio > :first-child { margin-top: 0; }
+  .profile-bio > :last-child { margin-bottom: 0; }
+  .profile-bio :where(p, ul, ol, blockquote, pre, table) { margin-block: 0.75em; }
+  .profile-bio :where(h1, h2, h3, h4, h5, h6) { margin-block: 1em 0.4em; font-size: 1.1em; font-weight: 650; line-height: 1.4; }
+  .profile-bio :where(ul, ol) { padding-inline-start: 1.4em; }
+  .profile-bio ul { list-style: disc; }
+  .profile-bio ol { list-style: decimal; }
+  .profile-bio li + li { margin-top: 0.25em; }
+  .profile-bio a { color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; }
+  .profile-bio a:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; border-radius: 3px; }
+  .profile-bio code { border-radius: 4px; background: var(--color-muted); padding: 0.1em 0.3em; font-size: 0.9em; }
+  .profile-bio pre { max-width: 100%; overflow-x: auto; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-muted); padding: 12px; }
+  .profile-bio pre code { padding: 0; background: transparent; }
+  .profile-bio blockquote { border-inline-start: 3px solid var(--color-primary); padding-inline-start: 12px; color: var(--color-muted-foreground); }
+  .profile-bio table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+  .profile-bio :where(th, td) { border: 1px solid var(--color-border); padding: 6px 10px; }
+  .profile-bio hr { margin-block: 1em; border-color: var(--color-border); }
+}

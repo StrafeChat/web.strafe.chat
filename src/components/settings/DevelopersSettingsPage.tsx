@@ -23,6 +23,7 @@ import {
   type OAuthScope,
 } from '../../api/developers';
 import { BotTag } from '../BotTag';
+import { ProfileBio } from '../ProfileBio';
 import { confirmDialog } from '../../stores/confirmDialog';
 import { hasPerm, PermAdministrator, SPACE_ROLE_PERM_GROUPS, togglePerm as togglePermBit } from '../../lib/spacePermissions';
 import { parsePerm, toWire } from '../../lib/permBits';
@@ -904,8 +905,9 @@ export const DevelopersSettingsPage: Component = () => {
                     value={bBio()}
                     onInput={(e) => setBBio(e.currentTarget.value)}
                     maxlength={190}
-                    rows={3}
+                    rows={5}
                   />
+                  <ProfileBio bio={bBio()} preview />
                   <Button onClick={() => void saveBotProfile()} loading={botSaving()} disabled={!botDirty()} class="w-full sm:w-auto">
                     {t('common.saveChanges')}
                   </Button>

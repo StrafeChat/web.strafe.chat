@@ -3,12 +3,16 @@ import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { MessageAvatar } from './messageList/MessageAvatar';
+import { MessageBody } from './messageList/MessageBody';
+import { ProfileBio } from './ProfileBio';
+import { IconButton } from './ui/IconButton';
+import { Button } from './ui/Button';
 import { getUserMutuals } from '../api/users';
 import { ProfileBanner } from './ProfileBanner';
 import { ProfileIdentity } from './ProfileIdentity';
 import { ProfileBirthday } from './ProfileBirthday';
 import { ProfileConnections } from './ProfileConnections';
-import { ProfileMemberSince } from './ProfileMemberSince';
+import { accountCreatedAt, ProfileMemberSince } from './ProfileMemberSince';
 import { RolePill } from './RolePill';
 import { MemberRolesEditor } from './MemberRolesEditor';
 import { PresenceDot } from './PresenceDot';
@@ -17,7 +21,6 @@ import { EmptyState } from './ui/EmptyState';
 import { ResponsiveDialog } from './ui/ResponsiveDialog';
 import type { Relationship } from '../api/relationships';
 import type { Space } from '../api/spaces';
-import { markdownAndHtmlToSanitizedBioHtml } from '../lib/profileRichText';
 import { memberNameColorHex, rolesForMemberProfile } from '../lib/userProfilePopoverHelpers';
 import { profileSubjectFromRelationship } from '../lib/relationshipProfile';
 import {
@@ -35,25 +38,6 @@ import { friendDisplayName, relationships, RelType } from '../stores/relationshi
 import { appSectionLabel } from '../theme/appChrome';
 import { t } from '../i18n';
 import { formatHandle } from '../stores/instance';
-
-const BannerIconButton: Component<{
-  icon: string;
-  title: string;
-  onClick: (e: MouseEvent) => void;
-  expanded?: boolean;
-}> = (p) => (
-  <button
-    type="button"
-    title={p.title}
-    aria-label={p.title}
-    aria-haspopup="menu"
-    aria-expanded={p.expanded}
-    class="flex size-8 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur transition-colors hover:bg-black/65 hover:text-white"
-    onClick={(e) => p.onClick(e)}
-  >
-    <Icon class={`${p.icon} text-[13px]`} />
-  </button>
-);
 
 const EVERYONE_ROLE_NAME = '@everyone';
 
@@ -117,6 +101,8 @@ const ProfileTabBar: Component<{
               }}
               type="button"
               role="tab"
+              id={`profile-full-tab-${item.id}`}
+              aria-controls={`profile-full-panel-${item.id}`}
               aria-selected={props.value === item.id}
               class={`relative shrink-0 whitespace-nowrap pb-3 pt-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 props.value === item.id
@@ -182,7 +168,7 @@ const MutualFriendRow: Component<{ rel: Relationship; onOpen: () => void }> = (p
         {formatHandle(props.rel.user)}
       </p>
     </div>
-    <Icon class="fa-solid fa-chevron-right text-[10px] text-muted-foreground" aria-hidden="true" />
+    <Icon class="fa-solid fa-chevron-right size-4 text-muted-foreground" aria-hidden="true" />
   </button>
 );
 
@@ -202,7 +188,7 @@ const MutualSpaceRow: Component<{ space: Space; onOpen: () => void }> = (props) 
           {props.space.description?.trim() || t('profile.mutual.sharedSpace')}
         </span>
       </span>
-      <Icon class="fa-solid fa-chevron-right text-[10px] text-muted-foreground" aria-hidden="true" />
+      <Icon class="fa-solid fa-chevron-right size-4 text-muted-foreground" aria-hidden="true" />
     </button>
   );
 };
@@ -335,11 +321,17 @@ export const UserProfileFullModal: Component = () => {
     ctx.onMemberRolesUpdated?.();
   }
 
-  const bioHtml = createMemo(() => {
-    const b = subject()?.bio?.trim();
-    if (!b) return '';
-    return markdownAndHtmlToSanitizedBioHtml(b);
-  });
+  const showFacts = () => showRolesSection() || !!subject()?.birthday || (
+    !subject()?.deleted && (!!subject()?.joinedAtLabel || !!accountCreatedAt(subject()?.originId || subject()?.userId))
+  );
+
+  function messageUser() {
+    const current = subject();
+    const send = userProfileFullModal.onMessageUser;
+    if (!current || current.deleted || isSelf() || !send) return;
+    closeUserProfileFullModal();
+    send(current.userId);
+  }
 
   function copyTag() {
     const s = subject();
@@ -390,62 +382,76 @@ export const UserProfileFullModal: Component = () => {
   return (
     <Show when={userProfileFullModal.open && subject()}>
       <ResponsiveDialog
-        size="lg"
+        size="xl"
         onClose={closeUserProfileFullModal}
         labelledBy="user-profile-full-title"
         unpadded
-        panelClass="overflow-hidden md:max-h-[min(88vh,680px)]"
+        closeButton
+        panelClass="!bg-popover text-foreground overflow-hidden md:!max-h-[min(90dvh,760px)]"
+        bodyClass="overflow-x-hidden"
       >
         <div class="relative shrink-0">
-          <ProfileBanner banner={subject()?.banner} class="h-32 w-full" />
-          <div class="absolute end-2.5 top-2.5 z-10 flex items-center gap-1.5">
-            <BannerIconButton
+          <ProfileBanner banner={subject()?.banner} class="h-36 w-full md:h-44" />
+          <div class="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/15 to-transparent md:h-44" />
+          <div class="absolute end-14 top-4 z-10">
+            <IconButton
+              tone="overlay"
               icon="fa-solid fa-ellipsis"
-              title={t('profile.moreActions')}
-              expanded={contextMenuState().open}
+              label={t('profile.moreActions')}
+              aria-haspopup="menu"
+              aria-expanded={contextMenuState().open}
               onClick={openActionsMenu}
             />
           </div>
-          <div class="relative -mt-12 px-6">
+          <div class="relative -mt-12 flex items-end justify-between gap-4 px-5 md:-mt-14 md:px-7">
             <div class="relative inline-block">
               <MessageAvatar
                 name={subject()!.displayName}
                 avatar={subject()!.avatar}
                 user={subject()}
                 animate
-                class="size-24 border-4 border-card text-2xl font-semibold shadow-lg shadow-black/30"
+                class="size-24 border-[5px] border-popover text-2xl font-semibold shadow-lg shadow-black/20 md:size-28"
               />
               <span class="absolute bottom-1 end-1">
-                <PresenceDot userId={subject()!.userId} class="size-5" borderClass="border-card" />
+                <PresenceDot userId={subject()!.userId} class="size-5" borderClass="border-popover" />
               </span>
             </div>
+            <Show when={!isSelf() && !subject()?.deleted && userProfileFullModal.onMessageUser}>
+              <Button onClick={messageUser} class="mb-1 gap-2">
+                <Icon name="pm" class="size-[18px]" aria-hidden="true" />
+                {t('friends.actions.message')}
+              </Button>
+            </Show>
           </div>
         </div>
 
-        <div class="px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 md:pb-6">
-          <div class="flex flex-col gap-4">
-            <div>
-              <ProfileIdentity
-                headingLevel="h2"
-                id="user-profile-full-title"
-                displayName={subject()!.displayName}
-                secondaryName={subject()!.globalName}
-                username={subject()!.username}
-                homeDomain={subject()!.homeDomain}
-                alwaysShowDomain
-                bot={subject()!.bot}
-                system={subject()!.system}
-                publicFlags={subject()!.publicFlags}
-                pronouns={subject()!.pronouns}
-                isBirthday={subject()!.birthdayToday}
-                nameColor={subject()!.nameColor}
-                onCopyTag={copyTag}
-              />
+        <div class="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 md:px-7 md:pb-7">
+          <div class="flex flex-col gap-5">
+            <div class="space-y-3">
+              <div class="[&_h2]:text-2xl [&_h2]:tracking-tight md:[&_h2]:text-[28px]">
+                <ProfileIdentity
+                  headingLevel="h2"
+                  id="user-profile-full-title"
+                  displayName={subject()!.displayName}
+                  secondaryName={subject()!.globalName}
+                  username={subject()!.username}
+                  homeDomain={subject()!.homeDomain}
+                  alwaysShowDomain
+                  bot={subject()!.bot}
+                  system={subject()!.system}
+                  publicFlags={subject()!.publicFlags}
+                  pronouns={subject()!.pronouns}
+                  isBirthday={subject()!.birthdayToday}
+                  nameColor={subject()!.nameColor}
+                  onCopyTag={copyTag}
+                />
+              </div>
+              <Show when={subject()?.aboutMe?.trim()}>
+                <MessageBody text={subject()!.aboutMe!.trim()} class="max-w-prose break-words text-sm leading-relaxed text-foreground/80" />
+              </Show>
             </div>
 
             <ProfileActivity userId={subject()?.userId} />
-
-            <ProfileBirthday birthday={subject()?.birthday} />
 
             <Show when={!isSelf()}>
               <div class="pt-1">
@@ -455,78 +461,77 @@ export const UserProfileFullModal: Component = () => {
 
             {/* One scroller for the whole modal (the dialog's body): a tab keeps a minimum height so
                 switching tabs does not make the modal jump, but never scrolls on its own. */}
-            <div class={isSelf() ? '' : 'min-h-[clamp(14rem,30dvh,18rem)]'}>
+            <div
+              role={!isSelf() ? 'tabpanel' : undefined}
+              id={!isSelf() ? `profile-full-panel-${activeTab()}` : undefined}
+              aria-labelledby={!isSelf() ? `profile-full-tab-${activeTab()}` : undefined}
+              class={isSelf() ? '' : 'min-h-[clamp(12rem,28dvh,16rem)]'}
+            >
               <Switch>
                 <Match when={activeTab() === 'profile'}>
-                <div class="flex flex-col gap-4">
-                  <Show when={bioHtml()}>
-                    <div class={`pt-4 ${isSelf() ? 'border-t border-border' : ''}`}>
-                      <p class={`mb-2 ${appSectionLabel}`}>{t('settings.profile.bio')}</p>
-                      <div
-                        class="bio-rich text-sm leading-relaxed text-foreground [&_a]:text-primary [&_a]:underline [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:border [&_pre]:border-border [&_pre]:bg-muted/50 [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
-                        // eslint-disable-next-line solid/no-innerhtml -- DOMPurify-sanitised in lib/profileRichText.ts
-                        innerHTML={bioHtml()}
-                      />
+                  <div class={`grid items-start gap-4 ${showFacts() ? 'md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
+                    <div class="min-w-0 space-y-4">
+                      <section class="rounded-2xl border border-border/60 bg-background/30 p-4">
+                        <p class={`mb-3 ${appSectionLabel}`}>{t('settings.profile.bio')}</p>
+                        <ProfileBio
+                          bio={subject()?.bio}
+                          fallback={<p class="text-sm leading-relaxed text-muted-foreground">{t('profile.noBio')}</p>}
+                        />
+                      </section>
+                      <ProfileConnections userId={subject()?.userId} class="rounded-2xl border border-border/60 bg-background/30 p-4" />
                     </div>
-                  </Show>
-
-                  <Show when={!bioHtml()}>
-                    <div class={`pt-4 ${isSelf() ? 'border-t border-border' : ''}`}>
-                      <p class="text-sm text-muted-foreground">{t('profile.noBio')}</p>
-                    </div>
-                  </Show>
-
-                  <Show when={showRolesSection()}>
-                    <div class="border-t border-border pt-4">
-                      <div class="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <p class={appSectionLabel}>{t('profile.roles')}</p>
-                        <Show when={emptyRolesLabel()}>
-                          {(label) => <p class="text-xs text-muted-foreground">{label()}</p>}
-                        </Show>
-                      </div>
-                      <Show
-                        when={roleEditCtx()}
-                        fallback={
-                          <Show
-                            when={subject()?.spaceRoles?.length}
-                            fallback={<p class="text-xs text-muted-foreground">{t('profile.noRolesAssigned')}</p>}
-                          >
-                            <div class="flex flex-wrap gap-1.5">
-                              <For each={subject()!.spaceRoles!}>{(role) => <RolePill role={role} />}</For>
+                    <Show when={showFacts()}>
+                      <aside class="min-w-0 space-y-4 rounded-2xl border border-border/60 bg-background/30 p-4 [&>div+div]:border-t [&>div+div]:border-border/60 [&>div+div]:pt-4">
+                        <Show when={showRolesSection()}>
+                          <div class="min-w-0">
+                            <div class="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                              <p class={appSectionLabel}>{t('profile.roles')}</p>
+                              <Show when={emptyRolesLabel()}>
+                                {(label) => <p class="text-xs text-muted-foreground">{label()}</p>}
+                              </Show>
                             </div>
-                          </Show>
-                        }
-                      >
-                        {(ctx) => (
-                          <MemberRolesEditor
-                            spaceId={ctx().spaceId}
-                            userId={subject()!.userId}
-                            spaceRoles={ctx().spaceRoles}
-                            roleIds={ctx().subjectRoleIds}
-                            canManage={canEditMemberRoles()}
-                            viewerHighestPosition={ctx().viewerHighestPosition}
-                            onSaved={handleRolesSaved}
+                            <Show
+                              when={roleEditCtx()}
+                              fallback={
+                                <Show
+                                  when={subject()?.spaceRoles?.length}
+                                  fallback={<p class="text-xs text-muted-foreground">{t('profile.noRolesAssigned')}</p>}
+                                >
+                                  <div class="flex flex-wrap gap-1.5">
+                                    <For each={subject()!.spaceRoles!}>{(role) => <RolePill role={role} />}</For>
+                                  </div>
+                                </Show>
+                              }
+                            >
+                              {(ctx) => (
+                                <MemberRolesEditor
+                                  spaceId={ctx().spaceId}
+                                  userId={subject()!.userId}
+                                  spaceRoles={ctx().spaceRoles}
+                                  roleIds={ctx().subjectRoleIds}
+                                  canManage={canEditMemberRoles()}
+                                  viewerHighestPosition={ctx().viewerHighestPosition}
+                                  onSaved={handleRolesSaved}
+                                />
+                              )}
+                            </Show>
+                          </div>
+                        </Show>
+
+                        <Show when={!subject()?.deleted}>
+                          <ProfileMemberSince
+                            userId={subject()?.userId}
+                            originId={subject()?.originId}
+                            homeDomain={subject()?.homeDomain}
+                            joinedSpaceLabel={subject()?.joinedAtLabel}
+                            spaceId={subject()?.spaceId}
                           />
-                        )}
-                      </Show>
-                    </div>
-                  </Show>
-
-                  <Show when={!subject()?.deleted}>
-                    <ProfileMemberSince
-                      userId={subject()?.userId}
-                      originId={subject()?.originId}
-                      homeDomain={subject()?.homeDomain}
-                      joinedSpaceLabel={subject()?.joinedAtLabel}
-                      spaceId={subject()?.spaceId}
-                      class="border-t border-border pt-4"
-                    />
-                  </Show>
-
-                  {/* Accounts elsewhere come last, below everything about them here. */}
-                  <ProfileConnections userId={subject()?.userId} class="border-t border-border pt-4" />
-                </div>
-              </Match>
+                        </Show>
+                        <ProfileBirthday birthday={subject()?.birthday} />
+                      </aside>
+                    </Show>
+                  </div>
+                </Match>
 
                 <Match when={activeTab() === 'friends'}>
                 <Show when={mutualLoading()} fallback={

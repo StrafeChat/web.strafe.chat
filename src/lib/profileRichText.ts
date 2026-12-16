@@ -2,8 +2,6 @@ import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { isExternalLink, requestOpenExternalLink } from '../stores/externalLink';
 
-marked.setOptions({ gfm: true, breaks: true });
-
 let linkHookInstalled = false;
 function ensureExternalLinkHook(): void {
   if (linkHookInstalled) return;
@@ -53,7 +51,7 @@ export function markdownAndHtmlToSanitizedBioHtml(src: string): string {
   if (!t) return '';
   ensureExternalLinkHook();
   ensureBioLinkClickHook();
-  const raw = marked.parse(t, { async: false }) as string;
+  const raw = marked.parse(t, { async: false, gfm: true, breaks: true }) as string;
   // class and id go too: with them a bio can borrow the app's own styles - a full-viewport
   // "page" over the profile, a fake dialog - and style is already out for the same reason.
   return DOMPurify.sanitize(raw, {
