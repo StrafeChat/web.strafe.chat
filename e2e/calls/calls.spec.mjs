@@ -418,7 +418,8 @@ test('keys rotate on membership change; a departed client cannot decrypt', async
   await measureUntil(state.probeC, 'probe with C keys decrypts (control)', (r) => hears(r, 'A') && hears(r, 'B') && sees(r, 'A') && sees(r, 'B'));
 
   // C leaves; the two who stay rotate away from every key C had.
-  await state.pageC.getByRole('button', { name: 'Disconnect', exact: true }).click();
+  // The voice dock and the call stage each have one; either leaves the call.
+  await state.pageC.getByRole('button', { name: 'Disconnect', exact: true }).first().click();
   const idxAfter = {};
   for (const who of ['A', 'B']) {
     idxAfter[who] = await waitForKeyIndex(state.probe0, who, (i) => i !== idxDuring[who]);
