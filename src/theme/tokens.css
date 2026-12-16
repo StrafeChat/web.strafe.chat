@@ -69,12 +69,10 @@
 .app-space-rail {
   background: var(--shell-frame);
 }
-.app-space-rail {
-  border-start-start-radius: var(--radius-xl);
-}
 .app-room-rail {
   background: var(--shell-navigation);
-  border-start-end-radius: var(--radius-xl);
+  border-start-start-radius: var(--radius-xl);
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 50%, transparent);
 }
 .app-header-bar,
 .app-conversation {
@@ -85,7 +83,6 @@
 }
 @media (min-width: 768px) {
   .app-conversation {
-    border-start-start-radius: var(--radius-xl);
     border-top: 1px solid color-mix(in srgb, var(--color-border) 50%, transparent);
   }
 }
