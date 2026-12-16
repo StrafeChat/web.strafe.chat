@@ -69,7 +69,7 @@ jobs:
 
       - name: Start Scylla, Redis and LiveKit
         run: |
-          docker run -d --name calls-redis -p 127.0.0.1:6379:6379 redis:7-alpine
+          docker run -d --name calls-redis -p 127.0.0.1:6379:6379 redis:7-alpine redis-server --appendonly yes --appendfsync always --maxmemory-policy noeviction
           docker run -d --name calls-scylla -p 127.0.0.1:9042:9042 scylladb/scylla:5.4 --smp 1 --memory 750M --overprovisioned 1 --developer-mode 1
           # Dev mode, host network, the API's webhook; keys from this run only.
           docker run -d --name calls-livekit --network host \
