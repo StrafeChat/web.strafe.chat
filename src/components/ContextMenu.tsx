@@ -2,6 +2,8 @@ import type { Component } from 'solid-js';
 import { For, Show, createEffect, createSignal, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { contextMenuState, closeContextMenu, menuGroup } from '../stores/contextMenu';
+import { isMdViewport } from '../stores/mobileShellLayout';
+import { t } from '../i18n';
 import type { ContextMenuItem } from '../stores/contextMenu';
 import {
   appMenuIcon,
@@ -11,6 +13,7 @@ import {
   appMenuLabel,
   appMenuPanel,
   appMenuSeparator,
+  appModalBackdrop,
   zLayer,
 } from '../theme/appChrome';
 
@@ -24,8 +27,16 @@ interface OpenSubmenu {
   anchor: DOMRect;
 }
 
+/** How far a sheet must be dragged down before letting go closes it. */
+const SHEET_DISMISS_PX = 80;
+
 /**
  * The one context menu for the whole app, driven by the contextMenu store.
+ *
+ * On a phone it is a bottom sheet instead of a floating panel: a long press anywhere opens
+ * the same items full-width at the bottom of the screen, within reach of a thumb, over a
+ * dimmed page (the way native chat apps present message actions). A submenu replaces the
+ * rows in place with a back row, since there is no room beside the sheet for it.
  *
  * Portaled to document.body on purpose: AppShell is a `relative z-10` stacking context, so
  * a menu rendered inside it can never paint above a modal that portals itself to the body
@@ -43,6 +54,27 @@ export const ContextMenu: Component = () => {
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
   onCleanup(() => clearTimeout(hideTimer));
+
+  const asSheet = () => !isMdViewport();
+  /** Submenus the sheet has drilled into, innermost last. */
+  const [sheetStack, setSheetStack] = createSignal<ContextMenuItem[][]>([]);
+  const [sheetDrag, setSheetDrag] = createSignal(0);
+  let dragStartY: number | null = null;
+
+  const onGrabStart = (e: PointerEvent) => {
+    dragStartY = e.clientY;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const onGrabMove = (e: PointerEvent) => {
+    if (dragStartY === null) return;
+    setSheetDrag(Math.max(0, e.clientY - dragStartY));
+  };
+  const onGrabEnd = () => {
+    if (dragStartY === null) return;
+    dragStartY = null;
+    if (sheetDrag() > SHEET_DISMISS_PX) closeContextMenu();
+    setSheetDrag(0);
+  };
 
   function place() {
     const s = state();
@@ -101,6 +133,8 @@ export const ContextMenu: Component = () => {
   }
 
   function openSubmenu(item: ContextMenuItem, el: HTMLElement) {
+    // A sheet drills into a submenu on tap (activate); hovering must not float one beside it.
+    if (asSheet()) return;
     if (!item.submenu?.length) {
       setSubmenu(null);
       return;
@@ -111,6 +145,10 @@ export const ContextMenu: Component = () => {
 
   const activate = (item: ContextMenuItem, e: MouseEvent, el: HTMLElement) => {
     if (item.disabled) return;
+    if (item.submenu?.length && asSheet()) {
+      setSheetStack((stack) => [...stack, item.submenu!]);
+      return;
+    }
     if (item.submenu?.length) {
       openSubmenu(item, el);
       return;
@@ -123,6 +161,8 @@ export const ContextMenu: Component = () => {
     if (!state().open) {
       setPos(null);
       setSubmenu(null);
+      setSheetStack([]);
+      setSheetDrag(0);
       return;
     }
     // Measure the real panel rather than guessing its size: a two-item menu was being
@@ -143,7 +183,11 @@ export const ContextMenu: Component = () => {
       e.stopPropagation();
       closeContextMenu();
     };
-    const handleReflow = () => closeContextMenu();
+    // A floating menu is pinned to a point that a resize moves; a sheet is not, and on a
+    // phone the keyboard or the browser's toolbar resizes the window all the time.
+    const handleReflow = () => {
+      if (!asSheet()) closeContextMenu();
+    };
     document.addEventListener('click', handleClick, true);
     document.addEventListener('keydown', handleKey, true);
     window.addEventListener('resize', handleReflow);
@@ -223,8 +267,68 @@ export const ContextMenu: Component = () => {
     </div>
   );
 
+  const sheetItems = () => {
+    const stack = sheetStack();
+    return stack.length ? stack[stack.length - 1] : state().items;
+  };
+
+  const sheet = () => (
+    <Portal mount={document.body}>
+      <div class={`fixed inset-0 ${zLayer.menu} dialog-overlay-in ${appModalBackdrop}`} aria-hidden="true" />
+      <div
+        ref={(el) => {
+          menuEl = el;
+        }}
+        id="context-menu-portal"
+        role="menu"
+        aria-label={state().sheet?.title ?? state().label}
+        class={`dialog-panel-in dialog-sheet fixed inset-x-0 bottom-0 ${zLayer.menu} flex max-h-[85dvh] flex-col overflow-hidden rounded-t-3xl border-x border-t border-border bg-popover shadow-2xl shadow-black/50`}
+        style={{
+          transform: sheetDrag() ? `translateY(${sheetDrag()}px)` : undefined,
+          transition: sheetDrag() ? 'none' : 'transform 0.2s ease-out',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          class="flex shrink-0 touch-none flex-col items-center pb-1 pt-2.5"
+          onPointerDown={onGrabStart}
+          onPointerMove={onGrabMove}
+          onPointerUp={onGrabEnd}
+          onPointerCancel={() => {
+            dragStartY = null;
+            setSheetDrag(0);
+          }}
+        >
+          <span class="h-1 w-10 rounded-full bg-muted-foreground/40" aria-hidden="true" />
+          <Show when={state().sheet?.title}>
+            {(title) => <p class="mt-2.5 max-w-full truncate px-5 text-sm font-semibold text-muted-foreground">{title()}</p>}
+          </Show>
+        </div>
+        <Show when={!sheetStack().length && state().sheet?.header}>
+          {(header) => <div class="shrink-0 px-3 pb-1.5 pt-1">{header()()}</div>}
+        </Show>
+        <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 [&_[role^=menuitem]]:min-h-12 [&_[role^=menuitem]]:gap-3.5 [&_[role^=menuitem]]:rounded-xl [&_[role^=menuitem]]:text-[15px]">
+          <Show when={sheetStack().length}>
+            <button
+              type="button"
+              role="menuitem"
+              class={appMenuItemDefault}
+              onClick={() => setSheetStack((stack) => stack.slice(0, -1))}
+            >
+              <i class={`fa-solid fa-arrow-left ${appMenuIcon}`} aria-hidden="true" />
+              <span class="min-w-0 flex-1 truncate">{t('common.back')}</span>
+            </button>
+            <div class={appMenuSeparator} role="separator" />
+          </Show>
+          {rows(sheetItems, false)}
+        </div>
+      </div>
+    </Portal>
+  );
+
   return (
     <Show when={state().open}>
+      <Show when={!asSheet()} fallback={sheet()}>
       <Portal mount={document.body}>
         <div
           ref={(el) => {
@@ -268,6 +372,7 @@ export const ContextMenu: Component = () => {
           )}
         </Show>
       </Portal>
+      </Show>
     </Show>
   );
 };

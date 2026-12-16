@@ -20,8 +20,9 @@ export const appActivityRail = `${authGlassTint} border-l border-border`;
 /** Sticky title row (Home, room header, sidebar h-12) */
 export const appHeaderBar = `${authGlassTint} border-b border-border`;
 
-/** The h-12 title row at the top of every page / column. Add `gap-*` / `justify-*` as needed. */
-export const appPageHeader = `flex h-12 shrink-0 items-center px-4 ${appHeaderBar}`;
+/** The title row at the top of every page / column: h-12, and on a phone a thumb-sized h-14
+ * that also clears the status bar of an installed app. Add `gap-*` / `justify-*` as needed. */
+export const appPageHeader = `flex h-12 shrink-0 items-center px-4 max-md:h-[calc(3.5rem+env(safe-area-inset-top))] max-md:pt-[env(safe-area-inset-top)] ${appHeaderBar}`;
 /** The h1 inside appPageHeader. */
 export const appPageTitle = 'text-base font-semibold text-foreground';
 
@@ -183,7 +184,7 @@ export const appFloatToolbar =
  * that much - see RoomComposerDock. The dock lets clicks through everywhere but the
  * composer's own controls, so the messages showing around it stay clickable.
  */
-export const appComposerDock = 'pointer-events-none absolute inset-x-0 bottom-0 z-20';
+export const appComposerDock = 'pointer-events-none absolute inset-x-0 bottom-0 z-20 max-md:pb-[var(--composer-safe-bottom)]';
 /** The composer's raised card. Its fill is slightly see-through and blurred (the field's
  * own fill and `appComposerStrip`), so messages scrolling under it show as a soft smear
  * while what you type keeps its contrast. */

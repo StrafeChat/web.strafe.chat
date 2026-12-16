@@ -468,7 +468,7 @@ const RoomPage: Component = () => {
   });
 
   return (
-    <div class="flex-1 flex flex-col min-h-0">
+    <div class="relative flex-1 flex flex-col min-h-0">
       <RoomHeader
         headerIcon={headerIcon()}
         name={name()}
@@ -528,7 +528,7 @@ const RoomPage: Component = () => {
         onClose={() => setShowAddPeople(false)}
       />
       <Show when={pinnedOpen()}>
-        <div ref={setPinnedPanelEl} class={`fixed md:absolute top-14 end-4 ${zLayer.drawer}`}>
+        <div ref={setPinnedPanelEl} class={`absolute inset-x-3 top-[calc(3.5rem+env(safe-area-inset-top))] md:inset-x-auto md:top-14 md:end-4 ${zLayer.drawer}`}>
           <RoomPinnedPanel
             roomId={params.roomId}
             messages={pinnedMessagesForRoom()}
@@ -662,6 +662,16 @@ const RoomPage: Component = () => {
               onSelectMessage={handleSelectSearchedMessage}
             />
           </Show>
+        </Show>
+        {/* A phone has no side area: results open as their own full screen. */}
+        <Show when={!isMdViewport() && searchOpen()}>
+          <RoomSearchPanel
+            roomId={params.roomId}
+            query={searchQuery()}
+            participants={room()?.participants}
+            onClose={handleCloseSearch}
+            onSelectMessage={handleSelectSearchedMessage}
+          />
         </Show>
       </div>
     </div>

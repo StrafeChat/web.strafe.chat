@@ -30,6 +30,8 @@ export interface MessageSearchBoxProps {
   /** Space channels, for `in:`. Omitted in PMs, which have nothing to scope to. */
   channels?: SearchChannel[];
   placeholder?: string;
+  /** Fill the row it sits in and take focus at once - the phone header's search mode. */
+  fill?: boolean;
 }
 
 /** One selectable row of the dropdown. */
@@ -271,13 +273,16 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
   }
 
   return (
-    <div class="relative hidden md:block" ref={(el) => (wrapperEl = el)}>
+    <div class={props.fill ? 'relative min-w-0 flex-1' : 'relative hidden md:block'} ref={(el) => (wrapperEl = el)}>
       <i
         class="fa-solid fa-magnifying-glass pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground"
         aria-hidden="true"
       />
       <input
-        ref={(el) => (inputEl = el)}
+        ref={(el) => {
+          inputEl = el;
+          if (props.fill) queueMicrotask(() => el.focus());
+        }}
         id="room-message-search"
         type="text"
         role="combobox"
@@ -288,7 +293,7 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
         value={props.value}
         placeholder={props.placeholder ?? t('room.search.placeholder')}
         aria-label={t('room.searchMessages')}
-        class={`${inputBaseClass} h-8 w-40 pl-7 pr-7 text-xs transition-[width] focus:w-64`}
+        class={`${inputBaseClass} ${props.fill ? 'h-10 w-full text-[15px]' : 'h-8 w-40 text-xs transition-[width] focus:w-64'} pl-7 pr-7`}
         onInput={(e) => {
           props.onValueChange(e.currentTarget.value);
           setCaret(e.currentTarget.selectionStart ?? e.currentTarget.value.length);

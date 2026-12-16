@@ -110,3 +110,48 @@ export function installLongPressContextMenu(): void {
     true,
   );
 }
+
+/** The keyboard counts as open once it takes more than this from the visible height. */
+const KEYBOARD_MIN_PX = 120;
+
+/**
+ * Keeps the app inside the part of the screen the on-screen keyboard leaves visible.
+ *
+ * Android Chrome does this itself (`interactive-widget=resizes-content` in index.html). iOS
+ * Safari does not: the keyboard covers the bottom of the layout, and Safari scrolls the whole
+ * page up to reveal the focused field, which pushes the room header off the screen. So the
+ * shell's height follows `visualViewport` (`--app-height` on `.app-shell`, index.css), and the page is
+ * scrolled back to the top whenever Safari moves it.
+ *
+ * While the keyboard is up, `html.keyboard-open` also drops the home-bar padding under the
+ * composer: the keyboard already covers that strip, so the padding would only leave a gap.
+ */
+export function installVisualViewportSizing(): void {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const root = document.documentElement;
+  let frame = 0;
+  const sync = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      // Pinch zoom also shrinks visualViewport. Preserve the user's zoom and panning;
+      // resizing the shell or resetting scroll here would fight accessibility gestures.
+      if (Math.abs(vv.scale - 1) > 0.01) return;
+      const focused = document.activeElement;
+      const editing = focused instanceof HTMLElement &&
+        (focused.matches('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"])') || focused.isContentEditable);
+      const open = editing && window.innerHeight - vv.height > KEYBOARD_MIN_PX;
+      root.classList.toggle('keyboard-open', open);
+      if (isIOS()) {
+        root.classList.add('ios-viewport');
+        root.style.setProperty('--app-height', `${Math.round(vv.height)}px`);
+        if (open && document.querySelector('.app-shell') && window.scrollY !== 0) window.scrollTo(0, 0);
+      }
+    });
+  };
+  vv.addEventListener('resize', sync);
+  vv.addEventListener('scroll', sync);
+  document.addEventListener('focusin', sync);
+  document.addEventListener('focusout', sync);
+  sync();
+}

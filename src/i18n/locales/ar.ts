@@ -223,6 +223,7 @@ export default {
     },
   },
   room: {
+    moreActions: 'المزيد من الإجراءات',
     recipientDeleted: 'هذا الحساب لم يعد موجودًا. لا يمكنك إرسال رسائل هنا.',
     conversation: 'محادثة',
     officialReadOnly: 'لا يمكنك الرد على الرسائل الرسمية.',

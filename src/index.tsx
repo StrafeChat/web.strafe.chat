@@ -24,7 +24,7 @@ import { bindI18nReactivity, loadLocale } from './i18n/t';
 import { isDesktop } from './desktop/env';
 import { restoreDesktopSession } from './desktop/accounts';
 import { installOverlayScrollbars } from './lib/overlayScrollbars';
-import { installLongPressContextMenu, preventIOSFocusZoom } from './lib/touchInput';
+import { installLongPressContextMenu, installVisualViewportSizing, preventIOSFocusZoom } from './lib/touchInput';
 
 const root = document.getElementById('root');
 
@@ -40,6 +40,7 @@ bindI18nReactivity();
 installOverlayScrollbars();
 preventIOSFocusZoom();
 installLongPressContextMenu();
+installVisualViewportSizing();
 
 const i18nResources: Record<string, { translation: Record<string, unknown> }> = {
   en: { translation: en },

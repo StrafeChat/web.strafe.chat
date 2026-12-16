@@ -1,17 +1,18 @@
 import type { Component, JSX } from 'solid-js';
-import { Show } from 'solid-js';
+import { Show, createSignal } from 'solid-js';
 import { PresenceDot } from '../PresenceDot';
 import { appPageHeader, appPageTitle } from '../../theme/appChrome';
 import { MobileRailsOpenButton } from '../layout/MobileRailsOpenButton';
 import { IconButton } from '../ui/IconButton';
 import { Tooltip } from '../ui/Tooltip';
-import { RoomNotifyMenu } from './RoomNotifyMenu';
+import { RoomNotifyMenu, roomNotifyItems } from './RoomNotifyMenu';
 import { MessageSearchBox, type SearchPerson } from './MessageSearchBox';
 import type { SearchChannel } from '../../lib/messageSearch';
 import { t } from '../../i18n';
 import { BotTag } from '../BotTag';
 import { OfficialTag } from '../OfficialTag';
-import { showContextMenu, type ContextMenuItem } from '../../stores/contextMenu';
+import { showContextMenu, showMenuAt, type ContextMenuItem } from '../../stores/contextMenu';
+import { isMdViewport, openMobileRails } from '../../stores/mobileShellLayout';
 
 export interface RoomHeaderProps {
   /** A 1:1 PM with a bot: the BOT tag follows the name. */
@@ -72,7 +73,157 @@ export interface RoomHeaderProps {
   threadActions?: ContextMenuItem[];
 }
 
+/**
+ * The room header on a phone, laid out like the native app's: back, the room's name with its
+ * topic under it, and only the actions people reach for mid-conversation (calls, threads,
+ * members). Everything else - search, pins, notifications, group settings, thread actions -
+ * is one tap away in the sheet that the name and the ellipsis both open. Search swaps the row
+ * for a full-width field.
+ */
+const PhoneRoomHeader: Component<RoomHeaderProps> = (props) => {
+  const [searching, setSearching] = createSignal(false);
+
+  const back = () => {
+    if (props.parentName && props.onOpenParent) props.onOpenParent();
+    else openMobileRails();
+  };
+
+  const sheetItems = (): ContextMenuItem[] => [
+    { label: t('room.searchMessages'), icon: 'fa-magnifying-glass', onClick: () => setSearching(true) },
+    {
+      label: props.hasPinned ? t('room.pinned') : t('room.noPinned'),
+      icon: 'fa-thumbtack',
+      onClick: () => props.onTogglePinned(),
+    },
+    {
+      label: props.muted ? t('room.notify.muted') : t('room.notify.title'),
+      icon: props.muted ? 'fa-bell-slash' : 'fa-bell',
+      onClick: () => {},
+      // A sheet's submenu is a snapshot, so a choice there closes it rather than waiting
+      // for a check mark that would not move.
+      submenu: roomNotifyItems(props).map((item) => ({ ...item, keepOpen: false })),
+    },
+    ...(props.isGroup
+      ? [
+          { label: t('room.addPeople'), icon: 'fa-user-plus', onClick: () => props.onAddPeople() },
+          ...(props.isCreator && props.onOpenSettings
+            ? [{ label: t('common.settings'), icon: 'fa-gear', onClick: () => props.onOpenSettings?.() }]
+            : []),
+        ]
+      : []),
+    ...(props.threadActions?.length
+      ? [{ label: t('threads.actions'), icon: 'fa-ellipsis', onClick: () => {}, submenu: props.threadActions }]
+      : []),
+  ];
+
+  const openSheet = (e: MouseEvent) =>
+    showMenuAt(e.currentTarget as HTMLElement, sheetItems(), { sheet: { title: props.name } });
+
+  return (
+    <div class={`${appPageHeader} gap-1 !px-1.5`}>
+      <Show
+        when={!searching()}
+        fallback={
+          <>
+            <IconButton
+              size="lg"
+              icon="fa-solid fa-arrow-left"
+              label={t('common.back')}
+              onClick={() => setSearching(false)}
+            />
+            <MessageSearchBox
+              fill
+              value={props.searchQuery}
+              onValueChange={props.onSearchQueryChange}
+              onSubmit={(raw) => {
+                props.onSearchSubmit(raw);
+                // The results take the screen; closing them comes back to the room header.
+                if (raw.trim()) setSearching(false);
+              }}
+              people={props.searchPeople}
+              channels={props.searchChannels}
+            />
+          </>
+        }
+      >
+        <IconButton size="lg" icon="fa-solid fa-arrow-left" label={t('nav.showRails')} onClick={back} />
+        <button
+          type="button"
+          class="flex min-w-0 flex-1 flex-col items-start justify-center rounded-lg px-1.5 py-0.5 text-start transition-colors active:bg-accent/60"
+          aria-haspopup="menu"
+          onClick={openSheet}
+        >
+          <span class="flex max-w-full items-center gap-1.5">
+            <i class={`fa-solid ${props.headerIcon} shrink-0 text-sm text-muted-foreground`} aria-hidden="true" />
+            <h1 class={`flex min-w-0 items-center ${appPageTitle}`}>
+              <span class="truncate">{props.name}</span>
+              <BotTag bot={props.bot} size="sm" />
+              <OfficialTag system={props.system} size="sm" />
+            </h1>
+            <Show when={props.pmOtherUserId}>
+              {(uid) => <PresenceDot userId={uid()} class="size-2 shrink-0" />}
+            </Show>
+            <Show when={props.e2ee}>
+              <i class="fa-solid fa-lock shrink-0 text-[10px] text-primary" aria-label={t('room.e2eeBadge')} />
+            </Show>
+            <Show when={props.muted}>
+              <i class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground" aria-label={t('room.notify.muted')} />
+            </Show>
+            <i class="fa-solid fa-chevron-right shrink-0 text-[9px] text-muted-foreground" aria-hidden="true" />
+          </span>
+          <Show when={props.topic?.trim() || props.parentName}>
+            <span class="max-w-full truncate text-xs leading-tight text-muted-foreground">
+              {props.topic?.trim() || props.parentName}
+            </span>
+          </Show>
+        </button>
+        <Show when={props.onStartCall}>
+          {(start) => (
+            <>
+              <IconButton
+                size="lg"
+                icon="fa-solid fa-phone"
+                label={props.callActive ? t('voice.joinCall') : t('room.callVoice')}
+                class={props.callActive ? 'text-emerald-500' : ''}
+                onClick={() => start()(false)}
+              />
+              <IconButton
+                size="lg"
+                icon="fa-solid fa-video"
+                label={props.callActive ? t('voice.joinWithVideo') : t('room.callVideo')}
+                class={props.callActive ? 'text-emerald-500' : ''}
+                onClick={() => start()(true)}
+              />
+            </>
+          )}
+        </Show>
+        <Show when={props.onToggleThreads}>
+          <IconButton
+            size="lg"
+            icon="fa-solid fa-comments"
+            label={t('threads.title')}
+            active={props.threadsOpen}
+            data-panel-toggle
+            onClick={() => props.onToggleThreads?.()}
+          />
+        </Show>
+        <Show when={props.showMembersToggle ?? props.isGroup}>
+          <IconButton
+            size="lg"
+            icon="fa-solid fa-user-group"
+            label={props.membersPanelOpen ? t('room.hideMembers') : t('room.showMembers')}
+            active={props.membersPanelOpen}
+            onClick={props.onToggleMembers}
+          />
+        </Show>
+        <IconButton size="lg" icon="fa-solid fa-ellipsis-vertical" label={t('room.moreActions')} onClick={openSheet} />
+      </Show>
+    </div>
+  );
+};
+
 export const RoomHeader: Component<RoomHeaderProps> = (props) => (
+  <Show when={isMdViewport()} fallback={<PhoneRoomHeader {...props} />}>
   <div class={`${appPageHeader} justify-between gap-3`}>
     {/* overflow-hidden: when the header is too narrow even for the badges (the name has
         already shrunk to nothing), they are clipped rather than painted over the buttons. */}
@@ -200,4 +351,5 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => (
       />
     </div>
   </div>
+  </Show>
 );

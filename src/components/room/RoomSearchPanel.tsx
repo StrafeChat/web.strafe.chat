@@ -3,7 +3,8 @@ import { For, Show, createEffect, createMemo, createSignal, on } from 'solid-js'
 import type { DecryptedMessage } from '../../stores/messages';
 import type { RoomParticipant } from '../../api/rooms';
 import type { SpaceRole } from '../../api/spaces';
-import { appActivityRail, appSectionLabel } from '../../theme/appChrome';
+import { appActivityRail, appSectionLabel, zLayer } from '../../theme/appChrome';
+import { isMdViewport } from '../../stores/mobileShellLayout';
 import { IconButton } from '../ui/IconButton';
 import { getMessageBodyText, getMessageSenderDisplay, getSenderDisplay } from '../messageList';
 import { MessageAvatar } from '../messageList/MessageAvatar';
@@ -128,14 +129,22 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
     });
   }
 
+  function pick(messageId: string, roomId: string) {
+    props.onSelectMessage(messageId, roomId);
+    if (!isMdViewport()) props.onClose();
+  }
+
   const countLabel = () =>
     hasMore()
       ? t('room.search.resultsMore', { count: results().length })
       : t('room.search.results', { count: results().length });
 
   return (
+    // A phone has no room beside the messages, so results cover them, under the room header
+    // (absolute, not fixed: the phone pager's transform would make `fixed` span both of its
+    // panels). Picking one closes them to show the message in place.
     <aside
-      class={`hidden w-[22rem] shrink-0 flex-col overflow-hidden lg:w-[26rem] md:flex md:flex-col ${appActivityRail}`}
+      class={`absolute inset-0 ${zLayer.drawer} flex flex-col overflow-hidden max-md:!bg-background max-md:border-l-0 md:static md:z-auto md:w-[22rem] md:shrink-0 lg:w-[26rem] ${appActivityRail}`}
       aria-label={t('room.searchMessages')}
     >
       <div class="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
@@ -197,11 +206,11 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
                           role="button"
                           tabIndex={0}
                           class="group/hit relative flex w-full gap-2.5 rounded-xl border border-border/80 bg-card/50 px-3 py-2.5 text-start transition-colors hover:bg-card/80"
-                          onClick={() => props.onSelectMessage(msg.id, hit.roomId)}
+                          onClick={() => pick(msg.id, hit.roomId)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
-                              props.onSelectMessage(msg.id, hit.roomId);
+                              pick(msg.id, hit.roomId);
                             }
                           }}
                         >

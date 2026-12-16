@@ -42,7 +42,8 @@ export function clearRecentEmoji(): void {
 }
 
 /** Until three have been used, Discord's own defaults fill the row. */
-const QUICK_DEFAULTS = ['👍', '❤️', '😂'];
+// The hover bar shows the first three; the phone's message sheet has room for six.
+const QUICK_DEFAULTS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
 
 /**
  * The hover bar's quick reactions: the `n` most recently used, as reaction keys (a Unicode

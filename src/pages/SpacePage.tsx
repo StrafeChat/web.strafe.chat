@@ -1139,7 +1139,7 @@ const SpacePage: Component = () => {
   }
 
   return (
-    <div class="flex-1 flex flex-col min-h-0">
+    <div class="relative flex-1 flex flex-col min-h-0">
       <Show
         when={roomId() && isTextChannel() && currentRoom()}
         fallback={
@@ -1287,7 +1287,7 @@ const SpacePage: Component = () => {
       </Show>
 
       <Show when={roomId() && isTextChannel() && !isThread() && currentRoom() && threadsOpen()}>
-        <div ref={setThreadsPanelEl} class={`fixed md:absolute top-14 end-4 ${zLayer.drawer}`}>
+        <div ref={setThreadsPanelEl} class={`absolute inset-x-3 top-[calc(3.5rem+env(safe-area-inset-top))] md:inset-x-auto md:top-14 md:end-4 ${zLayer.drawer}`}>
           <RoomThreadsPanel
             spaceId={spaceId()!}
             roomId={roomId()!}
@@ -1312,7 +1312,7 @@ const SpacePage: Component = () => {
       />
 
       <Show when={roomId() && isTextChannel() && currentRoom() && pinnedOpen()}>
-        <div ref={setPinnedPanelEl} class={`fixed md:absolute top-14 end-4 ${zLayer.drawer}`}>
+        <div ref={setPinnedPanelEl} class={`absolute inset-x-3 top-[calc(3.5rem+env(safe-area-inset-top))] md:inset-x-auto md:top-14 md:end-4 ${zLayer.drawer}`}>
           <RoomPinnedPanel
             roomId={roomId()!}
             messages={pinnedMessagesForRoom()}
@@ -1508,6 +1508,20 @@ const SpacePage: Component = () => {
                 />
               </Show>
             </Show>
+          </Show>
+          {/* A phone has no side area: results open as their own full screen. */}
+          <Show when={!isMdViewport() && searchOpen() && roomId()}>
+            <RoomSearchPanel
+              spaceId={spaceId()}
+              roomId={roomId()!}
+              query={searchQuery()}
+              participants={allSpaceMembers()}
+              channels={searchChannels()}
+              spaceRoles={spaceRolesRes()}
+              roomE2EE={currentRoom()?.e2ee_enabled === true}
+              onClose={handleCloseSearch}
+              onSelectMessage={handleSelectSearchedMessage}
+            />
           </Show>
         </div>
       </Show>

@@ -231,7 +231,7 @@ export const AppShell: Component<AppShellProps> = (props) => {
       ref={(el) => {
         clipEl = el;
       }}
-      class={`relative h-dvh w-full overflow-hidden ${appShellCanvas}`}
+      class={`app-shell relative h-dvh w-full overflow-hidden ${appShellCanvas}`}
     >
       <div
         ref={(el) => {

@@ -203,6 +203,7 @@ export default {
     },
   },
   room: {
+    moreActions: 'Weitere Aktionen',
     recipientDeleted: 'Dieses Konto existiert nicht mehr. Du kannst hier keine Nachrichten senden.',
     conversation: 'Unterhaltung',
     officialReadOnly: 'Auf offizielle Nachrichten kannst du nicht antworten.',

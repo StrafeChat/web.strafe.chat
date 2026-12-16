@@ -208,6 +208,7 @@ export default {
     },
   },
   room: {
+    moreActions: 'Más acciones',
     recipientDeleted: 'Esta cuenta ya no existe. No puedes enviar mensajes aquí.',
     conversation: 'Conversación',
     officialReadOnly: 'No puedes responder a los mensajes oficiales.',

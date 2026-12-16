@@ -593,7 +593,9 @@ export const SpaceRoomsBar: Component = () => {
       <div class="flex-1 flex flex-col min-h-0 overflow-hidden w-full">
         <div
           class={`relative flex shrink-0 gap-2 px-2.5 ${appHeaderBar} ${
-            space()?.banner ? 'h-28 items-end pb-2' : 'h-12 items-center'
+            space()?.banner
+              ? 'h-28 items-end pb-2 max-md:h-[calc(7rem+env(safe-area-inset-top))]'
+              : 'h-12 items-center max-md:h-[calc(3.5rem+env(safe-area-inset-top))] max-md:pt-[env(safe-area-inset-top)]'
           }`}
         >
           <Show when={space()?.banner}>

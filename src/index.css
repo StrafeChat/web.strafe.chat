@@ -443,6 +443,19 @@ html.desktop {
 html.desktop body {
   padding-top: var(--desktop-titlebar-height);
 }
+/* Phones. The composer clears the home bar, except while the keyboard covers it anyway; on
+   iOS the shell follows the area the keyboard leaves visible (lib/touchInput.ts,
+   installVisualViewportSizing). */
+:root {
+  --composer-safe-bottom: env(safe-area-inset-bottom);
+}
+html.keyboard-open {
+  --composer-safe-bottom: 0px;
+}
+html.ios-viewport .app-shell {
+  height: var(--app-height, 100dvh);
+}
+
 html.desktop .h-dvh {
   height: calc(100dvh - var(--desktop-titlebar-height));
 }

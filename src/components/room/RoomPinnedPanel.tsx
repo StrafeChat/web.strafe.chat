@@ -39,7 +39,7 @@ export const RoomPinnedPanel: Component<RoomPinnedPanelProps> = (props) => {
 
   return (
     <aside
-      class={`flex max-h-[min(70vh,32rem)] w-80 flex-col overflow-hidden md:w-96 ${appFloatPanel}`}
+      class={`flex max-h-[min(70vh,32rem)] w-full flex-col overflow-hidden md:w-96 ${appFloatPanel}`}
       aria-label={t('room.pinned')}
     >
       <div class="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-4 pb-3 pt-4">

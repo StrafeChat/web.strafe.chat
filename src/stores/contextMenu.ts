@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js';
+import { createSignal, type JSX } from 'solid-js';
 
 export interface ContextMenuItem {
   label: string;
@@ -50,18 +50,28 @@ const [state, setState] = createSignal<{
   items: ContextMenuItem[];
   anchor?: MenuAnchor;
   label?: string;
+  sheet?: MenuSheetExtras;
 }>({ open: false, x: 0, y: 0, items: [] });
+
+/**
+ * What a menu adds when it opens as a bottom sheet on a phone: a title over the rows and
+ * content above them (a message's quick reactions). A desktop menu ignores both.
+ */
+export interface MenuSheetExtras {
+  title?: string;
+  header?: () => JSX.Element;
+}
 
 export const contextMenuState = state;
 
-export function showContextMenu(e: MouseEvent, items: ContextMenuItem[]) {
+export function showContextMenu(e: MouseEvent, items: ContextMenuItem[], sheet?: MenuSheetExtras) {
   e.preventDefault();
   e.stopPropagation();
   // Opened by clicking a button (a "more" button), not by right-clicking: drop down from the
   // button like any other dropdown instead of appearing wherever the cursor was.
   const trigger = e.type === 'click' ? e.currentTarget : null;
   if (trigger instanceof HTMLElement && trigger.matches('button, [role="button"]')) {
-    showMenuAt(trigger, items, { align: 'end' });
+    showMenuAt(trigger, items, { align: 'end', sheet });
     return;
   }
   setState({
@@ -69,6 +79,7 @@ export function showContextMenu(e: MouseEvent, items: ContextMenuItem[]) {
     x: e.clientX,
     y: e.clientY,
     items: normalizeMenu(items),
+    sheet,
   });
 }
 
@@ -80,7 +91,7 @@ export function showContextMenu(e: MouseEvent, items: ContextMenuItem[]) {
 export function showMenuAt(
   el: HTMLElement,
   items: ContextMenuItem[],
-  opts: { align?: 'start' | 'end'; matchWidth?: boolean; label?: string } = {},
+  opts: { align?: 'start' | 'end'; matchWidth?: boolean; label?: string; sheet?: MenuSheetExtras } = {},
 ) {
   if (isMenuOpenFor(el)) {
     closeContextMenu();
@@ -94,6 +105,7 @@ export function showMenuAt(
     items: normalizeMenu(items),
     anchor: { el, align: opts.align ?? 'start', matchWidth: !!opts.matchWidth },
     label: opts.label,
+    sheet: opts.sheet,
   });
 }
 

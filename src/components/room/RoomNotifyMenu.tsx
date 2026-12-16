@@ -27,10 +27,8 @@ const DURATIONS: { key: string; ms: number | null }[] = [
 /** Bell icon in the room header: notify-mode override (default/all/mentions/none) and
  * mute, mirroring Discord's per-channel notification settings menu. It is the app's shared
  * menu opened as a dropdown, so it looks like every other menu. */
-export const RoomNotifyMenu: Component<RoomNotifyMenuProps> = (props) => {
-  let triggerEl: HTMLButtonElement | undefined;
-
-  const items = (): ContextMenuItem[] => {
+/** The menu's rows, for anywhere else that offers them (the phone header's sheet). */
+export function roomNotifyItems(props: RoomNotifyMenuProps): ContextMenuItem[] {
     const modeSection = t('room.notify.title');
     const muteSection = t('room.notify.muteSection');
     const modes: ContextMenuItem[] = MODES.map((mode) => ({
@@ -49,7 +47,12 @@ export const RoomNotifyMenu: Component<RoomNotifyMenuProps> = (props) => {
           onClick: () => props.onMute(d.ms),
         }));
     return [...modes, ...mute];
-  };
+}
+
+export const RoomNotifyMenu: Component<RoomNotifyMenuProps> = (props) => {
+  let triggerEl: HTMLButtonElement | undefined;
+
+  const items = (): ContextMenuItem[] => roomNotifyItems(props);
 
   // A choice made with the menu open moves its check without closing it.
   createEffect(() => {

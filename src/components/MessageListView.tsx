@@ -29,7 +29,8 @@ import { openWebhookCard } from '../stores/webhookCard';
 import { messageAuthorKey } from '../lib/webhookMessages';
 import { confirmBlockBridgedUser } from '../lib/bridgeModeration';
 import { spaces as spacesStore } from '../stores/spaces';
-import { showContextMenu, type ContextMenuItem } from '../stores/contextMenu';
+import { closeContextMenu, showContextMenu, type ContextMenuItem } from '../stores/contextMenu';
+import { isMdViewport } from '../stores/mobileShellLayout';
 import { onEditLastMessageRequest } from '../lib/chatShortcuts';
 import { buildUserMenuItems, buildSpaceModerationItems } from '../lib/userContextMenu';
 import type { SpaceModerationContext } from '../lib/userContextMenu';
@@ -180,13 +181,15 @@ export interface MessageListProps {
   onMessageUser?: (userId: string) => void;
 }
 
-/** A quick reaction in the hover bar: a Unicode emoji, or a space's custom emoji image. */
-const QuickReactionGlyph: Component<{ emoji: string }> = (props) => {
+/** A quick reaction in the hover bar (or, `large`, the phone's message sheet): a Unicode
+ * emoji, or a space's custom emoji image. */
+const QuickReactionGlyph: Component<{ emoji: string; large?: boolean }> = (props) => {
   const custom = () => (props.emoji.startsWith('custom:') ? resolveCustomEmoji(props.emoji.slice(7)) : undefined);
+  const size = () => (props.large ? 'size-7' : 'size-5');
   return (
-    <Show when={props.emoji.startsWith('custom:')} fallback={<Emoji emoji={props.emoji} noTitle class="!m-0 !size-5" />}>
-      <Show when={custom()} fallback={<span class="size-5" />}>
-        <img src={custom()!.url} alt={custom()!.name} class="size-5 object-contain" draggable={false} />
+    <Show when={props.emoji.startsWith('custom:')} fallback={<Emoji emoji={props.emoji} noTitle class={props.large ? '!m-0 !size-7' : '!m-0 !size-5'} />}>
+      <Show when={custom()} fallback={<span class={size()} />}>
+        <img src={custom()!.url} alt={custom()!.name} class={`${size()} object-contain`} draggable={false} />
       </Show>
     </Show>
   );
@@ -280,6 +283,43 @@ export const MessageList: Component<MessageListProps> = (props) => {
     const mine = msg.reactions?.find((r) => r.emoji === key)?.me ?? false;
     toggleReaction(roomId, msg.id, key, mine).catch((err) => console.error('Toggle reaction failed:', err));
     if (!mine) pushRecentEmoji(key.startsWith('custom:') ? `c:${key.slice(7)}` : `u:${key}`);
+  }
+
+  /** The message sheet's top row (phones): recent reactions, then the full picker. */
+  function quickReactSheetRow(msg: DecryptedMessage) {
+    const mine = (key: string) => msg.reactions?.find((r) => r.emoji === key)?.me ?? false;
+    return (
+      <div class="flex items-center justify-between gap-1">
+        <For each={quickReactionKeys(6, allowQuickCustom)}>
+          {(key) => (
+            <button
+              type="button"
+              class={`flex aspect-square min-w-0 max-w-12 flex-1 items-center justify-center rounded-full transition-colors ${
+                mine(key) ? 'bg-primary/20 ring-1 ring-primary/50' : 'bg-muted/60 active:bg-accent'
+              }`}
+              aria-label={t('messages.actions.reactWith', { emoji: quickReactionName(key) })}
+              onClick={() => {
+                quickReact(msg, key);
+                closeContextMenu();
+              }}
+            >
+              <QuickReactionGlyph emoji={key} large />
+            </button>
+          )}
+        </For>
+        <button
+          type="button"
+          class="flex aspect-square min-w-0 max-w-12 flex-1 items-center justify-center rounded-full bg-muted/60 text-lg text-muted-foreground active:bg-accent"
+          aria-label={t('messages.actions.addReaction')}
+          onClick={() => {
+            closeContextMenu();
+            setReactionPickerFor(msg.id);
+          }}
+        >
+          <i class="fa-solid fa-face-smile" aria-hidden="true" />
+        </button>
+      </div>
+    );
   }
 
   function doDelete(roomId: string, msgId: string) {
@@ -1207,7 +1247,8 @@ export const MessageList: Component<MessageListProps> = (props) => {
               const isOwn = !msg.webhook_id && msg.sender_id === currentUserId();
               const pinned = msg.pinned === true;
               showContextMenu(e, [
-                ...(props.roomId && canReact()
+                // A phone's sheet opens the picker from its quick-reaction row instead.
+                ...(props.roomId && canReact() && isMdViewport()
                   ? [
                       {
                         label: t('messages.actions.addReaction'),
@@ -1376,7 +1417,11 @@ export const MessageList: Component<MessageListProps> = (props) => {
                   icon: 'fa-hashtag',
                   onClick: () => navigator.clipboard.writeText(msg.id),
                 },
-              ]);
+              ], {
+                // On a phone the menu is a sheet, and its first row is the hover bar's quick
+                // reactions - the reason most people long-press a message.
+                header: props.roomId && canReact() ? () => quickReactSheetRow(msg) : undefined,
+              });
             };
 
             const showUnreadHeader = () => isFirstUnreadMessage(msg, i());

@@ -121,10 +121,16 @@ const COMPOSER_MAX_HEIGHT_PX = 200;
  * horizontal padding leaves room for the attach (left) and the GIF, emoji and voice-message
  * (right) buttons - three size-9 buttons plus their gaps, so the text never runs under them. */
 /** `slowmode` widens the right padding for the countdown pill, so text never runs under it. */
+/** The round buttons beside the phone composer's field (attach, record). */
+const phoneRoundButton =
+  'inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-card/80 text-muted-foreground shadow-sm backdrop-blur-md transition-colors active:bg-accent disabled:opacity-50';
+
 const composerTextClass = (slowmode: boolean) =>
   // 51px: with the form's 16px gutter and the 1px border, typed text starts on the same line
   // as message text (list padding 16 + avatar 40 + gap 12 = 68px), as Discord lines them up.
-  `pl-[51px] ${slowmode ? 'pr-[10.5rem]' : 'pr-[8rem]'} py-3 text-sm leading-5`;
+  // On a phone only the emoji button sits inside the field (attach and send/record are
+  // outside it, as in the native app), and the text is 16px so iOS never zooms in on focus.
+  `pl-[51px] ${slowmode ? 'pr-[10.5rem] max-md:pr-[5.25rem]' : 'pr-[8rem] max-md:pr-11'} py-3 text-sm leading-5 max-md:py-[11px] max-md:pl-4 max-md:text-base max-md:leading-6`;
 
 function isWordChar(c: string | undefined): boolean {
   return c != null && /[\p{L}\p{N}_]/u.test(c);
@@ -672,7 +678,20 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
             <LatexPreview text={props.draft} />
           </Show>
           <div class="relative flex items-end gap-2">
-            <div class={`relative min-w-0 flex-1 ${appComposerCard}`}>
+            {/* Phone: attach sits outside the field, at its foot (the native app's layout). */}
+            <Show when={mobile() && !recording()}>
+              <button
+                type="button"
+                class={phoneRoundButton}
+                aria-label={t('composer.attachFiles')}
+                disabled={!props.onAddFiles || props.disabled}
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => fileInputEl?.click()}
+              >
+                <i class="fa-solid fa-plus text-lg" aria-hidden="true" />
+              </button>
+            </Show>
+            <div class={`relative min-w-0 flex-1 ${appComposerCard} max-md:rounded-3xl`}>
               <Show when={hasAttachments()}>
                 <div class={`flex flex-wrap gap-2 rounded-t-lg border border-b-0 border-input p-2 ${appComposerStrip}`}>
                   <For each={props.attachments}>
@@ -784,7 +803,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                     then the attach/emoji buttons floating at either end. */}
                 <div
                   aria-hidden="true"
-                  class={`absolute inset-0 rounded-lg bg-card/80 backdrop-blur-md ${hasTopStrip() ? 'rounded-t-none' : ''}`}
+                  class={`absolute inset-0 rounded-lg bg-card/80 backdrop-blur-md ${hasTopStrip() ? 'rounded-t-none max-md:rounded-b-3xl' : 'max-md:rounded-3xl'}`}
                 />
                 <div
                   ref={(el) => {
@@ -792,7 +811,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                   }}
                   aria-hidden="true"
                   class={`pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-lg border border-transparent text-foreground ${composerTextClass(slowmodeLeft() > 0)} ${
-                    hasTopStrip() ? 'rounded-t-none' : ''
+                    hasTopStrip() ? 'rounded-t-none max-md:rounded-b-3xl' : 'max-md:rounded-3xl'
                   }`}
                 >
                   <For each={overlayTokens()}>
@@ -830,12 +849,12 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                   rows={1}
                   enterkeyhint={isTouchKeyboard() ? 'enter' : 'send'}
                   spellcheck={settings.spellcheck}
-                  class={`relative box-border block min-h-12 w-full resize-none overflow-hidden rounded-lg border border-input bg-transparent text-transparent caret-foreground placeholder:truncate placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-150 focus:border-primary/50 focus:shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-primary)_20%,transparent)] focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed ${composerTextClass(slowmodeLeft() > 0)} ${
-                    hasTopStrip() ? 'rounded-t-none' : ''
+                  class={`relative box-border block min-h-12 w-full resize-none overflow-hidden rounded-lg border border-input bg-transparent text-transparent caret-foreground placeholder:truncate placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-150 focus:border-primary/50 focus:shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-primary)_20%,transparent)] focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed max-md:min-h-11 ${composerTextClass(slowmodeLeft() > 0)} ${
+                    hasTopStrip() ? 'rounded-t-none max-md:rounded-b-3xl' : 'max-md:rounded-3xl'
                   }`}
                   disabled={props.disabled}
                 />
-                <div class="absolute bottom-1.5 left-1.5">
+                <div class="absolute bottom-1.5 left-1.5 max-md:hidden">
                   <IconButton
                     size="lg"
                     tone="subtle"
@@ -860,7 +879,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                     }}
                   />
                 </div>
-                <div class="absolute bottom-1.5 right-1.5 flex items-center gap-0.5" ref={(el) => (toggleClusterEl = el)}>
+                <div class="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 max-md:bottom-0.5 max-md:right-0.5" ref={(el) => (toggleClusterEl = el)}>
                   {/* Slowmode: the seconds left before this channel accepts another message. */}
                   <Show when={slowmodeLeft() > 0}>
                     <span
@@ -888,13 +907,14 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                     size="lg"
                     tone="subtle"
                     icon="fa-solid fa-film"
+                    class="max-md:hidden"
                     label={t('gif.tab')}
                     active={pickerOpen() && pickerTab() === 'gif'}
                     disabled={props.disabled}
                     data-expr-toggle=""
                     onClick={() => togglePicker('gif')}
                   />
-                  <Show when={props.onAddFiles && !recording()}>
+                  <Show when={props.onAddFiles && !recording() && !mobile()}>
                     <IconButton
                       size="lg"
                       tone="subtle"
@@ -909,19 +929,38 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                 </div>
               </div>
             </div>
-            <button
-              type="submit"
-              disabled={!canSend()}
-              // Keep the textarea focused so the on-screen keyboard does not close and
-              // reopen on every send. preventDefault on pointer-down blocks the focus
-              // change; the click still fires and submits.
-              onPointerDown={(e) => e.preventDefault()}
-              class="inline-flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
-              title={t('common.send')}
-              aria-label={t('common.send')}
+            {/* Phone: record while the field is empty, send once there is something to send
+                - one button that changes, as in the native app. */}
+            <Show
+              when={mobile() && !recording() && !canSend() && props.onAddFiles && !props.sending}
+              fallback={
+                <button
+                  type="submit"
+                  disabled={!canSend()}
+                  // Keep the textarea focused so the on-screen keyboard does not close and
+                  // reopen on every send. preventDefault on pointer-down blocks the focus
+                  // change; the click still fires and submits.
+                  onPointerDown={(e) => e.preventDefault()}
+                  class="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
+                  title={t('common.send')}
+                  aria-label={t('common.send')}
+                >
+                  <i class="fa-solid fa-paper-plane text-sm" aria-hidden="true" />
+                </button>
+              }
             >
-              <i class="fa-solid fa-paper-plane text-sm" aria-hidden="true" />
-            </button>
+              <button
+                type="button"
+                class={phoneRoundButton}
+                aria-label={t('composer.recordVoice')}
+                title={isVoiceRecordingSupported() ? t('composer.recordVoice') : t('composer.voiceUnavailable')}
+                disabled={props.disabled || startingRecording()}
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => void beginRecording()}
+              >
+                <i class="fa-solid fa-microphone text-base" aria-hidden="true" />
+              </button>
+            </Show>
             {/* Desktop: a floating card, portaled to <body> and positioned above the toggle
                 buttons so the room's overflow-hidden scroll area can't clip it. */}
             <Show when={pickerOpen() && !mobile() && exprAnchor()}>

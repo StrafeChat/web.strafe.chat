@@ -2,7 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover lets the app paint under the notch and home bar of an installed
+         (standalone) iPhone app; every edge then pads itself with env(safe-area-inset-*).
+         interactive-widget=resizes-content makes Android Chrome shrink the layout for the
+         keyboard, so the composer rides on top of it instead of being covered. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#101216" />
     <!--
       Content Security Policy. Set here rather than by a server so it applies identically in
