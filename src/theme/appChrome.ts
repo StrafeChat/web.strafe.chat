@@ -11,7 +11,7 @@ export const appShellCanvas = 'relative z-10 min-h-0 bg-transparent text-foregro
 export const appSpaceRail = 'app-space-rail';
 
 /** DM list, space channel list (~240px) */
-export const appChannelRail = 'app-room-rail border-e border-border/50';
+export const appChannelRail = 'app-room-rail border-e border-border/50 md:border-s';
 
 /** Right activity column */
 export const appActivityRail = 'bg-card border-s border-border/50';
