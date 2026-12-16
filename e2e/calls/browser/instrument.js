@@ -167,11 +167,23 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   calls.tones = cfg.tones || [440, 700, 1000, 1200, 1500];
 
-  async function inbound(receiver) {
+  // The receiver's own stats, or - when they carry no inbound-rtp entry, as on a page that
+  // reads raw encoded frames - the peer connections' entry for the same track.
+  async function inbound(x) {
+    let found = await inboundFrom(x.receiver, null);
+    if (!found) {
+      for (const pc of calls.pcs) {
+        found = await inboundFrom(pc, x.track && x.track.id);
+        if (found) break;
+      }
+    }
+    return found;
+  }
+  async function inboundFrom(source, trackId) {
     try {
-      const report = await receiver.getStats();
+      const report = await source.getStats();
       for (const s of report.values()) {
-        if (s.type === 'inbound-rtp') {
+        if (s.type === 'inbound-rtp' && (!trackId || s.trackIdentifier === trackId)) {
           return {
             packetsReceived: s.packetsReceived || 0,
             bytesReceived: s.bytesReceived || 0,
@@ -212,7 +224,7 @@
     src.connect(an);
     an.connect(sink);
     sink.connect(ctx.destination);
-    const before = await inbound(x.receiver);
+    const before = await inbound(x);
     const buf = new Float32Array(an.frequencyBinCount);
     const hz = ctx.sampleRate / an.fftSize;
     const hits = Object.fromEntries(calls.tones.map((f) => [f, 0]));
@@ -248,7 +260,7 @@
       }
       await sleep(150);
     }
-    const after = await inbound(x.receiver);
+    const after = await inbound(x);
     src.disconnect();
     an.disconnect();
     sink.disconnect();
@@ -319,7 +331,7 @@
     canvas.width = W;
     canvas.height = H;
     const g = canvas.getContext('2d', { willReadFrequently: true });
-    const before = await inbound(x.receiver);
+    const before = await inbound(x);
     const patterns = {};
     let fresh = 0;
     let seen = 0;
@@ -340,7 +352,7 @@
       }
       await sleep(120);
     }
-    const after = await inbound(x.receiver);
+    const after = await inbound(x);
     v.srcObject = null;
     v.remove();
     return {
