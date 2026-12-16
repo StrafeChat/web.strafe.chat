@@ -33,14 +33,29 @@ export interface EmojiAttribution {
 }
 
 /** Hex code points of a sequence, lowercase, joined by `sep`. */
-function codepoints(emoji: string, sep: string, opts: { stripVS16: 'never' | 'always' | 'unlessZwj' }): string {
+function codepoints(emoji: string, sep: string, opts: { stripVS16: 'never' | 'always' | 'unlessZwj'; minDigits?: number }): string {
   let s = emoji;
   if (opts.stripVS16 === 'always' || (opts.stripVS16 === 'unlessZwj' && !s.includes('‍'))) {
     s = s.replace(/️/g, '');
   }
   const out: string[] = [];
-  for (const ch of s) out.push(ch.codePointAt(0)!.toString(16));
+  for (const ch of s) out.push(ch.codePointAt(0)!.toString(16).padStart(opts.minDigits ?? 1, '0'));
   return out.join(sep);
+}
+
+function twemojiCodepoints(emoji: string): string {
+  const hex = codepoints(emoji, '-', { stripVS16: 'unlessZwj' });
+  // Upstream omits both variation selectors for eye in speech bubble, even with a ZWJ.
+  return hex.replace(/^1f441-(?:fe0f-)?200d-1f5e8(?:-fe0f)?$/, '1f441-200d-1f5e8');
+}
+
+function openmojiCodepoints(emoji: string): string {
+  // Keycaps retain VS16 in OpenMoji, including when the input was unqualified.
+  const normalized = emoji.replace(/\ufe0f?\u20e3/g, '\ufe0f\u20e3');
+  return codepoints(normalized, '-', {
+    stripVS16: normalized.includes('\u20e3') ? 'never' : 'unlessZwj',
+    minDigits: 4,
+  }).toUpperCase();
 }
 
 // The instance CDN base for a seeded emoji set. Resolved once at load, like the API client:
@@ -58,20 +73,20 @@ export const EMOJI_PROVIDERS: EmojiProvider[] = [
     name: 'Twemoji',
     description: 'The open-source Twitter/X emoji set. Flat, bright, and consistent across every platform.',
     // Twemoji drops U+FE0F from file names unless the sequence contains a ZWJ.
-    imageUrl: (e) => `${TWEMOJI_BASE}${codepoints(e, '-', { stripVS16: 'unlessZwj' })}.svg`,
+    imageUrl: (e) => `${TWEMOJI_BASE}${twemojiCodepoints(e)}.svg`,
   },
   {
     id: 'noto',
     name: 'Noto Color Emoji',
     description: "Google's emoji, as seen on Android and Chrome OS.",
-    // Noto never includes U+FE0F in file names.
-    imageUrl: (e) => `${NOTO_BASE}${codepoints(e, '_', { stripVS16: 'always' })}.svg`,
+    // Noto omits U+FE0F and pads code points to at least four hex digits.
+    imageUrl: (e) => `${NOTO_BASE}${codepoints(e, '_', { stripVS16: 'always', minDigits: 4 })}.svg`,
   },
   {
     id: 'openmoji',
     name: 'OpenMoji',
     description: 'Community-drawn outlined style with a hand-made feel.',
-    imageUrl: (e) => `${OPENMOJI_BASE}${codepoints(e, '-', { stripVS16: 'unlessZwj' }).toUpperCase()}.svg`,
+    imageUrl: (e) => `${OPENMOJI_BASE}${openmojiCodepoints(e)}.svg`,
   },
   {
     id: 'native',
@@ -93,21 +108,21 @@ export const EMOJI_ATTRIBUTIONS: EmojiAttribution[] = [
     name: 'Twemoji',
     license: 'CC-BY 4.0',
     licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
-    sourceUrl: 'https://github.com/jdecked/twemoji',
+    sourceUrl: 'https://github.com/jdecked/twemoji/releases/tag/v17.0.3',
   },
   {
     id: 'noto',
     name: 'Noto Emoji',
     license: 'Apache-2.0',
     licenseUrl: 'https://www.apache.org/licenses/LICENSE-2.0',
-    sourceUrl: 'https://github.com/googlefonts/noto-emoji',
+    sourceUrl: 'https://github.com/googlefonts/noto-emoji/tree/3f09871afd5de7289104b2feb6192f5c196af32a',
   },
   {
     id: 'openmoji',
     name: 'OpenMoji',
     license: 'CC-BY-SA 4.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-    sourceUrl: 'https://openmoji.org',
+    sourceUrl: 'https://github.com/hfg-gmuend/openmoji/releases/tag/17.0.0',
   },
 ];
 

@@ -330,7 +330,7 @@ export const VoiceVideoSettingsPage: Component = () => {
               <span class="text-sm font-medium text-foreground">{t('settings.voice.pttKey')}</span>
               <button
                 type="button"
-                class={`min-w-[8rem] rounded-lg border px-3 py-1.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                class={`inline-flex min-h-9 min-w-[8rem] items-center justify-center rounded-lg border px-3 py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   recordingPtt() ? 'border-primary bg-primary/10' : 'border-border/70 bg-background/40 hover:bg-muted/30'
                 }`}
                 aria-label={t('settings.voice.pttKey')}

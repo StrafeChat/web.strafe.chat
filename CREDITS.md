@@ -15,9 +15,9 @@ in the nebula repo (`scripts/fetch-emoji.sh`).
 
 | Set | Upstream | Licence | Notes |
 | --- | --- | --- | --- |
-| **Twemoji** (default) | [jdecked/twemoji](https://github.com/jdecked/twemoji) | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Attribution required (this file + in-app credit). Code is MIT; the **graphics** are CC-BY 4.0. |
-| **Noto Emoji** | [googlefonts/noto-emoji](https://github.com/googlefonts/noto-emoji) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Licence notice preserved in the seeded `LICENSE`. |
-| **OpenMoji** | [openmoji.org](https://openmoji.org) | [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Attribution **and** ShareAlike. |
+| **Twemoji** (default), 17.0.3 | [jdecked/twemoji](https://github.com/jdecked/twemoji/releases/tag/v17.0.3) | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Attribution required (this file + in-app credit). Code is MIT; the **graphics** are CC-BY 4.0. |
+| **Noto Emoji**, commit `3f09871afd5de7289104b2feb6192f5c196af32a` | [googlefonts/noto-emoji](https://github.com/googlefonts/noto-emoji/tree/3f09871afd5de7289104b2feb6192f5c196af32a) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Licence notice preserved in the seeded `LICENSE`. |
+| **OpenMoji**, 17.0.0 | [hfg-gmuend/openmoji](https://github.com/hfg-gmuend/openmoji/releases/tag/17.0.0) | [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Attribution **and** ShareAlike. |
 
 If you add, remove, or re-version a set, update `EMOJI_ATTRIBUTIONS`, this table, and the
 nebula fetch script together so the credit, the licence, and the shipped bytes stay in step.

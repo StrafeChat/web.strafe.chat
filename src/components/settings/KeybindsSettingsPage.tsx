@@ -129,7 +129,7 @@ export const KeybindsSettingsPage: Component = () => {
                   </div>
                   <button
                     type="button"
-                    class={`min-w-[8rem] rounded-lg border px-3 py-1.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    class={`inline-flex min-h-9 min-w-[8rem] items-center justify-center rounded-lg border px-3 py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       isRecording() ? 'border-primary bg-primary/10' : 'border-border/70 bg-background/40 hover:bg-muted/30'
                     }`}
                     aria-label={t('settings.keybinds.editFor', { name: t(`settings.keybinds.actions.${action}`) })}

@@ -3585,7 +3585,7 @@ export default {
       throughBridge: 'through {{name}}',
       unknownBridge: 'A bridge',
       remote: 'Bridged with {{remote}}',
-      notAnAccount: 'This is not a Strafe account. It can\'t be messaged or added as a friend.',
+      notAnAccount: 'This is not a Strafe account. It cannot be messaged or added as a friend.',
       notTheMember: 'Not the Strafe account',
       openProfile: 'Open profile on {{platform}}',
     },
