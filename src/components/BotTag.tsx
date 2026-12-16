@@ -7,9 +7,8 @@ import { t } from '../i18n';
  * person. Deliberately not part of the badge row: badges are optional flair, this is
  * identity. Renders nothing for people, so it can be placed unconditionally.
  *
- * Drawn the way Discord draws its APP tag: a small solid rounded rectangle, vertically
- * centred on the name's line box (self-center in a flex row, align-middle inline), with
- * enough horizontal padding that the letters don't touch the edges.
+ * A compact neutral label, centered on the name's line box (self-center in a flex row,
+ * align-middle inline). Identity stays visible without competing with brand actions.
  */
 export const BotTag: Component<{ bot?: boolean; size?: 'xs' | 'sm' | 'md'; class?: string }> = (props) => {
   const sizing = () =>
@@ -22,7 +21,7 @@ export const BotTag: Component<{ bot?: boolean; size?: 'xs' | 'sm' | 'md'; class
     <>
       {props.bot ? (
         <span
-          class={`ms-1.5 inline-flex shrink-0 select-none items-center self-center rounded-[4px] bg-primary align-middle font-semibold uppercase leading-none tracking-[0.02em] text-white ${sizing()} ${props.class ?? ''}`}
+          class={`ms-1.5 inline-flex shrink-0 select-none items-center self-center justify-center rounded-[3px] bg-muted align-middle font-semibold uppercase leading-none tracking-[0.02em] text-muted-foreground ${sizing()} ${props.class ?? ''}`}
           title={t('badges.bot')}
           aria-label={t('badges.bot')}
         >

@@ -131,7 +131,7 @@ const composerTextClass = (slowmode: boolean) =>
   // as message text (list padding 16 + avatar 40 + gap 12 = 68px), as Discord lines them up.
   // On a phone only the emoji button sits inside the field (attach and send/record are
   // outside it, as in the native app), and the text is 16px so iOS never zooms in on focus.
-  `pl-[51px] ${slowmode ? 'pr-[10.5rem] max-md:pr-[5.25rem]' : 'pr-[8rem] max-md:pr-11'} py-3 text-sm leading-5 max-md:py-[9px] max-md:pl-4 max-md:text-base max-md:leading-6`;
+  `pl-[51px] ${slowmode ? 'pr-[10.5rem] max-md:pr-[5.25rem]' : 'pr-[8rem] max-md:pr-11'} py-[13px] text-sm leading-5 max-md:py-[9px] max-md:pl-4 max-md:text-base max-md:leading-6`;
 
 function isWordChar(c: string | undefined): boolean {
   return c != null && /[\p{L}\p{N}_]/u.test(c);

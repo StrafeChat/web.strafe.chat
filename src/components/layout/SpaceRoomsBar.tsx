@@ -592,15 +592,14 @@ export const SpaceRoomsBar: Component = () => {
     >
       <div class="flex-1 flex flex-col min-h-0 overflow-hidden w-full">
         <div
-          class={`relative flex shrink-0 gap-2 px-2.5 ${appHeaderBar} ${
+          class={`relative shrink-0 gap-2 px-2.5 ${appHeaderBar} ${
             space()?.banner
-              ? 'h-28 items-end pb-2 max-md:h-[calc(7rem+env(safe-area-inset-top))]'
-              : 'h-12 items-center max-md:h-[calc(3.5rem+env(safe-area-inset-top))] max-md:pt-[env(safe-area-inset-top)]'
+              ? 'block min-h-20 !px-0'
+              : 'flex h-12 items-center max-md:h-[calc(3.5rem+env(safe-area-inset-top))] max-md:pt-[env(safe-area-inset-top)]'
           }`}
         >
           <Show when={space()?.banner}>
-            <img src={space()!.banner} alt="" class="pointer-events-none absolute inset-0 size-full object-cover" />
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/95 via-background/45 to-transparent" />
+            <img src={space()!.banner} alt="" class="pointer-events-none block h-auto max-h-48 w-full object-contain" />
           </Show>
           <button
             type="button"
@@ -611,7 +610,7 @@ export const SpaceRoomsBar: Component = () => {
             aria-haspopup="menu"
             aria-expanded={isMenuOpenFor(spaceMenuTriggerEl)}
             class={`relative flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors active:scale-[0.99] ${
-              space()?.banner ? 'hover:bg-background/45' : 'hover:bg-accent/50'
+              space()?.banner ? 'mx-2.5 my-1.5 w-[calc(100%-1.25rem)] hover:bg-accent/50' : 'hover:bg-accent/50'
             }`}
             onClick={(e) => {
               e.stopPropagation();
