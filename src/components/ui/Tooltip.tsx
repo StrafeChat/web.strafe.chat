@@ -13,6 +13,12 @@ interface TooltipProps {
   detail?: string[];
   /** A mark after the label: `official` is the verified badge. */
   badge?: 'official';
+  /** A large picture beside the label (a reaction's tooltip): a Unicode emoji, or an image
+   * URL such as a custom emoji's. */
+  emoji?: string;
+  image?: string;
+  /** A part of the label drawn in the accent colour ("22 others"). */
+  emphasis?: string;
 }
 
 /**
@@ -30,6 +36,9 @@ export const Tooltip: Component<TooltipProps> = (props) => {
       data-tooltip-side={props.side ?? 'right'}
       data-tooltip-detail={props.detail?.length ? props.detail.join('\n') : undefined}
       data-tooltip-badge={props.badge}
+      data-tooltip-emoji={props.emoji}
+      data-tooltip-image={props.image}
+      data-tooltip-emphasis={props.emphasis}
       class={props.inline ? 'inline-flex' : 'w-full flex justify-center'}
     >
       {props.children}

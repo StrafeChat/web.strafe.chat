@@ -362,9 +362,9 @@ export default {
       report: 'Nachricht melden',
     },
     reactions: {
-      tooltip: '{{names}} haben mit {{emoji}} reagiert',
-      andOthers_one: '{{names}} und {{count}} weitere Person',
-      andOthers_other: '{{names}} und {{count}} weitere',
+      reactedBy: 'Mit {{emoji}} reagiert: {{names}}',
+      others_one: '{{count}} weitere Person',
+      others_other: '{{count}} weitere',
     },
     system: {
       memberAdded: '{{actor}} hat {{user}} zur Gruppe hinzugefügt',

@@ -1,7 +1,8 @@
-import type { Component } from 'solid-js';
+import type { Component, JSX } from 'solid-js';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { zLayer } from '../../theme/appChrome';
+import { Emoji } from '../emoji/Emoji';
 
 /**
  * A single, app-wide custom tooltip.
@@ -102,6 +103,19 @@ function adoptNativeTitle(el: HTMLElement): void {
   el.removeAttribute('title');
 }
 
+/** The label with its last occurrence of `part` in the accent colour. */
+function emphasized(text: string, part: string | null): JSX.Element {
+  const at = part ? text.lastIndexOf(part) : -1;
+  if (at < 0 || !part) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <span class="text-primary">{part}</span>
+      {text.slice(at + part.length)}
+    </>
+  );
+}
+
 export const TooltipHost: Component = () => {
   const canHover = createCanHover();
   const [label, setLabel] = createSignal('');
@@ -109,7 +123,15 @@ export const TooltipHost: Component = () => {
   // the label, and `data-tooltip-detail` adds muted lines under it (one per "\n").
   const [badge, setBadge] = createSignal<string | null>(null);
   const [detail, setDetail] = createSignal<string[]>([]);
+  // `data-tooltip-emoji` / `data-tooltip-image` put a large picture beside the label (a
+  // reaction's tooltip, as in Discord), and `data-tooltip-emphasis` colours part of it.
+  const [media, setMedia] = createSignal<{ emoji?: string; image?: string } | null>(null);
+  const [emphasis, setEmphasis] = createSignal<string | null>(null);
   const readExtras = (el: HTMLElement) => {
+    const emoji = el.getAttribute('data-tooltip-emoji') || undefined;
+    const image = el.getAttribute('data-tooltip-image') || undefined;
+    setMedia(emoji || image ? { emoji, image } : null);
+    setEmphasis(el.getAttribute('data-tooltip-emphasis'));
     setBadge(el.getAttribute('data-tooltip-badge'));
     const d = el.getAttribute('data-tooltip-detail');
     setDetail(d ? d.split('\n').filter(Boolean) : []);
@@ -204,7 +226,14 @@ export const TooltipHost: Component = () => {
       });
       labelObserver.observe(target, {
         attributes: true,
-        attributeFilter: ['data-tooltip', 'data-tooltip-detail', 'data-tooltip-badge'],
+        attributeFilter: [
+          'data-tooltip',
+          'data-tooltip-detail',
+          'data-tooltip-badge',
+          'data-tooltip-emoji',
+          'data-tooltip-image',
+          'data-tooltip-emphasis',
+        ],
       });
     }, OPEN_DELAY_MS);
   }
@@ -340,6 +369,9 @@ export const TooltipHost: Component = () => {
                 </Show>
               )}
             </Show>
+            <Show
+              when={media()}
+              fallback={
             <Show when={detail().length > 0 || badge()} fallback={label()}>
               <div class="flex flex-col gap-1">
                 <span class="flex items-center gap-1.5">
@@ -352,6 +384,20 @@ export const TooltipHost: Component = () => {
                   {(line) => <span class="text-xs font-normal text-muted-foreground">{line}</span>}
                 </For>
               </div>
+            </Show>
+              }
+            >
+              {(m) => (
+                <div class="flex max-w-[18rem] items-center gap-3 whitespace-normal py-0.5">
+                  <Show
+                    when={m().image}
+                    fallback={<Emoji emoji={m().emoji!} noTitle class="!m-0 !size-11 shrink-0" />}
+                  >
+                    <img src={m().image} alt="" class="size-11 shrink-0 object-contain" draggable={false} />
+                  </Show>
+                  <span class="min-w-0 leading-snug">{emphasized(label(), emphasis())}</span>
+                </div>
+              )}
             </Show>
           </div>
         </div>

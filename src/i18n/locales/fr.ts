@@ -372,10 +372,10 @@ export default {
       report: 'Signaler le message',
     },
     reactions: {
-      tooltip: '{{names}} ont réagi avec {{emoji}}',
-      andOthers_one: '{{names}} et {{count}} autre',
-      andOthers_many: '{{names}} et {{count}} autres',
-      andOthers_other: '{{names}} et {{count}} autres',
+      reactedBy: 'Ont réagi avec {{emoji}} : {{names}}',
+      others_one: '{{count}} autre personne',
+      others_many: '{{count}} autres personnes',
+      others_other: '{{count}} autres personnes',
     },
     system: {
       memberAdded: '{{actor}} a ajouté {{user}} au groupe',

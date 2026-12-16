@@ -140,6 +140,9 @@ export const EmojiPicker: Component<EmojiPickerProps> = (props) => {
   // Embedded in the ExpressionPicker, the parent owns those so both tabs share one dismissal.
   if (!props.embedded) {
     const onDocMouseDown = (e: MouseEvent) => {
+      // A button that toggles this picker closes it with its own click; closing here too
+      // would make that click reopen it.
+      if ((e.target as Element | null)?.closest?.('[data-reaction-picker-toggle]')) return;
       if (rootEl && !rootEl.contains(e.target as Node)) props.onClose();
     };
     const onDocKey = (e: KeyboardEvent) => {

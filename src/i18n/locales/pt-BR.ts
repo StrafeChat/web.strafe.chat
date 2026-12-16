@@ -372,10 +372,10 @@ export default {
       report: 'Denunciar mensagem',
     },
     reactions: {
-      tooltip: '{{names}} reagiram com {{emoji}}',
-      andOthers_one: '{{names}} e mais {{count}}',
-      andOthers_many: '{{names}} e mais {{count}}',
-      andOthers_other: '{{names}} e mais {{count}}',
+      reactedBy: 'Reagiram com {{emoji}}: {{names}}',
+      others_one: 'mais {{count}} pessoa',
+      others_many: 'mais {{count}} pessoas',
+      others_other: 'mais {{count}} pessoas',
     },
     system: {
       memberAdded: '{{actor}} adicionou {{user}} ao grupo',

@@ -1642,6 +1642,8 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         reactions={msg.reactions!}
                         canReact={canJoinReactions()}
                         onToggle={(emoji, mine) => toggleReaction(props.roomId!, msg.id, emoji, mine).catch((err) => console.error('Toggle reaction failed:', err))}
+                        onAdd={props.roomId && canReact() ? () => setReactionPickerFor((v) => (v === msg.id ? null : msg.id)) : undefined}
+                        adding={reactionPickerFor() === msg.id}
                       />
                     </Show>
                   </Show>
@@ -1730,13 +1732,16 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         reactions={msg.reactions!}
                         canReact={canJoinReactions()}
                         onToggle={(emoji, mine) => toggleReaction(props.roomId!, msg.id, emoji, mine).catch((err) => console.error('Toggle reaction failed:', err))}
+                        onAdd={props.roomId && canReact() ? () => setReactionPickerFor((v) => (v === msg.id ? null : msg.id)) : undefined}
+                        adding={reactionPickerFor() === msg.id}
                       />
                     </Show>
                   </Show>
                 </div>
-                <div class={`absolute end-2 top-0 hidden shrink-0 -translate-y-1/2 scale-95 items-center gap-0.5 p-0.5 opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100 md:flex ${appFloatToolbar}`}>
+                <div class={`absolute end-2 top-0 hidden shrink-0 -translate-y-1/2 scale-95 items-center gap-0.5 p-0.5 opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100 md:flex [&_button]:size-8 [&_button>i]:text-[18px] ${appFloatToolbar}`}>
                   {/* Discord's hover bar: quick reactions, then the common actions and More (the
-                      context menu). Holding Shift shows every action instead. */}
+                      context menu). Holding Shift shows every action instead. Every button is the
+                      same 32px square with an 18-20px glyph, emoji and icons alike. */}
                   <Show when={shiftHeld()} fallback={<>
                     <Show when={props.roomId && canReact()}>
                       <For each={quickReactionKeys(3, allowQuickCustom)}>
@@ -1765,6 +1770,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                           label={t('messages.actions.addReaction')}
                           title=""
                           active={reactionPickerFor() === msg.id}
+                          data-reaction-picker-toggle
                           onClick={(e) => {
                             e.preventDefault();
                             setReactionPickerFor((v) => (v === msg.id ? null : msg.id));
@@ -1927,6 +1933,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                           label={t('messages.actions.addReaction')}
                           title=""
                           active={reactionPickerFor() === msg.id}
+                          data-reaction-picker-toggle
                           onClick={(e) => {
                             e.preventDefault();
                             setReactionPickerFor((v) => (v === msg.id ? null : msg.id));

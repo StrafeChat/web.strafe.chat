@@ -362,9 +362,9 @@ export default {
       report: 'Report message',
     },
     reactions: {
-      tooltip: '{{names}} reacted with {{emoji}}',
-      andOthers_one: '{{names}} and {{count}} other',
-      andOthers_other: '{{names}} and {{count}} others',
+      reactedBy: '{{emoji}} reacted by {{names}}',
+      others_one: '{{count}} other',
+      others_other: '{{count}} others',
     },
     system: {
       memberAdded: '{{actor}} added {{user}} to the group',
