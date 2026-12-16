@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { writeAllMedia, SIGNALS } from './lib/media.mjs';
 import { startWebServer } from './lib/server.mjs';
 import {
+  api,
   API_URL,
   LIVEKIT_WS,
   makeUser,
@@ -180,11 +181,23 @@ function whoIs(identity) {
 }
 const labelOf = (who) => (r) => r.label && whoIs(r.label.split('|')[0]) === who;
 
+// A probe is a space member who joined the call through the API - so the API keeps it in the
+// room - but never opened the client: it has no device, so no client sends it a key. With
+// opts.rogue it is instead a stranger holding a token minted with LiveKit's secret, which the
+// API ejects (see the test for that).
 async function openProbe(who, mode, opts = {}) {
   const { page } = await launch(who);
   await page.goto(`${WEB}/__probe/?mode=${mode}`);
-  const identity = `calls-e2e-${mode}-probe-${Date.now()}`;
-  const token = rogueToken(identity, livekitRoomName(state.space.roomId), { canPublish: !!opts.publish });
+  let identity, token;
+  if (opts.rogue) {
+    identity = `calls-e2e-${mode}-probe-${Date.now()}`;
+    token = rogueToken(identity, livekitRoomName(state.space.roomId), { canPublish: !!opts.publish });
+  } else {
+    const joined = await api('POST', `/rooms/${state.space.roomId}/voice/join`, { token: opts.member.token, body: {} });
+    if (!joined?.token) throw new Error(`voice join for ${opts.member.username} returned no token: ${JSON.stringify(joined).slice(0, 300)}`);
+    token = joined.token;
+    identity = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).sub;
+  }
   const info = await page.evaluate((o) => window.__probe.start(o), {
     url: LIVEKIT_WS,
     token,
@@ -234,8 +247,10 @@ test.beforeAll(async () => {
   state.media = writeAllMedia(mkdtempSync(join(tmpdir(), 'calls-e2e-')));
   state.server = await startWebServer({ port: WEB_PORT, config: { apiUrl: API_URL, stargateUrl: STARGATE_URL } });
   const [A, B, C, D] = [await makeUser('alice'), await makeUser('bob'), await makeUser('carol'), await makeUser('dave')];
-  state.users = { A, B, C, D };
-  state.space = await makeSpaceWithVoiceRoom(A, [B, C, D]);
+  // Members who only ever join as probes (openProbe): no client, so no device and no keys.
+  const [P0, P1, P2] = [await makeUser('probezero'), await makeUser('probeplain'), await makeUser('probekeys')];
+  state.users = { A, B, C, D, P0, P1, P2 };
+  state.space = await makeSpaceWithVoiceRoom(A, [B, C, D, P0, P1, P2]);
   state.lkRoom = livekitRoomName(state.space.roomId);
   evidence.users = Object.fromEntries(Object.entries(state.users).map(([k, u]) => [k, u.id]));
   evidence.space = state.space;
@@ -309,7 +324,7 @@ test('two clients decrypt each other', async () => {
 });
 
 test('a participant without keys receives only ciphertext', async () => {
-  const probe = await openProbe('P', 'raw');
+  const probe = await openProbe('P', 'raw', { member: state.users.P0 });
   state.probe0 = probe.page;
   expect(probe.info.remotes.map(whoIs)).toEqual(expect.arrayContaining(['A', 'B']));
   await sleep(4000);
@@ -336,8 +351,25 @@ test('a participant without keys receives only ciphertext', async () => {
   expect(received).toEqual(expect.arrayContaining(['A', 'B']));
 });
 
+test('a LiveKit participant the API did not admit is removed', async () => {
+  // Holding LiveKit's secret is not enough to sit in a call: the API removes a participant
+  // no voice state accounts for (equinox voice webhook and reconciler).
+  const rogue = await openProbe('P', 'raw', { rogue: true });
+  const deadline = Date.now() + 45_000;
+  let present = true;
+  while (Date.now() < deadline) {
+    const lk = await listParticipants(state.lkRoom);
+    present = lk.some((p) => p.identity === rogue.identity);
+    if (!present) break;
+    await sleep(1000);
+  }
+  evidence.steps['rogue participant removed'] = { identity: rogue.identity, removed: !present };
+  expect(present, 'the stranger is still in the LiveKit room').toBe(false);
+  await rogue.page.close();
+});
+
 test('a participant publishing in the clear is not played', async () => {
-  const plain = await openProbe('P', 'plain', { publish: true });
+  const plain = await openProbe('P', 'plain', { publish: true, member: state.users.P1 });
   state.probeP = plain.page;
   await sleep(5000);
   const [atA, atB, atProbe] = await Promise.all([measure(state.pageA, 5000), measure(state.pageB, 5000), measure(state.probe0, 5000)]);
@@ -373,7 +405,7 @@ test('keys rotate on membership change; a departed client cannot decrypt', async
   }
 
   // Control: with exactly C's keys, a probe decrypts the call while C is in it.
-  const probeC = await openProbe('P', 'keys', { keys: held.map(({ identity, keyIndex, raw }) => ({ identity, keyIndex, raw })) });
+  const probeC = await openProbe('P', 'keys', { member: state.users.P2, keys: held.map(({ identity, keyIndex, raw }) => ({ identity, keyIndex, raw })) });
   state.probeC = probeC.page;
   await measureUntil(state.probeC, 'probe with C keys decrypts (control)', (r) => hears(r, 'A') && hears(r, 'B') && sees(r, 'A') && sees(r, 'B'));
 
