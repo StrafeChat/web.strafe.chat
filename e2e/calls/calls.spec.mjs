@@ -384,7 +384,16 @@ test('a participant publishing in the clear is not played', async () => {
 });
 
 test('keys rotate on membership change; a departed client cannot decrypt', async () => {
-  const idxBefore = { A: await currentKeyIndex(state.probe0, 'A'), B: await currentKeyIndex(state.probe0, 'B') };
+  // The probe that will hold C's keys joins first: as a member its join is a membership
+  // change too, and keys taken from C before it would already be stale.
+  const probeC = await openProbe('P', 'keys', { member: state.users.P2 });
+  state.probeC = probeC.page;
+  const idxBefore = {};
+  for (const who of ['A', 'B']) {
+    const start = await currentKeyIndex(state.probe0, who);
+    // Wait for the rotation its join causes, if it causes one, then take where keys stand.
+    idxBefore[who] = await waitForKeyIndex(state.probe0, who, (i) => i !== start, 15_000).catch(() => currentKeyIndex(state.probe0, who));
+  }
 
   state.pageC = await openClient('C', state.users.C);
   await joinCall(state.pageC);
@@ -405,8 +414,7 @@ test('keys rotate on membership change; a departed client cannot decrypt', async
   }
 
   // Control: with exactly C's keys, a probe decrypts the call while C is in it.
-  const probeC = await openProbe('P', 'keys', { member: state.users.P2, keys: held.map(({ identity, keyIndex, raw }) => ({ identity, keyIndex, raw })) });
-  state.probeC = probeC.page;
+  await state.probeC.evaluate((keys) => window.__probe.setKeys(keys), held.map(({ identity, keyIndex, raw }) => ({ identity, keyIndex, raw })));
   await measureUntil(state.probeC, 'probe with C keys decrypts (control)', (r) => hears(r, 'A') && hears(r, 'B') && sees(r, 'A') && sees(r, 'B'));
 
   // C leaves; the two who stay rotate away from every key C had.

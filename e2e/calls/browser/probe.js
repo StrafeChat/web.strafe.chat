@@ -43,11 +43,17 @@ window.__probe = {
       /* older client */
     }
     if (provider) {
+      this.provider = provider;
       await room.setE2EEEnabled(true);
-      for (const k of keys) await provider.set(k.raw, k.identity, k.keyIndex);
+      await this.setKeys(keys);
     }
     if (publish) await room.localParticipant.setMicrophoneEnabled(true);
     return { identity: room.localParticipant.identity, remotes: [...room.remoteParticipants.keys()] };
+  },
+  // keys mode: hand the frame cryptor more keys after joining (a departed participant's,
+  // taken once the probe's own join had stopped changing them).
+  async setKeys(keys) {
+    for (const k of keys) await this.provider.set(k.raw, k.identity, k.keyIndex);
   },
   remotes() {
     return this.room ? [...this.room.remoteParticipants.keys()] : [];
