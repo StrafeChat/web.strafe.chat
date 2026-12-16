@@ -343,6 +343,20 @@ html.underline-links a {
   text-underline-offset: 2px;
 }
 
+/* Switching to a room with nothing cached: the skeleton waits a moment before it shows, so a
+   fetch that answers quickly goes straight from the last room to the messages without a flash
+   of placeholder rows; the messages that replace a skeleton fade in over it rather than cut. */
+@keyframes room-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.room-skeleton-in {
+  animation: room-fade-in 160ms ease-out 120ms both;
+}
+.room-list-reveal {
+  animation: room-fade-in 180ms ease-out;
+}
+
 /* A preview card that arrives after its message fades in rather than popping (opacity only -
    never a height animation, which would itself shift the conversation). */
 @keyframes link-preview-in {

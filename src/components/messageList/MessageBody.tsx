@@ -15,7 +15,7 @@ import { VideoPlayer } from '../media';
 import { HeldFrame } from '../media/HeldFrame';
 import { animationsPlay, maybeAnimatedUrl } from '../../lib/media/windowFocus';
 import { fitWithin } from '../../lib/attachments/format';
-import { getMediaDimensions, recordMediaDimensions, hasRecentMediaFailure, recordMediaFailure } from '../../lib/mediaDimensions';
+import { getMediaDimensions, recordMediaDimensions, hasRecentMediaFailure, recordMediaFailure, wasMediaShown } from '../../lib/mediaDimensions';
 import { mediaKind, type MediaKind } from '../../lib/gif/providers';
 import { openMediaViewer } from '../../stores/mediaViewer';
 import { previewUrlsFor } from '../../lib/linkPreviewUrls';
@@ -213,6 +213,10 @@ const MediaEmbed: Component<{ href: string; kind: MediaKind; allowLinkPreviews?:
   // eslint-disable-next-line solid/reactivity -- href is fixed for the life of this embed (keyed by it)
   const [failed, setFailed] = createSignal(hasRecentMediaFailure(props.href));
   const [shown, setShown] = createSignal(false);
+  // Seen earlier this session (re-entering the room): no skeleton, no fade.
+  // eslint-disable-next-line solid/reactivity -- href is fixed for the life of this embed (keyed by it)
+  const seen = props.kind !== 'video' && wasMediaShown(props.href);
+  const visible = () => shown() || seen;
   let imgEl: HTMLImageElement | undefined;
   let frameEl: HTMLButtonElement | undefined;
   let ready = false; // set once the media actually loads (img onload, or the player's onReady)
@@ -316,18 +320,18 @@ const MediaEmbed: Component<{ href: string; kind: MediaKind; allowLinkPreviews?:
               ])
             }
           >
-            <Show when={!shown()}>
+            <Show when={!visible()}>
               <div class={`media-skeleton ${box ? 'absolute inset-0' : 'h-44 w-64 max-w-full'} rounded-lg`} />
             </Show>
-            <img loading="lazy" decoding="async"
+            <img loading={seen ? 'eager' : 'lazy'} decoding={seen ? 'sync' : 'async'}
               ref={(el) => (imgEl = el)}
               src={props.href}
               alt={props.kind === 'gif' ? 'GIF' : ''}
               draggable={false}
               onLoad={onLoaded}
               onError={onFail}
-              class={`rounded-lg transition-opacity duration-300 ${shown() ? 'opacity-100' : 'opacity-0'} ${held() ? 'invisible' : ''} ${
-                box ? 'absolute inset-0 size-full object-contain' : shown() ? 'block max-h-80 max-w-full object-contain' : 'absolute'
+              class={`rounded-lg ${seen ? '' : 'transition-opacity duration-300'} ${visible() ? 'opacity-100' : 'opacity-0'} ${held() ? 'invisible' : ''} ${
+                box ? 'absolute inset-0 size-full object-contain' : visible() ? 'block max-h-80 max-w-full object-contain' : 'absolute'
               }`}
             />
             <HeldFrame img={() => imgEl} hold={held()} fit="contain" class="rounded-lg" />

@@ -107,6 +107,8 @@ const roomsWithInitialScrollDone = new Set<string>();
 
 export interface MessageListProps {
   messages: DecryptedMessage[];
+  /** The list replaces a loading skeleton: fade it in instead of cutting. Read once, at mount. */
+  reveal?: boolean;
   roomId?: string;
   /** 1 = PM, 2 = group. Used to show intro header at top. */
   roomType?: number;
@@ -1181,7 +1183,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
 
   return (
     <>
-    <div class="relative flex-1 min-h-0">
+    <div class={`relative flex-1 min-h-0 ${untrack(() => props.reveal) ? 'room-list-reveal' : ''}`}>
     <div
       ref={(el) => listRef[1](el)}
       class="absolute inset-0 overflow-y-auto overflow-x-hidden"

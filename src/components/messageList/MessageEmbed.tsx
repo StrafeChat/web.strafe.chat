@@ -10,7 +10,7 @@ import { appearance } from '../../stores/appearance';
 import { maybeAnimatedUrl, windowFocused } from '../../lib/media/windowFocus';
 import { openMediaViewer } from '../../stores/mediaViewer';
 import { fitWithin } from '../../lib/attachments/format';
-import { getMediaDimensions, recordMediaDimensions } from '../../lib/mediaDimensions';
+import { getMediaDimensions, recordMediaDimensions, wasMediaShown } from '../../lib/mediaDimensions';
 import { formatMessageTimestamp } from '../../lib/utils/datetime';
 import {
   embedColorHex,
@@ -300,6 +300,10 @@ const PictureFrame: Component<{
   const [loaded, setLoaded] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
   const [active, setActive] = createSignal(false);
+  // Seen earlier this session (re-entering the room): no skeleton, no fade.
+  // eslint-disable-next-line solid/reactivity -- decided once, at mount
+  const seen = wasMediaShown(props.src);
+  const visible = () => loaded() || seen;
   let img: HTMLImageElement | undefined;
   let canvas: HTMLCanvasElement | undefined;
 
@@ -343,10 +347,10 @@ const PictureFrame: Component<{
         onFocus={() => setActive(true)}
         onBlur={() => setActive(false)}
       >
-        <Show when={!loaded()}>
+        <Show when={!visible()}>
           <div class={`media-skeleton ${box() ? 'absolute inset-0' : unsized()}`} />
         </Show>
-        <img loading="lazy" decoding="async"
+        <img loading={seen ? 'eager' : 'lazy'} decoding={seen ? 'sync' : 'async'}
           ref={(el) => (img = el)}
           src={props.src}
           alt=""
@@ -354,8 +358,8 @@ const PictureFrame: Component<{
           draggable={false}
           onLoad={onLoad}
           onError={() => setFailed(true)}
-          class={`rounded transition-opacity duration-300 ${loaded() && playing() ? 'opacity-100' : 'opacity-0'} ${loaded() && !playing() ? 'invisible' : ''} ${
-            box() ? 'absolute inset-0 size-full object-contain' : loaded() ? sized() : 'absolute'
+          class={`rounded ${seen ? '' : 'transition-opacity duration-300'} ${visible() && playing() ? 'opacity-100' : 'opacity-0'} ${loaded() && !playing() ? 'invisible' : ''} ${
+            box() ? 'absolute inset-0 size-full object-contain' : visible() ? sized() : 'absolute'
           }`}
         />
         <Show when={still()}>

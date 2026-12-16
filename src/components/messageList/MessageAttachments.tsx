@@ -3,7 +3,7 @@ import { For, Show, createMemo, createResource, createSignal, onCleanup } from '
 import type { AttachmentView } from '../../lib/attachments/types';
 import { decryptAttachment } from '../../lib/attachments/crypto';
 import { attachmentKind, fileIcon, fitWithin, formatFileSize, isVoiceMessage } from '../../lib/attachments/format';
-import { getMediaDimensions, recordMediaDimensions } from '../../lib/mediaDimensions';
+import { getMediaDimensions, recordMediaDimensions, wasMediaShown } from '../../lib/mediaDimensions';
 import { typedClipUrl } from '../../lib/media/clipFormat';
 import { openMediaViewer } from '../../stores/mediaViewer';
 import type { MediaViewerItem } from '../../stores/mediaViewer';
@@ -197,6 +197,10 @@ const AttachmentFailed: Component<{ att: AttachmentView; onRetry: () => void }> 
 const ImageAttachment: Component<{ att: AttachmentView; onOpen: (url: string) => void }> = (props) => {
   const { url, failed, retry } = useDisplayUrl(() => props.att);
   const [loaded, setLoaded] = createSignal(false);
+  // Seen earlier this session (leaving and re-entering the room): no skeleton, no fade.
+  // eslint-disable-next-line solid/reactivity -- decided once, at mount
+  const seen = wasMediaShown(props.att.url);
+  const visible = () => loaded() || seen;
   /** The blob or CDN URL resolved but the image itself would not load or decode. */
   const [imgFailed, setImgFailed] = createSignal(false);
   // Reserve the exact box up front (from the stored dimensions, or ones we cached last time we saw
@@ -250,7 +254,7 @@ const ImageAttachment: Component<{ att: AttachmentView; onOpen: (url: string) =>
             if (u && !props.att.uploading) props.onOpen(u);
           }}
         >
-          <Show when={!loaded()}>
+          <Show when={!visible()}>
             <div class={`media-skeleton ${box() ? 'absolute inset-0' : 'h-40 w-56 max-w-full'} rounded-lg`} />
           </Show>
           <Show when={url()}>
@@ -260,11 +264,11 @@ const ImageAttachment: Component<{ att: AttachmentView; onOpen: (url: string) =>
               alt={props.att.filename}
               onLoad={onLoad}
               onError={() => setImgFailed(true)}
-              loading="lazy"
-              decoding="async"
-              class={`rounded-lg transition-opacity duration-300 ${loaded() ? 'opacity-100' : 'opacity-0'} ${
+              loading={seen ? 'eager' : 'lazy'}
+              decoding={seen ? 'sync' : 'async'}
+              class={`rounded-lg ${seen ? '' : 'transition-opacity duration-300'} ${visible() ? 'opacity-100' : 'opacity-0'} ${
                 props.att.uploading ? '!opacity-70' : ''
-              } ${held() ? 'invisible' : ''} ${box() ? 'absolute inset-0 size-full object-cover' : loaded() ? 'block max-h-[300px] max-w-full object-contain' : 'absolute'}`}
+              } ${held() ? 'invisible' : ''} ${box() ? 'absolute inset-0 size-full object-cover' : visible() ? 'block max-h-[300px] max-w-full object-contain' : 'absolute'}`}
             />
             <HeldFrame img={() => imgEl} hold={held()} fit={box() ? 'cover' : 'contain'} class="rounded-lg" />
           </Show>

@@ -1,5 +1,5 @@
 import type { Component } from 'solid-js';
-import { For, Show } from 'solid-js';
+import { For, Show, onMount } from 'solid-js';
 import { settings } from '../stores/settings';
 
 /**
@@ -168,12 +168,15 @@ export const MessageSkeletonRows: Component<{ groups?: number; class?: string }>
  * bottom edge rather than laid out from the top, so a script taller than the viewport runs off
  * the top the way older history does, never under the composer.
  */
-export const MessageSkeleton: Component = () => (
-  <div class="relative flex-1 min-h-0">
+export const MessageSkeleton: Component<{ onShow?: () => void }> = (props) => {
+  onMount(() => props.onShow?.());
+  return (
+  <div class="room-skeleton-in relative flex-1 min-h-0">
     <div class="absolute inset-0 overflow-hidden">
       <div class="absolute inset-x-0 bottom-0 flex flex-col p-4 pb-[calc(var(--composer-height,0px)+1rem)]">
         <MessageSkeletonRows groups={SCRIPT.length * 2} />
       </div>
     </div>
   </div>
-);
+  );
+};

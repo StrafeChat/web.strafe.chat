@@ -1,5 +1,5 @@
 import type { Component, JSX, ParentComponent } from 'solid-js';
-import { Show, createMemo, createSignal, onMount } from 'solid-js';
+import { Show, createMemo, createSignal, onMount, untrack } from 'solid-js';
 import { ensureLinkPreview, linkPreviews } from '../../stores/linkPreviews';
 import type { LinkMetadata } from '../../api/unfurl';
 import { isExternalLink, requestOpenExternalLink } from '../../stores/externalLink';
@@ -7,7 +7,7 @@ import { openMediaViewer } from '../../stores/mediaViewer';
 import { VideoPlayer } from '../media';
 import { HeldFrame } from '../media/HeldFrame';
 import { animationsPlay, maybeAnimatedUrl } from '../../lib/media/windowFocus';
-import { getMediaDimensions, recordMediaDimensions } from '../../lib/mediaDimensions';
+import { getMediaDimensions, recordMediaDimensions, wasMediaShown } from '../../lib/mediaDimensions';
 import { videoEmbed } from '../../lib/embeds/providers';
 import { IframeEmbed } from './IframeEmbed';
 
@@ -18,6 +18,10 @@ import { IframeEmbed } from './IframeEmbed';
  */
 const PreviewImage: Component<{ src: string; width?: number; height?: number }> = (props) => {
   const [loaded, setLoaded] = createSignal(false);
+  // Seen earlier this session (re-entering the room): no skeleton, no fade.
+  // eslint-disable-next-line solid/reactivity -- decided once, at mount
+  const seen = wasMediaShown(props.src);
+  const visible = () => loaded() || seen;
   // An og:image that 404s, is hotlink-blocked, or is refused by a content blocker used to
   // leave the reserved aspect-ratio box on screen forever as a blank grey slab (the GitHub
   // opengraph image did exactly that). A card with no picture is just a text card - drop
@@ -42,17 +46,17 @@ const PreviewImage: Component<{ src: string; width?: number; height?: number }> 
         onMouseEnter={() => setHovering(true)}
         onMouseLeave={() => setHovering(false)}
         class="relative w-full overflow-hidden rounded" style={dims() ? { 'aspect-ratio': `${dims()!.w} / ${dims()!.h}`, 'max-height': '20rem' } : undefined}>
-        <Show when={!loaded()}>
+        <Show when={!visible()}>
           <div class={`media-skeleton ${dims() ? 'absolute inset-0' : 'h-44 w-full'}`} />
         </Show>
-        <img loading="lazy" decoding="async"
+        <img loading={seen ? 'eager' : 'lazy'} decoding={seen ? 'sync' : 'async'}
           ref={(el) => (imgEl = el)}
           src={props.src}
           alt=""
           onLoad={onLoad}
           onError={() => setFailed(true)}
-          class={`rounded object-cover transition-opacity duration-300 ${loaded() ? 'opacity-100' : 'opacity-0'} ${held() ? 'invisible' : ''} ${
-            dims() ? 'absolute inset-0 size-full' : loaded() ? 'block max-h-80 w-full' : 'absolute'
+          class={`rounded object-cover ${seen ? '' : 'transition-opacity duration-300'} ${visible() ? 'opacity-100' : 'opacity-0'} ${held() ? 'invisible' : ''} ${
+            dims() ? 'absolute inset-0 size-full' : visible() ? 'block max-h-80 w-full' : 'absolute'
           }`}
         />
         <HeldFrame img={() => imgEl} hold={held()} fit="cover" class="rounded" />
@@ -66,9 +70,17 @@ const PreviewImage: Component<{ src: string; width?: number; height?: number }> 
  * start side (the site's theme colour, the embed's `color`), a quiet surface, rounded corners.
  * `color` must already be a CSS colour the caller built (a hex from a number, or a token).
  */
-export const EmbedShell: ParentComponent<{ color?: string; class?: string; label?: string }> = (props) => (
+export const EmbedShell: ParentComponent<{
+  color?: string;
+  class?: string;
+  label?: string;
+  /** Fade in: only for a preview that arrives after its message is already on screen. A card
+   * that is there from the first frame (a bot's embed, a cached preview on re-entering the
+   * room) just appears with the message. */
+  arriving?: boolean;
+}> = (props) => (
   <div
-    class={`link-preview-in mt-1.5 overflow-hidden rounded-md border border-s-[3px] border-border/60 bg-card/40 ${props.class ?? 'w-fit max-w-md'}`}
+    class={`${props.arriving ? 'link-preview-in ' : ''}mt-1.5 overflow-hidden rounded-md border border-s-[3px] border-border/60 bg-card/40 ${props.class ?? 'w-fit max-w-md'}`}
     style={{ 'border-inline-start-color': props.color || 'var(--color-primary)' }}
     role={props.label ? 'article' : undefined}
     aria-label={props.label}
@@ -98,6 +110,8 @@ function mediaName(href: string): string {
 export const LinkPreview: Component<{ url: string }> = (props) => {
   onMount(() => ensureLinkPreview(props.url));
   const entry = () => linkPreviews.byUrl[props.url];
+  // Already cached when this message rendered (re-entering the room): no fade-in.
+  const arriving = untrack(entry)?.status !== 'ok';
   const data = () => (entry()?.status === 'ok' ? entry()?.data : undefined);
   const embed = createMemo(() => videoEmbed(props.url));
 
@@ -105,12 +119,12 @@ export const LinkPreview: Component<{ url: string }> = (props) => {
   // link still gets an inline player though YouTube serves our unfurl bot no preview at all.
   return (
     <Show when={data() || embed()}>
-      <Card d={data() ?? {}} fallbackUrl={props.url} />
+      <Card d={data() ?? {}} fallbackUrl={props.url} arriving={arriving} />
     </Show>
   );
 };
 
-const Card: Component<{ d: LinkMetadata; fallbackUrl: string }> = (props) => {
+const Card: Component<{ d: LinkMetadata; fallbackUrl: string; arriving?: boolean }> = (props) => {
   const href = () => props.d.url || props.fallbackUrl;
   const openGuarded = (e: MouseEvent) => {
     if (e.defaultPrevented || !isExternalLink(href())) return;
@@ -233,7 +247,7 @@ const Card: Component<{ d: LinkMetadata; fallbackUrl: string }> = (props) => {
   };
 
   return (
-    <EmbedShell color={props.d.color}>
+    <EmbedShell color={props.d.color} arriving={props.arriving}>
       <Show
         when={thumbnail()}
         fallback={

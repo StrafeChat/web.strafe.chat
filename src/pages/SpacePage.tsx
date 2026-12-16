@@ -289,6 +289,8 @@ const SpacePage: Component = () => {
 
   const roomMessages = () => (roomId() ? messages.byRoom[roomId()!] ?? [] : []);
   const isLoading = () => (roomId() ? messages.loading[roomId()!] : false);
+  /** The room the loading skeleton was last drawn for: its messages fade in over it. */
+  let skeletonRoom: string | null = null;
   const isSending = () => (roomId() ? messages.sending[roomId()!] : false);
   const unreadBannerInfo = () => {
     const id = roomId();
@@ -1357,8 +1359,9 @@ const SpacePage: Component = () => {
                 onMarkAsRead={handleMarkAsRead}
                 onJump={(messageId) => void jumpToMessage(roomId()!, messageId)}
               />
-              <Show when={!isLoading()} fallback={<MessageSkeleton />}>
+              <Show when={!isLoading()} fallback={<MessageSkeleton onShow={() => (skeletonRoom = roomId() ?? null)} />}>
                 <MessageList
+                  reveal={skeletonRoom === roomId()}
                   messages={roomMessages()}
                   roomId={roomId()!}
                   roomType={currentRoom()!.type}

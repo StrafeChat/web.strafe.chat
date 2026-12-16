@@ -44,9 +44,22 @@ function schedulePersist(): void {
   }, 500);
 }
 
+/**
+ * URLs this session has already drawn. Re-entering a room re-creates its rows, and an image the
+ * browser still holds should be there at once, not shimmer and fade in as if it were new. Memory
+ * only: after a reload the bytes may be gone, and then the shimmer is honest.
+ */
+const shown = new Set<string>();
+
+/** True when this media URL has loaded before in this session: draw it without a skeleton or fade. */
+export function wasMediaShown(url: string | undefined): boolean {
+  return !!url && shown.has(url);
+}
+
 /** Remember a URL's natural size the first time we see it decoded. */
 export function recordMediaDimensions(url: string | undefined, width: number, height: number): void {
   if (!url || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return;
+  shown.add(url);
   if (cache.has(url)) return;
   cache.set(url, { width, height });
   schedulePersist();
@@ -120,6 +133,7 @@ export function hasRecentMediaFailure(url: string | undefined): boolean {
 export function clearMediaDimensions(): void {
   cache.clear();
   failed.clear();
+  shown.clear();
   if (persistTimer) {
     clearTimeout(persistTimer);
     persistTimer = null;

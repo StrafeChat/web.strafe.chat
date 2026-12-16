@@ -263,6 +263,8 @@ const RoomPage: Component = () => {
     });
   }
   const isLoading = () => messages.loading[params.roomId] ?? false;
+  /** The room the loading skeleton was last drawn for: its messages fade in over it. */
+  let skeletonRoom: string | null = null;
   const isSending = () => messages.sending[params.roomId] ?? false;
 
   createEffect(() => {
@@ -557,6 +559,7 @@ const RoomPage: Component = () => {
             />
             <Show when={isLoading()} fallback={
               <MessageList
+                reveal={skeletonRoom === params.roomId}
                 messages={roomMessages()}
                 roomId={params.roomId}
                 roomType={room()?.type}
@@ -580,7 +583,7 @@ const RoomPage: Component = () => {
                 onNearBottomChange={setIsNearBottom}
               />
             }>
-              <MessageSkeleton />
+              <MessageSkeleton onShow={() => (skeletonRoom = params.roomId)} />
             </Show>
             </div>
             <RoomComposerDock roomId={params.roomId} onHeightChange={setComposerHeight}>
