@@ -429,6 +429,13 @@ test('keys rotate on membership change; a departed client cannot decrypt', async
   // Frames already in the jitter buffer at the switch play out, and the audio decoder
   // conceals for a moment after them; neither is new media. Wait that out.
   await sleep(3000);
+  // Chromium only pulls a remote audio track while something plays it, so the probe's jitter
+  // buffer still holds its last half second from before the switch - decrypted while C was
+  // in the call - and the next measurement would play that out first (run 49696638072: ~26
+  // frames each of A and B, while every frame on the wire had switched to the new key 3 s
+  // earlier and never switched back). Play it out, and keep what came out as evidence; the
+  // measurement below is the one that must decode nothing.
+  evidence.steps['after C left: jitter buffer drained'] = await measure(state.probeC, 3000);
 
   const [atProbeC, atA, atB, frames] = await Promise.all([
     measure(state.probeC, 8000),
