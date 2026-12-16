@@ -20,7 +20,11 @@ export interface HistoryEdgeProps {
  */
 export const HistoryEdge: Component<HistoryEdgeProps> = (props) => (
   <Show when={props.more}>
-    <div class="shrink-0" aria-hidden="true" data-history-edge={props.side}>
+    // Never the browser's scroll anchor: this block disappears when the page it stands in for
+    // arrives, and an anchor that vanishes makes the browser give up, leaving the list to put
+    // the view back itself - a scrollTop write, which stops a smooth or momentum scroll dead.
+    // With the rows as the anchor the browser keeps the view in place as part of the scroll.
+    <div class="shrink-0 [overflow-anchor:none]" aria-hidden="true" data-history-edge={props.side}>
       <Show when={props.side === 'newer'}>
         <div ref={props.sentinelRef} class="h-px" />
       </Show>

@@ -53,7 +53,9 @@ export function restoreScrollAnchor(container: HTMLElement, anchor: ScrollAnchor
     const row = container.querySelector<HTMLElement>(`[data-msg-id="${anchor.id}"]`);
     if (row) {
       const delta = row.getBoundingClientRect().top - container.getBoundingClientRect().top - anchor.top;
-      if (Math.abs(delta) >= 0.5) container.scrollTop += delta;
+      // Sub-pixel and 1px differences are layout rounding, not movement; writing scrollTop for
+      // them would cancel a smooth or momentum scroll in progress for nothing visible.
+      if (Math.abs(delta) >= 2) container.scrollTop += delta;
       return;
     }
   }

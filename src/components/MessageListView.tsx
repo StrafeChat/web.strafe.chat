@@ -84,8 +84,10 @@ import { recallScrollPosition, rememberScrollPosition, type SavedScrollPosition 
 const MESSAGE_GROUP_THRESHOLD_MS = 5 * 60 * 1000;
 /** Treat as “at bottom” if within this many px. */
 const BOTTOM_THRESHOLD_PX = 24;
-/** Page in the next batch once the edge of the loaded window is within this of the viewport. */
-const EDGE_LOAD_MARGIN_PX = 400;
+/** Page in the next batch once the edge of the loaded window is within this of the viewport:
+ * about a screen and a half ahead, so a page usually arrives before a steady scroll reaches the
+ * placeholder rows, instead of the reader waiting on them. */
+const EDGE_LOAD_MARGIN_PX = 1200;
 /** How long a jump waits for its row to appear before giving up. */
 const JUMP_ROW_WAIT_MS = 2000;
 const USER_SCROLL_IDLE_MS = 120;
