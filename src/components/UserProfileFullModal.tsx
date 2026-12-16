@@ -40,6 +40,8 @@ import { t } from '../i18n';
 import { formatHandle } from '../stores/instance';
 
 const EVERYONE_ROLE_NAME = '@everyone';
+// Each list stays reachable regardless of the other one's length, including on phones.
+const mutualListClass = 'max-h-[min(22rem,40dvh)] overflow-y-auto overscroll-contain rounded-xl border border-border/70 bg-card/20 divide-y divide-border/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 type ProfileTab = 'profile' | 'member' | 'mutual';
 
@@ -533,26 +535,26 @@ export const UserProfileFullModal: Component = () => {
                 </Match>
                 <Match when={activeTab() === 'mutual'}>
                   <Show when={!mutualLoading()} fallback={<MutualLoadingPanel />}>
-                    <div class="space-y-5">
-                      <Show when={mutualFailures() > 0}><MutualLoadWarning onRetry={retryMutualData} /></Show>
+                    <div class="grid min-w-0 items-start gap-5 md:grid-cols-2">
+                      <Show when={mutualFailures() > 0}><div class="md:col-span-2"><MutualLoadWarning onRetry={retryMutualData} /></div></Show>
+                      <section class={`min-w-0 space-y-3 ${subject()?.bot ? 'md:col-span-2' : ''}`}>
+                        <h3 id="profile-mutual-spaces-heading" class={appSectionLabel}>{t('profile.tabs.mutualSpaces')} ({sharedSpaces().length})</h3>
+                        <Show when={sharedSpaces().length > 0} fallback={<EmptyState icon="fa-solid fa-layer-group" title={t('profile.mutual.spacesEmptyTitle')} body={t('profile.mutual.spacesEmptyBody', { name: subject()!.displayName })} />}>
+                          <div class={mutualListClass} role="region" aria-labelledby="profile-mutual-spaces-heading" tabIndex={0}>
+                            <For each={sharedSpaces()}>{(space) => <MutualSpaceRow space={space} onOpen={() => openMutualSpace(space.id)} />}</For>
+                          </div>
+                        </Show>
+                      </section>
                       <Show when={!subject()?.bot}>
-                        <section class="space-y-3">
-                          <h3 class={appSectionLabel}>{t('profile.tabs.mutualFriends')} ({mutualFriends().length})</h3>
+                        <section class="min-w-0 space-y-3">
+                          <h3 id="profile-mutual-friends-heading" class={appSectionLabel}>{t('profile.tabs.mutualFriends')} ({mutualFriends().length})</h3>
                           <Show when={mutualFriends().length > 0} fallback={<EmptyState icon="fa-solid fa-user-group" title={t('profile.mutual.friendsEmptyTitle')} body={t('profile.mutual.friendsEmptyBody', { name: subject()!.displayName })} />}>
-                            <div class="overflow-hidden rounded-xl border border-border/70 bg-card/20 divide-y divide-border/40">
+                            <div class={mutualListClass} role="region" aria-labelledby="profile-mutual-friends-heading" tabIndex={0}>
                               <For each={mutualFriends()}>{(rel) => <MutualFriendRow rel={rel} onOpen={() => openMutualFriend(rel)} />}</For>
                             </div>
                           </Show>
                         </section>
                       </Show>
-                      <section class="space-y-3">
-                        <h3 class={appSectionLabel}>{t('profile.tabs.mutualSpaces')} ({sharedSpaces().length})</h3>
-                        <Show when={sharedSpaces().length > 0} fallback={<EmptyState icon="fa-solid fa-layer-group" title={t('profile.mutual.spacesEmptyTitle')} body={t('profile.mutual.spacesEmptyBody', { name: subject()!.displayName })} />}>
-                          <div class="overflow-hidden rounded-xl border border-border/70 bg-card/20 divide-y divide-border/40">
-                            <For each={sharedSpaces()}>{(space) => <MutualSpaceRow space={space} onOpen={() => openMutualSpace(space.id)} />}</For>
-                          </div>
-                        </Show>
-                      </section>
                     </div>
                   </Show>
                 </Match>

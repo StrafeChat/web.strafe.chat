@@ -13,7 +13,7 @@ const rich = '# Hello\n\nFirst line\nSecond line\n\n**Bold** and *italic* with <
 const user = { id: '7', username: 'tester', display_name: 'Tester', bio: '' };
 const bot = { id: '8', username: 'helper', display_name: 'Helper', bot: true, bio: '' };
 const application = { id: '8', client_id: '8', owner_id: '7', name: 'Bio test app', description: '', icon: '', redirect_uris: [], has_bot: true, bot_user_id: '8', bot_public: true, bot };
-async function fixture(mode, width = 1100) {
+async function fixture(mode, width = 1100, manyMutuals = false) {
   const page = await browser.newPage({ viewport: { width, height: 1000 } });
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('pageerror', (err) => { errors.push(err.message); console.error(err.message); });
@@ -23,6 +23,7 @@ async function fixture(mode, width = 1100) {
     if (url.hostname === 'tracker.invalid') { leaks.push(req.url()); return route.abort(); }
     if (!url.pathname.startsWith('/fixture-api')) return route.continue();
     let data = [];
+    if (manyMutuals && url.pathname.endsWith('/mutuals')) data = { friends: Array.from({ length: 200 }, (_, i) => `friend-${i}`), spaces: Array.from({ length: 30 }, (_, i) => `space-${i}`) };
     if (url.pathname.endsWith('/users/@me')) data = user;
     if (url.pathname.endsWith('/applications')) data = [application];
     if (url.pathname.endsWith('/applications/8')) data = application;
@@ -32,7 +33,7 @@ async function fixture(mode, width = 1100) {
     }
     return route.fulfill({ json: data });
   });
-  await page.goto(new URL(`scripts/fixtures/profile-bios.html?mode=${mode}`, server.resolvedUrls.local[0]).href);
+  await page.goto(new URL(`scripts/fixtures/profile-bios.html?mode=${mode}${manyMutuals ? '&many-mutuals=1' : ''}`, server.resolvedUrls.local[0]).href);
   return page;
 }
 try {
@@ -96,6 +97,34 @@ try {
   assert(await phone.getByRole('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth), 'Profile must fit mobile');
   if (process.env.BIO_SCREENSHOTS) await phone.screenshot({ path: `${process.env.BIO_SCREENSHOTS}/bio-full-mobile.png` });
   await phone.close();
+  // Hundreds of friends must not put shared spaces at the bottom of the dialog.
+  for (const width of [1100, 390]) {
+    const many = await fixture('editor', width, true);
+    await many.locator('#open-profile').click();
+    const modal = many.getByRole('dialog');
+    await modal.getByRole('tab', { name: 'Mutual', exact: true }).click();
+    const shared = modal.getByRole('region', { name: 'Mutual Spaces (30)', exact: true });
+    const friends = modal.getByRole('region', { name: 'Mutual Friends (200)', exact: true });
+    await shared.waitFor();
+    await shared.scrollIntoViewIfNeeded();
+    assert(await shared.getByRole('button', { name: 'Open Shared space 0', exact: true }).isVisible());
+    assert.equal(await friends.evaluate((el) => el.scrollTop), 0, 'Spaces are reachable without scrolling friends');
+    for (const list of [shared, friends]) {
+      assert(await list.evaluate((el) => el.scrollHeight > el.clientHeight && el.clientHeight <= Math.min(352, innerHeight * 0.4) + 2), 'Mutual lists must have bounded, independent scrolling');
+    }
+    const a = await shared.boundingBox();
+    const b = await friends.boundingBox();
+    assert(width >= 768 ? Math.abs(a.y - b.y) < 2 : a.y < b.y, 'Spaces are beside friends on desktop and above them on mobile');
+    await shared.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    assert.equal(await friends.evaluate((el) => el.scrollTop), 0, 'Scrolling spaces must not move friends');
+    if (process.env.BIO_SCREENSHOTS) await many.screenshot({ path: `${process.env.BIO_SCREENSHOTS}/mutual-${width >= 768 ? 'desktop' : 'mobile'}.png` });
+    await friends.getByRole('button').last().scrollIntoViewIfNeeded();
+    assert(await friends.getByRole('button').last().isVisible(), 'The complete friend list remains available');
+    await shared.getByRole('button', { name: 'Open Shared space 29', exact: true }).click();
+    await many.waitForURL('**/spaces/space-29');
+    assert.equal(await many.getByRole('dialog').count(), 0, 'Space navigation still closes the profile');
+    await many.close();
+  }
   for (const mode of ['user', 'bot']) {
     const form = await fixture(mode);
     if (mode === 'bot') await form.getByText('Bio test app', { exact: true }).click();
