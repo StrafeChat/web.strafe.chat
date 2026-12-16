@@ -1,5 +1,10 @@
 /** Strafe Solid: semantic names plus compatibility for saved folder and shared icon names. */
 export const iconAliases = {
+  bold: 'text-b',
+  italic: 'text-italic',
+  heading: 'text-h',
+  'list-ul': 'list-bullets',
+  'quote-left': 'quotes',
   'align-left': 'text-align-left',
   'apple-whole': 'apple',
   'arrow-right-arrow-left': 'arrows-left-right',

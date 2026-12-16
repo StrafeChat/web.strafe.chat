@@ -18,7 +18,7 @@ import { confirmDialog } from '../../stores/confirmDialog';
 import { hasResettableSpaceProfile, resolveProfile, spaceMemberOf, spaceProfileResetPatch } from '../../lib/spaceProfile';
 import { memberCanChangeNickname } from '../../lib/spacePermissions';
 import { memberNameColorHex } from '../../lib/userProfilePopoverHelpers';
-import { ProfileBio } from '../ProfileBio';
+import { ProfileBioEditor } from '../ProfileBioEditor';
 import { translateCaughtApiError } from '../../lib/formatApiError';
 import { inputMaxLength, spaceProfileFieldError } from '../../lib/spaceProfileLimits';
 import { Button } from '../ui/Button';
@@ -589,22 +589,8 @@ export const SpaceProfilesSettingsPage: Component<SpaceProfilesSettingsPageProps
                         <Icon class="fa-solid fa-align-left text-sm" />
                       </div>
                       <div class="min-w-0 flex-1 space-y-2">
-                        <label for="space-profile-bio" class="text-[15px] font-semibold text-foreground">
-                          {t('settings.profile.bio')}
-                        </label>
-                        <Textarea
-                          id="space-profile-bio"
-                          value={drafts().bio}
-                          maxLength={inputMaxLength('bio')}
-                          error={fieldError('bio')}
-                          rows={5}
-                          placeholder={t('settings.profile.bioPlaceholder')}
-                          disabled={saving() || resetting()}
-                          onInput={(e) => setDraft('bio', e.currentTarget.value)}
-                          class="min-h-[120px] border-border bg-background/60"
-                        />
+                        <ProfileBioEditor id="space-profile-bio" value={drafts().bio} onValueChange={(value) => setDraft('bio', value)} disabled={saving() || resetting()} />
                         <p class="text-xs text-muted-foreground">{t('settings.spaceProfiles.usesMain')}</p>
-                        <ProfileBio bio={drafts().bio} preview />
                       </div>
                     </div>
                   </div>

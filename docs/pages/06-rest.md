@@ -63,7 +63,12 @@ An account can be deleted for good by the person it belongs to ([below](#deletin
 
 ### `PATCH` /users/@me
 
-Update the account's profile: `display_name` (max 32 characters), `bio` (max 1000), `about_me` (max 190), `pronouns` (free text, max 40 characters; `""` clears it), `birthday_opt_in` (`true` lets spaces celebrate the account's birthday - the server keeps the announcement index itself), `accent_color` (hex), `presence` (`{"status": "online" | "idle" | "dnd" | "invisible", "custom_status": "…"}` - `activities` is not set here but over the gateway). Avatar and banner are uploaded with `POST /users/@me/avatar` and `/users/@me/banner` (multipart `file`); `PATCH` only clears them (`"avatar": ""`, `"banner": ""`), after which the account shows its [default avatar](#default-avatars). The date of birth itself cannot be changed over the API. The email address is not changed here; see [Email address](#email-address-session-only).
+Update the account's profile: `display_name` (max 32 characters), `bio` (max 8000), `about_me` (max 190), `pronouns` (free text, max 40 characters; `""` clears it), `birthday_opt_in` (`true` lets spaces celebrate the account's birthday - the server keeps the announcement index itself), `accent_color` (hex), `presence` (`{"status": "online" | "idle" | "dnd" | "invisible", "custom_status": "…"}` - `activities` is not set here but over the gateway). Avatar and banner are uploaded with `POST /users/@me/avatar` and `/users/@me/banner` (multipart `file`); `PATCH` only clears them (`"avatar": ""`, `"banner": ""`), after which the account shows its [default avatar](#default-avatars). The date of birth itself cannot be changed over the API. The email address is not changed here; see [Email address](#email-address-session-only).
+
+### Bio formatting
+
+Account, bot and per-space bios share an 8,000 Unicode character limit (after trimming). About Me remains a separate 190-character summary. Bio source preserves line breaks and supports Markdown headings, lists, tables, links, code and quotes; safe HTML such as `<details>`, `<summary>`, `<u>`, `<mark>`, `<sub>` and `<sup>`; and LaTeX math using `$…$`, `$$…$$`, `\(…\)`, `\[…\]` or fenced `math` / `latex` / `tex` blocks. The full profile and editor preview use the same renderer. Scripts, custom styles and embedded media are removed. Math renders locally with KaTeX, with HTML and URL commands disabled.
+
 
 ### Default avatars
 
@@ -310,7 +315,7 @@ Leave the space (the owner cannot; they transfer or delete it).
 }
 ```
 
-`presence` is the member's [presence](#the-presence-object), including what they are playing. The user fields (`display_name`, `avatar`, `bio`, `about_me`, `pronouns`, …) are always the member's **global** profile. The six space-profile keys are their profile in this space only, and every member object carries all six, each a string or `null`: `nick` (max 32 characters), `space_avatar` and `space_banner` (image URLs, set only through the upload endpoints below), `space_about_me` (max 190 characters) and `space_bio` (max 1000), `space_pronouns` (max 40). Where one is set it replaces the global value inside this space - show `nick` instead of the display name, `space_avatar` instead of `avatar`, and so on. A space profile is visible to the space's members only, and it is deleted with the membership: leaving, a kick, a ban or the space's deletion removes it.
+`presence` is the member's [presence](#the-presence-object), including what they are playing. The user fields (`display_name`, `avatar`, `bio`, `about_me`, `pronouns`, …) are always the member's **global** profile. The six space-profile keys are their profile in this space only, and every member object carries all six, each a string or `null`: `nick` (max 32 characters), `space_avatar` and `space_banner` (image URLs, set only through the upload endpoints below), `space_about_me` (max 190 characters) and `space_bio` (max 8000), `space_pronouns` (max 40). Where one is set it replaces the global value inside this space - show `nick` instead of the display name, `space_avatar` instead of `avatar`, and so on. A space profile is visible to the space's members only, and it is deleted with the membership: leaving, a kick, a ban or the space's deletion removes it.
 
 ### `GET` /spaces/:id/members
 

@@ -23,7 +23,8 @@ import {
   type OAuthScope,
 } from '../../api/developers';
 import { BotTag } from '../BotTag';
-import { ProfileBio } from '../ProfileBio';
+import { ProfileBioEditor } from '../ProfileBioEditor';
+import { spaceProfileFieldError } from '../../lib/spaceProfileLimits';
 import { confirmDialog } from '../../stores/confirmDialog';
 import { hasPerm, PermAdministrator, SPACE_ROLE_PERM_GROUPS, togglePerm as togglePermBit } from '../../lib/spacePermissions';
 import { parsePerm, toWire } from '../../lib/permBits';
@@ -162,6 +163,7 @@ export const DevelopersSettingsPage: Component = () => {
   async function saveBotProfile() {
     const app = selected();
     if (!app?.bot) return;
+    if (spaceProfileFieldError('bio', bBio())) { setDetailErr(t('errors.api.bioTooLong')); return; }
     setBotSaving(true);
     setDetailErr('');
     try {
@@ -898,17 +900,8 @@ export const DevelopersSettingsPage: Component = () => {
                     maxlength={190}
                     rows={2}
                   />
-                  <Textarea
-                    label={t('settings.developers.botBio')}
-                    hint={t('settings.profile.bioHint')}
-                    placeholder={t('settings.profile.bioPlaceholder')}
-                    value={bBio()}
-                    onInput={(e) => setBBio(e.currentTarget.value)}
-                    maxlength={190}
-                    rows={5}
-                  />
-                  <ProfileBio bio={bBio()} preview />
-                  <Button onClick={() => void saveBotProfile()} loading={botSaving()} disabled={!botDirty()} class="w-full sm:w-auto">
+                  <ProfileBioEditor label={t('settings.developers.botBio')} value={bBio()} onValueChange={setBBio} disabled={botSaving()} />
+                  <Button onClick={() => void saveBotProfile()} loading={botSaving()} disabled={!botDirty() || !!spaceProfileFieldError('bio', bBio())} class="w-full sm:w-auto">
                     {t('common.saveChanges')}
                   </Button>
                 </div>

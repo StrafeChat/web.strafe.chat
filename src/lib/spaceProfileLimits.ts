@@ -9,7 +9,7 @@
  * fields take `inputMaxLength` (twice the limit, a paste guard that admits every value the
  * server would) and show `spaceProfileFieldError`.
  */
-export const SPACE_PROFILE_LIMITS = { nick: 32, pronouns: 40, aboutMe: 190, bio: 1000 } as const;
+export const SPACE_PROFILE_LIMITS = { nick: 32, pronouns: 40, aboutMe: 190, bio: 8000 } as const;
 
 export type SpaceProfileTextField = keyof typeof SPACE_PROFILE_LIMITS;
 

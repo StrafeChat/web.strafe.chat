@@ -90,6 +90,7 @@ const SERVER_MESSAGE_TO_KEY: Record<string, string> = {
   'only the member can change their own space avatar, banner, pronouns, about me or bio': 'errors.api.spaceProfileNotOwn',
   'avatar and banner must be uploaded, or cleared with null': 'errors.api.spaceProfileImage',
   'about_me must be at most 190 characters': 'errors.api.aboutMeTooLong',
+  'bio must be at most 8000 characters': 'errors.api.bioTooLong',
   'bio must be at most 1000 characters': 'errors.api.bioTooLong',
   'pronouns must be at most 40 characters': 'errors.api.pronounsTooLong',
   'member not found': 'errors.api.memberNotFound',

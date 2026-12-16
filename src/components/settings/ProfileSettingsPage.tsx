@@ -10,7 +10,8 @@ import { Textarea } from '../ui/Textarea';
 import { Toggle } from '../ui/Toggle';
 import { settingsSectionTitle } from './settingsChrome';
 import { ProfileMediaEditor } from './ProfileMediaEditor';
-import { ProfileBio } from '../ProfileBio';
+import { ProfileBioEditor } from '../ProfileBioEditor';
+import { spaceProfileFieldError } from '../../lib/spaceProfileLimits';
 import { formatBirthday } from '../../lib/utils/birthday';
 import { t } from '../../i18n';
 
@@ -100,6 +101,7 @@ export const ProfileSettingsPage: Component<ProfileSettingsPageProps> = (props) 
     const about = aboutMeDraft().trim();
     const u = user();
     if (!u) return;
+    if (spaceProfileFieldError('bio', bio)) { setProfileError(t('errors.api.bioTooLong')); return; }
     setProfileError('');
     setSavingProfile(true);
     props.onSavingChange?.(true);
@@ -319,20 +321,7 @@ export const ProfileSettingsPage: Component<ProfileSettingsPageProps> = (props) 
                   <Icon class="fa-solid fa-align-left text-sm" />
                 </div>
                 <div class="min-w-0 flex-1 space-y-2">
-                  <label class="text-[15px] font-semibold text-foreground">{t('settings.profile.bio')}</label>
-                  <Textarea
-                    value={bioDraft()}
-                    onInput={(e) => {
-                      setBioDraft(e.currentTarget.value);
-                      markDirty();
-                    }}
-                    disabled={savingProfile()}
-                    rows={10}
-                    placeholder={t('settings.profile.bioPlaceholder')}
-                    class="min-h-[200px] border-border bg-background/60"
-                  />
-                  <p class="text-xs text-muted-foreground">{t('settings.profile.bioHint')}</p>
-                  <ProfileBio bio={bioDraft()} preview />
+                  <ProfileBioEditor value={bioDraft()} onValueChange={(value) => { setBioDraft(value); markDirty(); }} disabled={savingProfile()} />
                 </div>
               </div>
               <div class={fieldCard}>

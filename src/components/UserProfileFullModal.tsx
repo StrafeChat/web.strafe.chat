@@ -41,7 +41,7 @@ import { formatHandle } from '../stores/instance';
 
 const EVERYONE_ROLE_NAME = '@everyone';
 
-type ProfileTab = 'profile' | 'friends' | 'spaces';
+type ProfileTab = 'profile' | 'member' | 'mutual';
 
 const ProfileTabBar: Component<{
   value: ProfileTab;
@@ -104,11 +104,26 @@ const ProfileTabBar: Component<{
               id={`profile-full-tab-${item.id}`}
               aria-controls={`profile-full-panel-${item.id}`}
               aria-selected={props.value === item.id}
+              tabIndex={props.value === item.id ? 0 : -1}
               class={`relative shrink-0 whitespace-nowrap pb-3 pt-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 props.value === item.id
                   ? 'text-primary'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
+              onKeyDown={(event) => {
+                const index = props.items.findIndex((candidate) => candidate.id === item.id);
+                const rtl = list && getComputedStyle(list).direction === 'rtl';
+                let next = index;
+                if (event.key === 'Home') next = 0;
+                else if (event.key === 'End') next = props.items.length - 1;
+                else if (event.key === 'ArrowRight') next += rtl ? -1 : 1;
+                else if (event.key === 'ArrowLeft') next += rtl ? 1 : -1;
+                else return;
+                event.preventDefault();
+                const target = props.items[(next + props.items.length) % props.items.length].id;
+                props.onChange(target);
+                buttons[target]?.focus();
+              }}
               onClick={() => props.onChange(item.id)}
             >
               {item.label}
@@ -199,8 +214,10 @@ export const UserProfileFullModal: Component = () => {
   const isSelf = () => subject()?.userId === userProfileFullModal.currentUserId;
   const roleEditCtx = () => userProfileFullModal.spaceRoleContext;
   const [tab, setTab] = createSignal<ProfileTab>('profile');
+  const memberSpaceId = () => subject()?.spaceId || roleEditCtx()?.spaceId;
+  const showTabs = () => !isSelf() || !!memberSpaceId();
   const activeTab = (): ProfileTab =>
-    isSelf() || (subject()?.bot && tab() === 'friends') ? 'profile' : tab();
+    (tab() === 'mutual' && isSelf()) || (tab() === 'member' && !memberSpaceId()) ? 'profile' : tab();
   const [mutualLoading, setMutualLoading] = createSignal(false);
   const [mutualLoadedFor, setMutualLoadedFor] = createSignal<string | null>(null);
   const [mutualFailures, setMutualFailures] = createSignal(0);
@@ -235,25 +252,9 @@ export const UserProfileFullModal: Component = () => {
   });
 
   const tabItems = (): { id: ProfileTab; label: string }[] => {
-    const loaded = mutualLoadedFor() === subject()?.userId;
-    const items: { id: ProfileTab; label: string }[] = [
-      { id: 'profile', label: t('profile.tabs.profile') },
-    ];
-    // Bots cannot be friends, so a bot's profile has no mutual-friends tab.
-    if (!subject()?.bot) {
-      items.push({
-        id: 'friends',
-        label: loaded
-          ? `${t('profile.tabs.mutualFriends')} (${mutualFriends().length})`
-          : t('profile.tabs.mutualFriends'),
-      });
-    }
-    items.push({
-      id: 'spaces',
-      label: loaded
-        ? `${t('profile.tabs.mutualSpaces')} (${sharedSpaces().length})`
-        : t('profile.tabs.mutualSpaces'),
-    });
+    const items: { id: ProfileTab; label: string }[] = [{ id: 'profile', label: t('profile.tabs.profile') }];
+    if (memberSpaceId()) items.push({ id: 'member', label: t('profile.tabs.member') });
+    if (!isSelf()) items.push({ id: 'mutual', label: t('profile.tabs.mutual') });
     return items;
   };
 
@@ -321,8 +322,8 @@ export const UserProfileFullModal: Component = () => {
     ctx.onMemberRolesUpdated?.();
   }
 
-  const showFacts = () => showRolesSection() || !!subject()?.birthday || (
-    !subject()?.deleted && (!!subject()?.joinedAtLabel || !!accountCreatedAt(subject()?.originId || subject()?.userId))
+  const showFacts = () => !!subject()?.birthday || (
+    !subject()?.deleted && !!accountCreatedAt(subject()?.originId || subject()?.userId)
   );
 
   function messageUser() {
@@ -453,149 +454,108 @@ export const UserProfileFullModal: Component = () => {
 
             <ProfileActivity userId={subject()?.userId} />
 
-            <Show when={!isSelf()}>
+            <Show when={showTabs()}>
               <div class="pt-1">
-                <ProfileTabBar value={tab()} onChange={(next) => setTab(next)} items={tabItems()} />
+                <ProfileTabBar value={activeTab()} onChange={(next) => setTab(next)} items={tabItems()} />
               </div>
             </Show>
 
             {/* One scroller for the whole modal (the dialog's body): a tab keeps a minimum height so
                 switching tabs does not make the modal jump, but never scrolls on its own. */}
             <div
-              role={!isSelf() ? 'tabpanel' : undefined}
-              id={!isSelf() ? `profile-full-panel-${activeTab()}` : undefined}
-              aria-labelledby={!isSelf() ? `profile-full-tab-${activeTab()}` : undefined}
-              class={isSelf() ? '' : 'min-h-[clamp(12rem,28dvh,16rem)]'}
+              role={showTabs() ? 'tabpanel' : undefined}
+              id={showTabs() ? `profile-full-panel-${activeTab()}` : undefined}
+              aria-labelledby={showTabs() ? `profile-full-tab-${activeTab()}` : undefined}
+              class={showTabs() ? 'min-h-[clamp(12rem,28dvh,16rem)]' : ''}
             >
               <Switch>
                 <Match when={activeTab() === 'profile'}>
-                  <div class={`grid items-start gap-4 ${showFacts() ? 'md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]' : ''}`}>
-                    <div class="min-w-0 space-y-4">
-                      <section class="rounded-2xl border border-border/60 bg-background/30 p-4">
-                        <p class={`mb-3 ${appSectionLabel}`}>{t('settings.profile.bio')}</p>
-                        <ProfileBio
-                          bio={subject()?.bio}
-                          fallback={<p class="text-sm leading-relaxed text-muted-foreground">{t('profile.noBio')}</p>}
-                        />
-                      </section>
-                      <ProfileConnections userId={subject()?.userId} class="rounded-2xl border border-border/60 bg-background/30 p-4" />
-                    </div>
+                  <div class="min-w-0 space-y-4">
+                    <section class="rounded-2xl border border-border/60 bg-background/30 p-4 sm:p-5">
+                      <p class={`mb-3 ${appSectionLabel}`}>{t('settings.profile.bio')}</p>
+                      <ProfileBio bio={subject()?.bio} fallback={<p class="text-sm leading-relaxed text-muted-foreground">{t('profile.noBio')}</p>} />
+                    </section>
+                    <ProfileConnections userId={subject()?.userId} class="rounded-2xl border border-border/60 bg-background/30 p-4" />
                     <Show when={showFacts()}>
-                      <aside class="min-w-0 space-y-4 rounded-2xl border border-border/60 bg-background/30 p-4 [&>div+div]:border-t [&>div+div]:border-border/60 [&>div+div]:pt-4">
-                        <Show when={showRolesSection()}>
-                          <div class="min-w-0">
-                            <div class="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                              <p class={appSectionLabel}>{t('profile.roles')}</p>
-                              <Show when={emptyRolesLabel()}>
-                                {(label) => <p class="text-xs text-muted-foreground">{label()}</p>}
-                              </Show>
-                            </div>
-                            <Show
-                              when={roleEditCtx()}
-                              fallback={
-                                <Show
-                                  when={subject()?.spaceRoles?.length}
-                                  fallback={<p class="text-xs text-muted-foreground">{t('profile.noRolesAssigned')}</p>}
-                                >
-                                  <div class="flex flex-wrap gap-1.5">
-                                    <For each={subject()!.spaceRoles!}>{(role) => <RolePill role={role} />}</For>
-                                  </div>
-                                </Show>
-                              }
-                            >
-                              {(ctx) => (
-                                <MemberRolesEditor
-                                  spaceId={ctx().spaceId}
-                                  userId={subject()!.userId}
-                                  spaceRoles={ctx().spaceRoles}
-                                  roleIds={ctx().subjectRoleIds}
-                                  canManage={canEditMemberRoles()}
-                                  viewerHighestPosition={ctx().viewerHighestPosition}
-                                  onSaved={handleRolesSaved}
-                                />
-                              )}
-                            </Show>
-                          </div>
-                        </Show>
-
+                      <div class="flex flex-wrap gap-x-8 gap-y-4 px-1">
                         <Show when={!subject()?.deleted}>
-                          <ProfileMemberSince
-                            userId={subject()?.userId}
-                            originId={subject()?.originId}
-                            homeDomain={subject()?.homeDomain}
-                            joinedSpaceLabel={subject()?.joinedAtLabel}
-                            spaceId={subject()?.spaceId}
-                          />
+                          <ProfileMemberSince userId={subject()?.userId} originId={subject()?.originId} homeDomain={subject()?.homeDomain} />
                         </Show>
                         <ProfileBirthday birthday={subject()?.birthday} />
-                      </aside>
+                      </div>
                     </Show>
                   </div>
                 </Match>
-
-                <Match when={activeTab() === 'friends'}>
-                <Show when={mutualLoading()} fallback={
-                  <div class="flex flex-col gap-3">
-                    <Show when={mutualFailures() > 0}>
-                      <MutualLoadWarning onRetry={retryMutualData} />
-                    </Show>
-                    <Show
-                      when={mutualFriends().length > 0}
-                      fallback={
-                        <EmptyState
-                          icon="fa-solid fa-user-group"
-                          title={t('profile.mutual.friendsEmptyTitle')}
-                          body={t('profile.mutual.friendsEmptyBody', { name: subject()!.displayName })}
-                        />
-                      }
-                    >
-                      <div class="overflow-hidden rounded-xl border border-border/70 bg-card/20">
-                        <div class="divide-y divide-border/40">
-                          <For each={mutualFriends()}>
-                            {(rel) => (
-                              <MutualFriendRow rel={rel} onOpen={() => openMutualFriend(rel)} />
-                            )}
-                          </For>
+                <Match when={activeTab() === 'member'}>
+                  <section class="min-w-0 space-y-5 rounded-2xl border border-border/60 bg-background/30 p-4 sm:p-5">
+                    <div>
+                      <p class={appSectionLabel}>{t('profile.tabs.member')}</p>
+                      <p class="mt-1 text-base font-semibold">{spaces.spaces.find((space) => space.id === memberSpaceId())?.name || t('profile.spaceDetails')}</p>
+                      <p class="mt-1 break-words text-sm text-muted-foreground">{subject()?.displayName}</p>
+                    </div>
+                    <Show when={showRolesSection()}>
+                      <div class="min-w-0">
+                        <div class="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          <p class={appSectionLabel}>{t('profile.roles')}</p>
+                          <Show when={emptyRolesLabel()}>
+                            {(label) => <p class="text-xs text-muted-foreground">{label()}</p>}
+                          </Show>
                         </div>
+                        <Show
+                          when={roleEditCtx()}
+                          fallback={
+                            <Show
+                              when={subject()?.spaceRoles?.length}
+                              fallback={<p class="text-xs text-muted-foreground">{t('profile.noRolesAssigned')}</p>}
+                            >
+                              <div class="flex flex-wrap gap-1.5">
+                                <For each={subject()!.spaceRoles!}>{(role) => <RolePill role={role} />}</For>
+                              </div>
+                            </Show>
+                          }
+                        >
+                          {(ctx) => (
+                            <MemberRolesEditor
+                              spaceId={ctx().spaceId}
+                              userId={subject()!.userId}
+                              spaceRoles={ctx().spaceRoles}
+                              roleIds={ctx().subjectRoleIds}
+                              canManage={canEditMemberRoles()}
+                              viewerHighestPosition={ctx().viewerHighestPosition}
+                              onSaved={handleRolesSaved}
+                            />
+                          )}
+                        </Show>
                       </div>
                     </Show>
-                  </div>
-                }>
-                  <MutualLoadingPanel />
-                </Show>
-              </Match>
-
-                <Match when={activeTab() === 'spaces'}>
-                <Show when={mutualLoading()} fallback={
-                  <div class="flex flex-col gap-3">
-                    <Show when={mutualFailures() > 0}>
-                      <MutualLoadWarning onRetry={retryMutualData} />
-                    </Show>
-                    <Show
-                      when={sharedSpaces().length > 0}
-                      fallback={
-                        <EmptyState
-                          icon="fa-solid fa-layer-group"
-                          title={t('profile.mutual.spacesEmptyTitle')}
-                          body={t('profile.mutual.spacesEmptyBody', { name: subject()!.displayName })}
-                        />
-                      }
-                    >
-                      <div class="overflow-hidden rounded-xl border border-border/70 bg-card/20">
-                        <div class="divide-y divide-border/40">
-                          <For each={sharedSpaces()}>
-                            {(space) => (
-                              <MutualSpaceRow space={space} onOpen={() => openMutualSpace(space.id)} />
-                            )}
-                          </For>
-                        </div>
-                      </div>
-                    </Show>
-                  </div>
-                }>
-                  <MutualLoadingPanel />
-                </Show>
-              </Match>
+                    <ProfileMemberSince joinedSpaceLabel={subject()?.joinedAtLabel} spaceId={memberSpaceId()} />
+                  </section>
+                </Match>
+                <Match when={activeTab() === 'mutual'}>
+                  <Show when={!mutualLoading()} fallback={<MutualLoadingPanel />}>
+                    <div class="space-y-5">
+                      <Show when={mutualFailures() > 0}><MutualLoadWarning onRetry={retryMutualData} /></Show>
+                      <Show when={!subject()?.bot}>
+                        <section class="space-y-3">
+                          <h3 class={appSectionLabel}>{t('profile.tabs.mutualFriends')} ({mutualFriends().length})</h3>
+                          <Show when={mutualFriends().length > 0} fallback={<EmptyState icon="fa-solid fa-user-group" title={t('profile.mutual.friendsEmptyTitle')} body={t('profile.mutual.friendsEmptyBody', { name: subject()!.displayName })} />}>
+                            <div class="overflow-hidden rounded-xl border border-border/70 bg-card/20 divide-y divide-border/40">
+                              <For each={mutualFriends()}>{(rel) => <MutualFriendRow rel={rel} onOpen={() => openMutualFriend(rel)} />}</For>
+                            </div>
+                          </Show>
+                        </section>
+                      </Show>
+                      <section class="space-y-3">
+                        <h3 class={appSectionLabel}>{t('profile.tabs.mutualSpaces')} ({sharedSpaces().length})</h3>
+                        <Show when={sharedSpaces().length > 0} fallback={<EmptyState icon="fa-solid fa-layer-group" title={t('profile.mutual.spacesEmptyTitle')} body={t('profile.mutual.spacesEmptyBody', { name: subject()!.displayName })} />}>
+                          <div class="overflow-hidden rounded-xl border border-border/70 bg-card/20 divide-y divide-border/40">
+                            <For each={sharedSpaces()}>{(space) => <MutualSpaceRow space={space} onOpen={() => openMutualSpace(space.id)} />}</For>
+                          </div>
+                        </Show>
+                      </section>
+                    </div>
+                  </Show>
+                </Match>
               </Switch>
             </div>
           </div>

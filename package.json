@@ -17,7 +17,8 @@
     "icons:build": "node scripts/build-icons.mjs",
     "check:icons": "node scripts/build-icons.mjs --check",
     "serve": "vite preview",
-    "check:scrollbars": "node scripts/check-overlay-scrollbars.mjs"
+    "check:scrollbars": "node scripts/check-overlay-scrollbars.mjs",
+    "check:bios": "node scripts/check-profile-bios.mjs"
   },
   "license": "MIT",
   "devDependencies": {

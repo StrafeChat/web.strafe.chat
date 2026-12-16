@@ -16,5 +16,12 @@
   .profile-bio blockquote { border-inline-start: 3px solid var(--color-primary); padding-inline-start: 12px; color: var(--color-muted-foreground); }
   .profile-bio table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
   .profile-bio :where(th, td) { border: 1px solid var(--color-border); padding: 6px 10px; }
+  .profile-bio details { margin-block: 0.75em; border: 1px solid var(--color-border); border-radius: 10px; padding: 10px 14px; }
+  .profile-bio summary { cursor: pointer; font-weight: 600; }
+  .profile-bio summary:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; }
+  .profile-bio details[open] > summary { margin-bottom: 0.75em; }
+  .profile-bio mark { border-radius: 3px; background: var(--color-primary); color: var(--color-primary-foreground); padding-inline: 0.2em; }
+  .profile-bio .latex-block { max-width: 100%; overflow-x: auto; margin-block: 1em; }
+  .profile-bio .katex-display { margin: 0.5em 0; }
   .profile-bio hr { margin-block: 1em; border-color: var(--color-border); }
 }
