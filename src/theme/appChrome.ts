@@ -184,7 +184,7 @@ export const appFloatToolbar =
  * that much - see RoomComposerDock. The dock lets clicks through everywhere but the
  * composer's own controls, so the messages showing around it stay clickable.
  */
-export const appComposerDock = 'pointer-events-none absolute inset-x-0 bottom-0 z-20 max-md:pb-[var(--composer-safe-bottom)]';
+export const appComposerDock = 'pointer-events-none absolute inset-x-0 bottom-0 z-20 max-md:relative max-md:shrink-0 max-md:border-t max-md:border-border/60 max-md:bg-background max-md:pb-[var(--composer-safe-bottom)]';
 /** The composer's raised card. Its fill is slightly see-through and blurred (the field's
  * own fill and `appComposerStrip`), so messages scrolling under it show as a soft smear
  * while what you type keeps its contrast. */

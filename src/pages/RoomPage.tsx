@@ -583,7 +583,7 @@ const RoomPage: Component = () => {
               <MessageSkeleton />
             </Show>
             </div>
-            <RoomComposerDock onHeightChange={setComposerHeight}>
+            <RoomComposerDock roomId={params.roomId} onHeightChange={setComposerHeight}>
             {/* Keyed on the room so the composer's own state (a voice recording in progress, an
                 open picker, the completion list) ends with the room instead of following you. */}
             <Show when={params.roomId} keyed>

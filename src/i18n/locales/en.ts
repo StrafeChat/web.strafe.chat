@@ -333,6 +333,7 @@ export default {
     editHint: 'Enter to save · Esc to cancel',
     editEscapeTo: 'escape to',
     editEnterTo: 'enter to',
+    editFailed: "Couldn't save your edit. Try again.",
     editActionCancel: 'cancel',
     editActionSave: 'save',
     edited: '(edited)',

@@ -71,7 +71,7 @@ export const RoomBridgeHint: Component<{ spaceId: string | undefined; roomId: st
 
   return (
     <Show when={show()}>
-      <div class="flex items-center gap-2 px-3 pb-1.5 pt-0.5 text-xs text-muted-foreground" role="note" data-bridge-hint={consent()}>
+      <div class="pointer-events-auto flex items-center gap-2 px-3 pb-1.5 pt-0.5 text-xs text-muted-foreground" role="note" data-bridge-hint={consent()}>
         <i class="fa-solid fa-bridge shrink-0 text-[11px] text-sky-500" aria-hidden="true" />
         <p class="min-w-0 flex-1 leading-snug">
           {consent() === 'allow'
@@ -82,7 +82,7 @@ export const RoomBridgeHint: Component<{ spaceId: string | undefined; roomId: st
           {(sid) => (
             <button
               type="button"
-              class="shrink-0 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+              class="min-h-11 shrink-0 px-2 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
               onClick={() => openSpaceBridgeConsent(sid())}
             >
               {t('bridges.hint.change')}
@@ -91,7 +91,7 @@ export const RoomBridgeHint: Component<{ spaceId: string | undefined; roomId: st
         </Show>
         <button
           type="button"
-          class="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          class="flex size-5 max-md:size-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={t('bridges.hint.dismiss')}
           data-tooltip={t('bridges.hint.dismiss')}
           onClick={() => {

@@ -343,6 +343,7 @@ export default {
     editHint: 'Enter para salvar · Esc para cancelar',
     editEscapeTo: 'Esc para',
     editEnterTo: 'Enter para',
+    editFailed: "Não foi possível salvar a edição. Tente novamente.",
     editActionCancel: 'cancelar',
     editActionSave: 'salvar',
     edited: '(editada)',

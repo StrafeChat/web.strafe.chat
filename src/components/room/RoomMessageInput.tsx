@@ -47,6 +47,7 @@ export interface ReplyTarget {
 }
 
 export interface RoomMessageInputProps {
+  editMode?: { onCancel: () => void };
   draft: string;
   onInput: (e: InputEvent) => void;
   onSubmit: (e: Event) => void;
@@ -130,7 +131,7 @@ const composerTextClass = (slowmode: boolean) =>
   // as message text (list padding 16 + avatar 40 + gap 12 = 68px), as Discord lines them up.
   // On a phone only the emoji button sits inside the field (attach and send/record are
   // outside it, as in the native app), and the text is 16px so iOS never zooms in on focus.
-  `pl-[51px] ${slowmode ? 'pr-[10.5rem] max-md:pr-[5.25rem]' : 'pr-[8rem] max-md:pr-11'} py-3 text-sm leading-5 max-md:py-[11px] max-md:pl-4 max-md:text-base max-md:leading-6`;
+  `pl-[51px] ${slowmode ? 'pr-[10.5rem] max-md:pr-[5.25rem]' : 'pr-[8rem] max-md:pr-11'} py-3 text-sm leading-5 max-md:py-[9px] max-md:pl-4 max-md:text-base max-md:leading-6`;
 
 function isWordChar(c: string | undefined): boolean {
   return c != null && /[\p{L}\p{N}_]/u.test(c);
@@ -518,9 +519,14 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     }
     // ↑ in an empty composer edits your last message (Discord). Only when empty, so it never
     // steals the arrow key from someone moving the caret in a draft.
-    if (e.key === 'ArrowUp' && props.draft === '' && !props.replyTo) {
+    if (e.key === 'ArrowUp' && props.draft === '' && !props.replyTo && !props.editMode) {
       e.preventDefault();
       requestEditLastMessage();
+      return;
+    }
+    if (e.key === 'Escape' && props.editMode) {
+      e.preventDefault();
+      props.editMode.onCancel();
       return;
     }
     if (e.key === 'Escape' && props.replyTo) {
@@ -616,7 +622,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     }
   };
 
-  const hasTopStrip = () => hasAttachments() || !!props.replyTo;
+  const hasTopStrip = () => hasAttachments() || !!props.replyTo || !!props.editMode;
 
   return (
     <>
@@ -639,7 +645,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
             }
             props.onSubmit(e);
           }}
-          class="relative shrink-0 px-4 pt-2 pb-1.5 *:pointer-events-auto"
+          class="relative shrink-0 px-4 pt-2 pb-1.5 max-md:px-2 max-md:pt-2 max-md:pb-1 *:pointer-events-auto"
           onDragEnter={(e) => {
             if (!props.onAddFiles || !e.dataTransfer?.types.includes('Files')) return;
             e.preventDefault();
@@ -679,7 +685,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
           </Show>
           <div class="relative flex items-end gap-2">
             {/* Phone: attach sits outside the field, at its foot (the native app's layout). */}
-            <Show when={mobile() && !recording()}>
+            <Show when={mobile() && !recording() && !props.editMode}>
               <button
                 type="button"
                 class={phoneRoundButton}
@@ -758,6 +764,15 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                     }}
                   </For>
                 </div>
+              </Show>
+              <Show when={props.editMode}>
+                {(edit) => (
+                  <div class={`flex min-h-11 items-center gap-2 rounded-t-3xl border border-b-0 border-input px-3 text-sm ${appComposerStrip}`}>
+                    <i class="fa-solid fa-pencil text-muted-foreground" aria-hidden="true" />
+                    <span class="min-w-0 flex-1 text-muted-foreground">{t('messages.actions.edit')}</span>
+                    <IconButton size="lg" icon="fa-solid fa-xmark" label={t('common.cancel')} onClick={() => edit().onCancel()} />
+                  </div>
+                )}
               </Show>
               <Show when={props.replyTo}>
                 {(reply) => (
@@ -942,10 +957,10 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                   // change; the click still fires and submits.
                   onPointerDown={(e) => e.preventDefault()}
                   class="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
-                  title={t('common.send')}
-                  aria-label={t('common.send')}
+                  title={props.editMode ? t('common.save') : t('common.send')}
+                  aria-label={props.editMode ? t('common.save') : t('common.send')}
                 >
-                  <i class="fa-solid fa-paper-plane text-sm" aria-hidden="true" />
+                  <i class={`fa-solid ${props.editMode ? 'fa-check' : 'fa-paper-plane'} text-sm`} aria-hidden="true" />
                 </button>
               }
             >

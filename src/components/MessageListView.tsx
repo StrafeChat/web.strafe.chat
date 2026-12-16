@@ -1,3 +1,4 @@
+import { setMobileMessageEdit } from '../stores/mobileMessageEdit';
 import { messageLinkUrl } from '../lib/roomLinks';
 import { MessageThreadFooter } from './messageList/MessageThreadFooter';
 import type { ThreadIntroInfo } from './messageList/MessageListIntro';
@@ -211,6 +212,15 @@ export const MessageList: Component<MessageListProps> = (props) => {
   const stickToBottom = { current: true };
   const [editingMessageId, setEditingMessageId] = createSignal<string | null>(null);
   const [editDraft, setEditDraft] = createSignal('');
+  function startEditing(msg: DecryptedMessage) {
+    if (!isMdViewport() && props.roomId) {
+      setMobileMessageEdit({ roomId: props.roomId, messageId: msg.id, text: getMessageBodyText(msg) });
+    } else {
+      setEditDraft(getMessageBodyText(msg));
+      setEditingMessageId(msg.id);
+    }
+  }
+
   const [pendingDelete, setPendingDelete] = createSignal<{ roomId: string; msgId: string; message: DecryptedMessage } | null>(null);
   const [reactionPickerFor, setReactionPickerFor] = createSignal<string | null>(null);
   // Reaction picker: portaled to <body> and positioned against the message row, so the room's
@@ -669,8 +679,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
       for (let i = props.messages.length - 1; i >= 0; i--) {
         const m = props.messages[i]!;
         if (m.sender_id === uid && !isSystemMessage(m) && /^\d+$/.test(m.id) && !m.pending) {
-          setEditDraft(getMessageBodyText(m));
-          setEditingMessageId(m.id);
+          startEditing(m);
           queueMicrotask(() =>
             listRef[0]?.()?.querySelector(`[data-msg-id="${m.id}"]`)?.scrollIntoView({ block: 'nearest' })
           );
@@ -1177,11 +1186,11 @@ export const MessageList: Component<MessageListProps> = (props) => {
       ref={(el) => listRef[1](el)}
       class="absolute inset-0 overflow-y-auto overflow-x-hidden"
     >
-      {/* Bottom padding tracks the floating composer (see RoomComposerDock) so the
-          newest message clears it; 0 when the page doesn't dock a composer at all. */}
+      {/* Desktop padding clears the floating composer. On phones the composer is
+          below this scroll area, so only the normal message gutter is needed. */}
       <div
         ref={(el) => contentRef[1](el)}
-        class="flex flex-col p-4 gap-2 min-h-full justify-end pb-[calc(var(--composer-height,0px)+1rem)]"
+        class="flex flex-col p-4 gap-2 min-h-full justify-end pb-[calc(var(--composer-height,0px)+1rem)] max-md:pb-4"
       >
         {/* The room's beginning only once history is exhausted; above an unfinished window
             the skeleton edge stands in for the pages still to come. */}
@@ -1263,8 +1272,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         label: t('messages.actions.edit'),
                         icon: 'fa-pencil',
                         onClick: () => {
-                          setEditDraft(getMessageBodyText(msg));
-                          setEditingMessageId(msg.id);
+                          startEditing(msg);
                         },
                       },
                     ]
@@ -1792,8 +1800,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                             title=""
                             onClick={(e) => {
                               e.preventDefault();
-                              setEditDraft(getMessageBodyText(msg));
-                              setEditingMessageId(msg.id);
+                              startEditing(msg);
                             }}
                           />
                         </Tooltip>
@@ -1936,8 +1943,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                           title=""
                           onClick={(e) => {
                             e.preventDefault();
-                            setEditDraft(getMessageBodyText(msg));
-                            setEditingMessageId(msg.id);
+                            startEditing(msg);
                           }}
                         />
                       </Tooltip>
@@ -2027,7 +2033,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
         unloaded): Discord's bar above the composer, with the way back to the present. */}
     <Show when={props.hasMoreNewer}>
       <div
-        class="absolute inset-x-4 z-10 flex items-center justify-between gap-3 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-lg shadow-black/20 bottom-[calc(var(--composer-height,0px)+0.75rem)]"
+        class="absolute inset-x-4 z-10 flex items-center justify-between gap-3 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-lg shadow-black/20 bottom-[calc(var(--composer-height,0px)+0.75rem)] max-md:bottom-3"
         data-viewing-older
       >
         <span class="min-w-0 truncate">{t('messages.viewingOlder')}</span>
@@ -2047,7 +2053,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
         onClick={scrollToPresent}
         title={t('messages.jumpToPresent')}
         aria-label={t('messages.jumpToPresent')}
-        class="absolute end-4 z-10 flex size-9 items-center justify-center rounded-full border border-border bg-card/85 text-foreground shadow-lg shadow-black/30 backdrop-blur-xl transition-colors hover:bg-accent bottom-[calc(var(--composer-height,0px)+1rem)]"
+        class="absolute end-4 z-10 flex size-9 items-center justify-center rounded-full border border-border bg-card/85 text-foreground shadow-lg shadow-black/30 backdrop-blur-xl transition-colors hover:bg-accent bottom-[calc(var(--composer-height,0px)+1rem)] max-md:bottom-4"
       >
         <i class="fa-solid fa-arrow-down text-xs" aria-hidden="true" />
       </button>

@@ -333,6 +333,7 @@ export default {
     editHint: 'Enter zum Speichern · Esc zum Abbrechen',
     editEscapeTo: 'Esc zum',
     editEnterTo: 'Enter zum',
+    editFailed: "Die Änderung konnte nicht gespeichert werden. Versuche es erneut.",
     editActionCancel: 'Abbrechen',
     editActionSave: 'Speichern',
     edited: '(bearbeitet)',

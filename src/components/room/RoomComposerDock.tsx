@@ -1,9 +1,13 @@
 import type { Component, JSX } from 'solid-js';
-import { onCleanup, onMount } from 'solid-js';
+import { onCleanup, onMount, Show } from 'solid-js';
+import { mobileMessageEdit, closeMobileMessageEdit } from '../../stores/mobileMessageEdit';
+import { isMdViewport } from '../../stores/mobileShellLayout';
+import { MobileMessageEditor } from './MobileMessageEditor';
 import { appComposerDock } from '../../theme/appChrome';
 
 export interface RoomComposerDockProps {
   children: JSX.Element;
+  roomId?: string;
   /**
    * Measured height of the dock in px, reported whenever it changes. The page feeds this
    * back as the `--composer-height` custom property on the shared positioning parent, which
@@ -13,14 +17,23 @@ export interface RoomComposerDockProps {
 }
 
 /**
- * Floats the composer over the bottom of the message list with nothing around it, so
- * messages scroll underneath and stay visible past its edges instead of stopping at a bar.
+ * On phones the composer is a normal flex row below the message list, on an opaque
+ * background. Growing a draft or opening a reply shrinks the list rather than covering it.
+ * Desktop floats it over the list; only that layout needs the measured bottom clearance.
  *
  * The height has to be measured rather than assumed: the box grows with the draft, the
  * attachment tray, the reply strip and the typing row, and the list's bottom padding has to
  * track all of that or the newest message ends up hidden behind the bar.
  */
 export const RoomComposerDock: Component<RoomComposerDockProps> = (props) => {
+  const editTarget = () => {
+    const target = mobileMessageEdit();
+    return !isMdViewport() && target?.roomId === props.roomId ? target : null;
+  };
+  onCleanup(() => {
+    const target = mobileMessageEdit();
+    if (target && target.roomId === props.roomId) closeMobileMessageEdit(target);
+  });
   let el: HTMLDivElement | undefined;
   const report = () => props.onHeightChange(el?.offsetHeight ?? 0);
 
@@ -42,7 +55,9 @@ export const RoomComposerDock: Component<RoomComposerDockProps> = (props) => {
 
   return (
     <div class={appComposerDock} ref={(node) => (el = node)}>
-      {props.children}
+      <Show when={editTarget()} keyed fallback={props.children}>
+        {(target) => <MobileMessageEditor target={target} />}
+      </Show>
     </div>
   );
 };

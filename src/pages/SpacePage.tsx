@@ -1406,7 +1406,7 @@ const SpacePage: Component = () => {
                 />
               </Show>
               </div>
-              <RoomComposerDock onHeightChange={setComposerHeight}>
+              <RoomComposerDock roomId={roomId()} onHeightChange={setComposerHeight}>
               {/* Keyed on the room so the composer's own state (a voice recording in progress, an
                   open picker, the completion list) ends with the room instead of following you. */}
               <Show when={roomId()} keyed>

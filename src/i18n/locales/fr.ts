@@ -343,6 +343,7 @@ export default {
     editHint: 'Entrée pour enregistrer · Échap pour annuler',
     editEscapeTo: 'Échap pour',
     editEnterTo: 'Entrée pour',
+    editFailed: "Impossible d’enregistrer la modification. Réessayez.",
     editActionCancel: 'annuler',
     editActionSave: 'enregistrer',
     edited: '(modifié)',

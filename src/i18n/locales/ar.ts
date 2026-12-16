@@ -367,6 +367,7 @@ export default {
     editHint: 'Enter للحفظ · Esc للإلغاء',
     editEscapeTo: 'Esc',
     editEnterTo: 'Enter',
+    editFailed: "تعذّر حفظ التعديل. حاول مرة أخرى.",
     editActionCancel: 'للإلغاء',
     editActionSave: 'للحفظ',
     edited: '(معدّلة)',
