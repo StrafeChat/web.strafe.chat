@@ -26,17 +26,18 @@ const sizeStyles: Record<NonNullable<IconButtonProps['size']>, string> = {
 };
 
 const toneStyles: Record<NonNullable<IconButtonProps['tone']>, string> = {
-  default: 'text-muted-foreground hover:bg-accent hover:text-foreground',
-  subtle: 'text-muted-foreground/60 hover:bg-accent hover:text-foreground',
-  danger: 'text-muted-foreground hover:bg-destructive/10 hover:text-destructive',
-  overlay: 'rounded-full bg-black/45 text-white/90 backdrop-blur hover:bg-black/65 hover:text-white',
+  default: 'text-muted-foreground enabled:hover:bg-accent enabled:hover:text-foreground',
+  subtle: 'text-muted-foreground/60 enabled:hover:bg-accent enabled:hover:text-foreground',
+  danger: 'text-muted-foreground enabled:hover:bg-destructive/10 enabled:hover:text-destructive',
+  overlay: 'rounded-full bg-black/45 text-white/90 backdrop-blur enabled:hover:bg-black/65 enabled:hover:text-white',
 };
 
 const activeStyle = 'bg-accent text-accent-foreground';
 
 /**
  * Square icon-only button. Every toolbar / header / row action in the app uses this so
- * they share one radius, hover fill and focus ring.
+ * they share one radius, hover fill and focus ring. A disabled one still takes the pointer, so
+ * it shows the not-allowed cursor and its title can say why, but never the hover fill.
  */
 export const IconButton: Component<IconButtonProps> = (props) => {
   const [local, rest] = splitProps(props, ['icon', 'label', 'size', 'active', 'tone', 'class', 'title']);
@@ -48,7 +49,7 @@ export const IconButton: Component<IconButtonProps> = (props) => {
       aria-label={local.label}
       title={local.title ?? local.label}
       {...(local.active !== undefined ? { 'aria-pressed': local.active } : {})}
-      class={`inline-flex shrink-0 cursor-pointer items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 ${sizeStyles[size()]} ${
+      class={`inline-flex shrink-0 cursor-pointer items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${sizeStyles[size()]} ${
         local.active ? activeStyle : toneStyles[tone()]
       } ${local.class ?? ''}`}
       {...rest}

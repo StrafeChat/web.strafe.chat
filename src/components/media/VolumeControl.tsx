@@ -63,7 +63,9 @@ export const VolumeControl: Component<{ player: MediaPlayer; alwaysOpen?: boolea
           </div>
           <div
             class={`pointer-events-none absolute top-1/2 size-3 -translate-y-1/2 rounded-full shadow ${fillClass()}`}
-            style={{ 'inset-inline-start': `calc(${level() * 100}% - 6px)` }}
+            // Inside the track at both ends: centred on the level, the knob at full volume
+            // hung half past the edge and the slider's clipping box cut it flat.
+            style={{ 'inset-inline-start': `calc((100% - 12px) * ${level()})` }}
           />
         </div>
       </div>

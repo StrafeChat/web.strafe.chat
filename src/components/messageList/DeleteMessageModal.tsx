@@ -1,5 +1,5 @@
 import type { Component } from 'solid-js';
-import { Show } from 'solid-js';
+import { For, Show } from 'solid-js';
 import type { DecryptedMessage } from '../../stores/messages';
 import type { RoomParticipant } from '../../api/rooms';
 import { formatMessageTimestamp } from '../../lib/utils/datetime';
@@ -9,6 +9,7 @@ import { ResponsiveDialog } from '../ui/ResponsiveDialog';
 import { Button } from '../ui/Button';
 import { appDialogActions } from '../../theme/appChrome';
 import { t } from '../../i18n';
+import { attachmentKind, fileIcon, formatFileSize } from '../../lib/attachments/format';
 
 export interface DeleteMessageModalProps {
   pending: { roomId: string; msgId: string; message: DecryptedMessage } | null;
@@ -52,9 +53,44 @@ export const DeleteMessageModal: Component<DeleteMessageModalProps> = (props) =>
                     {formatMessageTimestamp(new Date(msg().created_at))}
                   </span>
                 </div>
-                <p class="line-clamp-6 whitespace-pre-wrap break-words text-sm text-muted-foreground">
-                  {preview()}
-                </p>
+                <Show when={preview()}>
+                  <p class="line-clamp-6 whitespace-pre-wrap break-words text-sm text-muted-foreground">
+                    {preview()}
+                  </p>
+                </Show>
+                {/* What goes with the message: a picture as a thumbnail when it can be shown
+                    as is, anything else (and an encrypted file, which would need decrypting
+                    just for this) as its name and size. */}
+                <Show when={!system() && (msg().attachments?.length ?? 0) > 0}>
+                  <div class="mt-1.5 flex flex-wrap gap-1.5">
+                    <For each={msg().attachments!.slice(0, 6)}>
+                      {(att) => (
+                        <Show
+                          when={attachmentKind(att.contentType, att.filename) === 'image' && !att.encryption && (att.previewUrl || att.url)}
+                          fallback={
+                            <span class="flex min-w-0 max-w-full items-center gap-2 rounded-md border border-border/70 bg-muted/40 px-2 py-1 text-xs">
+                              <i class={`fa-solid ${fileIcon(att.contentType, att.filename)} text-muted-foreground`} aria-hidden="true" />
+                              <span class="truncate text-foreground">{att.filename}</span>
+                              <span class="shrink-0 text-muted-foreground">{formatFileSize(att.size)}</span>
+                            </span>
+                          }
+                        >
+                          {(src) => (
+                            <img
+                              src={src()}
+                              alt={att.filename}
+                              class="size-16 rounded-md border border-border/70 object-cover"
+                              draggable={false}
+                            />
+                          )}
+                        </Show>
+                      )}
+                    </For>
+                    <Show when={msg().attachments!.length > 6}>
+                      <span class="self-center text-xs text-muted-foreground">+{msg().attachments!.length - 6}</span>
+                    </Show>
+                  </div>
+                </Show>
               </div>
             </div>
           </div>
