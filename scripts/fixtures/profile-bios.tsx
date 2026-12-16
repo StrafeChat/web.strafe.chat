@@ -1,16 +1,21 @@
 import { Router, Route } from '@solidjs/router';
 import { render } from 'solid-js/web';
-import { createSignal, Match, Switch } from 'solid-js';
+import { createSignal, For, Match, Switch } from 'solid-js';
 import { TransProvider } from '@mbarzda/solid-i18next';
 import en from '../../src/i18n/locales/en';
 import { setRelationships } from '../../src/stores/relationships';
 import { setSpaces } from '../../src/stores/spaces';
-import { setEmojiProvider } from '../../src/stores/appearance';
+import { initAppearance, setCorners, setEmojiProvider } from '../../src/stores/appearance';
 import { setCustomEmojis } from '../../src/stores/customEmojis';
 import { setAuth } from '../../src/stores/auth';
 import { ProfileBioEditor } from '../../src/components/ProfileBioEditor';
 import { ProfileSettingsPage } from '../../src/components/settings/ProfileSettingsPage';
 import { DevelopersSettingsPage } from '../../src/components/settings/DevelopersSettingsPage';
+import { MessageBody } from '../../src/components/messageList/MessageBody';
+import { MessageReactions } from '../../src/components/messageList/MessageReactions';
+import { PresenceDot } from '../../src/components/PresenceDot';
+import { botInstallRequest } from '../../src/stores/botInstall';
+import { setUserPresence } from '../../src/stores/presence';
 import { UserProfileFullModal } from '../../src/components/UserProfileFullModal';
 import { openUserProfileFullModal } from '../../src/stores/userProfileFullModal';
 import '../../src/index.css';
@@ -26,6 +31,11 @@ setAuth('user', { id: '7', username: 'tester', display_name: 'Tester' });
 function Fixture() {
   const mode = new URLSearchParams(location.search).get('mode') ?? 'editor';
   const [bio, setBio] = createSignal('');
+  if (mode === 'chrome') {
+    initAppearance();
+    setAuth('token', 'fixture-only');
+    for (const status of ['online', 'idle', 'dnd', 'offline', 'invisible'] as const) setUserPresence(`status-${status}`, { status });
+  }
   if (new URLSearchParams(location.search).has('many-mutuals')) {
     setRelationships('relationships', Array.from({ length: 200 }, (_, i) => ({ id: `friend-${i}`, type: 1 as const, user: { id: `friend-${i}`, username: `friend${i}`, display_name: `Friend ${i}` } })));
     setSpaces('spaces', Array.from({ length: 30 }, (_, i) => ({ id: `space-${i}`, name: `Shared space ${i}`, name_acronym: 'SS', description: '', icon: '', banner: '', owner_id: '7', verification_level: 0, default_message_notifications: 0, explicit_content_filter: 0, features: [], afk_timeout: 0, system_room_flags: 0, max_presences: 0, max_members: 0, vanity_url_code: '', preferred_locale: 'en', max_video_room_users: 0, created_at: '', updated_at: '' })));
@@ -45,6 +55,16 @@ function Fixture() {
       <Match when={mode === 'user'}>
         <ProfileSettingsPage registerSaveHandler={(handler) => { save = handler; }} />
         <button id="save-profile" onClick={() => save?.()}>Save profile</button>
+      </Match>
+      <Match when={mode === 'chrome'}>
+        <button id="open-bot-profile" onClick={() => openUserProfileFullModal({ userId: '8', username: 'helper', displayName: 'Helper', bot: true, aboutMe: `[Support](${location.origin}/invite/support)` }, { currentUserId: '7', onMessageUser: () => {} })}>Open bot profile</button>
+        <button id="open-person-profile" onClick={() => openUserProfileFullModal({ userId: '9', username: 'person', displayName: 'Person', bot: false }, { currentUserId: '7' })}>Open person profile</button>
+        <div id="chat-invite"><MessageBody text={`[Support](${location.origin}/invite/support)`} /></div>
+        <div id="reaction-row"><MessageReactions roomId="room" messageId="message" reactions={[{ emoji: '😀', count: 2, me: false }]} onToggle={() => {}} onAdd={() => {}} /></div>
+        <For each={['sharp', 'soft', 'round'] as const}>{(corner) => <button id={`corner-${corner}`} onClick={() => setCorners(corner)}>{corner}</button>}</For>
+        <div class="flex gap-4"><For each={['online', 'idle', 'dnd', 'offline', 'invisible']}>{(status) => <div data-status-sample={status}><PresenceDot userId={`status-${status}`} class="size-5" /><span>{status}</span></div>}</For></div>
+        <output id="install-request">{botInstallRequest()?.clientId}</output>
+        <UserProfileFullModal />
       </Match>
       <Match when={mode === 'bot'}><DevelopersSettingsPage /></Match>
     </Switch>

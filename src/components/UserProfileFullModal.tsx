@@ -1,12 +1,14 @@
 import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
-import { createEffect, createMemo, createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
+import { createEffect, createMemo, createResource, createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { MessageAvatar } from './messageList/MessageAvatar';
 import { MessageBody } from './messageList/MessageBody';
 import { ProfileBio } from './ProfileBio';
 import { IconButton } from './ui/IconButton';
 import { Button } from './ui/Button';
+import { getPublicApplication } from '../api/developers';
+import { openBotInstall } from '../stores/botInstall';
 import { getUserMutuals } from '../api/users';
 import { ProfileBanner } from './ProfileBanner';
 import { ProfileIdentity } from './ProfileIdentity';
@@ -176,7 +178,7 @@ const MutualFriendRow: Component<{ rel: Relationship; onOpen: () => void }> = (p
         class="size-9 text-[13px]"
       />
       <span class="absolute -bottom-px -end-px">
-        <PresenceDot userId={props.rel.user.id} class="size-3.5" borderClass="border-card" />
+        <PresenceDot userId={props.rel.user.id} class="size-3.5" surfaceClass="border-card bg-card" />
       </span>
     </div>
     <div class="min-w-0 flex-1">
@@ -215,6 +217,18 @@ export const UserProfileFullModal: Component = () => {
   const subject = () => userProfileFullModal.subject;
   const isSelf = () => subject()?.userId === userProfileFullModal.currentUserId;
   const roleEditCtx = () => userProfileFullModal.spaceRoleContext;
+  const [botApp] = createResource(
+    () => userProfileFullModal.open && subject()?.bot && !subject()?.deleted ? subject()!.userId : null,
+    (id) => getPublicApplication(id).catch(() => null),
+  );
+  // Read only once ready, so the lookup never suspends the whole app.
+  const readyBotApp = () => subject()?.bot && !subject()?.deleted && botApp.state === 'ready' ? botApp() : null;
+  function addBotToSpace() {
+    const current = subject();
+    if (!current || !readyBotApp()?.has_bot || !readyBotApp()?.bot_public) return;
+    openBotInstall({ clientId: current.userId });
+    closeUserProfileFullModal();
+  }
   const [tab, setTab] = createSignal<ProfileTab>('profile');
   const memberSpaceId = () => subject()?.spaceId || roleEditCtx()?.spaceId;
   const showTabs = () => !isSelf() || !!memberSpaceId();
@@ -416,15 +430,20 @@ export const UserProfileFullModal: Component = () => {
                 class="size-24 border-[5px] border-popover text-2xl font-semibold shadow-lg shadow-black/20 md:size-28"
               />
               <span class="absolute bottom-1 end-1">
-                <PresenceDot userId={subject()!.userId} class="size-5" borderClass="border-popover" />
+                <PresenceDot userId={subject()!.userId} class="size-5" surfaceClass="border-popover bg-popover" />
               </span>
             </div>
-            <Show when={!isSelf() && !subject()?.deleted && userProfileFullModal.onMessageUser}>
-              <Button onClick={messageUser} class="mb-1 gap-2">
-                <Icon name="pm" class="size-[18px]" aria-hidden="true" />
-                {t('friends.actions.message')}
-              </Button>
-            </Show>
+            <div class="mb-1 flex flex-wrap justify-end gap-2">
+              <Show when={readyBotApp()?.has_bot && readyBotApp()?.bot_public}>
+                <Button onClick={addBotToSpace} class="gap-2"><Icon class="fa-solid fa-plus size-4" aria-hidden="true" />{t('profile.addToSpace')}</Button>
+              </Show>
+              <Show when={!isSelf() && !subject()?.deleted && userProfileFullModal.onMessageUser}>
+                <Button onClick={messageUser} class="gap-2">
+                  <Icon name="pm" class="size-[18px]" aria-hidden="true" />
+                  {t('friends.actions.message')}
+                </Button>
+              </Show>
+            </div>
           </div>
         </div>
 
@@ -450,7 +469,7 @@ export const UserProfileFullModal: Component = () => {
                 />
               </div>
               <Show when={subject()?.aboutMe?.trim()}>
-                <MessageBody text={subject()!.aboutMe!.trim()} class="max-w-prose break-words text-sm leading-relaxed text-foreground/80" />
+                <MessageBody compactInvites text={subject()!.aboutMe!.trim()} class="max-w-prose break-words text-sm leading-relaxed text-foreground/80" />
               </Show>
             </div>
 

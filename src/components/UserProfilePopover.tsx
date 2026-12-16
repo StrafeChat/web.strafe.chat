@@ -372,7 +372,7 @@ export const UserProfilePopover: Component = () => {
                     class="size-20 border-4 border-popover text-2xl font-semibold shadow-lg shadow-black/30 transition-opacity group-hover/avatar:opacity-90"
                   />
                   <span class="absolute bottom-0.5 end-0.5">
-                    <PresenceDot userId={subject()!.userId} class="size-5" borderClass="border-popover" />
+                    <PresenceDot userId={subject()!.userId} class="size-5" surfaceClass="border-popover bg-popover" />
                   </span>
                 </button>
               </div>
@@ -445,6 +445,7 @@ export const UserProfilePopover: Component = () => {
               <div class="px-4 pb-3">
                 <p class={`mb-1.5 ${appSectionLabel}`}>{t('settings.profile.aboutMe')}</p>
                 <MessageBody
+                  compactInvites
                   text={subject()!.aboutMe!.trim()}
                   class="text-sm leading-relaxed text-foreground/95 break-words"
                 />

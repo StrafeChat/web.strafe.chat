@@ -41,6 +41,7 @@
   --color-status-dnd: #ed7c83;
 
   /* Compact corners: controls 4–8px, larger panels 12–20px. */
+  --radius-reaction: 0.375rem;
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
   --radius-lg: 0.5rem;

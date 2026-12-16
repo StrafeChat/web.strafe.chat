@@ -74,7 +74,7 @@ export const MobileTabBar: Component<MobileTabBarProps> = (props) => {
                       class={`size-6 text-[9px] ${active() ? 'ring-2 ring-primary' : ''}`}
                     />
                     <span class="absolute -bottom-0.5 -right-0.5">
-                      <PresenceDot userId={auth.user?.id ?? ''} class="size-2.5" />
+                      <PresenceDot userId={auth.user?.id ?? ''} class="size-3.25" />
                     </span>
                   </span>
                 </Show>

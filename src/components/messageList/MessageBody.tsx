@@ -53,6 +53,8 @@ export interface MessageBodyProps {
    * card, since an embed never nests another and its images come only through the instance -
    * and emoji are never jumbo. A masked link shows where it really goes on hover. */
   embedded?: boolean;
+  /** Keep invite previews small in a profile’s short About Me summary. */
+  compactInvites?: boolean;
   /** Styling only (an embed's title or a field's name): bold, italic, code, emoji - no blocks,
    * links or mentions. */
   styleOnly?: boolean;
@@ -488,7 +490,7 @@ export const MessageBody: Component<MessageBodyProps> = (props) => {
               <Show when={embedShown()} fallback={inviteAnchor()}>
                 <div class="block max-w-full my-1.5 space-y-1.5">
                   {inviteAnchor()}
-                  <SpaceInviteLinkEmbed code={inviteCode} />
+                  <SpaceInviteLinkEmbed code={inviteCode} compact={props.compactInvites} />
                 </div>
               </Show>
             );

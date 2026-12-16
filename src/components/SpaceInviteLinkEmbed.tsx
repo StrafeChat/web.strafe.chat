@@ -1,5 +1,5 @@
 import type { Component } from 'solid-js';
-import { createEffect, createSignal, on, onCleanup, Show } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, Show, untrack } from 'solid-js';
 import { A, useNavigate } from '@solidjs/router';
 import { getInvitePreview, joinSpaceByInvite, type InvitePreview } from '../api/spaces';
 import { auth } from '../stores/auth';
@@ -43,6 +43,8 @@ function loadPreview(code: string): Promise<PreviewState> {
 
 export interface SpaceInviteLinkEmbedProps {
   code: string;
+  /** Small preview for profile summaries; message cards keep their full layout. */
+  compact?: boolean;
 }
 
 export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props) => {
@@ -50,7 +52,7 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
   const [joining, setJoining] = createSignal(false);
   const [joinError, setJoinError] = createSignal('');
 
-  const [preview, setPreview] = createSignal<PreviewState>(cachedPreview(props.code) ?? { state: 'pending' });
+  const [preview, setPreview] = createSignal<PreviewState>(untrack(() => cachedPreview(props.code) ?? { state: 'pending' }));
   createEffect(
     on(
       () => props.code,
@@ -88,16 +90,16 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
   return (
     <div class="block max-w-md w-full rounded-xl border border-border bg-card overflow-hidden text-start">
       <Show when={preview().state === 'pending'}>
-        <div class="p-4 space-y-3 animate-pulse">
-          <div class="h-20 rounded-lg bg-muted" />
+        <div class={`${props.compact ? 'p-3' : 'p-4'} space-y-3 animate-pulse`}>
+          <Show when={!props.compact}><div class="h-20 rounded-lg bg-muted" /></Show>
           <div class="flex gap-3 items-start">
-            <div class="size-16 shrink-0 rounded-xl bg-muted" />
+            <div class={`${props.compact ? 'size-9' : 'size-16'} shrink-0 rounded-xl bg-muted`} />
             <div class="flex-1 flex flex-col gap-2 pt-0.5">
               <div class="h-4 w-2/3 rounded bg-muted" />
               <div class="h-3 w-1/2 rounded bg-muted" />
             </div>
           </div>
-          <div class="h-10 rounded-md bg-muted" />
+          <Show when={!props.compact}><div class="h-10 rounded-md bg-muted" /></Show>
         </div>
       </Show>
       <Show when={preview().state === 'errored'}>
@@ -112,9 +114,9 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
           </A>
         </div>
       </Show>
-      <Show when={preview().data}>
+      <Show when={preview().data} keyed>
         {(data) => {
-          const d = data();
+          const d = data;
           const space = d.space;
           const banner = space.banner?.trim();
           const icon = space.icon?.trim();
@@ -123,6 +125,24 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
 
           return (
             <>
+              <Show when={props.compact}>
+                <div class="flex items-center gap-2.5 p-3" data-compact-invite>
+                  <div class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-xs font-bold text-primary">
+                    <Show when={icon} fallback={<span aria-hidden="true">{acronym}</span>}><img src={icon!} alt="" class="size-full object-cover" /></Show>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <h3 class="flex items-center gap-1 text-sm font-semibold text-foreground"><span class="truncate" title={space.name}>{space.name}</span><Show when={space.official}><OfficialSpaceBadge /></Show></h3>
+                    <Show when={d.inviter?.display_name}><p class="truncate text-xs text-muted-foreground">{t('invite.invitedBy', { name: d.inviter!.display_name })}</p></Show>
+                  </div>
+                  <Show when={auth.token} fallback={<A href={`/login?redirect=${encodeURIComponent(`/invite/${props.code}`)}`} class="shrink-0"><Button size="sm">{t('invite.logIn')}</Button></A>}>
+                    <Button size="sm" class="shrink-0" disabled={joining()} onClick={() => member() ? navigate(`/spaces/${space.id}`) : handleJoin(props.code)}>
+                      {joining() ? t('invite.joining') : member() ? t('invite.goToSpace') : t('invite.joinSpace')}
+                    </Button>
+                  </Show>
+                </div>
+                <Show when={joinError()}><p class="px-3 pb-3 text-xs text-destructive">{joinError()}</p></Show>
+              </Show>
+              <Show when={!props.compact}>
               <Show when={banner}>
                 <div
                   class="h-24 w-full bg-muted bg-cover bg-center"
@@ -211,6 +231,7 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
                   </div>
                 </Show>
               </div>
+              </Show>
             </>
           );
         }}

@@ -134,8 +134,8 @@ new i18n keys.
 - **Themes** (`src/theme/`): a theme is its colour tokens (`THEME_TOKENS`, each a
   `--color-*` variable in `index.css`'s `@theme`) plus optional CSS of its own, exported and
   imported as one CSS file (`themeCss.ts`) and shared through Discover's Themes tab. Use the
-  tokens instead of fixed palette colours for anything a theme should reach (presence dots are
-  `bg-status-*`, cautions `text-warning`). Theme CSS may style anything but load nothing:
+  tokens instead of fixed palette colours for anything a theme should reach (presence indicators use
+  `PresenceIcon` / `PresenceDot` with `text-status-*`, cautions `text-warning`). Theme CSS may style anything but load nothing:
   `cssSafety.ts` mirrors the server's rule (equinox `internal/themecss`), checked before a
   theme is kept *and* before it is applied, with the shared vectors in
   `npm run check:theme-css`. The personal Custom CSS box stays unrestricted - it is the
@@ -168,7 +168,7 @@ new i18n keys.
   (`AuthorizedAppsSettingsPage.tsx`) lists grants and revokes them. All through
   `src/api/developers.ts`; a client secret or bot token is shown once in a copy-now banner
   and never persisted. A bot's user id is its application's client id, so the profile
-  popover offers *Add to Space* on any bot whose application still exists
+  popover and full modal offer *Add to Space* on any bot whose application still exists
   (`getPublicApplication`). Roles with `bot_id` are **managed bot roles**: show the bot
   chip, never offer delete or assignment. Profile badges come from a user's `public_flags`
   bitfield: `src/lib/badges.ts` maps bits to icons and `src/components/UserBadges.tsx`

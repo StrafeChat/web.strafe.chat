@@ -276,10 +276,12 @@ const FONT_STACKS: Record<FontChoice, string> = {
 
 const FONT_SIZES: Record<FontScale, string> = { sm: '93.75%', md: '', lg: '106.25%' };
 
-/** Radius scale per corner style; `soft` restores the stylesheet defaults. */
+/** Radius scale per corner style; `soft` restores the stylesheet defaults. Reaction pills
+ * have their own radius so all three styles stay distinct even on a small control. */
 const RADII: Record<CornerStyle, Record<string, string> | null> = {
   soft: null,
   sharp: {
+    '--radius-reaction': '2px',
     '--radius-sm': '4px',
     '--radius-md': '6px',
     '--radius-lg': '8px',
@@ -288,6 +290,7 @@ const RADII: Record<CornerStyle, Record<string, string> | null> = {
     '--radius-3xl': '16px',
   },
   round: {
+    '--radius-reaction': '9999px',
     '--radius-sm': '0.75rem',
     '--radius-md': '0.875rem',
     '--radius-lg': '1.125rem',
@@ -296,7 +299,7 @@ const RADII: Record<CornerStyle, Record<string, string> | null> = {
     '--radius-3xl': '2.25rem',
   },
 };
-const RADIUS_VARS = ['--radius-sm', '--radius-md', '--radius-lg', '--radius-xl', '--radius-2xl', '--radius-3xl'];
+const RADIUS_VARS = ['--radius-reaction', '--radius-sm', '--radius-md', '--radius-lg', '--radius-xl', '--radius-2xl', '--radius-3xl'];
 
 const THEME_STYLE_ID = 'strafe-theme';
 const THEME_CSS_STYLE_ID = 'strafe-theme-css';

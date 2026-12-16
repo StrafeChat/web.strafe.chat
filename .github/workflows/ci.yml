@@ -27,6 +27,7 @@ jobs:
       - run: npx playwright-core install --with-deps chromium
       - run: npm run check:scrollbars
       - run: npm run check:bios
+      - run: npm run check:profile-chrome
       - run: npm audit --audit-level=high
       - run: npm run build
       - name: Check source identity

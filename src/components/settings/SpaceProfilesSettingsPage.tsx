@@ -458,7 +458,7 @@ export const SpaceProfilesSettingsPage: Component<SpaceProfilesSettingsPageProps
                       {(about) => (
                         <div class="mt-3 border-t border-border/60 pt-3">
                           <p class={`mb-1.5 ${appSectionLabel}`}>{t('settings.profile.aboutMe')}</p>
-                          <MessageBody text={about()} class="break-words text-sm leading-relaxed text-foreground/95" />
+                          <MessageBody compactInvites text={about()} class="break-words text-sm leading-relaxed text-foreground/95" />
                         </div>
                       )}
                     </Show>

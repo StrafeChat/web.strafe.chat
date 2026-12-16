@@ -5,7 +5,7 @@ import { createSignal, Show, For, onCleanup, onMount, createEffect } from 'solid
 import { Portal } from 'solid-js/web';
 import { auth } from '../../stores/auth';
 import { presence, setOwnStatus, setUserPresence, type UserPresence } from '../../stores/presence';
-import { PresenceDot } from '../PresenceDot';
+import { PresenceIcon, PresenceDot } from '../PresenceDot';
 import { patchMe } from '../../api/users';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { openUserSettings } from '../../stores/userSettingsModal';
@@ -19,11 +19,11 @@ import { t } from '../../i18n';
 import { isDesktop } from '../../desktop/env';
 import { DesktopAccountSection } from '../desktop/AccountSwitcher';
 
-const STATUS_OPTIONS: { id: UserPresence['status']; labelKey: string; color: string }[] = [
-  { id: 'online', labelKey: 'presence.online', color: 'bg-status-online' },
-  { id: 'idle', labelKey: 'presence.idle', color: 'bg-status-idle' },
-  { id: 'dnd', labelKey: 'presence.dnd', color: 'bg-status-dnd' },
-  { id: 'invisible', labelKey: 'presence.invisible', color: 'bg-muted-foreground/50' },
+const STATUS_OPTIONS: { id: UserPresence['status']; labelKey: string }[] = [
+  { id: 'online', labelKey: 'presence.online' },
+  { id: 'idle', labelKey: 'presence.idle' },
+  { id: 'dnd', labelKey: 'presence.dnd' },
+  { id: 'invisible', labelKey: 'presence.invisible' },
 ];
 
 /** Label for a presence status; an offline self reads as "Invisible" (that is what it means for you). */
@@ -183,9 +183,6 @@ export const UserArea: Component = () => {
     });
   });
 
-  const currentStatusColor = () =>
-    STATUS_OPTIONS.find((s) => s.id === (p()?.status ?? 'offline'))?.color ?? 'bg-muted-foreground/50';
-
   return (
     <>
       <div
@@ -287,7 +284,7 @@ export const UserArea: Component = () => {
                     class="size-20 border-4 border-popover text-2xl font-semibold shadow-lg shadow-black/30"
                   />
                   <span class="absolute bottom-0.5 right-0.5">
-                    <PresenceDot userId={userId()} class="size-5" borderClass="border-popover" />
+                    <PresenceDot userId={userId()} class="size-5" surfaceClass="border-popover bg-popover" />
                   </span>
                 </div>
                 <h3 class="mt-2.5 text-lg font-semibold leading-tight text-foreground">{displayName()}</h3>
@@ -345,7 +342,7 @@ export const UserArea: Component = () => {
                   class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-foreground transition-colors hover:bg-accent/60"
                   onClick={() => setStatusMenuOpen((o) => !o)}
                 >
-                  <span class={`size-2.5 shrink-0 rounded-full ${currentStatusColor()}`} />
+                  <PresenceIcon status={p()?.status} class="size-3.5" />
                   {statusLabel(p()?.status)}
                   <Icon
                     class={`fa-solid fa-chevron-right ml-auto text-xs text-muted-foreground transition-transform ${
@@ -367,7 +364,7 @@ export const UserArea: Component = () => {
                           onClick={() => setStatus(opt.id)}
                           disabled={saving()}
                         >
-                          <span class={`size-2.5 shrink-0 rounded-full ${opt.color}`} />
+                          <PresenceIcon status={opt.id} class="size-3.5" />
                           {t(opt.labelKey)}
                           <Show when={(p()?.status ?? 'offline') === opt.id}>
                             <Icon class="fa-solid fa-check ml-auto text-xs text-primary" aria-hidden="true" />

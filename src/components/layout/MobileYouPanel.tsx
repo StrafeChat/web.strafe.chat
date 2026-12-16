@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 import { For, Show, createSignal } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { MessageAvatar } from '../messageList/MessageAvatar';
-import { PresenceDot } from '../PresenceDot';
+import { PresenceIcon, PresenceDot } from '../PresenceDot';
 import { auth } from '../../stores/auth';
 import { presence, setOwnStatus, type UserPresence } from '../../stores/presence';
 import { openUserSettings } from '../../stores/userSettingsModal';
@@ -13,11 +13,11 @@ import { appChannelRail, appListRow, appListRowIdle, appPageHeader, appPageTitle
 import { MOBILE_TAB_BAR_HEIGHT } from './MobileTabBar';
 import { t } from '../../i18n';
 
-const STATUS_OPTIONS: { id: UserPresence['status']; labelKey: string; color: string }[] = [
-  { id: 'online', labelKey: 'presence.online', color: 'bg-status-online' },
-  { id: 'idle', labelKey: 'presence.idle', color: 'bg-status-idle' },
-  { id: 'dnd', labelKey: 'presence.dnd', color: 'bg-status-dnd' },
-  { id: 'invisible', labelKey: 'presence.invisible', color: 'bg-muted-foreground/50' },
+const STATUS_OPTIONS: { id: UserPresence['status']; labelKey: string }[] = [
+  { id: 'online', labelKey: 'presence.online' },
+  { id: 'idle', labelKey: 'presence.idle' },
+  { id: 'dnd', labelKey: 'presence.dnd' },
+  { id: 'invisible', labelKey: 'presence.invisible' },
 ];
 
 /** You tab: identity, presence and the places that used to live in the desktop user dock
@@ -103,7 +103,7 @@ export const MobileYouPanel: Component = () => {
                   }`}
                   onClick={() => void setStatus(opt.id)}
                 >
-                  <span class={`size-2.5 shrink-0 rounded-full ${opt.color}`} />
+                  <PresenceIcon status={opt.id} class="size-3.5" />
                   {t(opt.labelKey)}
                 </button>
               );

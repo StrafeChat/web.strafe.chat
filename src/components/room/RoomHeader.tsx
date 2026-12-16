@@ -162,7 +162,7 @@ const PhoneRoomHeader: Component<RoomHeaderProps> = (props) => {
               <OfficialTag system={props.system} size="sm" />
             </h1>
             <Show when={props.pmOtherUserId}>
-              {(uid) => <PresenceDot userId={uid()} class="size-2 shrink-0" />}
+              {(uid) => <PresenceDot userId={uid()} class="size-3 shrink-0" />}
             </Show>
             <Show when={props.e2ee}>
               <Icon class="fa-solid fa-lock shrink-0 text-[10px] text-primary" aria-label={t('room.e2eeBadge')} />
@@ -252,7 +252,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => (
         <OfficialTag system={props.system} size="sm" />
       </h1>
       <Show when={props.pmOtherUserId}>
-        {(uid) => <PresenceDot userId={uid()} class="mt-0.5 size-2 shrink-0" />}
+        {(uid) => <PresenceDot userId={uid()} class="mt-0.5 size-3 shrink-0" />}
       </Show>
       <Show when={props.e2ee}>
         <Tooltip label={t('room.e2eeBadge')} inline side="top">

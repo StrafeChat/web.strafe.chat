@@ -18,7 +18,8 @@
     "check:icons": "node scripts/build-icons.mjs --check",
     "serve": "vite preview",
     "check:scrollbars": "node scripts/check-overlay-scrollbars.mjs",
-    "check:bios": "node scripts/check-profile-bios.mjs"
+    "check:bios": "node scripts/check-profile-bios.mjs",
+    "check:profile-chrome": "node scripts/check-profile-chrome.mjs"
   },
   "license": "MIT",
   "devDependencies": {
