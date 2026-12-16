@@ -170,18 +170,29 @@
   // The receiver's own stats, or - when they carry no inbound-rtp entry, as on a page that
   // reads raw encoded frames - the peer connections' entry for the same track.
   async function inbound(x) {
-    let found = await inboundFrom(x.receiver, null);
+    const why = [];
+    let found = await inboundFrom(x.receiver, null, why, 'receiver');
     if (!found) {
-      for (const pc of calls.pcs) {
-        found = await inboundFrom(pc, x.track && x.track.id);
+      for (const [i, pc] of calls.pcs.entries()) {
+        found = await inboundFrom(pc, x.track && x.track.id, why, `pc${i}:${pc.connectionState}`);
         if (found) break;
       }
     }
+    // Why a measurement has no stats: what each source answered (evidence only).
+    x.statsWhy = found ? null : { track: x.track && x.track.id, readyState: x.track && x.track.readyState, pcs: calls.pcs.length, tried: why };
     return found;
   }
-  async function inboundFrom(source, trackId) {
+  async function inboundFrom(source, trackId, why, name) {
     try {
+      if (!source || !source.getStats) {
+        why.push(`${name}: no getStats`);
+        return null;
+      }
       const report = await source.getStats();
+      const inbound = [...report.values()].filter((s) => s.type === 'inbound-rtp');
+      if (!inbound.some((s) => !trackId || s.trackIdentifier === trackId)) {
+        why.push(`${name}: ${report.size} entries, inbound-rtp for ${JSON.stringify(inbound.map((s) => s.trackIdentifier || s.kind))}`);
+      }
       for (const s of report.values()) {
         if (s.type === 'inbound-rtp' && (!trackId || s.trackIdentifier === trackId)) {
           return {
@@ -196,8 +207,8 @@
           };
         }
       }
-    } catch {
-      /* stopped receiver */
+    } catch (e) {
+      why.push(`${name}: ${e && e.message}`); // a stopped receiver
     }
     return null;
   }
@@ -277,6 +288,7 @@
       peaks,
       floor: samples ? Math.round(floorSum / samples) : null,
       stats: delta(before, after),
+      statsWhy: x.statsWhy || null,
     };
   }
 
@@ -364,6 +376,7 @@
       patterns,
       size,
       stats: delta(before, after),
+      statsWhy: x.statsWhy || null,
     };
   }
 
