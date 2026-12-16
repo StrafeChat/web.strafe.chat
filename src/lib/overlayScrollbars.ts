@@ -1,7 +1,7 @@
 /**
  * Overlay scrollbars: the native bars are hidden (they always take width out of the element,
  * which pushes its content off centre), and a thin thumb is drawn on top of the scroller
- * instead, in a fixed layer of its own. A scroller's thumb shows while the pointer is over it
+ * instead, inside the scroller's own stacking context. A thumb shows while the pointer is over it
  * or it is being scrolled by its user, fades shortly after, and can be dragged.
  *
  * Only on devices with a fine, hovering pointer: touch devices already have overlay bars.
@@ -9,6 +9,8 @@
  * `data-overlay-scrollbar="slim"` draws a thinner thumb hugging the edge, for narrow
  * scrollers like the space rail where the usual one would crowd the content.
  */
+
+import { zLayer } from '../theme/appChrome';
 
 const THUMB = 6;
 const THUMB_ACTIVE = 9;
@@ -23,13 +25,14 @@ interface Bar {
   el: Element;
   axis: Axis;
   thumb: HTMLDivElement;
+  layer: HTMLElement;
   hideTimer?: number;
   visible: boolean;
   dragging: boolean;
   hot: boolean;
 }
 
-let layer: HTMLDivElement | null = null;
+const layers = new Map<HTMLElement, HTMLElement>();
 const bars = new Map<string, Bar>();
 const ids = new WeakMap<Element, number>();
 let nextId = 1;
@@ -65,7 +68,7 @@ function scrolls(el: Element, axis: Axis): boolean {
 function scrollersAt(start: EventTarget | null): { v: Element | null; h: Element | null } {
   const found: { v: Element | null; h: Element | null } = { v: null, h: null };
   let node = start instanceof Element ? start : start instanceof Node ? start.parentElement : null;
-  if (node && layer?.contains(node)) {
+  if (node?.classList.contains('overlay-scrollbar-thumb')) {
     for (const bar of bars.values()) if (bar.thumb === node) found[bar.axis] = bar.el;
     return found;
   }
@@ -77,13 +80,42 @@ function scrollersAt(start: EventTarget | null): { v: Element | null; h: Element
   return found;
 }
 
-function ensureLayer(): HTMLDivElement {
-  if (layer?.isConnected) return layer;
-  layer = document.createElement('div');
+/** Keep a thumb inside the same paint hierarchy as its content, below unrelated overlays. */
+function stackingHost(el: Element): HTMLElement {
+  for (let node: Element | null = el; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+    if (!(node instanceof HTMLElement)) continue;
+    const s = getComputedStyle(node);
+    const parentDisplay = node.parentElement ? getComputedStyle(node.parentElement).display : '';
+    if (
+      (s.zIndex !== 'auto' && (s.position !== 'static' || /flex|grid/.test(parentDisplay))) ||
+      s.position === 'fixed' || s.position === 'sticky' ||
+      s.transform !== 'none' || s.perspective !== 'none' || s.filter !== 'none' ||
+      (s.backdropFilter && s.backdropFilter !== 'none') || Number(s.opacity) < 1 ||
+      s.isolation === 'isolate' || s.mixBlendMode !== 'normal' ||
+      /layout|paint|strict|content/.test(s.contain) || /transform|opacity|filter/.test(s.willChange)
+    ) return node;
+  }
+  return document.body;
+}
+
+function ensureLayer(host: HTMLElement): HTMLElement {
+  const existing = layers.get(host);
+  if (existing?.isConnected) return existing;
+  const layer = document.createElement('strafe-scrollbar-layer');
   layer.setAttribute('aria-hidden', 'true');
-  layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483000;overflow:hidden;contain:strict;';
-  document.body.appendChild(layer);
+  layer.dataset.overlayScrollbarLayer = '';
+  layer.className = host === document.body ? zLayer.scrollbar : 'z-[1]';
+  // No paint containment: a transformed scrolling host can move this coordinate frame.
+  layer.style.cssText = 'display:block;position:fixed;inset:0;pointer-events:none;';
+  host.appendChild(layer);
+  layers.set(host, layer);
   return layer;
+}
+
+function pruneLayer(layer: HTMLElement) {
+  if (layer.childElementCount) return;
+  for (const [host, candidate] of layers) if (candidate === layer) layers.delete(host);
+  layer.remove();
 }
 
 function barFor(el: Element, axis: Axis): Bar {
@@ -93,8 +125,9 @@ function barFor(el: Element, axis: Axis): Bar {
   const thumb = document.createElement('div');
   thumb.className = 'overlay-scrollbar-thumb';
   thumb.dataset.axis = axis;
-  ensureLayer().appendChild(thumb);
-  bar = { el, axis, thumb, visible: false, dragging: false, hot: false };
+  const layer = ensureLayer(stackingHost(el));
+  layer.appendChild(thumb);
+  bar = { el, axis, thumb, layer, visible: false, dragging: false, hot: false };
   bars.set(k, bar);
   bindDrag(bar);
   return bar;
@@ -103,6 +136,7 @@ function barFor(el: Element, axis: Axis): Bar {
 function remove(bar: Bar) {
   window.clearTimeout(bar.hideTimer);
   bar.thumb.remove();
+  pruneLayer(bar.layer);
   bars.delete(key(bar.el, bar.axis));
 }
 
@@ -166,62 +200,59 @@ function place(bar: Bar) {
   }
   const g = geometry(bar);
   const root = el === rootScroller();
+  const host = stackingHost(el);
+  if (!bar.dragging && bar.layer.parentElement !== host) {
+    const previous = bar.layer;
+    bar.layer = ensureLayer(host);
+    bar.layer.appendChild(bar.thumb);
+    pruneLayer(previous);
+  }
+  const frame = bar.layer.getBoundingClientRect();
+  const frameX = frame.width / bar.layer.clientWidth || 1;
+  const frameY = frame.height / bar.layer.clientHeight || 1;
+  const scaleX = root ? 1 : g.rect.width / ((el as HTMLElement).offsetWidth || g.rect.width) || 1;
+  const scaleY = root ? 1 : g.rect.height / ((el as HTMLElement).offsetHeight || g.rect.height) || 1;
   const slim = !root && (el as HTMLElement).dataset?.overlayScrollbar === 'slim';
   const size = bar.hot || bar.dragging ? (slim ? SLIM.active : THUMB_ACTIVE) : slim ? SLIM.thumb : THUMB;
   const edge = slim ? SLIM.inset : INSET;
   const s = bar.thumb.style;
+  let top: number, left: number, width: number, height: number;
   if (bar.axis === 'v') {
-    const top = g.rect.top + (root ? 0 : el.clientTop) + INSET + g.offset;
+    top = g.rect.top + ((root ? 0 : el.clientTop) + INSET + g.offset) * scaleY;
     const rtl = getComputedStyle(el).direction === 'rtl';
-    const left = rtl
-      ? g.rect.left + (root ? 0 : el.clientLeft) + edge
-      : g.rect.left + (root ? 0 : el.clientLeft) + (root ? window.innerWidth : el.clientWidth) - edge - size;
-    s.transform = `translate(${left}px, ${top}px)`;
-    s.width = `${size}px`;
-    s.height = `${g.thumb}px`;
+    left = g.rect.left + ((root ? 0 : el.clientLeft) + (rtl ? edge : (root ? window.innerWidth : el.clientWidth) - edge - size)) * scaleX;
+    width = size * scaleX;
+    height = g.thumb * scaleY;
   } else {
-    const left = g.rect.left + (root ? 0 : el.clientLeft) + INSET + g.offset;
-    const top = g.rect.top + (root ? 0 : el.clientTop) + (root ? window.innerHeight : el.clientHeight) - edge - size;
-    s.transform = `translate(${left}px, ${top}px)`;
-    s.height = `${size}px`;
-    s.width = `${g.thumb}px`;
+    left = g.rect.left + ((root ? 0 : el.clientLeft) + INSET + g.offset) * scaleX;
+    top = g.rect.top + ((root ? 0 : el.clientTop) + (root ? window.innerHeight : el.clientHeight) - edge - size) * scaleY;
+    width = g.thumb * scaleX;
+    height = size * scaleY;
   }
-  setOccluded(bar, occluded(bar));
+  s.transform = `translate(${(left - frame.left) / frameX}px, ${(top - frame.top) / frameY}px)`;
+  s.width = `${width / frameX}px`;
+  s.height = `${height / frameY}px`;
+  clipToViewport(bar, { left, top, right: left + width, bottom: top + height }, frameX, frameY);
 }
 
-/** The child of <body> that holds `node`: the app root, or a portal (menu, popover, dialog). */
-function topLevel(node: Element): Element | null {
-  let cur: Element | null = node;
-  while (cur && cur.parentElement && cur.parentElement !== document.body) cur = cur.parentElement;
-  return cur;
-}
-
-const OVERLAY = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="tooltip"],[data-overlay]';
-
-/**
- * Whether something drawn above the scroller covers where its thumb would be: a context menu,
- * popover or dialog. The thumb layer sits above everything, so without this the thumb of a
- * list under a menu would be painted on top of the menu.
- */
-function occluded(bar: Bar): boolean {
-  const el = bar.el;
-  if (el === rootScroller()) return false;
-  const r = bar.thumb.getBoundingClientRect();
-  if (!r.width || !r.height) return false;
-  const x = r.left + r.width / 2;
-  const elTop = topLevel(el);
-  for (const y of [r.top + 1, r.top + r.height / 2, r.bottom - 1]) {
-    const hit = document.elementsFromPoint(x, y).find((n) => !layer?.contains(n));
-    if (!hit || el.contains(hit)) continue;
-    if (topLevel(hit) !== elTop) return true;
-    const overlay = hit.closest(OVERLAY);
-    if (overlay && !overlay.contains(el)) return true;
+/** A fixed thumb must also respect clipping between its scroller and its stacking host. */
+function clipToViewport(bar: Bar, r: { left: number; top: number; right: number; bottom: number }, scaleX: number, scaleY: number) {
+  const clip = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+  for (let node = bar.el.parentElement; node && node !== document.body; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    const bounds = node.getBoundingClientRect();
+    const sx = bounds.width / (node.offsetWidth || bounds.width) || 1;
+    const sy = bounds.height / (node.offsetHeight || bounds.height) || 1;
+    if (style.overflowX !== 'visible') {
+      clip.left = Math.max(clip.left, bounds.left + node.clientLeft * sx);
+      clip.right = Math.min(clip.right, bounds.left + (node.clientLeft + node.clientWidth) * sx);
+    }
+    if (style.overflowY !== 'visible') {
+      clip.top = Math.max(clip.top, bounds.top + node.clientTop * sy);
+      clip.bottom = Math.min(clip.bottom, bounds.top + (node.clientTop + node.clientHeight) * sy);
+    }
   }
-  return false;
-}
-
-function setOccluded(bar: Bar, value: boolean) {
-  bar.thumb.classList.toggle('is-occluded', value);
+  bar.thumb.style.clipPath = `inset(${Math.max(0, clip.top - r.top) / scaleY}px ${Math.max(0, r.right - clip.right) / scaleX}px ${Math.max(0, r.bottom - clip.bottom) / scaleY}px ${Math.max(0, clip.left - r.left) / scaleX}px)`;
 }
 
 /** While any thumb shows, follow its scroller every frame (content grows, layouts move). */
@@ -269,14 +300,16 @@ function bindDrag(bar: Bar) {
     const start = bar.axis === 'v' ? e.clientY : e.clientX;
     const from = bar.axis === 'v' ? bar.el.scrollTop : bar.el.scrollLeft;
     const ratio = g.track - g.thumb > 0 ? g.max / (g.track - g.thumb) : 0;
-    const rtl = bar.axis === 'h' && getComputedStyle(bar.el).direction === 'rtl';
+    const extent = bar.axis === 'v' ? (bar.el as HTMLElement).offsetHeight : (bar.el as HTMLElement).offsetWidth;
+    const scale = bar.el === rootScroller() ? 1 : (bar.axis === 'v' ? g.rect.height : g.rect.width) / extent || 1;
     bar.dragging = true;
     thumb.classList.add('is-dragging');
     thumb.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) => {
-      const delta = ((bar.axis === 'v' ? ev.clientY : ev.clientX) - start) * ratio;
+      const delta = ((bar.axis === 'v' ? ev.clientY : ev.clientX) - start) * ratio / scale;
       if (bar.axis === 'v') bar.el.scrollTop = from + delta;
-      else bar.el.scrollLeft = from + (rtl ? -delta : delta);
+      // Modern RTL scrollLeft is negative: moving the thumb left already gives that sign.
+      else bar.el.scrollLeft = from + delta;
     };
     const end = (ev: PointerEvent) => {
       bar.dragging = false;

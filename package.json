@@ -16,7 +16,8 @@
     "check:theme-css": "node scripts/check-theme-css.mjs",
     "icons:build": "node scripts/build-icons.mjs",
     "check:icons": "node scripts/build-icons.mjs --check",
-    "serve": "vite preview"
+    "serve": "vite preview",
+    "check:scrollbars": "node scripts/check-overlay-scrollbars.mjs"
   },
   "license": "MIT",
   "devDependencies": {
@@ -26,6 +27,7 @@
     "@types/qrcode": "^1.5.6",
     "eslint": "^9.39.5",
     "eslint-plugin-solid": "^0.14.5",
+    "playwright-core": "^1.66.0",
     "solid-devtools": "^0.34.5",
     "tailwindcss": "^4.1.13",
     "typescript": "^5.9.2",

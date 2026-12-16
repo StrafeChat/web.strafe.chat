@@ -24,6 +24,8 @@ jobs:
       - run: npm run check:default-avatar
       - run: npm run check:theme-css
       - run: npm run check:icons
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run check:scrollbars
       - run: npm audit --audit-level=high
       - run: npm run build
       - name: Check source identity

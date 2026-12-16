@@ -100,11 +100,6 @@ html.overlay-scrollbars *::-webkit-scrollbar {
   opacity: 1;
   pointer-events: auto;
 }
-.overlay-scrollbar-thumb.is-occluded:not(.is-dragging) {
-  opacity: 0;
-  pointer-events: none;
-  transition: none;
-}
 .overlay-scrollbar-thumb:hover,
 .overlay-scrollbar-thumb.is-dragging {
   background: color-mix(in srgb, var(--color-foreground) 50%, transparent);

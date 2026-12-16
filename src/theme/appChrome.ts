@@ -43,6 +43,8 @@ export const appContentBand = `${authGlassTint} border-b border-border/80`;
  * and popovers (menus, tooltips) sit above every modal because they open from inside them.
  */
 export const zLayer = {
+  /** Root-page scrollbar; other thumbs stay inside their scroller's stacking context. */
+  scrollbar: 'z-20',
   /** In-page drawers (mobile members panel, channel drawer). */
   drawer: 'z-40',
   /** Settings shells and standard dialogs opened from the page. */
