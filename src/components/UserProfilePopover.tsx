@@ -10,7 +10,7 @@ import { ProfileMemberSince } from './ProfileMemberSince';
 import { RolePill } from './RolePill';
 import { MemberRolesEditor } from './MemberRolesEditor';
 import { MessageBody } from './messageList/MessageBody';
-import { PresenceDot } from './PresenceDot';
+import { PresenceBadge } from './PresenceDot';
 import { ProfileActivity } from './ActivityStatus';
 import { activityOf } from '../stores/presence';
 import { createPM } from '../api/rooms';
@@ -362,18 +362,16 @@ export const UserProfilePopover: Component = () => {
                   disabled={subject()?.deleted === true}
                   aria-label={subject()?.deleted ? subject()!.displayName : t('profile.viewFull')}
                   data-tooltip={subject()?.deleted ? undefined : t('profile.viewFull')}
-                  class="group/avatar relative inline-block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  class="group/avatar presence-host inline-block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <MessageAvatar
                     name={subject()!.displayName}
                     avatar={subject()!.avatar}
                     user={subject()}
                     animate
-                    class="size-20 border-4 border-popover text-2xl font-semibold shadow-lg shadow-black/30 transition-opacity group-hover/avatar:opacity-90"
+                    class="size-20 border-4 border-popover text-2xl font-semibold transition-opacity group-hover/avatar:opacity-90"
                   />
-                  <span class="absolute bottom-0.5 end-0.5">
-                    <PresenceDot userId={subject()!.userId} class="size-5" surfaceClass="border-popover bg-popover" />
-                  </span>
+                  <PresenceBadge userId={subject()!.userId} />
                 </button>
               </div>
             </div>

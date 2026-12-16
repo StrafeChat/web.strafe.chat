@@ -5,7 +5,7 @@ import { createSignal, Show, For, onCleanup, onMount, createEffect } from 'solid
 import { Portal } from 'solid-js/web';
 import { auth } from '../../stores/auth';
 import { presence, setOwnStatus, setUserPresence, type UserPresence } from '../../stores/presence';
-import { PresenceIcon, PresenceDot } from '../PresenceDot';
+import { PresenceIcon, PresenceBadge } from '../PresenceDot';
 import { patchMe } from '../../api/users';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { openUserSettings } from '../../stores/userSettingsModal';
@@ -205,11 +205,9 @@ export const UserArea: Component = () => {
           onClick={() => setPopoverOpen((o) => !o)}
           onKeyDown={(e) => e.key === 'Enter' && setPopoverOpen((o) => !o)}
         >
-          <div class="relative shrink-0">
+          <div class="presence-host shrink-0">
             <MessageAvatar name={displayName()} avatar={auth.user?.avatar} user={auth.user?.id} class="size-8 text-[13px]" />
-            <span class="absolute -bottom-px -right-px">
-              <PresenceDot userId={userId()} class="size-3.25" />
-            </span>
+            <PresenceBadge userId={userId()} />
           </div>
           <div class="min-w-0 flex-1 text-left">
             <div class="truncate text-xs font-semibold text-foreground">{displayName()}</div>
@@ -276,16 +274,14 @@ export const UserArea: Component = () => {
 
               {/* Avatar + name */}
               <div class="-mt-10 px-5 pb-3">
-                <div class="relative inline-block">
+                <div class="presence-host inline-block">
                   <MessageAvatar
                     name={displayName()}
                     avatar={auth.user?.avatar}
                     user={auth.user?.id}
-                    class="size-20 border-4 border-popover text-2xl font-semibold shadow-lg shadow-black/30"
+                    class="size-20 border-4 border-popover text-2xl font-semibold"
                   />
-                  <span class="absolute bottom-0.5 right-0.5">
-                    <PresenceDot userId={userId()} class="size-5" surfaceClass="border-popover bg-popover" />
-                  </span>
+                  <PresenceBadge userId={userId()} />
                 </div>
                 <h3 class="mt-2.5 text-lg font-semibold leading-tight text-foreground">{displayName()}</h3>
                 <button

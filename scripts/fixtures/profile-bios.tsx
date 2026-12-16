@@ -13,7 +13,8 @@ import { ProfileSettingsPage } from '../../src/components/settings/ProfileSettin
 import { DevelopersSettingsPage } from '../../src/components/settings/DevelopersSettingsPage';
 import { MessageBody } from '../../src/components/messageList/MessageBody';
 import { MessageReactions } from '../../src/components/messageList/MessageReactions';
-import { PresenceDot } from '../../src/components/PresenceDot';
+import { PresenceBadge, PresenceDot } from '../../src/components/PresenceDot';
+import { MessageAvatar } from '../../src/components/messageList/MessageAvatar';
 import { botInstallRequest } from '../../src/stores/botInstall';
 import { setUserPresence } from '../../src/stores/presence';
 import { UserProfileFullModal } from '../../src/components/UserProfileFullModal';
@@ -63,6 +64,7 @@ function Fixture() {
         <div id="reaction-row"><MessageReactions roomId="room" messageId="message" reactions={[{ emoji: '😀', count: 2, me: false }]} onToggle={() => {}} onAdd={() => {}} /></div>
         <For each={['sharp', 'soft', 'round'] as const}>{(corner) => <button id={`corner-${corner}`} onClick={() => setCorners(corner)}>{corner}</button>}</For>
         <div class="flex gap-4"><For each={['online', 'idle', 'dnd', 'offline', 'invisible']}>{(status) => <div data-status-sample={status}><PresenceDot userId={`status-${status}`} class="size-5" /><span>{status}</span></div>}</For></div>
+        <div id="badge-grid" class="space-y-3 bg-card p-4"><For each={[['size-6', 24], ['size-8', 32], ['size-20 border-4 border-popover', 80], ['size-28 border-[5px] border-popover', 112]] as const}>{([cls, px]) => <div class="flex items-center gap-4"><For each={['online', 'idle', 'dnd', 'offline']}>{(status) => <div class="presence-host shrink-0" data-badge-avatar={px} data-badge-status={status}><MessageAvatar name="A" user={`status-${status}`} class={cls} /><PresenceBadge userId={`status-${status}`} /></div>}</For></div>}</For></div>
         <output id="install-request">{botInstallRequest()?.clientId}</output>
         <UserProfileFullModal />
       </Match>

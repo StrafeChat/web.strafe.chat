@@ -12,7 +12,7 @@ import { presence, isPresentStatus, activityOf, customStatusOf, type Activity } 
 import { PlayingText } from '../ActivityStatus';
 import { getUnreadCountForDisplay, ackRoomOptimistic } from '../../stores/readState';
 import { messages, warmRoomOnHover } from '../../stores/messages';
-import { PresenceDot } from '../PresenceDot';
+import { PresenceBadge } from '../PresenceDot';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { showContextMenu } from '../../stores/contextMenu';
 import { confirmDialog } from '../../stores/confirmDialog';
@@ -114,7 +114,7 @@ const ConvItem: Component<ConvItemProps> = (props) => {
   const base = `${appListRow} ${appListRowIdle}`;
   const content = (
     <>
-      <div class="relative shrink-0">
+      <div class="presence-host shrink-0">
         <Show
           when={props.isGroup}
           fallback={<MessageAvatar name={props.name} avatar={props.avatar} user={props.avatarUser} class="size-8 text-[13px]" />}
@@ -124,9 +124,7 @@ const ConvItem: Component<ConvItemProps> = (props) => {
           </div>
         </Show>
         <Show when={props.presenceUserId}>
-          <span class="absolute -bottom-px -right-px">
-            <PresenceDot userId={props.presenceUserId!} class="size-3.25" />
-          </span>
+          <PresenceBadge userId={props.presenceUserId!} />
         </Show>
       </div>
       <div class="flex min-w-0 flex-1 flex-col justify-center py-0.5">

@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import type { RoomParticipant } from '../../api/rooms';
 import type { SpaceRole } from '../../api/spaces';
-import { PresenceDot, presenceStatusLabel } from '../PresenceDot';
+import { PresenceBadge, presenceStatusLabel } from '../PresenceDot';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { activityOf, customStatusOf, presence } from '../../stores/presence';
 import { PlayingText } from '../ActivityStatus';
@@ -521,17 +521,14 @@ const MemberRow: Component<{
         class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md border-0 bg-transparent p-0 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         onClick={openProfile}
       >
-        <div class="relative shrink-0">
+        <div class="presence-host shrink-0">
           <MessageAvatar
             name={displayName()}
             avatar={profile().avatar}
             user={props.p}
             class={`size-8 text-[13px] ${props.dim ? 'opacity-60 transition-opacity group-hover/member:opacity-100' : ''}`}
-           
           />
-          <span class="absolute -bottom-px -end-px">
-            <PresenceDot userId={props.p.id} class="size-3.5" />
-          </span>
+          <PresenceBadge userId={props.p.id} />
         </div>
         <div class={`min-w-0 flex-1 ${props.dim ? 'opacity-60 transition-opacity group-hover/member:opacity-100' : ''}`}>
           <p class="flex items-center gap-1.5 truncate text-sm font-medium leading-tight">

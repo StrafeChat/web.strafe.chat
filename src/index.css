@@ -698,6 +698,37 @@ html.desktop-electron .desktop-no-drag {
   }
 }
 
+/* Avatar status badges (PresenceBadge in components/PresenceDot.tsx), drawn the way Discord
+   draws them: the badge sits on the avatar's edge at the bottom end corner and the avatar gets
+   a round notch around it, so there is no ring colour to match the surface. Everything is a
+   share of the host (the avatar's box, which must be square, width W): the badge is
+   15% + 5px (10px on a 32px avatar, 22px on a 112px one) and its centre sits on the circle at
+   45 degrees, 14.645% (= (1 - 1/sqrt 2) / 2) in from the corner. The notch is 4% + 1.75px
+   wider than the badge all round, so its radius is 11.5%W + 4.25px. Chromium refuses a
+   mixed calc() as a gradient's size, so the notch is a plain circle whose stops are measured
+   along its ray instead: centre to the far corner is 1.2071W, and 11.5 / 1.2071 = 9.527%. */
+.presence-host {
+  position: relative;
+  --presence-size: calc(15% + 5px);
+}
+.presence-host:has(> .presence-badge) > :not(.presence-badge) {
+  --presence-at: 85.355%;
+  -webkit-mask-image: radial-gradient(circle at var(--presence-at) 85.355%, transparent calc(9.527% + 4.25px), #000 calc(9.527% + 4.75px));
+  mask-image: radial-gradient(circle at var(--presence-at) 85.355%, transparent calc(9.527% + 4.25px), #000 calc(9.527% + 4.75px));
+}
+:where([dir='rtl']) .presence-host:has(> .presence-badge) > :not(.presence-badge) {
+  --presence-at: 14.645%;
+}
+.presence-badge {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  width: var(--presence-size);
+  height: var(--presence-size);
+  bottom: calc(14.645% - var(--presence-size) / 2);
+  inset-inline-end: calc(14.645% - var(--presence-size) / 2);
+}
+
 /* Boot splash (components/BootSplash.tsx, and its twin in index.html): the mark bobs gently
    and a short bar sweeps the track. html.reduce-motion stills both. */
 @keyframes boot-splash-bob {

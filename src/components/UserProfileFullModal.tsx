@@ -17,7 +17,7 @@ import { ProfileConnections } from './ProfileConnections';
 import { accountCreatedAt, ProfileMemberSince } from './ProfileMemberSince';
 import { RolePill } from './RolePill';
 import { MemberRolesEditor } from './MemberRolesEditor';
-import { PresenceDot } from './PresenceDot';
+import { PresenceBadge } from './PresenceDot';
 import { ProfileActivity } from './ActivityStatus';
 import { EmptyState } from './ui/EmptyState';
 import { ResponsiveDialog } from './ui/ResponsiveDialog';
@@ -170,16 +170,14 @@ const MutualFriendRow: Component<{ rel: Relationship; onOpen: () => void }> = (p
     class="flex w-full cursor-pointer items-center gap-3 px-3.5 py-3 text-start transition-colors hover:bg-muted/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     onClick={() => props.onOpen()}
   >
-    <div class="relative shrink-0">
+    <div class="presence-host shrink-0">
       <MessageAvatar
         name={friendDisplayName(props.rel)}
         avatar={props.rel.user.avatar}
         user={props.rel.user}
         class="size-9 text-[13px]"
       />
-      <span class="absolute -bottom-px -end-px">
-        <PresenceDot userId={props.rel.user.id} class="size-3.5" surfaceClass="border-card bg-card" />
-      </span>
+      <PresenceBadge userId={props.rel.user.id} />
     </div>
     <div class="min-w-0 flex-1">
       <p class="truncate text-sm font-medium text-foreground">{friendDisplayName(props.rel)}</p>
@@ -421,17 +419,15 @@ export const UserProfileFullModal: Component = () => {
             />
           </div>
           <div class="relative -mt-12 flex items-end justify-between gap-4 px-5 md:-mt-14 md:px-7">
-            <div class="relative inline-block">
+            <div class="presence-host inline-block">
               <MessageAvatar
                 name={subject()!.displayName}
                 avatar={subject()!.avatar}
                 user={subject()}
                 animate
-                class="size-24 border-[5px] border-popover text-2xl font-semibold shadow-lg shadow-black/20 md:size-28"
+                class="size-24 border-[5px] border-popover text-2xl font-semibold md:size-28"
               />
-              <span class="absolute bottom-1 end-1">
-                <PresenceDot userId={subject()!.userId} class="size-5" surfaceClass="border-popover bg-popover" />
-              </span>
+              <PresenceBadge userId={subject()!.userId} />
             </div>
             <div class="mb-1 flex flex-wrap justify-end gap-2">
               <Show when={readyBotApp()?.has_bot && readyBotApp()?.bot_public}>

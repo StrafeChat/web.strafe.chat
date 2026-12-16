@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 import { For, Show, createSignal } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { MessageAvatar } from '../messageList/MessageAvatar';
-import { PresenceIcon, PresenceDot } from '../PresenceDot';
+import { PresenceIcon, PresenceBadge } from '../PresenceDot';
 import { auth } from '../../stores/auth';
 import { presence, setOwnStatus, type UserPresence } from '../../stores/presence';
 import { openUserSettings } from '../../stores/userSettingsModal';
@@ -71,11 +71,9 @@ export const MobileYouPanel: Component = () => {
 
       <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         <div class="flex items-center gap-3">
-          <div class="relative shrink-0">
+          <div class="presence-host shrink-0">
             <MessageAvatar name={displayName()} avatar={auth.user?.avatar} user={auth.user?.id} class="size-16 text-xl" />
-            <span class="absolute -bottom-0.5 -right-0.5">
-              <PresenceDot userId={userId()} class="size-4" />
-            </span>
+            <PresenceBadge userId={userId()} />
           </div>
           <div class="min-w-0">
             <p class="truncate text-lg font-semibold text-foreground">{displayName()}</p>

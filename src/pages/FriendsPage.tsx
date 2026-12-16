@@ -13,7 +13,7 @@ import {
 import type { Relationship } from '../api/relationships';
 import { presence, isPresentStatus, activityOf, customStatusOf } from '../stores/presence';
 import { PlayingText } from '../components/ActivityStatus';
-import { PresenceDot } from '../components/PresenceDot';
+import { PresenceBadge } from '../components/PresenceDot';
 import { MessageAvatar } from '../components/messageList/MessageAvatar';
 import { sendFriendRequest, putRelationship, removeRelationship } from '../api/relationships';
 import { createPM } from '../api/rooms';
@@ -112,12 +112,10 @@ const FriendRow: Component<{
     }}
     onContextMenu={(e) => props.onContextMenu?.(e)}
   >
-    <div class={`relative shrink-0 ${props.muted ? 'opacity-60' : ''}`}>
+    <div class={`presence-host shrink-0 ${props.muted ? 'opacity-60' : ''}`}>
       <MessageAvatar name={friendDisplayName(props.rel)} avatar={props.rel.user.avatar} user={props.rel.user} class="size-9 text-sm" />
       <Show when={props.showPresence}>
-        <span class="absolute -bottom-0.5 -end-0.5 rounded-full">
-          <PresenceDot userId={props.rel.user.id} class="size-3.5" />
-        </span>
+        <PresenceBadge userId={props.rel.user.id} />
       </Show>
     </div>
     <div class="min-w-0 flex-1">

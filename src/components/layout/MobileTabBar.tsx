@@ -2,7 +2,7 @@ import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createMemo } from 'solid-js';
 import { MessageAvatar } from '../messageList/MessageAvatar';
-import { PresenceDot } from '../PresenceDot';
+import { PresenceBadge } from '../PresenceDot';
 import { auth } from '../../stores/auth';
 import { notificationBadgeCount } from '../../lib/mobileNotifications';
 import { mobileTab, setMobileTab, type MobileTab } from '../../stores/mobileShellLayout';
@@ -66,16 +66,14 @@ export const MobileTabBar: Component<MobileTabBarProps> = (props) => {
                   when={tab.id === 'you'}
                   fallback={<Icon class={`${tab.icon} text-[17px]`} aria-hidden="true" />}
                 >
-                  <span class="relative">
+                  <span class="presence-host inline-flex">
                     <MessageAvatar
                       name={displayName()}
                       avatar={auth.user?.avatar}
                       user={auth.user?.id}
                       class={`size-6 text-[9px] ${active() ? 'ring-2 ring-primary' : ''}`}
                     />
-                    <span class="absolute -bottom-0.5 -right-0.5">
-                      <PresenceDot userId={auth.user?.id ?? ''} class="size-3.25" />
-                    </span>
+                    <PresenceBadge userId={auth.user?.id ?? ''} />
                   </span>
                 </Show>
                 <Show when={tab.id === 'notifications' && badge() > 0}>

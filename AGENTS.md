@@ -135,7 +135,9 @@ new i18n keys.
   `--color-*` variable in `index.css`'s `@theme`) plus optional CSS of its own, exported and
   imported as one CSS file (`themeCss.ts`) and shared through Discover's Themes tab. Use the
   tokens instead of fixed palette colours for anything a theme should reach (presence indicators use
-  `PresenceIcon` / `PresenceDot` with `text-status-*`, cautions `text-warning`). Theme CSS may style anything but load nothing:
+  `PresenceIcon` with `text-status-*`; on an avatar it is `PresenceBadge` as the last child of a
+  `presence-host` wrapper, which sizes it from the avatar and notches the avatar around it -
+  never a fixed size or a ring in a surface colour, cautions `text-warning`). Theme CSS may style anything but load nothing:
   `cssSafety.ts` mirrors the server's rule (equinox `internal/themecss`), checked before a
   theme is kept *and* before it is applied, with the shared vectors in
   `npm run check:theme-css`. The personal Custom CSS box stays unrestricted - it is the

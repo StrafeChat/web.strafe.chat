@@ -19,7 +19,7 @@ import { CreateSpaceModal } from '../CreateSpaceModal';
 import { SpaceFolderSettingsModal } from '../SpaceFolderSettingsModal';
 import { rooms, roomDisplayName, isNotesRoom, sortRoomsByLastMessage } from '../../stores/rooms';
 import { MessageAvatar } from '../messageList/MessageAvatar';
-import { PresenceDot } from '../PresenceDot';
+import { PresenceBadge } from '../PresenceDot';
 import { isRoomMuted } from '../../lib/roomNotify';
 import { messages } from '../../stores/messages';
 import { readState, getUnreadCountForDisplay } from '../../stores/readState';
@@ -229,7 +229,7 @@ const DmRailIcon: Component<DmRailIconProps> = (props) => {
   const hasUnread = () => props.unread > 0;
   // Same as SpaceIcon: the avatar has alt="" and the tooltip is not read out.
   const ariaLabel = () => (hasUnread() ? t('nav.railItemUnread', { name: name(), count: props.unread }) : name());
-  const base = 'relative flex items-center justify-center size-12 rounded-full transition-all duration-200';
+  const base = 'presence-host flex items-center justify-center size-12 rounded-full transition-all duration-200';
   const dotClass = () =>
     hasUnread() && !props.active
       ? 'absolute left-0 top-1/2 -translate-y-1/2 w-1 h-2 rounded-r-full bg-foreground pointer-events-none'
@@ -253,9 +253,7 @@ const DmRailIcon: Component<DmRailIconProps> = (props) => {
           </div>
         </Show>
         <Show when={!isGroup() && other()?.id}>
-          <span class="absolute -bottom-0.5 -right-0.5">
-            <PresenceDot userId={other()!.id} class="size-3.5" />
-          </span>
+          <PresenceBadge userId={other()!.id} />
         </Show>
         <Show when={hasUnread()}>
           <span class="absolute -top-1 -right-1 z-10 min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold px-1 ring-2 ring-background">

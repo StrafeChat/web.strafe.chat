@@ -55,6 +55,32 @@ try {
   const shapes = await page.locator('[data-status-sample]').evaluateAll((samples) => samples.slice(0, 4).map((sample) => sample.querySelector('svg')?.innerHTML ?? 'solid color'));
   if (new Set(shapes).size !== 4) failures.push('User statuses use indistinguishable solid-color circles');
   assert.equal(await page.locator('[data-status-sample="offline"] svg').innerHTML(), await page.locator('[data-status-sample="invisible"] svg').innerHTML(), 'Invisible uses the same ring as offline');
+  const measureBadges = () => page.locator('[data-badge-avatar]').evaluateAll((hosts) => hosts.map((host) => {
+    const avatar = host.firstElementChild.getBoundingClientRect();
+    const badge = host.querySelector('.presence-badge').getBoundingClientRect();
+    const r = avatar.width / 2;
+    const dx = badge.left + badge.width / 2 - (avatar.left + r);
+    const dy = badge.top + badge.height / 2 - (avatar.top + r);
+    return { px: Number(host.dataset.badgeAvatar), r, dx, dy, size: badge.width, square: Math.abs(badge.width - badge.height), mask: getComputedStyle(host.firstElementChild).maskImage };
+  }));
+  const badges = await measureBadges();
+  assert.equal(badges.length, 16);
+  for (const b of badges) {
+    // Discord's geometry: the badge centre sits on the avatar's circle, at 45 degrees.
+    if (Math.abs(Math.hypot(b.dx, b.dy) - b.r) > 1 || Math.abs(b.dx - b.dy) > 0.5 || b.dx <= 0) failures.push(`${b.px}px avatar: badge is off the avatar's edge (${b.dx.toFixed(1)}, ${b.dy.toFixed(1)}, r ${b.r})`);
+    const share = b.size / b.px;
+    if (share < 0.18 || share > 0.38 || b.square > 0.5) failures.push(`${b.px}px avatar: badge is ${b.size.toFixed(1)}px (${(share * 100).toFixed(0)}%)`);
+    if (!b.mask.includes('radial-gradient')) failures.push(`${b.px}px avatar has no notch around its badge`);
+  }
+  const sizeOf = (px) => badges.find((b) => b.px === px).size;
+  assert(sizeOf(24) < sizeOf(32) && sizeOf(32) < sizeOf(80) && sizeOf(80) < sizeOf(112), 'Badges grow with the avatar');
+  await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+  for (const b of await measureBadges()) if (!(b.dx < 0 && Math.abs(Math.hypot(b.dx, b.dy) - b.r) <= 1)) failures.push(`${b.px}px avatar: badge does not mirror in right-to-left layouts`);
+  await page.evaluate(() => { document.documentElement.dir = 'ltr'; });
+  if (process.env.PROFILE_CHROME_SCREENSHOTS) {
+    mkdirSync(process.env.PROFILE_CHROME_SCREENSHOTS, { recursive: true });
+    await page.locator('#badge-grid').screenshot({ path: `${process.env.PROFILE_CHROME_SCREENSHOTS}/presence-badges.png` });
+  }
   botPublic = false;
   await Promise.all([page.waitForResponse((response) => response.url().endsWith('/applications/8/public')), page.locator('#open-bot-profile').click()]);
   assert.equal(await modal.getByRole('button', { name: 'Add to Space', exact: true }).count(), 0, 'Private bots have no public install action');

@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 import { OfficialTag } from '../OfficialTag';
 import { Show } from 'solid-js';
 import type { RoomParticipant } from '../../api/rooms';
-import { PresenceDot } from '../PresenceDot';
+import { PresenceBadge } from '../PresenceDot';
 import { MessageAvatar } from './MessageAvatar';
 import { t } from '../../i18n';
 
@@ -36,11 +36,9 @@ export const MessageListIntro: Component<MessageListIntroProps> = (props) => (
         const username = () => (other().deleted ? t('common.deletedUser') : other().username || t('common.unknown'));
         return (
           <div class="flex flex-col items-center text-center pb-6 shrink-0">
-            <div class="relative shrink-0 mb-3">
+            <div class="presence-host shrink-0 mb-3">
               <MessageAvatar name={username()} avatar={other().avatar} user={other()} class="size-16" />
-              <span class="absolute bottom-0 end-0">
-                <PresenceDot userId={other().id} class="size-4" />
-              </span>
+              <PresenceBadge userId={other().id} />
             </div>
             <p class="text-base" dir="ltr">
               <span class="font-semibold text-foreground">{username()}</span>
