@@ -6,7 +6,7 @@ import { createDialogBehavior, createDialogExit } from '../ui/dialogBehavior';
 import { IconButton } from '../ui/IconButton';
 import { isMdViewport } from '../../stores/mobileShellLayout';
 import { t } from '../../i18n';
-import { appModalBackdrop, appModalPanel, appSectionLabel, appSettingsSidebar, zLayer } from '../../theme/appChrome';
+import { appMenuIcon, appMenuIndicator, appModalBackdrop, appModalPanel, appSectionLabel, appSettingsSidebar, zLayer } from '../../theme/appChrome';
 
 /**
  * Which half a phone is showing. Below `md` the rail and the page cannot sit side by side,
@@ -192,13 +192,13 @@ export function SettingsNav<T extends string = string>(props: SettingsNavProps<T
                     }}
                   >
                     <Icon
-                      class={`fa-solid ${item.icon} w-4 shrink-0 text-center text-[13px] ${
+                      class={`fa-solid ${item.icon} ${appMenuIcon} ${
                         props.active === item.id ? 'text-primary' : 'opacity-85'
                       }`}
                       aria-hidden="true"
                     />
                     <span class="truncate">{item.label}</span>
-                    <Icon class="fa-solid fa-chevron-right ms-auto text-[11px] text-muted-foreground/70 md:hidden" aria-hidden="true" />
+                    <Icon class={`fa-solid fa-chevron-right ${appMenuIndicator} ms-auto text-muted-foreground/70 md:hidden`} aria-hidden="true" />
                   </button>
                 )}
               </For>

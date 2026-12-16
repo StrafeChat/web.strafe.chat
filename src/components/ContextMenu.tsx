@@ -8,6 +8,7 @@ import { t } from '../i18n';
 import type { ContextMenuItem } from '../stores/contextMenu';
 import {
   appMenuIcon,
+  appMenuIndicator,
   appMenuItemDanger,
   appMenuItemDefault,
   appMenuItemDisabled,
@@ -255,10 +256,10 @@ export const ContextMenu: Component = () => {
                 )}
                 <span class="min-w-0 flex-1 truncate">{item.label}</span>
                 <Show when={item.checked}>
-                  <Icon class="fa-solid fa-check text-xs text-primary" aria-hidden="true" />
+                  <Icon class={`fa-solid fa-check ${appMenuIndicator} text-primary`} aria-hidden="true" />
                 </Show>
                 <Show when={!nested && item.submenu?.length}>
-                  <Icon class="fa-solid fa-chevron-right text-[10px] text-muted-foreground" aria-hidden="true" />
+                  <Icon class={`fa-solid fa-chevron-right ${appMenuIndicator} text-muted-foreground`} aria-hidden="true" />
                 </Show>
               </button>
             </>

@@ -112,8 +112,10 @@ export const appMenuItemDefault = `${appMenuItem} text-foreground hover:bg-accen
 export const appMenuItemDanger = `${appMenuItem} text-destructive hover:bg-destructive/10`;
 export const appMenuItemDisabled = `${appMenuItem} cursor-not-allowed text-muted-foreground/50`;
 export const appMenuSeparator = 'mx-1 my-1 h-px shrink-0 bg-border/70';
-/** The leading icon of a menu row. */
-export const appMenuIcon = 'w-4 shrink-0 text-center text-[13px]';
+/** Explicit SVG sizes keep menu glyphs legible beside row text, especially in sheets. */
+export const appMenuIcon = 'size-5 shrink-0 max-md:size-6';
+/** Secondary check marks and submenu arrows share a smaller, still legible size. */
+export const appMenuIndicator = 'size-4 shrink-0 max-md:size-[18px]';
 /** A small heading over a run of menu rows. */
 export const appMenuLabel = 'px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
 

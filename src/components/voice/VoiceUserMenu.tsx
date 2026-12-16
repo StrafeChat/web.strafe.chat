@@ -19,7 +19,7 @@ import {
 } from '../../stores/voice';
 import { spaces } from '../../stores/spaces';
 import { voicePermsFor, voiceParticipantName } from '../../lib/voice/perms';
-import { appMenuIcon, appMenuItemDanger, appMenuItemDefault, appMenuLabel, appMenuPanel, appMenuSeparator, zLayer } from '../../theme/appChrome';
+import { appMenuIcon, appMenuIndicator, appMenuItemDanger, appMenuItemDefault, appMenuLabel, appMenuPanel, appMenuSeparator, zLayer } from '../../theme/appChrome';
 import { t } from '../../i18n';
 
 const ROOM_TYPE_VOICE = 4;
@@ -247,7 +247,7 @@ export const VoiceUserMenu: Component = () => {
                     <Icon class={`fa-solid fa-arrow-right-arrow-left ${appMenuIcon}`} aria-hidden="true" />
                     {t('voice.menu.move')}
                   </span>
-                  <Icon class={`fa-solid fa-chevron-right text-xs text-muted-foreground transition-transform ${moveOpen() ? 'rotate-90' : ''}`} aria-hidden="true" />
+                  <Icon class={`fa-solid fa-chevron-right ${appMenuIndicator} text-muted-foreground transition-transform ${moveOpen() ? 'rotate-90' : ''}`} aria-hidden="true" />
                 </button>
                 <Show when={moveOpen()}>
                   <div class="my-1 max-h-48 space-y-0.5 overflow-y-auto rounded-xl bg-muted/25 p-1">

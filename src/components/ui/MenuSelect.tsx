@@ -2,7 +2,7 @@ import { Icon } from './Icon';
 import type { Component } from 'solid-js';
 import { createEffect, createSignal, createUniqueId, For, onCleanup, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import { appMenuItemDefault, appMenuPanel, zLayer } from '../../theme/appChrome';
+import { appMenuIndicator, appMenuItemDefault, appMenuPanel, zLayer } from '../../theme/appChrome';
 import { fieldLabelClass, inputBaseClass } from './Input';
 
 export interface MenuSelectOption {
@@ -184,7 +184,7 @@ export const MenuSelect: Component<MenuSelectProps> = (props) => {
       >
         <span class="min-w-0 flex-1 truncate">{selectedLabel()}</span>
         <Icon
-          class={`fa-solid fa-chevron-down shrink-0 text-[11px] text-muted-foreground transition-transform ${open() ? 'rotate-180' : ''}`}
+          class={`fa-solid fa-chevron-down ${appMenuIndicator} text-muted-foreground transition-transform ${open() ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
@@ -220,7 +220,7 @@ export const MenuSelect: Component<MenuSelectProps> = (props) => {
                 >
                   <span class="min-w-0 flex-1 truncate">{option.label}</span>
                   <Show when={option.value === props.value}>
-                    <Icon class="fa-solid fa-check text-xs text-primary" aria-hidden="true" />
+                    <Icon class={`fa-solid fa-check ${appMenuIndicator} text-primary`} aria-hidden="true" />
                   </Show>
                 </button>
               )}

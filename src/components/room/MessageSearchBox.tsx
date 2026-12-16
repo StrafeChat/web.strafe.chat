@@ -2,7 +2,7 @@ import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import { appMenuPanel, appSectionLabel, zLayer } from '../../theme/appChrome';
+import { appMenuIcon, appMenuPanel, appSectionLabel, zLayer } from '../../theme/appChrome';
 import { inputBaseClass } from '../ui/Input';
 import {
   HAS_VALUES,
@@ -357,7 +357,7 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
                       onClick={() => choose(row)}
                     >
                       <Icon
-                        class={`w-4 shrink-0 text-center text-sm text-muted-foreground ${
+                        class={`${appMenuIcon} text-muted-foreground ${
                           row.kind === 'submit'
                             ? 'fa-solid fa-magnifying-glass'
                             : row.kind === 'showFilters'

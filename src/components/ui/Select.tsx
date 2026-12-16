@@ -2,6 +2,7 @@ import { Icon } from './Icon';
 import type { Component, JSX } from 'solid-js';
 import { children, createEffect, createUniqueId, splitProps } from 'solid-js';
 import { fieldLabelClass, inputBaseClass } from './Input';
+import { appMenuIndicator } from '../../theme/appChrome';
 
 interface SelectProps extends Omit<JSX.SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> {
   label?: string;
@@ -53,7 +54,7 @@ export const Select: Component<SelectProps> = (props) => {
           {resolved()}
         </select>
         <Icon
-          class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground"
+          class={`fa-solid fa-chevron-down ${appMenuIndicator} pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground`}
           aria-hidden="true"
         />
       </div>

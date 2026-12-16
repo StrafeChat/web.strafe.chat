@@ -24,6 +24,10 @@ Inline sizes follow the surrounding text (`1em`) unless a `size-*` class overrid
 Toolbar buttons use explicit 16/18/20px glyphs for small/medium/large controls. Motion
 respects both the system's reduced-motion preference and Strafe's accessibility setting.
 
+Menu and settings rows use `appMenuIcon`: 20px on desktop and 24px on phones.
+Secondary checks and submenu arrows use `appMenuIndicator` (16px / 18px).
+Use these shared sizes instead of coupling menu artwork to small text sizes.
+
 Existing `fa-*` strings in saved folders and shared stores resolve through the same pack.
 Solid and regular spellings share one silhouette. Keep those stored names compatible with
 the native mobile client's parser rather than rewriting shared data to a new naming scheme.
