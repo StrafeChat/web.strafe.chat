@@ -234,15 +234,40 @@ export const MessageList: Component<MessageListProps> = (props) => {
   const [reactionAnchor, setReactionAnchor] = createSignal<
     { left: number; top: number; width: number; height: number } | null
   >(null);
+  /** The button under a message's reactions that opened the picker, when it was that one: the
+   * picker then opens beside it, not at the row's far end where the hover bar's button is. */
+  let reactionPickerButton: HTMLElement | null = null;
+  /** Open the reaction picker for a message (or close it, when it is already open there and
+   * `open` is not forced), remembering which button it belongs to. */
+  function toggleReactionPicker(id: string, button: HTMLElement | null = null, open = false) {
+    const closing = !open && reactionPickerFor() === id && reactionPickerButton === button;
+    reactionPickerButton = closing ? null : button;
+    setReactionPickerFor(closing ? null : id);
+    if (!closing) measureReactionAnchor();
+  }
   const measureReactionAnchor = () => {
     const id = reactionPickerFor();
     if (!id) return;
-    const row = document.querySelector(`[data-msg-id="${id}"]`);
-    if (!row) return;
-    const r = row.getBoundingClientRect();
     const margin = 8;
     const height = Math.min(REACTION_PICKER_H, window.innerHeight - margin * 2);
     const width = Math.min(REACTION_PICKER_W, window.innerWidth - margin * 2);
+    const button = reactionPickerButton?.isConnected ? reactionPickerButton : null;
+    if (button) {
+      // Beside the button, to its right (its left when there is no room), top level with it,
+      // lifted to fit above the composer near the bottom.
+      const b = button.getBoundingClientRect();
+      let left = b.right + margin;
+      if (left + width > window.innerWidth - margin) left = b.left - margin - width;
+      left = Math.max(margin, Math.min(left, window.innerWidth - margin - width));
+      let top = b.top;
+      if (top + height > window.innerHeight - margin) top = b.bottom - height;
+      top = Math.max(margin, Math.min(top, window.innerHeight - margin - height));
+      setReactionAnchor({ left, top, width, height });
+      return;
+    }
+    const row = document.querySelector(`[data-msg-id="${id}"]`);
+    if (!row) return;
+    const r = row.getBoundingClientRect();
     let top = r.top;
     if (top + height > window.innerHeight - margin) top = r.bottom - height; // flip up near the bottom
     top = Math.max(margin, Math.min(top, window.innerHeight - margin - height));
@@ -325,7 +350,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
           aria-label={t('messages.actions.addReaction')}
           onClick={() => {
             closeContextMenu();
-            setReactionPickerFor(msg.id);
+            toggleReactionPicker(msg.id, null, true);
           }}
         >
           <i class="fa-solid fa-face-smile" aria-hidden="true" />
@@ -1264,7 +1289,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                       {
                         label: t('messages.actions.addReaction'),
                         icon: 'fa-face-smile',
-                        onClick: () => setReactionPickerFor(msg.id),
+                        onClick: () => toggleReactionPicker(msg.id, null, true),
                       },
                     ]
                   : []),
@@ -1644,7 +1669,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         reactions={msg.reactions!}
                         canReact={canJoinReactions()}
                         onToggle={(emoji, mine) => toggleReaction(props.roomId!, msg.id, emoji, mine).catch((err) => console.error('Toggle reaction failed:', err))}
-                        onAdd={props.roomId && canReact() ? () => setReactionPickerFor((v) => (v === msg.id ? null : msg.id)) : undefined}
+                        onAdd={props.roomId && canReact() ? (button) => toggleReactionPicker(msg.id, button) : undefined}
                         adding={reactionPickerFor() === msg.id}
                       />
                     </Show>
@@ -1734,7 +1759,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         reactions={msg.reactions!}
                         canReact={canJoinReactions()}
                         onToggle={(emoji, mine) => toggleReaction(props.roomId!, msg.id, emoji, mine).catch((err) => console.error('Toggle reaction failed:', err))}
-                        onAdd={props.roomId && canReact() ? () => setReactionPickerFor((v) => (v === msg.id ? null : msg.id)) : undefined}
+                        onAdd={props.roomId && canReact() ? (button) => toggleReactionPicker(msg.id, button) : undefined}
                         adding={reactionPickerFor() === msg.id}
                       />
                     </Show>
@@ -1775,7 +1800,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                           data-reaction-picker-toggle
                           onClick={(e) => {
                             e.preventDefault();
-                            setReactionPickerFor((v) => (v === msg.id ? null : msg.id));
+                            toggleReactionPicker(msg.id);
                           }}
                         />
                       </Tooltip>
@@ -1938,7 +1963,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                           data-reaction-picker-toggle
                           onClick={(e) => {
                             e.preventDefault();
-                            setReactionPickerFor((v) => (v === msg.id ? null : msg.id));
+                            toggleReactionPicker(msg.id);
                           }}
                         />
                       </Tooltip>

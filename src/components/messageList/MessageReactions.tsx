@@ -141,7 +141,7 @@ export const MessageReactions: Component<{
   onToggle: (emoji: string, currentlyMine: boolean) => void;
   /** Opens the emoji picker for a new reaction. Leave unset when the viewer may not add
    * reactions here (no Add Reactions), and no button is drawn. */
-  onAdd?: () => void;
+  onAdd?: (button: HTMLElement) => void;
   /** The picker opened from here is showing. */
   adding?: boolean;
 }> = (props) => (
@@ -173,7 +173,7 @@ export const MessageReactions: Component<{
             data-reaction-picker-toggle
             onClick={(e) => {
               e.preventDefault();
-              add()();
+              add()(e.currentTarget);
             }}
           >
             <i class="fa-regular fa-face-smile text-[13px]" aria-hidden="true" />
