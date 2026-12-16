@@ -3019,6 +3019,8 @@ export default {
           'Zeigt die Karten, die Bots an ihre Nachrichten anhängen. Ausgeschaltet siehst du nur ihren Text und ihre Dateien.',
         externalAvatars: 'Avatare von Webhooks und Brücken anzeigen',
         externalAvatarsDescription: 'Zeigt die Bilder, unter denen Webhooks und Personen von anderen Plattformen posten. Sie laden über diese Instanz, nie von der anderen Seite. Aus: ihr Standardavatar.',
+        typingBelowComposer: 'Tipp-Anzeige unter dem Nachrichtenfeld',
+        typingBelowComposerDescription: 'Zeigt in einer eigenen Zeile unter dem Nachrichtenfeld, wer gerade tippt, wie bisher. Aus: Die Anzeige schwebt direkt über dem Feld und lässt keinen leeren Platz.',
       },
       gif: {
         title: 'GIF-Anbieter',

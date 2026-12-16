@@ -29,7 +29,7 @@ import {
   type UiDensity,
 } from '../../stores/appearance';
 import type { ThemeDefinition } from '../../theme/themes';
-import { setEmojiProvider, setEmojiSkinTone, setExternalAvatars, setGifProvider } from '../../stores/appearance';
+import { setEmojiProvider, setEmojiSkinTone, setExternalAvatars, setGifProvider, setTypingBelowComposer } from '../../stores/appearance';
 import { EMOJI_ATTRIBUTIONS, EMOJI_PROVIDERS, getEmojiProvider, type EmojiProviderId } from '../../lib/emoji/providers';
 import { GIF_PROVIDERS, type GifProviderId } from '../../lib/gif/providers';
 import { SKIN_TONES } from '../../lib/emoji/data';
@@ -483,6 +483,18 @@ export const AppearanceSettingsPage: Component = () => {
                 label={t('settings.appearance.chat.externalAvatars')}
                 checked={appearance.externalAvatars}
                 onChange={(on) => setExternalAvatars(on)}
+              />
+            }
+          />
+          <SettingRow
+            icon="fa-keyboard"
+            title={t('settings.appearance.chat.typingBelowComposer')}
+            description={t('settings.appearance.chat.typingBelowComposerDescription')}
+            control={
+              <Toggle
+                label={t('settings.appearance.chat.typingBelowComposer')}
+                checked={appearance.typingBelowComposer}
+                onChange={(on) => setTypingBelowComposer(on)}
               />
             }
           />

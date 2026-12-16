@@ -3020,6 +3020,8 @@ export default {
           'Show the rich cards bots attach to their messages. Turned off, you see only their text and files.',
         externalAvatars: 'Show webhook and bridged avatars',
         externalAvatarsDescription: 'Show the pictures webhooks and people from other platforms post under. They load through this instance, never from the other site. Off: their default avatar.',
+        typingBelowComposer: 'Typing indicator under the message box',
+        typingBelowComposerDescription: 'Show who is typing in its own row under the message box, as before. Off: it floats just above the box and leaves no empty space.',
       },
       gif: {
         title: 'GIF provider',

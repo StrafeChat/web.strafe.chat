@@ -51,6 +51,9 @@ export interface AppearanceState {
   /** Show the pictures webhooks and bridged users post under (off: their default avatar).
    * Those images come from other services, through this instance's media proxy. */
   externalAvatars: boolean;
+  /** Keep "X is typing…" in its own row under the composer (the older layout), instead of
+   * floating it over the newest messages. That row is held open while nobody types. */
+  typingBelowComposer: boolean;
 }
 
 const STORAGE_KEY = 'strafe_appearance';
@@ -73,6 +76,7 @@ const DEFAULTS: AppearanceState = {
   emojiSkinTone: 0,
   gifProvider: DEFAULT_GIF_PROVIDER,
   externalAvatars: true,
+  typingBelowComposer: false,
 };
 
 function sanitizeTheme(raw: unknown): ThemeDefinition | null {
@@ -137,6 +141,7 @@ function load(): AppearanceState {
         typeof p.emojiSkinTone === 'number' && p.emojiSkinTone >= 0 && p.emojiSkinTone <= 5 ? Math.floor(p.emojiSkinTone) : 0,
       gifProvider: isGifProviderId(p.gifProvider) ? p.gifProvider : DEFAULT_GIF_PROVIDER,
       externalAvatars: p.externalAvatars !== false,
+      typingBelowComposer: p.typingBelowComposer === true,
     };
   } catch {
     return { ...DEFAULTS };
@@ -248,6 +253,10 @@ export function setGifProvider(v: GifProviderId) {
 }
 export function setExternalAvatars(v: boolean) {
   setAppearance('externalAvatars', v);
+  persist();
+}
+export function setTypingBelowComposer(v: boolean) {
+  setAppearance('typingBelowComposer', v);
   persist();
 }
 export function setCustomCss(css: string) {

@@ -3064,6 +3064,8 @@ export default {
           'Affiche les cartes que les bots joignent à leurs messages. Désactivé, vous ne voyez que leur texte et leurs fichiers.',
         externalAvatars: 'Afficher les avatars des webhooks et des ponts',
         externalAvatarsDescription: 'Affiche les images sous lesquelles publient les webhooks et les personnes d\'autres plateformes. Elles passent par cette instance, jamais par l\'autre site. Désactivé : leur avatar par défaut.',
+        typingBelowComposer: 'Indicateur de saisie sous la zone de message',
+        typingBelowComposerDescription: 'Affiche qui est en train d\'écrire sur sa propre ligne sous la zone de message, comme avant. Désactivé : il flotte juste au-dessus de la zone et ne laisse aucun espace vide.',
       },
       gif: {
         title: 'Fournisseur de GIF',

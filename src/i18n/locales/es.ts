@@ -3063,6 +3063,8 @@ export default {
           'Muestra las tarjetas que los bots añaden a sus mensajes. Si lo desactivas, solo verás su texto y sus archivos.',
         externalAvatars: 'Mostrar avatares de webhooks y puentes',
         externalAvatarsDescription: 'Muestra las imágenes con las que publican los webhooks y las personas de otras plataformas. Se cargan a través de esta instancia, nunca desde el otro sitio. Desactivado: su avatar predeterminado.',
+        typingBelowComposer: 'Indicador de escritura bajo el cuadro de mensaje',
+        typingBelowComposerDescription: 'Muestra quién está escribiendo en su propia fila bajo el cuadro de mensaje, como antes. Desactivado: flota justo encima del cuadro y no deja espacio vacío.',
       },
       gif: {
         title: 'Proveedor de GIF',
