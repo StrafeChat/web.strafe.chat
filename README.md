@@ -1,65 +1,75 @@
-## Usage
+# Strafe web client
 
-Those templates dependencies are maintained via [pnpm](https://pnpm.io) via `pnpm up -Lri`.
+The web app for [Strafe](https://github.com/StrafeChat), a chat platform for communities that
+puts privacy first: spaces with rooms and roles, private messages, voice and video, all
+end-to-end encrypted where it matters. This is what runs at `https://<instance>/` on every
+Strafe instance, and the same code is the heart of the
+[desktop](https://github.com/StrafeChat/desktop) and [mobile](https://github.com/StrafeChat/mobile)
+apps.
 
-This is the reason you see a `pnpm-lock.yaml`. That being said, any package manager will work. This file can be safely be removed once you clone a template.
+Built with [SolidJS](https://www.solidjs.com), [Vite](https://vite.dev) and Tailwind CSS.
+
+- **End-to-end encryption** in the browser: Olm/Megolm through
+  `@matrix-org/matrix-sdk-crypto-wasm` (`src/lib/e2ee`). Private messages are encrypted by
+  default, space rooms can opt in, and calls always are.
+- **Voice and video** on the instance's LiveKit server, with per-sender keys and on-device
+  noise suppression (RNNoise).
+- **Federation-aware**: handles are `name@domain`, and a space can live on another instance.
+- **Yours to change**: themes (colours and custom CSS), accessibility, text size, motion,
+  notification and keybind settings.
+- **Six languages**: English, Spanish, French, German, Portuguese (Brazil) and Arabic.
+
+## Running it
+
+You need Node.js 22 or newer and a Strafe API to talk to — your own
+([equinox](https://github.com/StrafeChat/equinox)) or any instance.
 
 ```bash
-$ npm install # or pnpm install or yarn install
+npm install
+cp .env.example .env    # VITE_API_URL / VITE_STARGATE_URL, localhost:4000 by default
+npm run dev             # http://localhost:3000
 ```
 
-### Learn more on the [Solid Website](https://solidjs.com) and come chat with us on our [Discord](https://discord.com/invite/solidjs)
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server on port 3000. |
+| `npm run build` | Production build into `dist/`. |
+| `npm run typecheck`, `npm run lint` | TypeScript and ESLint. |
+| `npm run check:i18n` | Every string present in all six locales. |
+| `npm run check:theme-css`, `check:perm-bits`, `check:default-avatar` | Keep the client in step with the server's rules. |
 
-## Available Scripts
+## Deploying
 
-In the project directory, you can run:
+You normally don't build this by hand: [StrafeChat/deploy](https://github.com/StrafeChat/deploy)
+builds the `Dockerfile` here and serves it beside the API. The image is nginx with the built
+app; at start-up it writes `config.js` from `STRAFE_API_URL`, `STRAFE_STARGATE_URL` and
+`STRAFE_CDN_URL`, so one image works for any instance. Everything in `config.js` is public,
+so nothing secret goes there.
 
-### `npm run dev` or `npm start`
+The image also serves the developer documentation (bots, OAuth2, the gateway, the REST API)
+at `/docs/`, built from [`docs/pages`](docs/pages).
 
-Runs the app in the development mode.<br>
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+## Layout
 
-The page will reload if you make edits.<br>
+| Path | What |
+| --- | --- |
+| `src/pages/`, `src/components/` | Screens and UI. |
+| `src/stores/` | Client state, patched live from gateway events. |
+| `src/api/` | REST client. |
+| `src/lib/` | E2EE, voice, emoji, scroll anchoring and other shared logic. |
+| `src/i18n/locales/` | The six translations. |
+| `src/desktop/`, `src/components/desktop/` | Code that only runs inside the desktop app (`isDesktop()`). |
+| `docs/` | The developer documentation site. |
 
-### `npm run build`
+The mobile app imports `src/stores`, `src/api` and `src/lib` directly, so a change there
+reaches both.
 
-Builds the app for production to the `dist` folder.<br>
-It correctly bundles Solid in production mode and optimizes the build for the best performance.
+## Contributing
 
-The build is minified and the filenames include the hashes.<br>
-Your app is ready to be deployed!
+Work happens on the `dev` branch. Read [AGENTS.md](AGENTS.md) first: it covers the project's
+principles, its vocabulary (a server is a **Space**, a channel a **Room**, a category a
+**Section**, a DM a **PM**) and the conventions this client follows.
 
-## Deployment
+## Licence
 
-You can deploy the `dist` folder to any static host provider (netlify, surge, now, etc.)
-
-## This project was created with the [Solid CLI](https://github.com/solidjs-community/solid-cli)
-
-## Desktop app
-
-The native app lives in [StrafeChat/desktop](https://github.com/StrafeChat/desktop): a
-[Tauri 2](https://v2.tauri.app/) shell with this repository as its `web/` submodule, so the
-desktop app is this client with a native shell around it. Building, releasing and the icons
-are documented there. The half that runs inside the webview is here, gated on `isDesktop()`:
-`src/desktop/` (environment, the instance override, the account store, the updater and the
-native bridges) and `src/components/desktop/` (title bar, account switcher, instance picker,
-update banner), plus `src/components/settings/DesktopSettingsPage.tsx`.
-
-### What is different inside the app
-
-- The API, gateway and CDN addresses come from the chosen instance (`.well-known/strafe`),
-  not from `config.js`; `src/lib/runtimeConfig.ts` reads `src/desktop/instanceOverride.ts`
-  first. Instances admit the app's webview origins (`tauri://localhost`,
-  `http(s)://tauri.localhost`) without any operator configuration.
-- Accounts are kept in `accounts.json` under the app's config directory (owner-only),
-  written by the Rust side; switching writes one account's token and instance into
-  localStorage and reloads, so no store can leak between accounts.
-- Passkeys cannot be used as a second factor in the app (WebAuthn binds to the page's
-  origin, which is not the instance's domain); TOTP and recovery codes work. A hosted
-  captcha (Turnstile, Friendly) must allow the host `tauri.localhost` / `localhost` in its
-  site settings; the default ALTCHA needs nothing.
-- Voice and video work in the Linux app from Strafe Desktop v1.2.0 on, which bundles a
-  WebKitGTK built with WebRTC (no distribution ships one; see `scripts/build-webrtc-stack.sh`
-  in StrafeChat/desktop). An older AppImage cannot make calls at all - the engine it carries
-  has no `RTCPeerConnection` - and says so when one is tried. Windows (WebView2) and macOS
-  were never affected.
+AGPL-3.0. See [LICENSE](LICENSE). Third-party artwork is listed in [CREDITS.md](CREDITS.md).
