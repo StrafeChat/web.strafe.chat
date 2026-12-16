@@ -2,35 +2,35 @@
 
 /* Strafe design system – aligned with strafe_chat globals */
 @theme {
-  --color-background: hsl(220 12% 7%);
-  --color-foreground: hsl(210 20% 96%);
+  --color-background: #202823;
+  --color-foreground: #edf3ed;
 
-  --color-card: hsl(220 10% 10%);
-  --color-card-foreground: hsl(210 20% 96%);
+  --color-card: #17211c;
+  --color-card-foreground: #edf3ed;
 
-  --color-popover: hsl(220 10% 11%);
-  --color-popover-foreground: hsl(210 20% 96%);
+  --color-popover: #25332b;
+  --color-popover-foreground: #edf3ed;
 
   /* Brand green — text on primary uses soft white, not black, for readability */
-  --color-primary: hsl(142 32% 46%);
-  --color-primary-foreground: hsl(150 25% 97%);
-  --color-primary-hover: hsl(142 32% 40%);
+  --color-primary: #92c4a0;
+  --color-primary-foreground: #10251a;
+  --color-primary-hover: #add5b7;
 
-  --color-secondary: hsl(220 8% 16%);
-  --color-secondary-foreground: hsl(210 18% 94%);
+  --color-secondary: #2b3a31;
+  --color-secondary-foreground: #e3ece4;
 
-  --color-muted: hsl(220 8% 16%);
-  --color-muted-foreground: hsl(215 14% 72%);
+  --color-muted: #2b3a31;
+  --color-muted-foreground: #afbeb3;
 
-  --color-accent: hsl(220 10% 17%);
-  --color-accent-foreground: hsl(210 20% 96%);
+  --color-accent: #34483b;
+  --color-accent-foreground: #f0f5ee;
 
-  --color-destructive: hsl(0 55% 42%);
-  --color-destructive-foreground: hsl(0 0% 98%);
+  --color-destructive: #c3444d;
+  --color-destructive-foreground: #ffffff;
 
-  --color-border: hsl(220 8% 20%);
-  --color-input: hsl(220 8% 16%);
-  --color-ring: hsl(142 32% 50%);
+  --color-border: #3a4b40;
+  --color-input: #4d6354;
+  --color-ring: #92c4a0;
 
   /* Slightly softer corners app-wide */
   --radius-sm: 0.5rem;
