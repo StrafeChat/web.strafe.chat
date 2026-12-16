@@ -2779,6 +2779,7 @@ export default {
         descriptions: {
           'strafe-dark': "L'apparence par défaut.",
           'strafe-light': 'Le même accent vert sauge sur un fond clair.',
+          forest: 'Des surfaces vert forêt aux accents sauge.',
           midnight: 'Des noirs plus profonds pour les écrans OLED.',
           ocean: 'Des bleus frais.',
           dusk: 'Des violets chauds.',

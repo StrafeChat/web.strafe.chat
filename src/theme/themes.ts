@@ -85,6 +85,29 @@ export interface ThemeDefinition {
 }
 
 const STRAFE_DARK: ThemeColors = {
+  background: '#24262b',
+  foreground: '#f0f1f3',
+  card: '#191b20',
+  cardForeground: '#f0f1f3',
+  popover: '#2b2e35',
+  popoverForeground: '#f0f1f3',
+  primary: '#92c4a0',
+  primaryForeground: '#10251a',
+  primaryHover: '#add5b7',
+  secondary: '#30333b',
+  secondaryForeground: '#e4e7ec',
+  muted: '#30333b',
+  mutedForeground: '#b3b8c3',
+  accent: '#383d46',
+  accentForeground: '#f0f1f3',
+  destructive: '#c3444d',
+  destructiveForeground: '#ffffff',
+  border: '#3d424c',
+  input: '#505662',
+  ring: '#92c4a0',
+};
+
+const FOREST: ThemeColors = {
   background: '#202823',
   foreground: '#edf3ed',
   card: '#17211c',
@@ -192,6 +215,7 @@ const DUSK: ThemeColors = {
 export const BUILTIN_THEMES: ThemeDefinition[] = [
   { id: 'strafe-dark', name: 'Strafe Dark', appearance: 'dark', colors: STRAFE_DARK, builtin: true, description: 'The default look.' },
   { id: 'strafe-light', name: 'Strafe Light', appearance: 'light', colors: STRAFE_LIGHT, builtin: true, description: 'Same sage accent on a bright canvas.' },
+  { id: 'forest', name: 'Forest', appearance: 'dark', colors: FOREST, builtin: true, description: 'Forest surfaces with sage accents.' },
   { id: 'midnight', name: 'Midnight', appearance: 'dark', colors: MIDNIGHT, builtin: true, description: 'Deeper blacks for OLED.' },
   { id: 'ocean', name: 'Ocean', appearance: 'dark', colors: OCEAN, builtin: true, description: 'Cool blues.' },
   { id: 'dusk', name: 'Dusk', appearance: 'dark', colors: DUSK, builtin: true, description: 'Warm purples.' },

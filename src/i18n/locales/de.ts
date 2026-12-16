@@ -2734,6 +2734,7 @@ export default {
         descriptions: {
           'strafe-dark': 'Das Standard-Aussehen.',
           'strafe-light': 'Derselbe Salbei-Akzent auf hellem Grund.',
+          forest: 'Waldgrüne Flächen mit Salbeiakzenten.',
           midnight: 'Tieferes Schwarz für OLED.',
           ocean: 'Kühle Blautöne.',
           dusk: 'Warme Violetttöne.',

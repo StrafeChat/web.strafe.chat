@@ -2778,6 +2778,7 @@ export default {
         descriptions: {
           'strafe-dark': 'El aspecto predeterminado.',
           'strafe-light': 'El mismo acento salvia sobre un fondo claro.',
+          forest: 'Superficies de bosque con acentos de salvia.',
           midnight: 'Negros más profundos para OLED.',
           ocean: 'Azules fríos.',
           dusk: 'Morados cálidos.',
