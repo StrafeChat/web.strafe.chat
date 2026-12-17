@@ -43,6 +43,7 @@ const ACTION_ICON: Record<string, string> = {
   bot_add: 'fa-robot',
   invite_create: 'fa-link',
   invite_delete: 'fa-link-slash',
+  vanity_update: 'fa-signature',
   emoji_create: 'fa-face-smile',
   emoji_update: 'fa-face-smile',
   emoji_delete: 'fa-face-smile',
@@ -172,6 +173,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
         return `${who} · #${room?.name ?? roomId}`;
       }
       case 'space_update':
+      case 'vanity_update':
       case 'bridge_consent_update':
         return t('space.thisSpace');
       // A webhook's or bridge's name is in the change set (they may be gone by now).

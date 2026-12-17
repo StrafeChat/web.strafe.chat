@@ -25,7 +25,7 @@ Add the values of the bits you need to build a mask. Masks now go past 32 bits (
 | 9 | `512` | Kick Members | space | Kick members ranked below them |
 | 10 | `1024` | Ban Members | space | Ban and unban |
 | 11 | `2048` | Administrator | space | **Every** permission in the space, overrides ignored. Only ownership transfer and deleting the space stay owner-only |
-| 12 | `4096` | Manage Space | space | Edit the space's settings, icon and banner; manage invites; view the audit log; **add bots** |
+| 12 | `4096` | Manage Space | space | Edit the space's settings, icon and banner; manage invites; set an official space's vanity link; view the audit log; **add bots** |
 | 13 | `8192` | Create Invite | space | Create invites; add users with `spaces.join` |
 | 14 | `16384` | Manage Emojis | space | Upload, rename and delete custom emoji |
 | 15 | `32768` | Connect | room | Join a voice room |

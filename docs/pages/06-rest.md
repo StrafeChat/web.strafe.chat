@@ -431,9 +431,13 @@ The invite link is `<web>/invite/<code>`.
 
 ### `GET` /spaces/:id/invites — *Manage Space*, `DELETE` /spaces/:id/invites/:code — *Manage Space*
 
+### `PATCH` /spaces/:id/vanity-url — *Manage Space*
+
+Only for spaces marked **official** by an instance administrator. `{"code": "my-space"}` sets a short link `<web>/invite/my-space` (2–32 lowercase letters, numbers or hyphens, starting and ending with a letter or number; some words are reserved); an empty code clears it. Returns the space object with `vanity_url_code`. The change is audit-logged (`vanity_update`) and announced with `SPACE_UPDATE`; unmarking a space official or deleting it clears the link. `409` if an invite or another space already uses the code.
+
 ### `GET` /spaces/invites/:code — *no auth*
 
-Public preview `{space: {id, name, icon, …}, inviter_display_name}`. `POST /spaces/invites/:code/join` joins (the caller must be a person or a bot allowed to join; bots are normally added through install links instead).
+Public preview `{space: {id, name, icon, …}, inviter_display_name}`. `POST /spaces/invites/:code/join` joins (the caller must be a person or a bot allowed to join; bots are normally added through install links instead). Either endpoint also accepts a space's vanity code in place of an invite code; a vanity link is permanent, has no inviter and does not consume an invite.
 
 ## Emoji
 

@@ -703,7 +703,7 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
         </Show>
 
         <Show when={nav() === 'invites' && canManageSpace()}>
-          <SpaceInvitesPage spaceId={props.spaceId} canManage={canManageSpace()} onError={setErr} />
+          <SpaceInvitesPage spaceId={props.spaceId} space={props.space} canManage={canManageSpace()} onError={setErr} />
         </Show>
 
         <Show when={nav() === 'discover' && canManageSpace() && props.space}>

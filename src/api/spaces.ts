@@ -524,6 +524,11 @@ export function deleteSpaceInvite(spaceId: string, code: string) {
   return api<void>(`/spaces/${spaceId}/invites/${encodeURIComponent(code)}`, { method: 'DELETE' });
 }
 
+/** Set or clear an official space's vanity link (an empty code clears it). Requires Manage space or the owner. */
+export function setSpaceVanityURL(spaceId: string, code: string) {
+  return api<Space>(`/spaces/${spaceId}/vanity-url`, { method: 'PATCH', json: { code } });
+}
+
 export type AuditActionType =
   | 'space_update'
   | 'room_create'
@@ -541,6 +546,7 @@ export type AuditActionType =
   | 'bot_add'
   | 'invite_create'
   | 'invite_delete'
+  | 'vanity_update'
   | 'emoji_create'
   | 'emoji_update'
   | 'emoji_delete'
@@ -578,6 +584,7 @@ export const AUDIT_ACTION_TYPES: AuditActionType[] = [
   'bot_add',
   'invite_create',
   'invite_delete',
+  'vanity_update',
   'emoji_create',
   'emoji_update',
   'emoji_delete',
@@ -729,7 +736,7 @@ export function parseInviteCode(raw: string): { code: string; domain: string } |
   const at = s.lastIndexOf('@');
   const code = at >= 0 ? s.slice(0, at) : s;
   const domain = at >= 0 ? s.slice(at + 1).toLowerCase() : '';
-  if (!/^[A-Za-z0-9]{1,64}$/.test(code)) return null;
+  if (!/^[A-Za-z0-9-]{1,64}$/.test(code)) return null;
   if (at >= 0 && !/^[A-Za-z0-9.-]+(?::\d+)?$/.test(domain)) return null;
   return { code, domain };
 }

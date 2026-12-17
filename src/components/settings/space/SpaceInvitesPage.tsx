@@ -1,10 +1,19 @@
 import { Icon } from '../../ui/Icon';
 import type { Component } from 'solid-js';
-import { createSignal, For, onMount, Show } from 'solid-js';
-import { createSpaceInvite, deleteSpaceInvite, listSpaceInvites, type SpaceInvite } from '../../../api/spaces';
+import { createEffect, createMemo, createSignal, For, on, onMount, Show } from 'solid-js';
+import {
+  createSpaceInvite,
+  deleteSpaceInvite,
+  listSpaceInvites,
+  setSpaceVanityURL,
+  type Space,
+  type SpaceInvite,
+} from '../../../api/spaces';
+import { addOrUpdateSpace } from '../../../stores/spaces';
 import { confirmDialog } from '../../../stores/confirmDialog';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
+import { Input } from '../../ui/Input';
 import { MenuSelect } from '../../ui/MenuSelect';
 import { UserCell } from '../../ui/UserCell';
 import { EmptyState } from '../../ui/EmptyState';
@@ -12,9 +21,11 @@ import { appTable, appTableCell, appTableFrame, appTableHeadCell, appTableRow } 
 import { settingsGroupFrame, settingsSectionTitle } from '../settingsChrome';
 import { formatDate, t } from '../../../i18n';
 import { publicWebOrigin } from '../../../lib/runtimeConfig';
+import { translateCaughtApiError } from '../../../lib/formatApiError';
 
 interface Props {
   spaceId: string;
+  space: Space | undefined;
   canManage: boolean;
   onError: (msg: string) => void;
 }
@@ -27,7 +38,7 @@ function inviteUrl(code: string): string {
   return `${publicWebOrigin()}/invite/${code}`;
 }
 
-/** Space settings → Invites: every live invite with uses/expiry, create new ones, revoke. */
+/** Space settings → Invites: the official space's vanity link, then every live invite. */
 export const SpaceInvitesPage: Component<Props> = (props) => {
   const [invites, setInvites] = createSignal<SpaceInvite[]>([]);
   const [loading, setLoading] = createSignal(true);
@@ -36,6 +47,18 @@ export const SpaceInvitesPage: Component<Props> = (props) => {
   const [maxUses, setMaxUses] = createSignal('0');
   const [copiedCode, setCopiedCode] = createSignal('');
   const [busyCode, setBusyCode] = createSignal('');
+  const [vanityDraft, setVanityDraft] = createSignal('');
+  const [vanitySaving, setVanitySaving] = createSignal(false);
+  const [vanityError, setVanityError] = createSignal('');
+  const [vanityCopied, setVanityCopied] = createSignal(false);
+  const vanityValue = createMemo(() => props.space?.vanity_url_code ?? '');
+  // Follow the server's value only while the field is untouched, like the overview page:
+  // a save or a SPACE_UPDATE from another moderator re-seeds it, typing does not.
+  createEffect(
+    on([() => props.spaceId, vanityValue], ([id, v], prev) => {
+      if (!prev || prev[0] !== id || vanityDraft().trim().toLowerCase() === prev[1]) setVanityDraft(v);
+    }),
+  );
 
   async function refresh() {
     setLoading(true);
@@ -99,6 +122,37 @@ export const SpaceInvitesPage: Component<Props> = (props) => {
     }
   }
 
+  async function copyVanity() {
+    try {
+      await navigator.clipboard.writeText(inviteUrl(vanityValue()));
+      setVanityCopied(true);
+      setTimeout(() => setVanityCopied(false), 1500);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function saveVanity(raw: string) {
+    if (vanitySaving()) return;
+    const code = raw.trim().toLowerCase();
+    setVanityError('');
+    if (code && !/^[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$/.test(code)) {
+      setVanityError(t('spaceSettings.invites.vanityInvalid'));
+      return;
+    }
+    if (code === vanityValue()) return;
+    setVanitySaving(true);
+    try {
+      const updated = await setSpaceVanityURL(props.spaceId, code);
+      addOrUpdateSpace(updated);
+      setVanityDraft(updated.vanity_url_code ?? '');
+    } catch (e) {
+      setVanityError(translateCaughtApiError(e, t).join(' ') || t('spaceSettings.invites.vanitySaveFailed'));
+    } finally {
+      setVanitySaving(false);
+    }
+  }
+
   const expiryLabel = (s: number) =>
     s === 0
       ? t('spaceSettings.invites.never')
@@ -110,6 +164,61 @@ export const SpaceInvitesPage: Component<Props> = (props) => {
 
   return (
     <div class="space-y-6">
+      <Show when={props.space?.official && props.canManage}>
+        <section class="space-y-3">
+          <h3 class={settingsSectionTitle}>{t('spaceSettings.invites.vanityTitle')}</h3>
+          <div class={`space-y-3 ${settingsGroupFrame}`}>
+            <p class="text-xs text-muted-foreground">{t('spaceSettings.invites.vanityHint', { origin: publicWebOrigin() })}</p>
+            <Show when={vanityValue()}>
+              <div class="flex items-center gap-2">
+                <code
+                  class="min-w-0 flex-1 truncate rounded-lg border border-border/60 bg-background/60 px-3 py-2 font-mono text-xs text-foreground"
+                  dir="ltr"
+                >
+                  {inviteUrl(vanityValue())}
+                </code>
+                <IconButton
+                  size="sm"
+                  icon={vanityCopied() ? 'fa-solid fa-check' : 'fa-solid fa-copy'}
+                  label={t('spaceSettings.invites.copyLink')}
+                  onClick={() => void copyVanity()}
+                />
+              </div>
+            </Show>
+            <Input
+              label={t('spaceSettings.invites.vanityLabel')}
+              value={vanityDraft()}
+              placeholder={t('spaceSettings.invites.vanityPlaceholder')}
+              error={vanityError() || undefined}
+              maxlength={32}
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck={false}
+              disabled={vanitySaving()}
+              onInput={(e) => {
+                setVanityDraft(e.currentTarget.value);
+                if (vanityError()) setVanityError('');
+              }}
+            />
+            <div class="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                loading={vanitySaving()}
+                disabled={!vanityDraft().trim() || vanityDraft().trim().toLowerCase() === vanityValue()}
+                onClick={() => void saveVanity(vanityDraft())}
+              >
+                {t('spaceSettings.invites.vanitySave')}
+              </Button>
+              <Show when={vanityValue()}>
+                <Button size="sm" variant="outline" disabled={vanitySaving()} onClick={() => void saveVanity('')}>
+                  {t('spaceSettings.invites.vanityClear')}
+                </Button>
+              </Show>
+            </div>
+          </div>
+        </section>
+      </Show>
+
       <Show when={props.canManage}>
         <section class="space-y-3">
           <h3 class={settingsSectionTitle}>{t('spaceSettings.invites.createTitle')}</h3>

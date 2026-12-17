@@ -76,6 +76,10 @@ const SERVER_MESSAGE_TO_KEY: Record<string, string> = {
   "that instance is not allowed by this server's federation policy": 'errors.api.federationPeerNotAllowed',
   // Spaces hosted on another instance
   'this space is hosted on another instance and can only be managed from there': 'errors.api.spaceHostedElsewhere',
+  'only official spaces can have a vanity link': 'errors.api.vanityNotOfficial',
+  'vanity link must be 2-32 lowercase letters, numbers or hyphens, and start and end with a letter or number': 'errors.api.vanityInvalid',
+  'that vanity link is already in use': 'errors.api.vanityTaken',
+  'that vanity link is reserved': 'errors.api.vanityReserved',
   'the instance hosting this space could not be reached': 'errors.api.spaceOriginUnreachable',
   'this instance does not federate with other instances': 'errors.api.federationOff',
   // An origin older than the op a mirror forwarded. The only member-facing op new enough to
