@@ -62,6 +62,7 @@ import { isConnectedTo, joinVoiceRoom, voice, voiceStatesForRoom } from '../stor
 import { VoiceStage } from '../components/voice/VoiceStage';
 import { t } from '../i18n';
 import { translateCaughtApiError } from '../lib/formatApiError';
+import { pmWithKeylessAccount } from '../lib/messageWireFormat';
 
 /** How often we re-announce "still typing" while the user keeps going. Must sit above
  * the server's 5s per-user rate limit (announcements inside it are dropped) and below
@@ -129,6 +130,11 @@ const RoomPage: Component = () => {
   const pmOtherUserId = createMemo(() => pmOther()?.id);
   /** A 1:1 DM with the instance's official account is one-way: no replying. */
   const isOfficialDM = createMemo(() => room()?.type === 1 && pmOther()?.system === true);
+  /** A PM with a bot: plaintext (bots hold no text keys), shown with an unlocked badge. */
+  const plainBotPM = createMemo(() => {
+    const r = room();
+    return !!r && pmOther()?.bot === true && r.e2ee_enabled === false && pmWithKeylessAccount(r);
+  });
   /** A 1:1 PM whose other account was deleted: history stays readable, nothing new goes in
    * (the server refuses sends and calls there too). */
   const isDeletedPartnerPM = createMemo(() => room()?.type === 1 && pmOther()?.deleted === true);
@@ -477,7 +483,8 @@ const RoomPage: Component = () => {
         bot={room()?.type === 1 && pmOther()?.bot === true}
         system={isOfficialDM()}
         pmOtherUserId={isDeletedPartnerPM() ? undefined : pmOtherUserId()}
-        e2ee={room()?.type === 1 || (room()?.type === 2 && room()?.e2ee_enabled !== false)}
+        e2ee={(room()?.type === 1 && !plainBotPM()) || (room()?.type === 2 && room()?.e2ee_enabled !== false)}
+        plaintextPM={plainBotPM()}
         isGroup={room()?.type === 2}
         messageCompact={!!settings.messageCompact}
         onToggleCompact={() => setMessageCompact(!settings.messageCompact)}

@@ -224,6 +224,7 @@ export default {
     notFound: 'Conversation introuvable.',
     replyFallback: 'message',
     e2eeBadge: 'Chiffré de bout en bout',
+    plainBadge: "Non chiffré de bout en bout",
     privateBadge: 'Privé - tout le monde ne peut pas le voir',
     pinned: 'Messages épinglés',
     noPinned: 'Aucun message épinglé pour le moment',
@@ -498,6 +499,7 @@ export default {
   intro: {
     pmEncrypted: 'Les messages sont chiffrés de bout en bout. Personne en dehors de cette conversation, pas même Strafe, ne peut les lire.',
     pmOfficial: "Ceci est le compte officiel de cette instance. Il envoie les décisions de modération et d'autres avis. Vous ne pouvez pas répondre ici.",
+    pmBot: "Ceci est un bot. Les MP avec des bots ne sont pas chiffrés de bout en bout : le développeur du bot et cette instance peuvent les lire.",
     notesTitle: 'Notes privées',
     notesBody: 'Vos notes privées. Vous seul pouvez les voir.',
     groupTitle: 'Conversation de groupe',
@@ -2855,7 +2857,7 @@ export default {
       activity: { title: 'Activité', description: 'Partagez le jeu auquel vous jouez avec vos amis et vos espaces.' },
       privacy: {
         title: 'Confidentialité',
-        description: 'Si les ponts copient vos messages vers d\'autres plateformes.',
+        description: "Qui peut vous envoyer des MP, et si les ponts copient vos messages vers d'autres plateformes.",
       },
     },
     activity: {
@@ -3749,6 +3751,13 @@ export default {
     e2eeWarningAlso_other: 'Cela désactive aussi les {{count}} ponts d\'ici, qui restent en pause si le chiffrement est de nouveau désactivé.',
   },
   privacy: {
+    botPMs: {
+      title: "Messages privés",
+      allow: "Autoriser les MP des bots",
+      allowOn: "Activé : les bots de vos espaces peuvent vous envoyer un MP, par exemple pour répondre à une commande.",
+      allowOff: "Désactivé : un bot ne peut répondre que dans un MP que vous avez commencé vous-même.",
+      note: "Les MP avec des bots ne sont pas chiffrés de bout en bout : le développeur du bot et cette instance peuvent les lire. Les MP entre personnes le sont toujours.",
+    },
     bridges: {
       title: 'Ponts',
       intro: 'Certains salons sont reliés à d\'autres plateformes, comme Discord ou Matrix : un bot y copie leurs messages, où s\'appliquent les règles de cette plateforme.',

@@ -6,7 +6,8 @@ import { bridges, ensureAccountBridgeConsent, ensureSpaceBridgeConsent, roomBrid
 import { openSpaceBridgeConsent } from '../../stores/bridgeConsentDialog';
 import { closeUserSettings } from '../../stores/userSettingsModal';
 import { spaces } from '../../stores/spaces';
-import { auth } from '../../stores/auth';
+import { auth, setAuth } from '../../stores/auth';
+import { patchMe } from '../../api/users';
 import { translateCaughtApiError } from '../../lib/formatApiError';
 import { BRIDGES_LEARN_MORE } from '../../lib/bridgePlatforms';
 import { Toggle } from '../ui/Toggle';
@@ -15,7 +16,11 @@ import { bridgedPlatformsLabel } from '../room/RoomBridgeBadge';
 import { t } from '../../i18n';
 
 /**
- * Settings > Privacy > Bridges (spec 5.9): the account default for whether bridges may copy
+ * Settings > Privacy. "Allow PMs from bots": whether a bot in one of your spaces may start a PM
+ * with you (Discord's "Allow direct messages from apps"); the server checks it when the bot
+ * opens the PM. A PM you started yourself is never affected.
+ *
+ * Bridges (spec 5.9): the account default for whether bridges may copy
  * your messages to other platforms (Discord, Matrix, ...). Each space can still be set apart in
  * its own menu (Bridge privacy), and a space in opt-in mode copies nobody who did not opt in.
  * The server enforces this on every bridge's feed - the bridge never gets a list of who said no.
@@ -23,6 +28,23 @@ import { t } from '../../i18n';
 export const PrivacySettingsPage: Component = () => {
   const [busy, setBusy] = createSignal(false);
   const [err, setErr] = createSignal('');
+  const [botBusy, setBotBusy] = createSignal(false);
+  const [botErr, setBotErr] = createSignal('');
+  const botPMsAllowed = () => auth.user?.block_bot_pms !== true;
+
+  async function setBotPMsAllowed(on: boolean) {
+    if (botBusy() || !auth.user) return;
+    setBotBusy(true);
+    setBotErr('');
+    try {
+      const me = await patchMe({ block_bot_pms: !on });
+      setAuth('user', 'block_bot_pms', me.block_bot_pms === true);
+    } catch (e) {
+      setBotErr(translateCaughtApiError(e, t).join(' '));
+    } finally {
+      setBotBusy(false);
+    }
+  }
 
   onMount(() => void ensureAccountBridgeConsent());
 
@@ -63,6 +85,35 @@ export const PrivacySettingsPage: Component = () => {
 
   return (
     <div class="max-w-2xl space-y-6" data-privacy-settings>
+      <section class="space-y-3">
+        <h3 class={settingsSectionTitle}>{t('privacy.botPMs.title')}</h3>
+        <div class={settingsGroupFrame}>
+          <div class={settingsRowShell}>
+            <div class={settingsRowIcon}>
+              <Icon class="fa-solid fa-robot text-sm" aria-hidden="true" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-[15px] font-semibold text-foreground">{t('privacy.botPMs.allow')}</p>
+              <p class="mt-0.5 text-xs leading-snug text-muted-foreground">
+                {botPMsAllowed() ? t('privacy.botPMs.allowOn') : t('privacy.botPMs.allowOff')}
+              </p>
+            </div>
+            <div class="shrink-0">
+              <Toggle
+                checked={botPMsAllowed()}
+                disabled={botBusy() || !auth.user}
+                label={t('privacy.botPMs.allow')}
+                onChange={(on) => void setBotPMsAllowed(on)}
+              />
+            </div>
+          </div>
+        </div>
+        <Show when={botErr()}>
+          <p class="text-sm text-destructive" role="alert">{botErr()}</p>
+        </Show>
+        <p class="text-xs leading-snug text-muted-foreground">{t('privacy.botPMs.note')}</p>
+      </section>
+
       <section class="space-y-3">
         <h3 class={settingsSectionTitle}>{t('privacy.bridges.title')}</h3>
         <p class="text-xs leading-snug text-muted-foreground">

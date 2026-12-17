@@ -63,7 +63,7 @@ An account can be deleted for good by the person it belongs to ([below](#deletin
 
 ### `PATCH` /users/@me
 
-Update the account's profile: `display_name` (max 32 characters), `bio` (max 8000), `about_me` (max 190), `pronouns` (free text, max 40 characters; `""` clears it), `birthday_opt_in` (`true` lets spaces celebrate the account's birthday - the server keeps the announcement index itself), `accent_color` (hex), `presence` (`{"status": "online" | "idle" | "dnd" | "invisible", "custom_status": "…"}` - `activities` is not set here but over the gateway). Avatar and banner are uploaded with `POST /users/@me/avatar` and `/users/@me/banner` (multipart `file`); `PATCH` only clears them (`"avatar": ""`, `"banner": ""`), after which the account shows its [default avatar](#default-avatars). The date of birth itself cannot be changed over the API. The email address is not changed here; see [Email address](#email-address-session-only).
+Update the account's profile: `display_name` (max 32 characters), `bio` (max 8000), `about_me` (max 190), `pronouns` (free text, max 40 characters; `""` clears it), `birthday_opt_in` (`true` lets spaces celebrate the account's birthday - the server keeps the announcement index itself), `block_bot_pms` (`true` stops bots from starting PMs with the account - Settings > Privacy > Allow PMs from bots; private, returned only to the owner by `GET /users/@me` and in `READY`), `accent_color` (hex), `presence` (`{"status": "online" | "idle" | "dnd" | "invisible", "custom_status": "…"}` - `activities` is not set here but over the gateway). Avatar and banner are uploaded with `POST /users/@me/avatar` and `/users/@me/banner` (multipart `file`); `PATCH` only clears them (`"avatar": ""`, `"banner": ""`), after which the account shows its [default avatar](#default-avatars). The date of birth itself cannot be changed over the API. The email address is not changed here; see [Email address](#email-address-session-only).
 
 ### Bio formatting
 
@@ -485,7 +485,7 @@ Any room the account can see, space rooms included - a space room is listed only
 
 ### `POST` /rooms
 
-Open a PM: `{"recipient_id": "…"}` (or `recipient_handle: "name"`), or a group: `{"name", "recipient_ids": [...]}`. Returns the room. PMs are end-to-end encrypted by default, so a bot can open one but cannot read it until the person turns encryption off for that PM.
+Open a PM: `{"recipient_id": "…"}` (or `recipient_handle: "name"`), or a group: `{"name", "recipient_ids": [...]}`. Returns the room. PMs between people are end-to-end encrypted; a PM with a bot is plaintext (`e2ee_enabled: false`), a bot may start one only with someone who shares a space with it and allows PMs from bots, and bots are never in group PMs - see [Bots › Private messages](/docs/bots/#private-messages). A refusal is `403` with the reason.
 
 A PM whose other account was [deleted](#deleted-accounts) keeps both participants - the other one as the `deleted` placeholder - so it never turns into a one-person room. It is read-only: messages answer `403` with `"code": "recipient_deleted"`.
 

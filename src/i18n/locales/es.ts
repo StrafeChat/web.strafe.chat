@@ -224,6 +224,7 @@ export default {
     notFound: 'Conversación no encontrada.',
     replyFallback: 'mensaje',
     e2eeBadge: 'Cifrado de extremo a extremo',
+    plainBadge: "Sin cifrado de extremo a extremo",
     privateBadge: 'Privado: no todos pueden ver esto',
     pinned: 'Mensajes fijados',
     noPinned: 'Aún no hay mensajes fijados',
@@ -498,6 +499,7 @@ export default {
   intro: {
     pmEncrypted: 'Los mensajes están cifrados de extremo a extremo. Nadie fuera de esta conversación, ni siquiera Strafe, puede leerlos.',
     pmOfficial: 'Esta es la cuenta oficial de esta instancia. Envía resultados de moderación y otros avisos. No puedes responder aquí.',
+    pmBot: "Esto es un bot. Los MP con bots no están cifrados de extremo a extremo: el desarrollador del bot y esta instancia pueden leerlos.",
     notesTitle: 'Notas privadas',
     notesBody: 'Tus notas privadas. Solo tú puedes verlas.',
     groupTitle: 'Conversación de grupo',
@@ -2854,7 +2856,7 @@ export default {
       activity: { title: 'Actividad', description: 'Comparte el juego al que juegas con tus amigos y tus espacios.' },
       privacy: {
         title: 'Privacidad',
-        description: 'Si los puentes copian tus mensajes a otras plataformas.',
+        description: "Quién puede enviarte MP y si los puentes copian tus mensajes a otras plataformas.",
       },
     },
     activity: {
@@ -3748,6 +3750,13 @@ export default {
     e2eeWarningAlso_other: 'También desactiva los {{count}} puentes de aquí, que quedan en pausa si se vuelve a desactivar el cifrado.',
   },
   privacy: {
+    botPMs: {
+      title: "Mensajes privados",
+      allow: "Permitir MP de bots",
+      allowOn: "Activado: los bots de tus espacios pueden iniciar un MP contigo, por ejemplo para responder a un comando.",
+      allowOff: "Desactivado: un bot solo puede responder en un MP que hayas iniciado tú.",
+      note: "Los MP con bots no están cifrados de extremo a extremo: el desarrollador del bot y esta instancia pueden leerlos. Los MP entre personas siempre lo están.",
+    },
     bridges: {
       title: 'Puentes',
       intro: 'Algunas salas tienen puente con otras plataformas, como Discord o Matrix: un bot copia allí sus mensajes, donde se aplican las normas de esa plataforma.',

@@ -254,13 +254,25 @@ A role at or above the bot's highest role is refused with `403` and `{"error": "
 
 ## Encryption and what a bot can see
 
-Strafe is end-to-end encrypted where it matters: **private messages are E2EE by default**, and any space text room can be switched to E2EE by its admins. Encryption is done by the members' devices; the server - and therefore a bot - only ever sees ciphertext there.
+Strafe is end-to-end encrypted where it matters: **private messages between people are E2EE by default**, and any space text room can be switched to E2EE by its admins. Encryption is done by the members' devices; the server - and therefore a bot - only ever sees ciphertext there.
 
 - In an encrypted room, `MESSAGE_CREATE` arrives with `ciphertext` and no `plaintext`, and `POST /rooms/:id/messages` requires `ciphertext` (which a bot has no keys to produce). Practically: **bots work in plain rooms only.** Embeds are refused there outright, since the server would be writing readable text into a room it must not read.
 - `GET /rooms/:id` and every room in `READY` carry `e2ee_enabled`. Check it before posting.
-- A person can message a bot privately only by turning encryption off for that PM.
+- **PMs with a bot are plaintext**, as on Discord, so a bot can read and answer them - see [Private messages](#private-messages). Group PMs stay encrypted and never have a bot in them.
 
 This is by design, not a gap to work around: a room that promises end-to-end encryption must not have a server-side reader in it.
+
+## Private messages
+
+A bot can PM people, the way a Discord bot DMs a user: open the PM with `POST /rooms` and `{"recipient_id": "…"}`, then post in it like any room. A PM with a bot is **not end-to-end encrypted** (`e2ee_enabled: false`): a bot holds no keys for text, so an encrypted one could never be answered. People see a **BOT** tag, an unlocked badge and a line saying so; their PMs with each other stay encrypted. A PM with a bot that was opened before this is switched to plaintext the next time either side opens it (`ROOM_UPDATE`); its older messages stay encrypted.
+
+A bot may **start** a PM only with someone who:
+
+- shares a space with it (on an instance with open PMs too - a bot never reaches strangers),
+- has not turned off **Allow PMs from bots** in Settings > Privacy, and
+- has no block between them, and is on the bot's own instance.
+
+Otherwise `POST /rooms` answers `403` with the reason: `you can only message friends and people you share a space with`, `this user does not accept messages from bots`, `bots can only message people on their own instance`, or `bots cannot message other bots`. Anyone can open a PM with a bot by the usual rules, and the bot can always answer in a PM that already exists. Bots are never in group PMs: creating one with a bot, or adding a bot, is `403` `bots cannot be in group PMs`. Opening PMs is limited to 10 a minute.
 
 ## Presence and rate limits
 

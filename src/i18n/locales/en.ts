@@ -219,6 +219,7 @@ export default {
     notFound: 'Conversation not found.',
     replyFallback: 'message',
     e2eeBadge: 'End-to-end encrypted',
+    plainBadge: "Not end-to-end encrypted",
     privateBadge: 'Private - not everyone can see this',
     pinned: 'Pinned messages',
     noPinned: 'No pinned messages yet',
@@ -486,6 +487,7 @@ export default {
   intro: {
     pmEncrypted: 'Messages are end-to-end encrypted. No one outside of this conversation, not even Strafe, can read your messages.',
     pmOfficial: "This is the instance's official account. It sends moderation outcomes and other notices. You can't reply here.",
+    pmBot: "This is a bot. PMs with bots aren't end-to-end encrypted: the bot's developer and this instance can read them.",
     notesTitle: 'Private Notes',
     notesBody: 'Your private notes. Only you can see these.',
     groupTitle: 'Group conversation',
@@ -2811,7 +2813,7 @@ export default {
       activity: { title: 'Activity', description: "Share the game you're playing with your friends and spaces." },
       privacy: {
         title: 'Privacy',
-        description: 'Whether bridges copy your messages to other platforms.',
+        description: "Who can PM you, and whether bridges copy your messages to other platforms.",
       },
     },
     activity: {
@@ -3700,6 +3702,13 @@ export default {
     e2eeWarningAlso_other: 'It also turns off the {{count}} bridges here, which stay paused if encryption is turned off again.',
   },
   privacy: {
+    botPMs: {
+      title: "Private messages",
+      allow: "Allow PMs from bots",
+      allowOn: "On: bots in your spaces can start a PM with you, for example to answer a command.",
+      allowOff: "Off: a bot can only reply in a PM you started yourself.",
+      note: "PMs with bots are not end-to-end encrypted: the bot's developer and this instance can read them. PMs between people always are.",
+    },
     bridges: {
       title: 'Bridges',
       intro: 'Some rooms are bridged to other platforms, like Discord or Matrix: a bot copies their messages there, where that platform\'s own rules apply.',

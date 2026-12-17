@@ -29,6 +29,8 @@ export interface RoomHeaderProps {
   pmOtherUserId: string | undefined;
   /** Show the end-to-end-encrypted badge next to the name. */
   e2ee?: boolean;
+  /** A PM that is not end-to-end encrypted (with a bot): an unlocked badge says so. */
+  plaintextPM?: boolean;
   /** More badges after the name (a space room's "Bridged: Discord"). */
   badges?: JSX.Element;
   isGroup: boolean;
@@ -167,6 +169,9 @@ const PhoneRoomHeader: Component<RoomHeaderProps> = (props) => {
             <Show when={props.e2ee}>
               <Icon class="fa-solid fa-lock shrink-0 text-[10px] text-primary" aria-label={t('room.e2eeBadge')} />
             </Show>
+            <Show when={props.plaintextPM}>
+              <Icon class="fa-solid fa-lock-open shrink-0 text-[10px] text-muted-foreground" aria-label={t('room.plainBadge')} />
+            </Show>
             <Show when={props.muted}>
               <Icon class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground" aria-label={t('room.notify.muted')} />
             </Show>
@@ -261,6 +266,13 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => (
             aria-label={t('room.e2eeBadge')}
           >
             <Icon class="fa-solid fa-lock text-[10px]" aria-hidden="true" />
+          </span>
+        </Tooltip>
+      </Show>
+      <Show when={props.plaintextPM}>
+        <Tooltip label={t('room.plainBadge')} inline side="top">
+          <span class={`${appHeaderIndicator} cursor-default !px-1`} aria-label={t('room.plainBadge')}>
+            <Icon class="fa-solid fa-lock-open text-[10px]" aria-hidden="true" />
           </span>
         </Tooltip>
       </Show>

@@ -1,6 +1,7 @@
 import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { OfficialTag } from '../OfficialTag';
+import { BotTag } from '../BotTag';
 import { Show } from 'solid-js';
 import type { RoomParticipant } from '../../api/rooms';
 import { PresenceBadge } from '../PresenceDot';
@@ -42,10 +43,17 @@ export const MessageListIntro: Component<MessageListIntroProps> = (props) => (
             </div>
             <p class="text-base" dir="ltr">
               <span class="font-semibold text-foreground">{username()}</span>
+              <BotTag bot={other().bot} size="sm" />
               <OfficialTag system={other().system} size="sm" />
             </p>
             <p class="text-xs text-muted-foreground/90 mt-3 max-w-[280px]">
-              {other().deleted ? t('room.recipientDeleted') : other().system ? t('intro.pmOfficial') : t('intro.pmEncrypted')}
+              {other().deleted
+                ? t('room.recipientDeleted')
+                : other().system
+                  ? t('intro.pmOfficial')
+                  : other().bot
+                    ? t('intro.pmBot')
+                    : t('intro.pmEncrypted')}
             </p>
           </div>
         );

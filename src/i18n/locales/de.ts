@@ -219,6 +219,7 @@ export default {
     notFound: 'Unterhaltung nicht gefunden.',
     replyFallback: 'Nachricht',
     e2eeBadge: 'Ende-zu-Ende-verschlüsselt',
+    plainBadge: "Nicht Ende-zu-Ende-verschlüsselt",
     privateBadge: 'Privat - nicht jeder kann das sehen',
     pinned: 'Angeheftete Nachrichten',
     noPinned: 'Noch keine angehefteten Nachrichten',
@@ -486,6 +487,7 @@ export default {
   intro: {
     pmEncrypted: 'Nachrichten sind Ende-zu-Ende-verschlüsselt. Niemand außerhalb dieser Unterhaltung, nicht einmal Strafe, kann sie lesen.',
     pmOfficial: 'Dies ist das offizielle Konto dieser Instanz. Es sendet Moderationsergebnisse und andere Hinweise. Du kannst hier nicht antworten.',
+    pmBot: "Das ist ein Bot. PNs mit Bots sind nicht Ende-zu-Ende-verschlüsselt: Die Entwickler des Bots und diese Instanz können sie lesen.",
     notesTitle: 'Private Notizen',
     notesBody: 'Deine privaten Notizen. Nur du kannst sie sehen.',
     groupTitle: 'Gruppenunterhaltung',
@@ -2810,7 +2812,7 @@ export default {
       activity: { title: 'Aktivität', description: 'Zeige deinen Freunden und Spaces, was du gerade spielst.' },
       privacy: {
         title: 'Privatsphäre',
-        description: 'Ob Brücken deine Nachrichten auf andere Plattformen kopieren.',
+        description: "Wer dir PNs schicken darf und ob Brücken deine Nachrichten auf andere Plattformen kopieren.",
       },
     },
     activity: {
@@ -3699,6 +3701,13 @@ export default {
     e2eeWarningAlso_other: 'Außerdem schaltet es {{count}} Brücken hier aus, die pausiert bleiben, wenn die Verschlüsselung wieder ausgeschaltet wird.',
   },
   privacy: {
+    botPMs: {
+      title: "Private Nachrichten",
+      allow: "PNs von Bots erlauben",
+      allowOn: "An: Bots in deinen Spaces können eine PN mit dir beginnen, zum Beispiel als Antwort auf einen Befehl.",
+      allowOff: "Aus: Ein Bot kann nur in einer PN antworten, die du selbst begonnen hast.",
+      note: "PNs mit Bots sind nicht Ende-zu-Ende-verschlüsselt: Die Entwickler des Bots und diese Instanz können sie lesen. PNs zwischen Menschen sind es immer.",
+    },
     bridges: {
       title: 'Brücken',
       intro: 'Manche Räume sind mit anderen Plattformen wie Discord oder Matrix verbrückt: Ein Bot kopiert ihre Nachrichten dorthin, wo die Regeln dieser Plattform gelten.',

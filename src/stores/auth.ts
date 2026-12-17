@@ -53,6 +53,8 @@ export interface AuthState {
     /** Account default for bridges: `deny` = don't copy my messages to other platforms
      * (a space's own setting can still say otherwise). Absent = leave it to each space. */
     bridge_consent?: 'allow' | 'deny';
+    /** "Allow PMs from bots" turned off: bots cannot start a PM with this account. */
+    block_bot_pms?: boolean;
   } | null;
   token: string | null;
   sessionId: string | null;
@@ -184,6 +186,7 @@ export function hydrateFromReady(payload: {
     verified_email?: boolean;
     created_at?: string;
     bridge_consent?: 'allow' | 'deny' | null;
+    block_bot_pms?: boolean;
     presence?: { status: string; custom_status?: string; activities?: unknown };
   };
   session_id?: string;
@@ -223,6 +226,7 @@ function applyReady(payload: Parameters<typeof hydrateFromReady>[0]) {
       ...(payload.user.bridge_consent === 'deny' || payload.user.bridge_consent === 'allow'
         ? { bridge_consent: payload.user.bridge_consent }
         : {}),
+      ...(payload.user.block_bot_pms === true ? { block_bot_pms: true } : {}),
     };
     setAuth('user', user);
     if (payload.user.presence?.status) {

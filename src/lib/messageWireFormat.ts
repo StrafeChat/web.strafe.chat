@@ -17,8 +17,17 @@ import { spaceMemberUserIds } from '../lib/e2ee/spaceMembers';
 import { isEncryptedAttachmentMeta, viewFromEncryptedMeta, type AttachmentView } from '../lib/attachments/types';
 import { forwardFromContent, forwardFromServer, type ForwardView } from './forwardMessages';
 import { rooms } from '../stores/rooms';
+import { auth } from '../stores/auth';
 import { spaces } from '../stores/spaces';
 import { spaceMembers } from '../stores/spaceMembers';
+
+/** A 1:1 PM whose other side can hold no keys - the official account or a bot - and which
+ * is therefore plaintext (see roomE2EEOff). Ignores the current user's own entry. */
+export function pmWithKeylessAccount(room: Pick<Room, 'type' | 'participants'>): boolean {
+  if (room.type !== 1) return false;
+  const me = auth.user?.id;
+  return (room.participants ?? []).some((p) => p.id !== me && (p.system === true || p.bot === true));
+}
 
 /** Mirrors equinox's messages.Service.roomE2EEOff: group PMs default to E2EE on (must be
  * explicitly disabled), space channels default to E2EE off (must be explicitly enabled).
@@ -27,14 +36,15 @@ import { spaceMembers } from '../stores/spaceMembers';
 export function roomE2EEOff(room: Room, isGroupRoom: boolean, isSpaceTextRoom: boolean): boolean {
   if (isGroupRoom) return room.e2ee_enabled === false;
   if (isSpaceTextRoom) return room.e2ee_enabled !== true;
-  // A 1:1 PM is encrypted for life. The one plaintext PM is the instance's official
-  // account's, which has no encryption keys and which the server marks e2ee_enabled=false -
-  // and so could a compromised server mark any PM, so the flag alone is not believed. Only
-  // when the other side is the instance account does a PM go out in the clear; any other PM
-  // flagged plain is still encrypted here, and a server that then refuses the ciphertext
-  // produces a failed send rather than a silent downgrade.
+  // A 1:1 PM is encrypted for life, except with an account that has no keys to read it: the
+  // instance's official account, or a bot (bots are never given text-room keys). The server
+  // marks those e2ee_enabled=false - and so could a compromised server mark any PM, so the
+  // flag alone is not believed: a PM goes out in the clear only when the other side is
+  // also the official account or a bot, which the PM shows (BOT tag, "not encrypted"
+  // badge and intro). Any other PM flagged plain is still encrypted here, and a server that
+  // then refuses the ciphertext produces a failed send rather than a silent downgrade.
   if (room.e2ee_enabled !== false) return false;
-  return (room.participants ?? []).some((p) => p.system === true);
+  return pmWithKeylessAccount(room);
 }
 
 /** Every user whose devices should receive this room's Megolm session key. Always

@@ -32,6 +32,8 @@ export interface MeResponse {
   /** The account default for bridges (spec 5.9): `deny` = don't copy my messages to other
    * platforms unless a space's own setting says otherwise; null/absent = leave it to spaces. */
   bridge_consent?: 'allow' | 'deny' | null;
+  /** "Allow PMs from bots" turned off (private: only ever sent to the owner). */
+  block_bot_pms?: boolean;
   presence?: unknown;
 }
 
@@ -47,6 +49,8 @@ export interface PatchMeInput {
   pronouns?: string;
   /** Opt in (or out) of birthday announcements. The server keeps the index itself. */
   birthday_opt_in?: boolean;
+  /** True stops bots from starting PMs with this account (Settings > Privacy). */
+  block_bot_pms?: boolean;
   avatar?: string;
   banner?: string;
   accent_color?: string;
@@ -173,6 +177,7 @@ export function toAuthUser(
   verified_email?: boolean;
   created_at?: string;
   bridge_consent?: 'allow' | 'deny';
+  block_bot_pms?: boolean;
 } {
   return {
     id: me.id,
@@ -190,6 +195,7 @@ export function toAuthUser(
     ...(typeof me.verified_email === 'boolean' ? { verified_email: me.verified_email } : {}),
     ...(typeof me.created_at === 'string' ? { created_at: me.created_at } : {}),
     ...(me.bridge_consent === 'deny' || me.bridge_consent === 'allow' ? { bridge_consent: me.bridge_consent } : {}),
+    ...(me.block_bot_pms === true ? { block_bot_pms: true } : {}),
   };
 }
 
