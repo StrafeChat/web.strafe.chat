@@ -1,7 +1,7 @@
 import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
-import { instance } from '../stores/instance';
+import { profileDomain } from '../stores/instance';
 import { spaces } from '../stores/spaces';
 import { formatLongDate } from '../lib/utils/datetime';
 import { appSectionLabel } from '../theme/appChrome';
@@ -39,7 +39,7 @@ export const ProfileMemberSince: Component<{
   class?: string;
 }> = (props) => {
   const created = () => accountCreatedAt(props.originId || props.userId);
-  const where = () => props.homeDomain || instance.domain || 'Strafe';
+  const where = () => profileDomain(props.homeDomain) || 'Strafe';
   const space = () => (props.spaceId ? spaces.spaces.find((x) => x.id === props.spaceId) : undefined);
   return (
     <Show when={created() || props.joinedSpaceLabel}>

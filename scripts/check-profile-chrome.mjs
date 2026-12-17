@@ -24,9 +24,24 @@ try {
     return route.fulfill({ json: data });
   });
   await page.goto(new URL('scripts/fixtures/profile-bios.html?mode=chrome', server.resolvedUrls.local[0]).href);
+  await page.evaluate(async () => {
+    const { setInstance } = await import('/src/stores/instance.ts');
+    setInstance({ federationEnabled: true, domain: 'identity.example', publicDomain: 'chat.example' });
+  });
   await page.locator('#open-bot-profile').click();
   const modal = page.getByRole('dialog');
   await modal.getByText('Helper Support', { exact: true }).waitFor();
+  await modal.getByText('@chat.example', { exact: true }).waitFor();
+  assert.deepEqual(await page.evaluate(async () => {
+    const { profileDomain, setInstance } = await import('/src/stores/instance.ts');
+    const { localServer } = await import('/src/stores/federationIds.ts');
+    const { publicWebDomain } = await import('/src/lib/instanceDomain.ts');
+    const result = [profileDomain(), profileDomain('identity.example'), profileDomain('remote.example'), localServer(), publicWebDomain('https://chat.example/path'), publicWebDomain('javascript:alert(1)')];
+    setInstance('publicDomain', '');
+    result.push(profileDomain());
+    setInstance('publicDomain', 'chat.example');
+    return result;
+  }), ['chat.example', 'chat.example', 'remote.example', 'identity.example', 'chat.example', '', 'identity.example']);
 
   assert.equal(await modal.locator('[data-compact-invite] button').evaluate((el) => getComputedStyle(el).textAlign), 'center', 'Invite button labels stay centered independently of profile text alignment');
 

@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import { getInstanceCapabilities } from '../api/instance';
 import { disconnectStargate, onStargateEvent } from '../services/stargate/client';
 import { auth, logout, markVoluntarySignOut } from './auth';
+import { publicWebDomain } from '../lib/instanceDomain';
 import type { GifProviderId } from '../lib/gif/providers';
 
 /**
@@ -17,6 +18,8 @@ export interface InstanceState {
   federationEnabled: boolean;
   /** This instance's federation domain ('' when federation is off). */
   domain: string;
+  /** Public web hostname for local profile labels; never an encryption identity. */
+  publicDomain: string;
   /** Registration challenge, when the instance runs one. The site key is public by design.
    * `apiUrl` is set only for providers the browser contacts directly (Cap). */
   captcha: { enabled: boolean; provider: string; siteKey: string; apiUrl: string };
@@ -52,6 +55,7 @@ export const [instance, setInstance] = createStore<InstanceState>({
   version: '',
   federationEnabled: false,
   domain: '',
+  publicDomain: '',
   captcha: { enabled: false, provider: '', siteKey: '', apiUrl: '' },
   voiceEnabled: false,
   inviteOnly: false,
@@ -66,6 +70,7 @@ export const [instance, setInstance] = createStore<InstanceState>({
 interface IndexResponse {
   strafe?: { version?: string };
   federation?: { enabled?: boolean; domain?: string };
+  services?: { web?: { url?: string } };
   features?: {
     captcha?: { enabled?: boolean; provider?: string; site_key?: string; api_url?: string };
     voice?: { enabled?: boolean };
@@ -114,6 +119,7 @@ export function resetInstanceInfo(): void {
     version: '',
     federationEnabled: false,
     domain: '',
+    publicDomain: '',
     captcha: { enabled: false, provider: '', siteKey: '', apiUrl: '' },
     voiceEnabled: false,
     inviteOnly: false,
@@ -144,6 +150,7 @@ export function loadInstanceInfo(): Promise<void> {
           version: res.strafe?.version ?? '',
           federationEnabled: res.federation?.enabled === true,
           domain: res.federation?.enabled ? (res.federation.domain ?? '') : '',
+          publicDomain: publicWebDomain(res.services?.web?.url),
           captcha: {
             // Only treat it as on when the widget can actually be rendered: hosted
             // providers need a site key, Cap needs a site key *and* the URL the browser
@@ -266,4 +273,10 @@ export async function signOutDeletedAccount(userId: string | undefined, reason: 
   markVoluntarySignOut();
   logout();
   window.location.assign(`/login?reason=${reason}`);
+}
+
+/** Domain shown on profiles. Remote identities always retain their actual home. */
+export function profileDomain(homeDomain?: string): string {
+  if (isRemoteUser({ home_domain: homeDomain })) return homeDomain!;
+  return instance.publicDomain || homeDomain || instance.domain;
 }

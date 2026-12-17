@@ -6,7 +6,7 @@ import { UserBadges } from './UserBadges';
 import { BotTag } from './BotTag';
 import { OfficialTag } from './OfficialTag';
 import { appNameTagLine } from '../theme/appChrome';
-import { instance, isRemoteUser } from '../stores/instance';
+import { profileDomain, isRemoteUser } from '../stores/instance';
 import { t } from '../i18n';
 
 /** How many badges draw before the rest fold into a `+N` chip. */
@@ -74,7 +74,7 @@ export const ProfileIdentity: Component<ProfileIdentityProps> = (props) => {
     if (remote()) return props.homeDomain ?? '';
     if (!props.alwaysShowDomain) return '';
     // A local account carries no home_domain; it belongs to this instance.
-    return props.homeDomain || instance.domain;
+    return profileDomain(props.homeDomain);
   };
   return (
     <div class="flex flex-col gap-1.5">
