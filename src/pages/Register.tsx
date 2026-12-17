@@ -1,5 +1,5 @@
 import { Icon } from '../components/ui/Icon';
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { useNavigate, useSearchParams, A } from '@solidjs/router';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -21,6 +21,8 @@ import { FormApiErrors } from '../components/auth/FormApiErrors';
 import { CaptchaWidget } from '../components/auth/CaptchaWidget';
 import { redirectQuery, safeRedirectPath } from '../components/auth/authRedirect';
 import { instance, loadInstanceInfo } from '../stores/instance';
+import { instanceConfigured } from '../lib/runtimeConfig';
+import { chosenInstance } from '../lib/instanceChoice';
 import { isDesktop } from '../desktop/env';
 import { getDesktopInstance } from '../desktop/instanceOverride';
 import { InstancePicker } from '../components/desktop/InstancePicker';
@@ -52,7 +54,7 @@ export default function Register() {
   const navigate = useNavigate();
   // ?redirect=<path> from the sign-in page, handed back to it so the person still lands where
   // they were going (an invite, the OAuth consent page) once the new account signs in.
-  const [params] = useSearchParams<{ redirect?: string }>();
+  const [params] = useSearchParams<{ redirect?: string; instance?: string }>();
   const loginHref = (extra?: string) => {
     const q = [extra, redirectQuery(safeRedirectPath(params.redirect))].filter(Boolean).join('&');
     return q ? `/login?${q}` : '/login';
@@ -113,15 +115,28 @@ export default function Register() {
   }
   onCleanup(() => clearTimeout(inviteCheckTimer));
 
-  // The desktop app asks which instance first (InstancePicker); see Login.
-  const [instanceReady, setInstanceReady] = createSignal(!isDesktop() || !!getDesktopInstance());
-  onMount(() => {
-    if (!instanceReady()) return;
+  // The desktop app, and a browser build on a static host (see Login), ask which instance
+  // first (InstancePicker).
+  const needsInstance = !isDesktop() && !instanceConfigured();
+  const [instanceReady, setInstanceReady] = createSignal(
+    isDesktop() ? !!getDesktopInstance() : instanceConfigured() || !!chosenInstance(),
+  );
+  let instanceAsked = false;
+  const askInstance = () => {
+    if (instanceAsked || !instanceReady()) return;
+    instanceAsked = true;
     // An SSO-only instance creates accounts through its identity provider: the sign-in
     // page's button does both.
     void loadInstanceInfo().then(() => {
       if (instance.sso.mode === 'required') navigate(loginHref(), { replace: true });
     });
+  };
+  onMount(askInstance);
+  // A build on a static host only learns its instance when the picker answers, after the
+  // page is up.
+  createEffect(() => {
+    instanceReady();
+    askInstance();
   });
 
   function clearStep1Errors() {
@@ -257,8 +272,13 @@ export default function Register() {
           <Show when={step() === 1}>
             <form onSubmit={handleStep1Next}>
               <CardContent class={authCardContentClass}>
-                <Show when={isDesktop()}>
-                  <InstancePicker disabled={loading()} onReady={setInstanceReady} />
+                <Show when={isDesktop() || needsInstance}>
+                  <InstancePicker
+                    variant={isDesktop() ? 'desktop' : 'web'}
+                    initialDomain={params.instance}
+                    disabled={loading()}
+                    onReady={setInstanceReady}
+                  />
                 </Show>
                 <Input
                   type="email"

@@ -49,6 +49,17 @@ so nothing secret goes there.
 The image also serves the developer documentation (bots, OAuth2, the gateway, the REST API)
 at `/docs/`, built from [`docs/pages`](docs/pages).
 
+### Any other host
+
+The same build can be served from any static host (Vercel, Netlify, Cloudflare Pages, a
+bucket). Nothing needs configuring at build time: if the host proxies the instance's
+standard paths (`/api`, `/gateway`, `/cdn`) it is picked up automatically, and otherwise
+the sign-in page asks which instance the account lives on (or takes
+`?instance=chat.example.com` in the URL) and remembers it for that host. The instance's
+operator lists the host's origin in `EXTRA_WEB_ORIGINS` so the API and gateway accept its
+requests - see [StrafeChat/deploy](https://github.com/StrafeChat/deploy)'s README. Passkeys
+and SSO only work on the instance's own domain.
+
 ## Layout
 
 | Path | What |

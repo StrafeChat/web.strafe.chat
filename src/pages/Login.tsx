@@ -1,5 +1,5 @@
 import { Icon } from '../components/ui/Icon';
-import { createSignal, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, onMount, Show } from 'solid-js';
 import { linkSsoWithTicket } from '../api/sso';
 import {
   beginBrowserSsoLogin,
@@ -37,6 +37,8 @@ import {
   authPageOuter,
 } from '../components/auth/authLayout';
 import { instance, loadInstanceInfo } from '../stores/instance';
+import { instanceConfigured } from '../lib/runtimeConfig';
+import { chosenInstance } from '../lib/instanceChoice';
 import { AuthBrandMark } from '../components/auth/AuthBrandMark';
 import { FormApiErrors } from '../components/auth/FormApiErrors';
 import { AuthLanguageSwitcher, useReactiveTranslate } from '../i18n';
@@ -54,7 +56,9 @@ export default function Login() {
   // it is a one-line explanation, not state.
   // ?redirect=<path>: where the person was going when a page sent them here to sign in (an
   // invite, the OAuth consent page). Same-site paths only; see safeRedirectPath.
-  const [params] = useSearchParams<{ reason?: string; redirect?: string }>();
+  // ?instance=<host>: which instance to connect to, for a link to a client hosted somewhere
+  // that is not an instance (see InstancePicker).
+  const [params] = useSearchParams<{ reason?: string; redirect?: string; instance?: string }>();
   const redirectTo = () => safeRedirectPath(params.redirect);
   const withRedirect = (path: string) => {
     const q = redirectQuery(redirectTo());
@@ -75,9 +79,13 @@ export default function Login() {
   const [errorLines, setErrorLines] = createSignal<string[]>([]);
   const [loading, setLoading] = createSignal(false);
 
-  // The desktop app has to be told which instance first (InstancePicker); until one has
-  // answered there is nowhere to send a password. A browser was served by its instance.
-  const [instanceReady, setInstanceReady] = createSignal(!isDesktop() || !!getDesktopInstance());
+  // The desktop app, and a browser build dropped on a static host that is not proxying an
+  // instance, have to be told which instance first (InstancePicker); until one has answered
+  // there is nowhere to send a password. A browser served by its instance already knows.
+  const needsInstance = !isDesktop() && !instanceConfigured();
+  const [instanceReady, setInstanceReady] = createSignal(
+    isDesktop() ? !!getDesktopInstance() : instanceConfigured() || !!chosenInstance(),
+  );
   // Passkeys need the instance's domain as the page origin, which the desktop app's webview
   // is not: when the account has one, only the other factors are offered there.
   const [passkeyHidden, setPasskeyHidden] = createSignal(false);
@@ -97,9 +105,22 @@ export default function Login() {
   const [handoffRedirect, setHandoffRedirect] = createSignal<string | null>(null);
   const landing = () => handoffRedirect() ?? redirectTo();
 
-  // Whether this instance can send email decides if "forgot your password?" exists.
+  // A hand-off from the provider, or an SSO round trip's redirect, is read once when the page
+  // comes up and kept across the instance picker below.
+  const handoff = ssoHandoff();
+  let instanceAsked = false;
+  const askInstance = () => {
+    if (instanceAsked || !instanceReady()) return;
+    instanceAsked = true;
+    void loadInstanceInfo().then(() => {
+      // An SSO-only instance sends the person to the provider by itself - in a browser, once
+      // per tab, and not when something here needs them first (a hand-off, a ban notice).
+      if (ssoMode() === 'required' && !isDesktop() && !handoff && !arrivalNotice() && claimSsoAutostart()) {
+        void startSso();
+      }
+    });
+  };
   onMount(() => {
-    const handoff = ssoHandoff();
     if (handoff) {
       setSsoHandoff(null);
       setHandoffRedirect(handoff.redirect);
@@ -110,14 +131,13 @@ export default function Login() {
         setEmail(handoff.email);
       }
     }
-    if (!instanceReady()) return;
-    void loadInstanceInfo().then(() => {
-      // An SSO-only instance sends the person to the provider by itself - in a browser, once
-      // per tab, and not when something here needs them first (a hand-off, a ban notice).
-      if (ssoMode() === 'required' && !isDesktop() && !handoff && !arrivalNotice() && claimSsoAutostart()) {
-        void startSso();
-      }
-    });
+    askInstance();
+  });
+  // A build on a static host only learns its instance when the picker answers, after the
+  // page is up.
+  createEffect(() => {
+    instanceReady();
+    askInstance();
   });
 
   async function startSso() {
@@ -375,8 +395,13 @@ export default function Login() {
                         {arrivalNotice()}
                       </p>
                     </Show>
-                    <Show when={isDesktop()}>
-                      <InstancePicker disabled={loading()} onReady={setInstanceReady} />
+                    <Show when={isDesktop() || needsInstance}>
+                      <InstancePicker
+                        variant={isDesktop() ? 'desktop' : 'web'}
+                        initialDomain={params.instance}
+                        disabled={loading()}
+                        onReady={setInstanceReady}
+                      />
                     </Show>
                     <Show when={linkTicket()}>
                       <p role="status" class="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm text-foreground">

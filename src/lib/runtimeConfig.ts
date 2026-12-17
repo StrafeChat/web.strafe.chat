@@ -2,11 +2,15 @@
  * Where the backends live. Resolved in order:
  *   1. window.__STRAFE_CONFIG__ - written into /config.js at container start
  *      (deploy/ docker image), so one build serves any domain;
- *   2. Vite env (VITE_API_URL / VITE_STARGATE_URL / VITE_CDN_URL) - local development;
- *   3. localhost defaults.
+ *   2. the desktop app's instance, or - in a browser build served by something that is not
+ *      a Strafe instance - the one chosen on the sign-in page (lib/instanceChoice);
+ *   3. Vite env (VITE_API_URL / VITE_STARGATE_URL / VITE_CDN_URL) - local development;
+ *   4. the page's own origin at /api (the standard deployment layout, so a static host that
+ *      proxies /api to an instance needs no configuration), else localhost:4000.
  */
 import { isDesktop } from '../desktop/env';
 import { getDesktopInstance } from '../desktop/instanceOverride';
+import { chosenInstance } from './instanceChoice';
 
 export interface RuntimeConfig {
   apiUrl?: string;
@@ -39,6 +43,20 @@ function runtime(): RuntimeConfig {
         ...(inst.cdnUrl ? { cdnUrl: inst.cdnUrl } : {}),
       };
     }
+  } else if (!deployed.apiUrl && !import.meta.env.VITE_API_URL) {
+    // A browser build with no config.js was dropped on a host that is not a Strafe
+    // instance (a static host): the instance picked on the sign-in page stands in for it.
+    // A config.js or build-time API still wins - that is the operator saying where the
+    // page belongs.
+    const inst = chosenInstance();
+    if (inst) {
+      return {
+        ...deployed,
+        apiUrl: inst.apiUrl,
+        stargateUrl: inst.stargateUrl,
+        ...(inst.cdnUrl ? { cdnUrl: inst.cdnUrl } : {}),
+      };
+    }
   }
   return deployed;
 }
@@ -47,11 +65,39 @@ function trimSlash(s: string): string {
   return s.replace(/\/+$/, '');
 }
 
+/**
+ * Where an unconfigured browser build looks: its own origin at /api, the layout every
+ * deployed instance serves (deploy/Caddyfile: /api beside the client). A static host that
+ * proxies /api, /gateway and /api's CDN therefore works with no configuration at all.
+ * Local development keeps the :4000 default, and the desktop/mobile shells keep it too -
+ * they name their instance themselves.
+ */
+function defaultApiUrl(): string {
+  if (!isDesktop() && typeof window !== 'undefined') {
+    const { protocol, hostname, origin } = window.location;
+    const loopback = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname === '[::1]';
+    if ((protocol === 'http:' || protocol === 'https:') && !loopback) return `${origin}/api`;
+  }
+  return 'http://localhost:4000';
+}
+
 export function apiUrl(): string {
   const fromRuntime = runtime().apiUrl;
   if (fromRuntime) return trimSlash(fromRuntime);
   const fromEnv = import.meta.env.VITE_API_URL as string | undefined;
-  return trimSlash(fromEnv || 'http://localhost:4000');
+  return trimSlash(fromEnv || defaultApiUrl());
+}
+
+/**
+ * Whether the deployment told this build which instance it belongs to: a config.js written
+ * by the image that served the page, or a build-time API URL. False in a browser build
+ * dropped on a static host that is not proxying an instance, in which case the sign-in page
+ * asks which one the account lives on (and keeps showing the field, so the choice can be
+ * changed) - see lib/instanceChoice.
+ */
+export function instanceConfigured(): boolean {
+  const deployed = typeof window !== 'undefined' ? window.__STRAFE_CONFIG__?.apiUrl : undefined;
+  return !!deployed || !!import.meta.env.VITE_API_URL;
 }
 
 export function stargateUrl(): string {
@@ -120,19 +166,22 @@ export function webOriginForApi(api: string, fallback: string): string {
 /**
  * The origin for links meant to leave the app - invites, room links, bot install links, the
  * developer docs - so they open for whoever receives them. In a browser that is the page's
- * own origin, the instance that served it. The desktop app's page is tauri://localhost (or
+ * own origin, the instance that served it - or, for a build on a static host that was
+ * pointed at an instance on the sign-in page, that instance's web client, since the static
+ * page is not the instance. The desktop app's page is tauri://localhost (or
  * http://tauri.localhost), which opens nothing anywhere else, so there it is the web client
  * of the instance in use. Navigation inside the app keeps `window.location.origin`.
  */
 export function publicWebOrigin(): string {
   if (typeof window === 'undefined') return '';
-  if (isDesktop()) {
-    const inst = getDesktopInstance();
-    if (inst) {
-      if (typeof inst.webOrigin === 'string' && /^https?:\/\//i.test(inst.webOrigin)) return trimSlash(inst.webOrigin);
-      // Saved before the instance's web origin was recorded.
-      return webOriginForApi(inst.apiUrl, `https://${inst.domain}`);
-    }
+  // A deployment that named its own instance (config.js, build-time API) is served by it;
+  // a choice saved earlier on the same origin is from a static-host build and doesn't apply.
+  if (!isDesktop() && instanceConfigured()) return window.location.origin;
+  const inst = isDesktop() ? getDesktopInstance() : chosenInstance();
+  if (inst) {
+    if (typeof inst.webOrigin === 'string' && /^https?:\/\//i.test(inst.webOrigin)) return trimSlash(inst.webOrigin);
+    // Saved before the instance's web origin was recorded.
+    return webOriginForApi(inst.apiUrl, isDesktop() ? `https://${inst.domain}` : window.location.origin);
   }
   return window.location.origin;
 }
