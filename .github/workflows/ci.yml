@@ -19,6 +19,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run check:auth-redirect
       - run: npm run check:i18n
       - run: npm run check:perm-bits
       - run: npm run check:default-avatar

@@ -13,6 +13,8 @@ import { getDesktopInstance } from '../desktop/instanceOverride';
 import { chosenInstance } from './instanceChoice';
 
 export interface RuntimeConfig {
+  /** Signed-in home when the domain root serves a separate landing site. */
+  appHomePath?: string;
   apiUrl?: string;
   stargateUrl?: string;
   /** The instance's own object store / CDN (nebula). Serves avatars, emoji, attachments. */
@@ -186,3 +188,8 @@ export function publicWebOrigin(): string {
   return window.location.origin;
 }
 
+
+/** Optional deployment home; authRedirect validates it as a same-origin path. */
+export function appHomePath(): string {
+  return isDesktop() ? '/' : runtime().appHomePath || '/';
+}
