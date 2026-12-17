@@ -181,13 +181,8 @@ const FriendsPage: Component = () => {
   const [actionLoading, setActionLoading] = createSignal<string | null>(null);
   const [messageLoading, setMessageLoading] = createSignal<string | null>(null);
 
-  /** What to give other people: the username, with @domain when this instance federates. */
-  const myHandle = () => {
-    const u = auth.user;
-    if (!u) return '';
-    const base = formatHandle({ username: u.username });
-    return instance.federationEnabled && instance.domain ? `${base}@${instance.domain}` : base;
-  };
+  /** This field is the local username, not the account's federation address. */
+  const myHandle = () => auth.user?.username ?? '';
 
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
   function copyMyHandle() {
