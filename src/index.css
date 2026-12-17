@@ -707,16 +707,17 @@ html.desktop-electron .desktop-no-drag {
    wider than the badge all round, so its radius is 11.5%W + 4.25px. Chromium refuses a
    mixed calc() as a gradient's size, so the notch is a plain circle whose stops are measured
    along its ray instead: centre to the far corner is 1.2071W, and 11.5 / 1.2071 = 9.527%. */
+/* Only the first child is the avatar; sibling unread counts must stay unmasked. */
 .presence-host {
   position: relative;
   --presence-size: calc(15% + 5px);
 }
-.presence-host:has(> .presence-badge) > :not(.presence-badge) {
+.presence-host:has(> .presence-badge) > :first-child:not(.presence-badge) {
   --presence-at: 85.355%;
   -webkit-mask-image: radial-gradient(circle at var(--presence-at) 85.355%, transparent calc(9.527% + 4.25px), #000 calc(9.527% + 4.75px));
   mask-image: radial-gradient(circle at var(--presence-at) 85.355%, transparent calc(9.527% + 4.25px), #000 calc(9.527% + 4.75px));
 }
-:where([dir='rtl']) .presence-host:has(> .presence-badge) > :not(.presence-badge) {
+:where([dir='rtl']) .presence-host:has(> .presence-badge) > :first-child:not(.presence-badge) {
   --presence-at: 14.645%;
 }
 .presence-badge {

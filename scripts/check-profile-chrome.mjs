@@ -28,6 +28,8 @@ try {
   const modal = page.getByRole('dialog');
   await modal.getByText('Helper Support', { exact: true }).waitFor();
 
+  assert.equal(await modal.locator('[data-compact-invite] button').evaluate((el) => getComputedStyle(el).textAlign), 'center', 'Invite button labels stay centered independently of profile text alignment');
+
   const height = await modal.getByRole('heading', { name: 'Helper Support', exact: true }).evaluate((heading) => {
     let node = heading;
     while (node.parentElement && !node.classList.contains('border')) node = node.parentElement;
@@ -47,6 +49,7 @@ try {
   const radii = [];
   for (const corner of ['sharp', 'soft', 'round']) {
     await page.locator(`#corner-${corner}`).click();
+    await page.locator('#reaction-row button').first().evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
     const buttons = await page.locator('#reaction-row button').evaluateAll((buttons) => buttons.map((el) => getComputedStyle(el).borderTopLeftRadius));
     assert.equal(new Set(buttons).size, 1, 'Existing and add-reaction buttons share their corner style');
     radii.push(buttons[0]);
@@ -96,11 +99,34 @@ try {
     await page.locator('#open-bot-profile').click();
     await modal.getByRole('button', { name: 'Add to Space', exact: true }).waitFor();
     await page.waitForTimeout(250);
+    const labelAlignment = await modal.locator('[data-compact-invite] button').evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const text = document.createRange(); text.selectNodeContents(el);
+      const label = text.getBoundingClientRect();
+      return Math.abs((box.left + box.right) / 2 - (label.left + label.right) / 2);
+    });
+    assert(labelAlignment < 1, 'Compact invite text is horizontally centered');
     assert(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth), 'Bot actions and invite previews fit the profile');
     assert(await modal.locator('[data-compact-invite]').evaluate((el) => el.getBoundingClientRect().height <= 100), 'About Me invites stay small on phones and desktop');
     if (process.env.PROFILE_CHROME_SCREENSHOTS) await page.screenshot({ path: `${process.env.PROFILE_CHROME_SCREENSHOTS}/profile-chrome-${width}.png` });
     await page.keyboard.press('Escape');
   }
+  await page.goto(new URL('scripts/fixtures/profile-bios.html?mode=rail', server.resolvedUrls.local[0]).href);
+  for (const dir of ['ltr', 'rtl']) {
+    await page.evaluate((dir) => { document.documentElement.dir = dir; }, dir);
+    const pm = page.locator('a[href="/rooms/rail-1"]');
+    await pm.waitFor();
+    const masks = await pm.evaluate((el) => [...el.children].map((child) => ({ text: child.textContent, presence: child.classList.contains('presence-badge'), mask: getComputedStyle(child).maskImage })));
+    assert(masks[0].mask.includes('radial-gradient'), 'PM avatar keeps its presence notch');
+    const unread = masks.find((child) => child.text === '1');
+    assert.equal(unread?.mask, 'none', `${dir}: PM unread count must not receive the avatar cutout`);
+    const group = page.locator('a[href="/rooms/rail-2"]');
+    assert.equal(await group.locator('.presence-badge').count(), 0, 'Group PMs have no individual presence');
+    assert.equal(await group.locator('span').last().evaluate((el) => getComputedStyle(el).maskImage), 'none');
+    if (process.env.PROFILE_CHROME_SCREENSHOTS) await page.locator('aside').screenshot({ path: `${process.env.PROFILE_CHROME_SCREENSHOTS}/unread-rail-${dir}.png` });
+  }
+  await page.locator('#clear-rail').click();
+  assert.equal(await page.locator('a[href="/rooms/rail-1"]').count(), 0, 'Read PMs leave the unread rail');
   assert.deepEqual(errors, []);
   assert.deepEqual(failures, []);
   console.log('Profile chrome: compact About Me invites, bot install action, reaction corners and status shapes passed.');

@@ -38,7 +38,7 @@ export const Button: Component<ButtonProps> = (props) => {
     <button
       type="button"
       class={`
-        inline-flex items-center justify-center gap-2 rounded-lg font-medium
+        inline-flex items-center justify-center gap-2 rounded-lg text-center font-medium
         transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0
         active:scale-[0.99]
         disabled:pointer-events-none disabled:opacity-50 hover:cursor-pointer

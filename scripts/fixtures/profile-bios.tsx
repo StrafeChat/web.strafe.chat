@@ -3,6 +3,8 @@ import { render } from 'solid-js/web';
 import { createSignal, For, Match, Switch } from 'solid-js';
 import { TransProvider } from '@mbarzda/solid-i18next';
 import en from '../../src/i18n/locales/en';
+import { SpaceBar } from '../../src/components/layout/SpaceBar';
+import { setRooms } from '../../src/stores/rooms';
 import { setRelationships } from '../../src/stores/relationships';
 import { setSpaces } from '../../src/stores/spaces';
 import { initAppearance, setCorners, setEmojiProvider } from '../../src/stores/appearance';
@@ -32,6 +34,11 @@ setAuth('user', { id: '7', username: 'tester', display_name: 'Tester' });
 function Fixture() {
   const mode = new URLSearchParams(location.search).get('mode') ?? 'editor';
   const [bio, setBio] = createSignal('');
+  if (mode === 'rail') {
+    initAppearance();
+    setUserPresence('rail-person', { status: 'online' });
+    setRooms('rooms', [1, 2].map((type) => ({ id: `rail-${type}`, type, name: type === 2 ? 'Group' : undefined, recipients: ['7', 'rail-person'], participants: [{ id: 'rail-person', username: 'rail-person', display_name: 'Rail person' }], created_at: '', last_message_id: '200000000000000002', last_read_message_id: '200000000000000001' })));
+  }
   if (mode === 'chrome') {
     initAppearance();
     setAuth('token', 'fixture-only');
@@ -44,6 +51,7 @@ function Fixture() {
   let save: (() => void) | undefined;
   return <main class="min-h-screen bg-background p-4 text-foreground sm:p-8"><div class="mx-auto max-w-3xl space-y-4">
     <Switch>
+      <Match when={mode === 'rail'}><SpaceBar /><button id="clear-rail" onClick={() => setRooms('rooms', [])}>Clear unread</button></Match>
       <Match when={mode === 'editor'}>
         <ProfileBioEditor value={bio()} onValueChange={setBio} />
         <button id="open-profile" onClick={() => openUserProfileFullModal({ userId: '8', username: 'helper', displayName: 'Helper', bot: false, spaceId: 'test-space', spaceRoles: [{ id: 'role', name: 'Member role', color: 0 }], joinedAtLabel: 'January 1, 2026', bio: bio(), aboutMe: 'Profile summary', birthday: '01-01' })}>Open profile</button>
