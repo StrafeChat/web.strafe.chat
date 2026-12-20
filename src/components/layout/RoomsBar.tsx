@@ -10,7 +10,7 @@ import { CreateGroupModal } from '../CreateGroupModal';
 import { rooms, roomDisplayName, isNotesRoom, sortRoomsByLastMessage } from '../../stores/rooms';
 import { auth } from '../../stores/auth';
 import { presence, isPresentStatus, activityOf, customStatusOf, type Activity } from '../../stores/presence';
-import { PlayingText } from '../ActivityStatus';
+import { StatusLine } from '../ActivityStatus';
 import { getUnreadCountForDisplay, ackRoomOptimistic } from '../../stores/readState';
 import { messages, warmRoomOnHover } from '../../stores/messages';
 import { PresenceBadge } from '../PresenceDot';
@@ -141,16 +141,7 @@ const ConvItem: Component<ConvItemProps> = (props) => {
             <Icon class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground/70" aria-hidden="true" />
           </Show>
         </span>
-        <Show
-          when={props.subtitle}
-          fallback={
-            <Show when={props.activity}>
-              {(a) => <PlayingText activity={a()} class="block truncate text-xs text-muted-foreground" />}
-            </Show>
-          }
-        >
-          <span class="block truncate text-xs text-muted-foreground">{props.subtitle}</span>
-        </Show>
+        <StatusLine activity={props.activity} customStatus={props.subtitle} class="block truncate text-xs text-muted-foreground" />
       </div>
       <Show when={(props.unreadCount ?? 0) > 0 && !props.muted}>
         <span class="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">

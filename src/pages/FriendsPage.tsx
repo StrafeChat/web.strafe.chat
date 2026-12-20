@@ -12,7 +12,7 @@ import {
 } from '../stores/relationships';
 import type { Relationship } from '../api/relationships';
 import { presence, isPresentStatus, activityOf, customStatusOf } from '../stores/presence';
-import { PlayingText } from '../components/ActivityStatus';
+import { StatusLine } from '../components/ActivityStatus';
 import { PresenceBadge } from '../components/PresenceDot';
 import { MessageAvatar } from '../components/messageList/MessageAvatar';
 import { sendFriendRequest, putRelationship, removeRelationship } from '../api/relationships';
@@ -123,21 +123,17 @@ const FriendRow: Component<{
         <span class="truncate text-[15px] font-semibold leading-5 text-foreground">{friendDisplayName(props.rel)}</span>
         <span class="hidden truncate text-xs text-muted-foreground group-hover/friend:inline">{userTag(props.rel)}</span>
       </div>
-      {/* A note (pending, blocked) first; else a custom status, then what they are playing,
-          then their presence. */}
+      {/* A note (pending, blocked) first; else their custom status and what they are playing
+          (both share the line, StatusLine), then their presence. */}
       <Show
         when={props.note}
         fallback={
-          <Show
-            when={!friendStatusText(props.rel) && props.showPresence ? activityOf(props.rel.user.id) : undefined}
-            fallback={
-              <div class="truncate text-[13px] leading-5 text-muted-foreground">
-                {friendStatusText(props.rel) || (props.showPresence ? statusLabel(props.rel) : userTag(props.rel))}
-              </div>
-            }
-          >
-            {(a) => <PlayingText activity={a()} class="block truncate text-[13px] leading-5 text-muted-foreground" />}
-          </Show>
+          <StatusLine
+            activity={props.showPresence ? activityOf(props.rel.user.id) : undefined}
+            customStatus={friendStatusText(props.rel)}
+            fallback={props.showPresence ? statusLabel(props.rel) : userTag(props.rel)}
+            class="block truncate text-[13px] leading-5 text-muted-foreground"
+          />
         }
       >
         <div class="truncate text-[13px] leading-5 text-muted-foreground">{props.note}</div>

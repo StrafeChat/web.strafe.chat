@@ -49,6 +49,43 @@ export const PlayingText: Component<{ activity: Activity; class?: string; nameCl
 );
 
 /**
+ * The one line under a name in a list (members, PMs, friends). A custom status and a game
+ * share it the way Discord does: a gamepad, whose tooltip names the game, then the status.
+ * With only one of them it gets the line alone ("Playing X", or the status), and with neither
+ * the fallback (usually "Online") shows.
+ */
+export const StatusLine: Component<{
+  activity?: Activity;
+  customStatus?: string;
+  fallback?: string;
+  class?: string;
+}> = (props) => (
+  <Show
+    when={props.activity}
+    fallback={
+      <Show when={props.customStatus || props.fallback}>
+        {(text) => <span class={props.class}>{text()}</span>}
+      </Show>
+    }
+  >
+    {(a) => (
+      <Show when={props.customStatus} fallback={<PlayingText activity={a()} class={props.class} />}>
+        {(status) => (
+          <span class={props.class}>
+            <Icon
+              class="fa-solid fa-gamepad me-1 inline-block size-[1.1em] align-[-0.2em] text-primary"
+              aria-label={t('activity.playing', { name: a().name })}
+              data-tooltip={t('activity.playing', { name: a().name })}
+            />
+            {status()}
+          </span>
+        )}
+      </Show>
+    )}
+  </Show>
+);
+
+/**
  * One clock for every activity card on screen, re-read every 15 s so "for 12 min" moves on
  * within the minute. It runs only while at least one card is mounted.
  */
