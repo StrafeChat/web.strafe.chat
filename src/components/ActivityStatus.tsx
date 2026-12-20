@@ -1,8 +1,10 @@
 import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
-import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 import { activityOf } from '../stores/presence';
 import { formatActivityDuration, type Activity } from '../lib/activity';
+import { gameByline } from '../lib/gameDetails';
+import { gameDetailsFor } from '../stores/gameDetails';
 import { appSectionLabel } from '../theme/appChrome';
 import { currentLanguage, t } from '../i18n';
 
@@ -54,7 +56,10 @@ const [now, setNow] = createSignal(Date.now());
 let live = 0;
 let timer: ReturnType<typeof setInterval> | undefined;
 
-function useActivityClock(): void {
+/** The shared clock's current time (reactive), for "2 hours ago" next to the cards. */
+export const activityNow = now;
+
+export function useActivityClock(): void {
   onMount(() => {
     live += 1;
     if (timer === undefined) timer = setInterval(() => setNow(Date.now()), 15_000);
@@ -69,8 +74,42 @@ function useActivityClock(): void {
   });
 }
 
+/**
+ * A game's cover from the instance's image proxy, or the gamepad tile when there is none (no
+ * details, IGDB has no cover, or it failed to load). `size` picks the tile: `sm` for list rows,
+ * `md` for the activity card, `lg` for the profile's Activity tab.
+ */
+export const GameCover: Component<{ name: string; cover?: string; size?: 'sm' | 'md' | 'lg'; class?: string }> = (props) => {
+  const [failed, setFailed] = createSignal(false);
+  createEffect(on(() => props.cover, () => setFailed(false), { defer: true }));
+  const box = () =>
+    props.size === 'lg' ? 'h-24 w-[4.5rem] rounded-lg' : props.size === 'sm' ? 'h-11 w-8 rounded-md' : 'h-14 w-10 rounded-md';
+  return (
+    <Show
+      when={props.cover && !failed()}
+      fallback={
+        <div class={`flex shrink-0 items-center justify-center bg-primary/15 text-primary ${box()} ${props.class ?? ''}`}>
+          <Icon class={`fa-solid fa-gamepad ${props.size === 'lg' ? 'text-2xl' : 'text-base'}`} aria-hidden="true" />
+        </div>
+      }
+    >
+      <img
+        src={props.cover}
+        alt={t('activity.coverAlt', { name: props.name })}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        draggable={false}
+        onError={() => setFailed(true)}
+        class={`shrink-0 bg-muted object-cover shadow-sm ${box()} ${props.class ?? ''}`}
+      />
+    </Show>
+  );
+};
+
 const ActivityCard: Component<{ activity: Activity }> = (props) => {
   useActivityClock();
+  const details = () => gameDetailsFor(props.activity.name) ?? undefined;
   const duration = createMemo(() => {
     const at = props.activity.started_at;
     if (!at) return '';
@@ -80,13 +119,18 @@ const ActivityCard: Component<{ activity: Activity }> = (props) => {
     <div>
       <p class={`mb-1.5 ${appSectionLabel}`}>{t('activity.playingGame')}</p>
       <div class="flex items-center gap-3 rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5">
-        <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
-          <Icon class="fa-solid fa-gamepad text-base" aria-hidden="true" />
-        </div>
+        <GameCover name={props.activity.name} cover={details()?.cover} />
         <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-semibold text-foreground" dir="auto">
             {props.activity.name}
           </p>
+          <Show when={gameByline(details())}>
+            {(line) => (
+              <p class="mt-0.5 truncate text-xs text-muted-foreground" dir="auto">
+                {line()}
+              </p>
+            )}
+          </Show>
           <Show when={duration()}>
             <p class="mt-0.5 truncate text-xs text-muted-foreground">{t('activity.elapsed', { duration: duration() })}</p>
           </Show>

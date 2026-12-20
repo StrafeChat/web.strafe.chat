@@ -37,7 +37,7 @@ export function isOwnCdnUrl(raw: string | undefined): boolean {
  * A proxy URL from the server: absolute, or a path the client resolves against its own API base
  * (an instance with no public URL configured hands out `/media/v1/...`).
  */
-function resolveProxyUrl(raw: string | undefined): string | undefined {
+export function resolveProxyUrl(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
   if (raw.startsWith('/') && !raw.startsWith('//')) return safeHttpUrl(`${apiUrl()}${raw}`);
   return safeHttpUrl(raw);

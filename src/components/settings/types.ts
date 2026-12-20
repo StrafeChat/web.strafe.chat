@@ -69,9 +69,9 @@ export const DESKTOP_ITEM: SettingsNavItem = {
 };
 
 /**
- * Sharing the game you are playing. Only a desktop shell can see what is running, and only
- * one that knows how (gamesAvailable), so it is not part of APP_ITEMS - the modal appends it
- * once the shell says yes.
+ * Sharing the game you are playing (only a desktop shell that can see what is running -
+ * gamesAvailable) and recent activity (an account setting, wherever the instance keeps it).
+ * Not part of APP_ITEMS: the modal appends it when either applies.
  */
 export const ACTIVITY_ITEM: SettingsNavItem = {
   id: 'activity',
