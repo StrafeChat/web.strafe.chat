@@ -73,8 +73,8 @@ export function activityOf(userId: string | undefined): Activity | undefined {
 /** A user's custom status: the presence store's when it has an entry for them, the row's
  * own snapshot (a member row, a room participant, a relationship) only when it has none.
  * Never `store ?? snapshot`: a status cleared since the list was fetched is absent from the
- * store, and falling back would bring the old text back - and with it hide "Playing X",
- * which a custom status beats. Reactive. */
+ * store, and falling back would bring the old text back on the line it shares with what
+ * they are playing (StatusLine). Reactive. */
 export function customStatusOf(
   userId: string | undefined,
   snapshot?: { custom_status?: string } | null,

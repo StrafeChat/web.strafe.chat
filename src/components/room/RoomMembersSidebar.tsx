@@ -6,7 +6,7 @@ import type { SpaceRole } from '../../api/spaces';
 import { PresenceBadge, presenceStatusLabel } from '../PresenceDot';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { activityOf, customStatusOf, presence } from '../../stores/presence';
-import { PlayingText } from '../ActivityStatus';
+import { StatusLine } from '../ActivityStatus';
 import { showContextMenu } from '../../stores/contextMenu';
 import { buildUserMenuItems, buildSpaceModerationItems } from '../../lib/userContextMenu';
 import type { SpaceModerationContext } from '../../lib/userContextMenu';
@@ -420,10 +420,11 @@ const MemberRow: Component<{
     memberNameColorHex(getMemberRoleIds(props.p), props.spaceRoles)
   );
 
-  // Mirror the user area under the avatar: the member's custom status if set, then what
-  // they are playing, otherwise the status label ("Online" / "Idle" / …). Nothing when
-  // offline - a status line reads wrong there (and for others invisible is already reported
-  // as offline). The activity comes from the presence store only, never the row's snapshot.
+  // The line under the name: a custom status and what they are playing share it (a gamepad
+  // naming the game, then the status - StatusLine), either alone gets it, otherwise the status
+  // label ("Online" / "Idle" / …). Nothing when offline - a status line reads wrong there (and
+  // for others invisible is already reported as offline). The activity comes from the presence
+  // store only, never the row's snapshot.
   const present = () => {
     const st = presence.byUser[props.p.id]?.status ?? props.p.presence?.status;
     return st === 'online' || st === 'idle' || st === 'dnd' ? st : undefined;
@@ -431,11 +432,10 @@ const MemberRow: Component<{
   // The store's custom status whenever it knows the member: a status cleared since the list
   // was fetched must not come back from the row's snapshot (and hide what they are playing).
   const customStatus = () => (present() ? customStatusOf(props.p.id, props.p.presence) : undefined);
-  const activity = () => (present() && !customStatus() ? activityOf(props.p.id) : undefined);
-  const subline = () => {
+  const activity = () => (present() ? activityOf(props.p.id) : undefined);
+  const statusFallback = () => {
     const st = present();
-    if (!st) return undefined;
-    return customStatus() || presenceStatusLabel(st);
+    return st ? presenceStatusLabel(st) : undefined;
   };
 
   function moderationContext(): SpaceModerationContext {
@@ -544,16 +544,12 @@ const MemberRow: Component<{
               <Icon class="fa-solid fa-crown shrink-0 text-[10px] text-amber-400" title={t('room.members.owner')} aria-hidden="true" />
             )}
           </p>
-          <Show
-            when={activity()}
-            fallback={
-              <Show when={subline()}>
-                <p class="mt-0.5 truncate text-xs leading-snug text-muted-foreground">{subline()}</p>
-              </Show>
-            }
-          >
-            {(a) => <PlayingText activity={a()} class="mt-0.5 block truncate text-xs leading-snug text-muted-foreground" />}
-          </Show>
+          <StatusLine
+            activity={activity()}
+            customStatus={customStatus()}
+            fallback={statusFallback()}
+            class="mt-0.5 block truncate text-xs leading-snug text-muted-foreground"
+          />
         </div>
       </button>
       {props.isCreator && !isSelf() && props.onRemoveMember && (

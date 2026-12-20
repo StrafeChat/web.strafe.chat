@@ -14,10 +14,14 @@ import { IconButton } from '../ui/IconButton';
 import { Button } from '../ui/Button';
 import { inputBaseClass } from '../ui/Input';
 import { instance } from '../../stores/instance';
-import { toggleDeafen, toggleMute, voice } from '../../stores/voice';
+import { setScreenShareEnabled, toggleDeafen, toggleMute, voice } from '../../stores/voice';
+import { openScreenShareDialog } from '../voice/ScreenShareDialog';
+import { voicePermsFor } from '../../lib/voice/perms';
+import type { Activity } from '../../lib/activity';
 import { t } from '../../i18n';
 import { isDesktop } from '../../desktop/env';
 import { DesktopAccountSection } from '../desktop/AccountSwitcher';
+import { OwnNowPlaying, StatusLine } from '../ActivityStatus';
 
 const STATUS_OPTIONS: { id: UserPresence['status']; labelKey: string }[] = [
   { id: 'online', labelKey: 'presence.online' },
@@ -39,6 +43,36 @@ function statusLabel(status: string | undefined): string {
   }
 }
 
+/**
+ * Stream the game you are playing into your call (Discord's button beside the game): opens the
+ * same screen-share picker as the voice dock, under the same rules - the room's Video
+ * permission, the call's encryption on, a browser that can capture. Out of a call it stays,
+ * disabled, saying why; while sharing it stops.
+ */
+const StreamGameButton: Component<{ activity: Activity }> = (props) => {
+  const s = () => voice.session;
+  const inCall = () => s().status !== 'idle' && !!s().roomId;
+  const allowed = () =>
+    inCall() && voicePermsFor(auth.user?.id, s().spaceId ?? undefined, s().roomId ?? undefined).video;
+  const ready = () => s().status !== 'connecting' && s().encrypted && typeof navigator.mediaDevices?.getDisplayMedia === 'function';
+  const title = () => {
+    if (!inCall()) return t('activity.streamJoinVoice');
+    if (!allowed()) return t('activity.streamNotAllowed');
+    if (s().screen) return t('voice.stopSharing');
+    return t('activity.streamGame', { name: props.activity.name });
+  };
+  return (
+    <IconButton
+      size="sm"
+      icon="fa-solid fa-display"
+      label={title()}
+      active={s().screen}
+      disabled={!allowed() || !ready()}
+      onClick={() => (s().screen ? void setScreenShareEnabled(false) : openScreenShareDialog())}
+    />
+  );
+};
+
 export const UserArea: Component = () => {
   const navigate = useNavigate();
   const [isHovering, setIsHovering] = createSignal(false);
@@ -58,13 +92,9 @@ export const UserArea: Component = () => {
   const displayName = () => auth.user?.display_name || auth.user?.username || '';
   const username = () => auth.user?.username || '';
 
-  const statusText = () => {
-    const pres = p();
-    if (pres?.custom_status) return pres.custom_status;
-    return statusLabel(pres?.status);
-  };
-
-  const subtitleText = () => (isHovering() ? username() : statusText());
+  // What you are playing, from your own entry: unlike everyone else's (activityOf), it stays
+  // while you appear invisible - only others stop seeing it then.
+  const playing = () => p()?.activities?.[0];
 
   function handleDocumentClick(e: MouseEvent) {
     const target = e.target as Node;
@@ -185,6 +215,9 @@ export const UserArea: Component = () => {
 
   return (
     <>
+      <Show when={playing()}>
+        {(a) => <OwnNowPlaying activity={a()} action={<StreamGameButton activity={a()} />} class={`ps-3 pe-2 py-2 ${appUserDock}`} />}
+      </Show>
       <div
         ref={(el) => {
           areaEl = el;
@@ -211,7 +244,19 @@ export const UserArea: Component = () => {
           </div>
           <div class="min-w-0 flex-1 text-left">
             <div class="truncate text-xs font-semibold text-foreground">{displayName()}</div>
-            <div class="truncate text-[11px] leading-tight text-muted-foreground">{subtitleText()}</div>
+            {/* Hovering shows your username; otherwise your custom status and game share the
+                line (StatusLine), as in the members list, or your presence fills it. */}
+            <Show
+              when={!isHovering()}
+              fallback={<div class="truncate text-[11px] leading-tight text-muted-foreground">{username()}</div>}
+            >
+              <StatusLine
+                activity={playing()}
+                customStatus={p()?.custom_status || undefined}
+                fallback={statusLabel(p()?.status)}
+                class="block truncate text-[11px] leading-tight text-muted-foreground"
+              />
+            </Show>
           </div>
         </div>
         {/* Mute / deafen sit here permanently, as on Discord, so they are one click away

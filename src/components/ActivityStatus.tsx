@@ -1,5 +1,5 @@
 import { Icon } from './ui/Icon';
-import type { Component } from 'solid-js';
+import type { Component, JSX } from 'solid-js';
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 import { activityOf } from '../stores/presence';
 import { formatActivityDuration, type Activity } from '../lib/activity';
@@ -47,6 +47,71 @@ export const PlayingText: Component<{ activity: Activity; class?: string; nameCl
     nameClass={props.nameClass ?? 'font-semibold'}
   />
 );
+
+/**
+ * The one line under a name in a list (members, PMs, friends). A custom status and a game
+ * share it the way Discord does: a gamepad, whose tooltip names the game, then the status.
+ * With only one of them it gets the line alone ("Playing X", or the status), and with neither
+ * the fallback (usually "Online") shows.
+ */
+export const StatusLine: Component<{
+  activity?: Activity;
+  customStatus?: string;
+  fallback?: string;
+  class?: string;
+}> = (props) => (
+  <Show
+    when={props.activity}
+    fallback={
+      <Show when={props.customStatus || props.fallback}>
+        {(text) => <span class={props.class}>{text()}</span>}
+      </Show>
+    }
+  >
+    {(a) => (
+      <Show when={props.customStatus} fallback={<PlayingText activity={a()} class={props.class} />}>
+        {(status) => (
+          <span class={props.class}>
+            <Icon
+              class="fa-solid fa-gamepad me-1 inline-block size-[1.1em] align-[-0.2em] text-primary"
+              aria-label={t('activity.playing', { name: a().name })}
+              data-tooltip={t('activity.playing', { name: a().name })}
+            />
+            {status()}
+          </span>
+        )}
+      </Show>
+    )}
+  </Show>
+);
+
+/**
+ * The strip above your own user area while you play (Discord's): the game's cover and name,
+ * with how long for, and `action` at the end (the user area's stream button). Yours alone, so it shows while you appear invisible too - only others
+ * stop seeing your game then.
+ */
+export const OwnNowPlaying: Component<{ activity: Activity; action?: JSX.Element; class?: string }> = (props) => {
+  useActivityClock();
+  const details = () => gameDetailsFor(props.activity.name) ?? undefined;
+  const duration = createMemo(() => {
+    const at = props.activity.started_at;
+    return at ? formatActivityDuration(now() - at, currentLanguage()) : '';
+  });
+  return (
+    <div class={`flex min-w-0 items-center gap-2.5 ${props.class ?? ''}`} role="status">
+      <GameCover name={props.activity.name} cover={details()?.cover} size="sm" />
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-[13px] font-semibold leading-tight text-foreground" dir="auto">
+          {props.activity.name}
+        </p>
+        <Show when={duration()}>
+          <p class="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">{t('activity.elapsed', { duration: duration() })}</p>
+        </Show>
+      </div>
+      {props.action}
+    </div>
+  );
+};
 
 /**
  * One clock for every activity card on screen, re-read every 15 s so "for 12 min" moves on
