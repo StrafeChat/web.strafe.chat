@@ -110,10 +110,20 @@ function byLengthDesc<T extends { name: string }>(list: T[]): T[] {
   return [...list].sort((a, b) => b.name.length - a.name.length);
 }
 
+/** The entry whose name the text continues with at `from`, exact case first, then ignoring
+ * case: `@Bob` reaches `bob` and `@mods` reaches "Mods", as Discord's do (handles are unique
+ * whatever their case, so this cannot pick the wrong person; for roles, whose names need not
+ * be unique, an exact match still wins). Callers take the token's text from the draft itself,
+ * so the overlay keeps the characters the user typed. */
 function matchNamed<T extends { name: string }>(text: string, from: number, list: T[]): T | null {
   for (const item of list) {
     const end = from + item.name.length;
     if (text.startsWith(item.name, from) && boundaryAfter(text, end)) return item;
+  }
+  const lower = text.toLowerCase();
+  for (const item of list) {
+    const end = from + item.name.length;
+    if (lower.startsWith(item.name.toLowerCase(), from) && boundaryAfter(text, end)) return item;
   }
   return null;
 }
@@ -192,12 +202,12 @@ export function tokenizeDraft(text: string, catalog: MentionCatalog = EMPTY_CATA
       }
       const u = matchNamed(text, i + 1, users);
       if (u) {
-        push({ kind: 'user', text: `@${u.name}`, id: u.id, source: 'name' });
+        push({ kind: 'user', text: text.slice(i, i + 1 + u.name.length), id: u.id, source: 'name' });
         continue;
       }
       const r = matchNamed(text, i + 1, roles);
       if (r) {
-        push({ kind: 'role', text: `@${r.name}`, id: r.id, colorHex: r.colorHex, source: 'name' });
+        push({ kind: 'role', text: text.slice(i, i + 1 + r.name.length), id: r.id, colorHex: r.colorHex, source: 'name' });
         continue;
       }
     }
@@ -205,7 +215,7 @@ export function tokenizeDraft(text: string, catalog: MentionCatalog = EMPTY_CATA
     if (c === '#' && boundaryBefore(text, i)) {
       const ch = matchNamed(text, i + 1, channels);
       if (ch) {
-        push({ kind: 'channel', text: `#${ch.name}`, id: ch.id, source: 'name' });
+        push({ kind: 'channel', text: text.slice(i, i + 1 + ch.name.length), id: ch.id, source: 'name' });
         continue;
       }
     }
@@ -277,6 +287,9 @@ export function serializeDraft(text: string, catalog: MentionCatalog = EMPTY_CAT
         if (t.source === 'name' && t.id) return `<${t.animated ? 'a' : ''}:${t.name ?? t.text.slice(1, -1)}:${t.id}>`;
         return t.text;
       }
+      // A mention inside **bold** or *italics* is still a mention: the styled run is one
+      // token here, so its words go through the same pass.
+      if (t.kind === 'bold' || t.kind === 'italic') return serializeDraft(t.text, catalog);
       if (t.source !== 'name' || !t.id) return t.text;
       if (t.kind === 'user') return `<@${t.id}>`;
       if (t.kind === 'role') return `<@&${t.id}>`;

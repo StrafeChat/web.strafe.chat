@@ -709,6 +709,7 @@ export default {
     full: 'Esta sala está cheia.',
     noConnect: 'Você não tem permissão para entrar nesta sala.',
     suppressed: 'Você não pode falar nesta sala.',
+    pttOnly: 'Somente pressionar para falar nesta sala.',
     serverMuted: 'Um moderador silenciou você.',
     serverDeafened: 'Um moderador ensurdeceu você.',
     quality: {

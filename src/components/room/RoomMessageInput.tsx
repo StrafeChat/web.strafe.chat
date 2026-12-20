@@ -426,9 +426,17 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
           avatar: prof.avatar,
         });
       }
-      for (const r of props.spaceRoles ?? []) {
-        if (r.name === EVERYONE_ROLE_NAME || !r.mentionable) continue;
-        if (q !== '' && !r.name.toLowerCase().startsWith(q)) continue;
+      // Roles: the mentionable ones, or every one for someone who may mention @everyone (the
+      // same permission lets them ping any role, Discord's rule and the server's). People come
+      // first, but the list is capped at 12, so the people are trimmed to leave the roles that
+      // match a few rows - with a dozen members a role could otherwise never be suggested.
+      const roleMatches = (props.spaceRoles ?? []).filter(
+        (r) => r.name !== EVERYONE_ROLE_NAME && (r.mentionable || props.canMentionEveryone) && (q === '' || r.name.toLowerCase().startsWith(q))
+      );
+      const specials = props.canMentionEveryone ? SPECIALS.filter((sp) => q === '' || sp.token.startsWith(q)) : [];
+      const userCap = 12 - Math.min(roleMatches.length, 4) - specials.length;
+      if (candidates.length > userCap) candidates.length = Math.max(0, userCap);
+      for (const r of roleMatches.slice(0, 12 - candidates.length - specials.length)) {
         candidates.push({
           kind: 'role',
           key: `role:${r.id}`,
@@ -437,17 +445,14 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
           insertText: `@${r.name} `,
         });
       }
-      if (props.canMentionEveryone) {
-        for (const s of SPECIALS) {
-          if (q !== '' && !s.token.startsWith(q)) continue;
-          candidates.push({
-            kind: 'special',
-            key: `special:${s.token}`,
-            label: s.token,
-            sublabel: t(s.sublabelKey),
-            insertText: `@${s.token} `,
-          });
-        }
+      for (const sp of specials) {
+        candidates.push({
+          kind: 'special',
+          key: `special:${sp.token}`,
+          label: sp.token,
+          sublabel: t(sp.sublabelKey),
+          insertText: `@${sp.token} `,
+        });
       }
     }
     if (candidates.length === 0) return null;

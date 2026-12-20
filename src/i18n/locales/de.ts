@@ -695,6 +695,7 @@ export default {
     full: 'Dieser Raum ist voll.',
     noConnect: 'Du darfst diesem Raum nicht beitreten.',
     suppressed: 'Du kannst in diesem Raum nicht sprechen.',
+    pttOnly: 'In diesem Raum nur Push-to-Talk.',
     serverMuted: 'Ein Moderator hat dich stummgeschaltet.',
     serverDeafened: 'Ein Moderator hat dich taub geschaltet.',
     quality: {

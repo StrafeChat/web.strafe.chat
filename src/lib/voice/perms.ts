@@ -20,6 +20,10 @@ export function voicePermsFor(userId: string | undefined, spaceId: string | unde
     return voicePermsFromMask(null);
   }
   const member = spaceMembers.bySpaceId[spaceId]?.find((m) => m.id === userId) as SpaceMember | undefined;
+  // Their roles are not known until the member list loads: reading them as none would grey out
+  // Join for someone whose role is what lets them in. Unknown is permissive for their own
+  // actions, as above; the server decides on join.
+  if (!member && userId !== sp.owner_id) return voicePermsFromMask(null);
   const mask = effectiveChannelPermissionsForMember({
     memberUserId: userId,
     ownerId: sp.owner_id,

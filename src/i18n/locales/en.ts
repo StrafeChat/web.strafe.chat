@@ -695,6 +695,7 @@ export default {
     full: 'This room is full.',
     noConnect: "You don't have permission to join this room.",
     suppressed: "You can't speak in this room.",
+    pttOnly: 'Push-to-talk only in this room.',
     serverMuted: 'A moderator muted you.',
     serverDeafened: 'A moderator deafened you.',
     quality: {

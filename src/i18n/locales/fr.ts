@@ -709,6 +709,7 @@ export default {
     full: 'Ce salon est plein.',
     noConnect: "Vous n'avez pas la permission de rejoindre ce salon.",
     suppressed: 'Vous ne pouvez pas parler dans ce salon.',
+    pttOnly: 'Appuyer pour parler uniquement dans ce salon.',
     serverMuted: 'Un modérateur vous a rendu muet.',
     serverDeafened: 'Un modérateur vous a rendu sourd.',
     quality: {

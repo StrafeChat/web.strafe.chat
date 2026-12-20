@@ -23,6 +23,7 @@ import {
   voice,
   voiceStatesForRoom,
 } from '../../stores/voice';
+import { voiceSettings } from '../../stores/voiceSettings';
 import { spaceMembers } from '../../stores/spaceMembers';
 import { voicePermsFor, voiceParticipantName } from '../../lib/voice/perms';
 import { resolveSpaceUser } from '../../lib/spaceProfile';
@@ -299,6 +300,12 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
           <div class="mx-auto inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-popover/80 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">
             <Icon class="fa-solid fa-microphone-slash text-[10px] text-destructive" aria-hidden="true" />
             <span>{s().serverDeaf ? t('voice.serverDeafened') : s().serverMute ? t('voice.serverMuted') : t('voice.suppressed')}</span>
+          </div>
+        </Show>
+        <Show when={connected() && !perms().vad && voiceSettings.inputMode === 'vad' && !(s().serverMute || s().serverDeaf || s().suppress)}>
+          <div class="mx-auto inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-popover/80 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">
+            <Icon class="fa-solid fa-keyboard text-[10px]" aria-hidden="true" />
+            <span>{t('voice.pttOnly')}</span>
           </div>
         </Show>
         <Show when={connected() && unkeyed().length > 0}>

@@ -709,6 +709,7 @@ export default {
     full: 'Esta sala está llena.',
     noConnect: 'No tienes permiso para unirte a esta sala.',
     suppressed: 'No puedes hablar en esta sala.',
+    pttOnly: 'Solo pulsar para hablar en esta sala.',
     serverMuted: 'Un moderador te silenció.',
     serverDeafened: 'Un moderador te ensordeció.',
     quality: {

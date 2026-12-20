@@ -42,6 +42,7 @@ import { onStargateEvent } from '../services/stargate/client';
 import { audioConstraints, setVoiceSettings, voiceSettings } from './voiceSettings';
 import { playVoiceSound } from '../lib/voice/sounds';
 import { comboFromEvent, hasStrongModifier, isTextEntry } from './keybinds';
+import { voicePermsFor } from '../lib/voice/perms';
 import { createMicPipeline, createVadGate, createVoiceAudioContext, type MicPipeline } from '../lib/voice/micPipeline';
 import { canRestrictOwnAudio, screenShareCaptureOptions, screenShareEncoding } from '../lib/voice/screenShare';
 import { startNativeScreenShare, type NativeScreenShare } from '../lib/voice/nativeScreenShare';
@@ -391,11 +392,20 @@ function applyAllVolumes() {
   live.room?.remoteParticipants.forEach((p) => applyVolume(p));
 }
 
+/** The input mode in force: the member's choice, except push-to-talk wherever they lack Use
+ * Voice Activity (Discord's rule - the permission exists to make a room push-to-talk only). */
+export function effectiveInputMode(): 'vad' | 'ptt' {
+  if (voiceSettings.inputMode === 'ptt') return 'ptt';
+  const s = voice.session;
+  if (s.spaceId && s.roomId && !voicePermsFor(auth.user?.id, s.spaceId, s.roomId).vad) return 'ptt';
+  return 'vad';
+}
+
 /** Whether our microphone should be transmitting right now. */
 function computeGate(): boolean {
   const s = voice.session;
   if (s.selfMute || s.selfDeaf || s.serverMute || s.serverDeaf || s.suppress) return false;
-  if (voiceSettings.inputMode === 'ptt') return live.pttHeld;
+  if (effectiveInputMode() === 'ptt') return live.pttHeld;
   return live.vad.update(live.mic?.level() ?? -100, voiceSettings.sensitivityDb, voiceSettings.autoSensitivity);
 }
 
@@ -477,7 +487,7 @@ async function publishMicrophone(room: Room, gen: number) {
       context: callAudioContext(),
       onLevel: (db) => {
         setVoice('micLevel', db);
-        if (voiceSettings.inputMode === 'vad' && !voiceSettings.autoSensitivity) refreshGate();
+        if (effectiveInputMode() === 'vad' && !voiceSettings.autoSensitivity) refreshGate();
       },
     });
     if (gen !== live.gen || live.room !== room) {
@@ -2141,7 +2151,7 @@ function keyMatchesPtt(e: KeyboardEvent): boolean {
 /** Global push-to-talk listeners. Returns a disposer. */
 export function initPushToTalk(): () => void {
   const onDown = (e: KeyboardEvent) => {
-    if (voiceSettings.inputMode !== 'ptt' || !live.room) return;
+    if (effectiveInputMode() !== 'ptt' || !live.room) return;
     if (!keyMatchesPtt(e)) return;
     // A key that types something (the default backtick, a letter, Space) belongs to the
     // text field it is pressed in: swallowing it there made that character impossible to
