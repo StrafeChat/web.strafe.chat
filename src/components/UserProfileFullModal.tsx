@@ -19,6 +19,13 @@ import { RolePill } from './RolePill';
 import { MemberRolesEditor } from './MemberRolesEditor';
 import { PresenceBadge } from './PresenceDot';
 import { ProfileActivity } from './ActivityStatus';
+import { ProfileRecentActivity, type RecentActivityState } from './ProfileRecentActivity';
+import { getMyRecentActivity, getRecentActivity } from '../api/games';
+import { normalizeRecentGames } from '../lib/gameDetails';
+import { primeGameDetails } from '../stores/gameDetails';
+import { activityOf } from '../stores/presence';
+import { formatHandle, instance } from '../stores/instance';
+import { openUserSettings } from '../stores/userSettingsModal';
 import { EmptyState } from './ui/EmptyState';
 import { ResponsiveDialog } from './ui/ResponsiveDialog';
 import type { Relationship } from '../api/relationships';
@@ -39,13 +46,12 @@ import { spaces } from '../stores/spaces';
 import { friendDisplayName, relationships, RelType } from '../stores/relationships';
 import { appSectionLabel } from '../theme/appChrome';
 import { t } from '../i18n';
-import { formatHandle } from '../stores/instance';
 
 const EVERYONE_ROLE_NAME = '@everyone';
 // Each list stays reachable regardless of the other one's length, including on phones.
 const mutualListClass = 'max-h-[min(22rem,40dvh)] overflow-y-auto overscroll-contain rounded-xl border border-border/70 bg-card/20 divide-y divide-border/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-type ProfileTab = 'profile' | 'member' | 'mutual';
+type ProfileTab = 'profile' | 'activity' | 'member' | 'mutual';
 
 const ProfileTabBar: Component<{
   value: ProfileTab;
@@ -229,9 +235,21 @@ export const UserProfileFullModal: Component = () => {
   }
   const [tab, setTab] = createSignal<ProfileTab>('profile');
   const memberSpaceId = () => subject()?.spaceId || roleEditCtx()?.spaceId;
-  const showTabs = () => !isSelf() || !!memberSpaceId();
+  // Recent activity (GET /users/:id/recent-activity, or @me for oneself, which also says
+  // whether it is on), loaded once per subject like the mutuals.
+  const [recent, setRecent] = createSignal<RecentActivityState | null>(null);
+  let recentLoadToken = 0;
+  const recentApplies = () => instance.recentActivity && !subject()?.bot && !subject()?.system && !subject()?.deleted;
+  /** The Activity tab: someone playing now, or with recent games, and always one's own. */
+  const showActivityTab = () =>
+    !subject()?.bot &&
+    !subject()?.deleted &&
+    (!!activityOf(subject()?.userId) || (recent()?.games.length ?? 0) > 0 || (isSelf() && recentApplies()));
+  const showTabs = () => !isSelf() || !!memberSpaceId() || showActivityTab();
   const activeTab = (): ProfileTab =>
-    (tab() === 'mutual' && isSelf()) || (tab() === 'member' && !memberSpaceId()) ? 'profile' : tab();
+    (tab() === 'mutual' && isSelf()) || (tab() === 'member' && !memberSpaceId()) || (tab() === 'activity' && !showActivityTab())
+      ? 'profile'
+      : tab();
   const [mutualLoading, setMutualLoading] = createSignal(false);
   const [mutualLoadedFor, setMutualLoadedFor] = createSignal<string | null>(null);
   const [mutualFailures, setMutualFailures] = createSignal(0);
@@ -267,6 +285,7 @@ export const UserProfileFullModal: Component = () => {
 
   const tabItems = (): { id: ProfileTab; label: string }[] => {
     const items: { id: ProfileTab; label: string }[] = [{ id: 'profile', label: t('profile.tabs.profile') }];
+    if (showActivityTab()) items.push({ id: 'activity', label: t('profile.tabs.activity') });
     if (memberSpaceId()) items.push({ id: 'member', label: t('profile.tabs.member') });
     if (!isSelf()) items.push({ id: 'mutual', label: t('profile.tabs.mutual') });
     return items;
@@ -284,7 +303,37 @@ export const UserProfileFullModal: Component = () => {
     setMutualFailures(0);
     setMutualLoading(false);
     setMutualIds({ friends: new Set(), spaces: new Set() });
+    recentLoadToken++;
+    setRecent(null);
   });
+
+  createEffect(() => {
+    const current = subject();
+    if (!userProfileFullModal.open || !current || !recentApplies()) return;
+    if (recent()?.userId === current.userId) return;
+    void loadRecent(current.userId, isSelf());
+  });
+
+  async function loadRecent(userId: string, self: boolean): Promise<void> {
+    const token = ++recentLoadToken;
+    setRecent({ userId, loading: true, failed: false, games: [] });
+    try {
+      const res = self ? await getMyRecentActivity() : await getRecentActivity(userId);
+      if (token !== recentLoadToken) return;
+      const games = normalizeRecentGames(res?.games);
+      for (const g of games) primeGameDetails(g.name, g.game);
+      const enabled = self ? (res as { enabled?: boolean }).enabled === true : undefined;
+      setRecent({ userId, loading: false, failed: false, enabled, games });
+    } catch {
+      if (token !== recentLoadToken) return;
+      setRecent({ userId, loading: false, failed: true, games: [] });
+    }
+  }
+
+  function openActivitySettings() {
+    closeUserProfileFullModal();
+    openUserSettings('activity');
+  }
 
   // Asked of the server when another profile opens, so the tab counts can appear.
   createEffect(() => {
@@ -469,7 +518,9 @@ export const UserProfileFullModal: Component = () => {
               </Show>
             </div>
 
-            <ProfileActivity userId={subject()?.userId} />
+            <Show when={activeTab() !== 'activity'}>
+              <ProfileActivity userId={subject()?.userId} />
+            </Show>
 
             <Show when={showTabs()}>
               <div class="pt-1">
@@ -502,6 +553,18 @@ export const UserProfileFullModal: Component = () => {
                       </div>
                     </Show>
                   </div>
+                </Match>
+                <Match when={activeTab() === 'activity'}>
+                  <ProfileRecentActivity
+                    userId={subject()!.userId}
+                    isSelf={isSelf()}
+                    state={recent()}
+                    onRetry={() => {
+                      const id = subject()?.userId;
+                      if (id) void loadRecent(id, isSelf());
+                    }}
+                    onOpenSettings={isSelf() ? openActivitySettings : undefined}
+                  />
                 </Match>
                 <Match when={activeTab() === 'member'}>
                   <section class="min-w-0 space-y-5 rounded-2xl border border-border/60 bg-background/30 p-4 sm:p-5">

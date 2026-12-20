@@ -4,6 +4,7 @@ import { createSignal, createMemo, Show, createEffect } from 'solid-js';
 import { userSettingsOpen, closeUserSettings, takePendingSettingsSection, hasPendingSettingsSection } from '../stores/userSettingsModal';
 import { confirmDialog } from '../stores/confirmDialog';
 import { getInstanceCapabilities } from '../api/instance';
+import { instance } from '../stores/instance';
 import { ACCOUNT_ITEMS, APP_ITEMS, INSTANCE_ITEM, DEVELOPERS_ITEM, DESKTOP_ITEM, ACTIVITY_ITEM, sectionDescription, sectionTitle, type SectionId, type SettingsNavItem } from './settings/types.js';
 import {
   SettingsShell,
@@ -26,6 +27,7 @@ import {
   AuthorizedAppsSettingsPage,
   DesktopSettingsPage,
   ActivitySettingsPage,
+  RecentActivitySettings,
   type SettingsNavGroup,
 } from './settings';
 import { desktopShell, isDesktop } from '../desktop/env';
@@ -48,6 +50,7 @@ export const UserSettingsModal: Component = () => {
   // Settings -> Activity exists only in a desktop shell that can detect games (an older build
   // cannot, and neither can a browser or the phone app, whose isDesktop() is also true).
   const [gamesOk, setGamesOk] = createSignal(false);
+  const showActivity = () => gamesOk() || instance.recentActivity;
   const [searchQuery, setSearchQuery] = createSignal('');
   // One flag per page with drafts, not a shared one: either page reporting "clean" (its load
   // finishing, a save) must not wipe the other's unsaved edits from the close guard.
@@ -89,7 +92,7 @@ export const UserSettingsModal: Component = () => {
     const q = searchQuery().trim();
     const toDef = (i: SettingsNavItem) => ({ id: i.id, label: t(i.labelKey), icon: i.icon });
     const account = ACCOUNT_ITEMS.filter((i) => navMatches(i, q)).map(toDef);
-    const app = [...APP_ITEMS, ...(isDesktop() ? [DESKTOP_ITEM] : []), ...(gamesOk() ? [ACTIVITY_ITEM] : [])]
+    const app = [...APP_ITEMS, ...(isDesktop() ? [DESKTOP_ITEM] : []), ...(showActivity() ? [ACTIVITY_ITEM] : [])]
       .filter((i) => navMatches(i, q))
       .map(toDef);
     const groups: SettingsNavGroup<SectionId>[] = [];
@@ -236,8 +239,15 @@ export const UserSettingsModal: Component = () => {
           <Show when={section() === 'desktop' && isDesktop()}>
             <DesktopSettingsPage />
           </Show>
-          <Show when={section() === 'activity' && gamesOk()}>
-            <ActivitySettingsPage />
+          <Show when={section() === 'activity' && showActivity()}>
+            <div class="space-y-6">
+              <Show when={gamesOk()}>
+                <ActivitySettingsPage />
+              </Show>
+              <Show when={instance.recentActivity}>
+                <RecentActivitySettings desktop={gamesOk()} />
+              </Show>
+            </div>
           </Show>
         </SettingsPanel>
       </SettingsShell>

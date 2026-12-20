@@ -40,6 +40,11 @@ export interface InstanceState {
   /** The instance shows game activity ("Playing X") and accepts it over the gateway (op 9).
    * The desktop app reports nothing to an instance without it. */
   activitiesEnabled: boolean;
+  /** The instance looks up game details (cover, genres, year) on IGDB for what people play
+   * (POST /games/lookup). Off: activities show the name alone. */
+  gameDetails: boolean;
+  /** The instance keeps opt-in recent activity (/users/@me/recent-activity). */
+  recentActivity: boolean;
   /** Single sign-on through the operator's identity provider: 'off', 'optional' (a button
    * beside the password form) or 'required' (the only way in, administrators aside). */
   sso: { mode: SsoMode; buttonLabel: string };
@@ -63,6 +68,8 @@ export const [instance, setInstance] = createStore<InstanceState>({
   instanceAdmin: false,
   gifProviders: [],
   activitiesEnabled: false,
+  gameDetails: false,
+  recentActivity: false,
   sso: { mode: 'off', buttonLabel: '' },
   discordTemplates: false,
 });
@@ -78,6 +85,8 @@ interface IndexResponse {
     email?: { enabled?: boolean; verification_required?: boolean };
     gifs?: { enabled?: boolean; providers?: unknown };
     activities?: { enabled?: boolean };
+    game_details?: { enabled?: boolean };
+    recent_activity?: { enabled?: boolean };
     sso?: { mode?: string; button_label?: string };
     discord_templates?: { enabled?: boolean };
   };
@@ -127,6 +136,8 @@ export function resetInstanceInfo(): void {
     instanceAdmin: false,
     gifProviders: [],
     activitiesEnabled: false,
+    gameDetails: false,
+    recentActivity: false,
     sso: { mode: 'off', buttonLabel: '' },
     discordTemplates: false,
   });
@@ -176,6 +187,8 @@ export function loadInstanceInfo(): Promise<void> {
           },
           gifProviders: parseGifProviders(res.features?.gifs?.providers),
           activitiesEnabled: res.features?.activities?.enabled === true,
+          gameDetails: res.features?.game_details?.enabled === true,
+          recentActivity: res.features?.recent_activity?.enabled === true,
           sso: parseSso(res.features?.sso),
           discordTemplates: res.features?.discord_templates?.enabled === true,
         });
