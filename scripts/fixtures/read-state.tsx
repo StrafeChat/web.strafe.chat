@@ -5,8 +5,8 @@ import { SpaceThreadRow } from '../../src/components/layout/spaceRooms/SpaceThre
 import { setAuth } from '../../src/stores/auth';
 import { createViewportAck } from '../../src/lib/viewportAck';
 import { getPendingAck } from '../../src/stores/pendingAck';
-import { hydrateRoomsFromReady, updateRoomLastMessage } from '../../src/stores/rooms';
-import { addMessageFromEvent } from '../../src/stores/messages';
+import { hydrateRoomsFromReady, rooms, updateRoomLastMessage } from '../../src/stores/rooms';
+import { addMessageFromEvent, loadMessages, messages } from '../../src/stores/messages';
 import { ackRoomFromEvent, ackRoomOptimistic, getUnreadCountForDisplay, readState, setReadState, setReadStateFromRoom, setRoomMentionCount } from '../../src/stores/readState';
 
 async function runChecks() {
@@ -16,6 +16,7 @@ async function runChecks() {
   const requests: { messageId: string; keepalive: boolean }[] = [];
   let focused = false;
   let visibility: DocumentVisibilityState = 'visible';
+  const pages: Record<string, unknown[]> = {};
   const deferred: { resolve: (response: Response) => void; reject: (error: Error) => void }[] = [];
   Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => focused });
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
@@ -26,6 +27,8 @@ async function runChecks() {
       if (/\/4\d\/ack$/.test(String(input))) return new Promise<Response>((resolve, reject) => { deferred.push({ resolve, reject }); });
       return new Response(null, { status: 204 });
     }
+    const pageMatch = /\/rooms\/(\d+)\/messages(\?|$)/.exec(String(input));
+    if (pageMatch && pages[pageMatch[1]!]) return Response.json(pages[pageMatch[1]!]);
     return originalFetch(input, init);
   };
   hydrateRoomsFromReady([{ id: '10', type: 1, e2ee_enabled: false, participants: [], created_at: '', last_message_id: '200', last_read_message_id: '100' }]);
@@ -114,6 +117,23 @@ async function runChecks() {
   deferred.shift()!.reject(new Error('offline'));
   await tick();
   expect(readState.byRoom['43']?.mentionCount === 3, 'Failed ACK did not restore old mentions alongside a new increment');
+
+  // A last_message_id the newest page never reaches (its message is gone) must not keep the
+  // room unread forever once it is opened and read to the end.
+  setAuth('user', { id: '7', username: 'reader' });
+  hydrateRoomsFromReady([{ id: '50', type: 1, e2ee_enabled: false, participants: [], created_at: '', last_message_id: '900', last_read_message_id: '100' }]);
+  setReadStateFromRoom('50', { last_read_message_id: '100', mention_count: 0 }, { authoritative: true });
+  pages['50'] = [{ id: '800', room_id: '50', sender_id: '8', sender_device_id: '1', plaintext: 'tail', ciphertext: '', created_at: '', updated_at: '' }];
+  await loadMessages('50');
+  expect(rooms.rooms.find((r) => r.id === '50')?.last_message_id === '800', 'Opening a room kept a last_message_id its newest page does not reach');
+  focused = true;
+  let phantom!: ReturnType<typeof createViewportAck>;
+  const disposePhantom = render(() => { phantom = createViewportAck(() => '50'); return null; }, host);
+  phantom.setBottomVisibleMessageId('800');
+  await tick();
+  expect(getUnreadCountForDisplay('50', rooms.rooms.find((r) => r.id === '50'), messages.byRoom['50'] ?? [], '7') === 0,
+    'A room read to its newest message stayed unread');
+  disposePhantom();
 
   // Render the real sidebar rows: selection alone cannot hide unread while blurred.
   setAuth('user', { id: '7', username: 'reader' });

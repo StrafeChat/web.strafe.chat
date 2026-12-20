@@ -491,6 +491,24 @@ function roomLastMessageId(roomId: string): string | undefined {
   return undefined;
 }
 
+/**
+ * The server's newest page is the live tail. When it ends before the room's last_message_id
+ * and nothing arrived while it was fetched, that id names a message nobody can load (deleted,
+ * or never listed): nothing can be read up to it, so the room would stay unread for good. Lower
+ * the cached id to the newest message that exists. This changes room metadata only and never
+ * acks; the viewport still acks only what reaches the screen.
+ */
+function healPhantomLastMessage(roomId: string, page: Message[], lastBefore: string | undefined): void {
+  if (!lastBefore || !isSnowflake(lastBefore)) return;
+  if (roomLastMessageId(roomId) !== lastBefore) return;
+  // The raw page's order is the server's, so take the largest id rather than an end.
+  let newest: string | null = null;
+  for (const m of page) if (isSnowflake(m.id) && (!newest || messageIdGt(m.id, newest))) newest = m.id;
+  if (newest && !messageIdGt(lastBefore, newest)) return;
+  setRoomLastMessageId(roomId, newest, lastBefore);
+  setSpaceRoomLastMessageId(roomId, newest, lastBefore);
+}
+
 /** True when the room has messages newer than the newest one loaded - the window isn't the live tail. */
 function tailBehind(roomId: string, newestLoaded: string | undefined): boolean {
   const last = roomLastMessageId(roomId);
@@ -659,9 +677,10 @@ async function loadMessagesPage(
   try {
     const device = deviceReady(currentUserId);
     const loadedBefore = new Set((messages.byRoom[roomId] ?? []).map((m) => m.id));
-    const list =
-      (isInitialLoad ? await takePrefetchedPage(roomId) : undefined) ??
-      (await listMessages(roomId, { before, limit: MESSAGES_PAGE_SIZE }));
+    const prefetched = isInitialLoad ? await takePrefetchedPage(roomId) : undefined;
+    const lastBefore = roomLastMessageId(roomId);
+    const list = prefetched ?? (await listMessages(roomId, { before, limit: MESSAGES_PAGE_SIZE }));
+    if (isInitialLoad && !prefetched) healPhantomLastMessage(roomId, list, lastBefore);
     if (list.some(needsKeys)) await device;
     const page = await decryptPage(list, currentUserId);
     // Fetch this page's link previews before showing it, so the cards are in place when the
