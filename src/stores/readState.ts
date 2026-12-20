@@ -319,7 +319,14 @@ export function getUnreadCountForDisplay(
     readState.byRoom[roomId]?.lastReadMessageId ??
     room?.last_read_message_id ??
     null;
-  const lastMsg = room?.last_message_id;
+  // READY and REST can carry both a per-user room copy and its space-list
+  // copy. A stale per-user tail must not hide newer activity already known
+  // from the space snapshot (before any history has been opened).
+  const knownLast = latestKnownMessageId(roomId);
+  const suppliedLast = room?.last_message_id;
+  const lastMsg = knownLast && (!suppliedLast || messageIdGt(knownLast, suppliedLast))
+    ? knownLast
+    : suppliedLast;
   if (!lastMsg || !isSnowflake(lastMsg)) {
     return 0;
   }

@@ -2,7 +2,9 @@ import { render } from 'solid-js/web';
 import { Router, Route } from '@solidjs/router';
 import { SpaceChannelRow } from '../../src/components/layout/spaceRooms/SpaceChannelRow';
 import { SpaceThreadRow } from '../../src/components/layout/spaceRooms/SpaceThreadRow';
-import { setAuth } from '../../src/stores/auth';
+import { SpaceBar } from '../../src/components/layout/SpaceBar';
+import { hydrateFromReady, setAuth } from '../../src/stores/auth';
+import { spaces } from '../../src/stores/spaces';
 import { createViewportAck } from '../../src/lib/viewportAck';
 import { getPendingAck } from '../../src/stores/pendingAck';
 import { hydrateRoomsFromReady, rooms, updateRoomLastMessage } from '../../src/stores/rooms';
@@ -153,6 +155,29 @@ async function runChecks() {
   await tick();
   expect(sidebar.querySelectorAll('.font-semibold').length === 0, 'Focused selected rows failed to suppress the transient unread indicator');
   disposeSidebar();
+
+  // Cold READY carries the room twice: a per-user room row may lag behind the
+  // space snapshot. Neither navigation surface may depend on opening its history.
+  const coldRoom = { id: '61', type: 3, space_id: '99', name: 'cold-unread', position: 0, created_at: '', last_read_message_id: '100' };
+  hydrateFromReady({
+    user: { id: '7', username: 'reader', display_name: 'Reader' },
+    rooms: [{ ...coldRoom, last_message_id: '100', participants: [] }],
+    relationships: [],
+    spaces: [{ id: '99', name: 'Cold space', owner_id: '7' }],
+    space_rooms: { '99': [{ ...coldRoom, last_message_id: '300' }] },
+  });
+  const coldNav = document.createElement('div');
+  document.body.append(coldNav);
+  const disposeCold = render(() => <Router><Route path="*" component={() => <>
+    <SpaceBar />
+    <div data-cold-room><SpaceChannelRow room={spaces.spaceRoomsBySpaceId['99']![0]!} spaceId="99" activeRoomId={undefined} onContextMenu={() => {}} /></div>
+  </>} /></Router>, coldNav);
+  await tick();
+  expect(!messages.byRoom['61'], 'Cold-start fixture accidentally preloaded room history');
+  expect(!!coldNav.querySelector('[data-cold-room] .font-semibold'), 'Cold READY hid unread room until its message history was opened');
+  const coldIcon = coldNav.querySelector('[data-space-drop-id="99"]');
+  expect(!!coldIcon?.parentElement?.querySelector('.bg-foreground:not(.opacity-0)'), 'Cold READY hid the unread space indicator');
+  disposeCold();
   window.fetch = originalFetch;
   return failures;
 }

@@ -24,7 +24,7 @@ try {
   const parsed = JSON.parse(text || '{}');
   assert.deepEqual(errors, [], `Browser errors: ${errors.join('; ')}`);
   assert.equal(parsed.ok, true, `Read state failures: ${(parsed.failures || []).join('; ')}`);
-  console.log('Read state checks passed: focus, unload, partial ACKs, and unloaded history.');
+  console.log('Read state checks passed: focus, unload, partial ACKs, unloaded history, and cold READY space/room indicators.');
 } finally {
   await browser?.close();
   await server.close();
