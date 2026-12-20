@@ -1,3 +1,4 @@
+import { windowFocused } from '../../../lib/media/windowFocus';
 import { Icon } from '../../ui/Icon';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
@@ -22,9 +23,10 @@ export const SpaceThreadRow: Component<{
 }> = (props) => {
   const uid = () => auth.user?.id ?? '';
   const active = () => props.activeRoomId === props.room.id;
+  const reading = () => windowFocused() && active();
   const mentions = () => readState.byRoom[props.room.id]?.mentionCount ?? 0;
   const unread = () => {
-    if (!uid() || active()) return 0;
+    if (!uid() || reading()) return 0;
     return getUnreadCountForDisplay(
       props.room.id,
       { ...props.room, space_id: props.room.space_id ?? props.spaceId },
@@ -33,7 +35,7 @@ export const SpaceThreadRow: Component<{
     );
   };
   const muted = () => isRoomMuted(props.room);
-  const highlight = () => !active() && !muted() && (unread() > 0 || mentions() > 0);
+  const highlight = () => !reading() && !muted() && (unread() > 0 || mentions() > 0);
   // A padded wrapper rather than a margin on the full-width row, so the thread ends where its
   // room does; the curve joins it to the room above, as Discord draws it.
   return (
@@ -58,7 +60,7 @@ export const SpaceThreadRow: Component<{
         <Show when={muted()}>
           <Icon class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground/70" aria-hidden="true" />
         </Show>
-        <Show when={mentions() > 0 && !active()}>
+        <Show when={mentions() > 0 && !reading()}>
           <span class="flex h-[16px] min-w-[16px] shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
             {mentions()}
           </span>

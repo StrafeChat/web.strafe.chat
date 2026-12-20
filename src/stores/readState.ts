@@ -17,6 +17,14 @@ export const [readState, setReadState] = createStore<ReadStateStore>({
 
 type LatestMessageIdLookup = (roomId: string) => string | null | undefined;
 const latestMessageLookups: LatestMessageIdLookup[] = [];
+interface PendingAck {
+  cursor: string;
+  authoritativeMentions: boolean;
+  rollbackRead: string | null;
+  rollbackMentions: number;
+  optimisticMentions: number;
+}
+const pendingAcks = new Map<string, PendingAck>();
 
 /** Register a lookup returning a room's latest known message id so partial MESSAGE_ACK
  * events do not clear unread mentions belonging to newer messages. */
@@ -36,8 +44,8 @@ function latestKnownMessageId(roomId: string): string | null {
 }
 
 /**
- * Optimistically advances the read cursor to messageId and clears the mention badge, then
- * persists via ackRoom - rolling local state back to what it was if the request fails, so a
+ * Optimistically advances the read cursor to messageId, clearing mentions only at the live
+ * tail, then persists via ackRoom - rolling back without losing newer mentions if it fails, so a
  * network hiccup can't leave the client believing a room is read when the server disagrees
  * (previously the optimistic write was never reverted; the mismatch only surfaced as an
  * unexplained badge reappearing on the next full reload).
@@ -47,20 +55,51 @@ export function ackRoomOptimistic(roomId: string, messageId: string): void {
   const previousRead = previous?.lastReadMessageId ?? null;
   const previousMentions = previous?.mentionCount ?? 0;
   const nextRead = previousRead && !messageIdGt(messageId, previousRead) ? previousRead : messageId;
-  setReadState('byRoom', roomId, { lastReadMessageId: nextRead, mentionCount: 0 });
+  const latest = latestKnownMessageId(roomId);
+  const nextMentions = latest && messageIdGt(latest, nextRead) ? previousMentions : 0;
+  const pending = pendingAcks.get(roomId);
+  const request: PendingAck = {
+    cursor: nextRead,
+    authoritativeMentions: pending?.authoritativeMentions ?? false,
+    rollbackRead: pending ? pending.rollbackRead : previousRead,
+    rollbackMentions: pending
+      ? Math.max(0, pending.rollbackMentions + previousMentions - pending.optimisticMentions)
+      : previousMentions,
+    optimisticMentions: nextMentions,
+  };
+  pendingAcks.set(roomId, request);
+  setReadState('byRoom', roomId, { lastReadMessageId: nextRead, mentionCount: nextMentions });
   ackRoom(roomId, nextRead)
     .then(() => {
+      const newer = pendingAcks.get(roomId);
+      if (newer && newer !== request) {
+        // An earlier successful request is now a confirmed rollback position for
+        // a newer optimistic ACK that may still fail.
+        if (messageIdGt(nextRead, newer.rollbackRead ?? '0')) {
+          newer.rollbackRead = nextRead;
+          newer.rollbackMentions = nextMentions;
+        }
+        return;
+      }
+      if (newer === request) pendingAcks.delete(roomId);
       // Re-assert on success: an authoritative snapshot (REST room list, reconnect READY)
       // that raced this request could have landed with the pre-ack cursor in between.
       const cur = readState.byRoom[roomId];
-      if (!cur || messageIdGt(nextRead, cur.lastReadMessageId ?? '0')) {
-        setReadState('byRoom', roomId, { lastReadMessageId: nextRead, mentionCount: 0 });
+      if (cur && messageIdGt(nextRead, cur.lastReadMessageId ?? '0')) {
+        setReadState('byRoom', roomId, { lastReadMessageId: nextRead, mentionCount: cur.mentionCount });
       }
     })
     .catch(() => {
+      if (pendingAcks.get(roomId) !== request) return;
+      pendingAcks.delete(roomId);
       const cur = readState.byRoom[roomId];
-      if (cur && messageIdGt(cur.lastReadMessageId ?? '0', nextRead)) return;
-      setReadState('byRoom', roomId, { lastReadMessageId: previousRead, mentionCount: previousMentions });
+      if (!cur || cur.lastReadMessageId !== nextRead) return;
+      // Preserve incoming increments, or a newer absolute server count, rather
+      // than replacing them with the pre-request snapshot.
+      const mentionCount = request.authoritativeMentions
+        ? cur.mentionCount
+        : Math.max(0, request.rollbackMentions + cur.mentionCount - nextMentions);
+      setReadState('byRoom', roomId, { lastReadMessageId: request.rollbackRead, mentionCount });
     });
 }
 
@@ -115,6 +154,11 @@ export function setReadStateFromRoom(
 ): void {
   const incomingRead = room.last_read_message_id ?? null;
   const incomingMentions = room.mention_count;
+  const pending = pendingAcks.get(roomId);
+  if (opts?.authoritative && pending) {
+    pending.authoritativeMentions = true;
+    if (incomingRead && !messageIdGt(pending.cursor, incomingRead)) pendingAcks.delete(roomId);
+  }
   if (opts?.authoritative) {
     setReadState('byRoom', roomId, {
       lastReadMessageId: incomingRead,
@@ -147,6 +191,8 @@ export function ackRoomFromEvent(
   lastReadMessageId: string,
   latestMessageId?: string | null
 ) {
+  const pending = pendingAcks.get(roomId);
+  if (pending && !messageIdGt(pending.cursor, lastReadMessageId)) pendingAcks.delete(roomId);
   const current = readState.byRoom[roomId];
   const currentId = current?.lastReadMessageId;
   if (messageIdGt(lastReadMessageId, currentId ?? '0')) {
@@ -166,6 +212,8 @@ export function ackRoomFromEvent(
  * clears live instead of only on the next reload. Clamped at 0.
  */
 export function setRoomMentionCount(roomId: string, mentionCount: number) {
+  const pending = pendingAcks.get(roomId);
+  if (pending) pending.authoritativeMentions = true;
   const current = readState.byRoom[roomId];
   setReadState('byRoom', roomId, {
     lastReadMessageId: current?.lastReadMessageId ?? null,
@@ -255,9 +303,9 @@ export interface RoomUnreadMeta {
 }
 
 /**
- * Unread count for display (sidebar, etc.). Uses actual messages when loaded;
- * falls back to room metadata (last_message_id vs last_read_message_id) when not.
- * Avoids false positives by only using fallback when last_read_message_id exists.
+ * Unread count for display (sidebar, etc.). Uses actual loaded messages and falls back to
+ * room metadata when a newer message lies outside the loaded history window.
+ * A missing read cursor means unread.
  */
 export function getUnreadCountForDisplay(
   roomId: string,
@@ -265,9 +313,8 @@ export function getUnreadCountForDisplay(
   messages: Array<{ id: string; sender_id: string }>,
   currentUserId: string
 ): number {
-  if (messages.length > 0) {
-    return getUnreadCount(roomId, messages, currentUserId);
-  }
+  const loadedUnread = getUnreadCount(roomId, messages, currentUserId);
+  if (loadedUnread > 0) return loadedUnread;
   const lastRead =
     readState.byRoom[roomId]?.lastReadMessageId ??
     room?.last_read_message_id ??
@@ -276,12 +323,11 @@ export function getUnreadCountForDisplay(
   if (!lastMsg || !isSnowflake(lastMsg)) {
     return 0;
   }
-  if (!lastRead || !isSnowflake(lastRead)) {
-    if (room?.space_id) {
-      return 1;
-    }
-    return 0;
-  }
+  // Metadata can lead the loaded history. An own message at the tail is read
+  // for display purposes, but an older cached window cannot hide newer activity.
+  if (messages.some((m) => m.id === lastMsg && m.sender_id === currentUserId)) return 0;
+  // A PM with no read cursor is never read, just like a space room.
+  if (!lastRead || !isSnowflake(lastRead)) return 1;
   return messageIdGt(lastMsg, lastRead) ? 1 : 0;
 }
 

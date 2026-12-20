@@ -170,7 +170,7 @@ export function maybeNotifyMessage(roomId: string, messageId: string): void {
   const msg = messages.byRoom[roomId]?.find((m) => m.id === messageId);
   if (!msg || !me || msg.sender_id === me || isSystemMessage(msg) || msg.pending) return;
 
-  const focusedHere = document.visibilityState === 'visible' && viewedRoomId() === roomId;
+  const focusedHere = document.visibilityState === 'visible' && document.hasFocus() && viewedRoomId() === roomId;
   if (focusedHere && !prefs.whileFocused) return;
 
   const spaceId = roomSpaceId(roomId);

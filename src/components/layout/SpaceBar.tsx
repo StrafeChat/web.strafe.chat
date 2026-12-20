@@ -1,3 +1,4 @@
+import { windowFocused } from '../../lib/media/windowFocus';
 import { Icon } from '../ui/Icon';
 import type { Space, SpaceRoom } from '../../api/spaces';
 import type { Component } from 'solid-js';
@@ -469,7 +470,7 @@ export const SpaceBar: Component = () => {
   const dmUnread = (room: (typeof rooms.rooms)[number]) => {
     const uid = currentUserId();
     if (!uid) return 0;
-    if (activePmRoomId() === room.id) return 0;
+    if (windowFocused() && activePmRoomId() === room.id) return 0;
     const list = messages.byRoom[room.id] ?? [];
     return getUnreadCountForDisplay(room.id, room, list, uid);
   };
@@ -514,7 +515,7 @@ export const SpaceBar: Component = () => {
     // is being advanced live by the viewport ack, and counting it here made the space icon
     // light up for the very channel you were reading during the ~half second before each
     // ack landed.
-    const viewing = activeRoomId();
+    const viewing = windowFocused() ? activeRoomId() : null;
     let total = 0;
     for (const r of roomList) {
       // Threads count once joined (Discord: unjoined threads never light the space up).

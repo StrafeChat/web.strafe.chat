@@ -1,3 +1,4 @@
+import { windowFocused } from '../../lib/media/windowFocus';
 import { isSpaceChannelType } from '../../lib/forum';
 import { RoomsBarResizeHandle } from './RoomsBarResizeHandle';
 import type { Component } from 'solid-js';
@@ -435,7 +436,7 @@ export const SpaceRoomsBar: Component = () => {
     const textKids = kids.filter((r) => r.type === ROOM_TYPE_TEXT);
     const hasUnread = textKids.some(
       (r) =>
-        r.id !== activeRoomId() &&
+        (!windowFocused() || r.id !== activeRoomId()) &&
         ((readState.byRoom[r.id]?.mentionCount ?? 0) > 0 ||
           getUnreadCountForDisplay(r.id, { ...r, space_id: r.space_id ?? sid }, messages.byRoom[r.id] ?? [], uid) > 0)
     );
@@ -723,7 +724,7 @@ export const SpaceRoomsBar: Component = () => {
                 const uid = auth.user?.id ?? '';
                 if (!uid) return false;
                 return children().some((c) => {
-                  if (c.type !== ROOM_TYPE_TEXT || c.id === activeRoomId()) return false;
+                  if (c.type !== ROOM_TYPE_TEXT || (windowFocused() && c.id === activeRoomId())) return false;
                   if ((readState.byRoom[c.id]?.mentionCount ?? 0) > 0) return true;
                   return (
                     getUnreadCountForDisplay(

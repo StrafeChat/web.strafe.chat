@@ -499,7 +499,9 @@ Broadcast a typing indicator (rate limited to one per 5 s per room).
 
 ### `POST` /rooms/:id/ack
 
-`{"message_id": "…"}` marks the room read up to that message (clears the caller's unread count and mention badge).
+`{"last_read_message_id": "…"}` (or `{"message_id": "…"}`) advances the caller's read position up to that message. Older acknowledgements never move it backwards. A partial acknowledgement preserves the mention badge; the badge clears when the read position reaches the room's latest message. Mention totals are counter-based, so they remain conservative while reading older history rather than decreasing message by message.
+
+Clients automatically acknowledge only messages visible in a focused app. Receiving a message in a selected room while the app is unfocused, hidden, or in the background does not mark it read, including when the app closes. Explicit **Mark as read** actions can acknowledge the room's latest message directly.
 
 ## Threads
 

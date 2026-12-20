@@ -21,6 +21,7 @@
     "check:bios": "node scripts/check-profile-bios.mjs",
     "check:profile-chrome": "node scripts/check-profile-chrome.mjs",
     "check:auth-redirect": "node scripts/check-auth-redirect.mjs",
+    "check:read-state": "node scripts/check-read-state.mjs",
     "check:event-merge": "node scripts/check-event-merge.mjs"
   },
   "license": "MIT",

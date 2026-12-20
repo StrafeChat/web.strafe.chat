@@ -1,3 +1,4 @@
+import { windowFocused } from '../../../lib/media/windowFocus';
 import { Icon } from '../../ui/Icon';
 import { isForumRoom, isLinkRoom } from '../../../lib/forum';
 import { openLinkRoom } from '../../../lib/linkRooms';
@@ -74,7 +75,7 @@ export const SpaceChannelRow: Component<SpaceChannelRowProps> = (props) => {
   };
   const baseUnread = () => {
     if (!uid() || !isTextChannel()) return 0;
-    if (props.activeRoomId === props.room.id) return 0;
+    if (windowFocused() && props.activeRoomId === props.room.id) return 0;
     return getUnreadCountForDisplay(props.room.id, roomMeta(), list(), uid());
   };
   const muted = () => isRoomMuted(props.room);

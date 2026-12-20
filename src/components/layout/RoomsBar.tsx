@@ -1,3 +1,4 @@
+import { windowFocused } from '../../lib/media/windowFocus';
 import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { RoomsBarResizeHandle } from './RoomsBarResizeHandle';
@@ -278,7 +279,7 @@ export const RoomsBar: Component = () => {
                 const avatar = () => (isGroup() ? null : otherParticipant()?.avatar);
                 const roomMsgList = () => messages.byRoom[room.id] ?? [];
                 const unreadCount = () => {
-                  if (activeRoomId() === room.id) return 0;
+                  if (windowFocused() && activeRoomId() === room.id) return 0;
                   const list = roomMsgList();
                   return getUnreadCountForDisplay(room.id, room, list, currentUserId());
                 };
