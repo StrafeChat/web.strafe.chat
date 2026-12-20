@@ -7,6 +7,10 @@ import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, Show, on, onCleanup, onMount, untrack } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import type { DecryptedMessage } from '../stores/messages';
+
+/** A drawn row: a message, or a run of consecutive messages from blocked people collapsed
+ * into one (`blockedRun`, keyed by the run's first message id). */
+type ListRow = DecryptedMessage & { blockedRun?: { key: string; messages: DecryptedMessage[] } };
 import {
   messages,
   setMessages,
@@ -651,10 +655,49 @@ export const MessageList: Component<MessageListProps> = (props) => {
     };
   }
 
-  // Messages from blocked users are hidden. Filtered only for rendering (and the grouping
-  // that reads the previous rendered message); unread/scroll bookkeeping still sees the raw
-  // list, which is fine - a blocked message is rare and simply doesn't appear.
-  const visibleMessages = createMemo(() => props.messages.filter((m) => !isBlocked(m.sender_id)));
+  // Messages from blocked people collapse, Discord-style: each run of them becomes one row
+  // saying how many there are, which can be opened to read them. Hiding them without a trace
+  // made a bot someone had blocked look as if it never answered.
+  const [shownBlockedRuns, setShownBlockedRuns] = createSignal<ReadonlySet<string>>(new Set());
+  const toggleBlockedRun = (key: string) =>
+    setShownBlockedRuns((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  // One row object per run, reused while the run is unchanged, so <For> keeps its DOM.
+  const blockedRunRows = new Map<string, ListRow>();
+  const visibleMessages = createMemo<ListRow[]>(() => {
+    const out: ListRow[] = [];
+    const shown = shownBlockedRuns();
+    const live = new Set<string>();
+    const list = props.messages;
+    for (let i = 0; i < list.length; ) {
+      const m = list[i]!;
+      if (!isBlocked(m.sender_id)) {
+        out.push(m);
+        i++;
+        continue;
+      }
+      const run: DecryptedMessage[] = [];
+      while (i < list.length && isBlocked(list[i]!.sender_id)) run.push(list[i++]!);
+      const key = run[0]!.id;
+      const cacheKey = `${key}:${run.length}:${run[run.length - 1]!.id}`;
+      live.add(cacheKey);
+      let row = blockedRunRows.get(cacheKey);
+      if (!row) {
+        // Takes the run's first message's time (date separators) and no author, so the
+        // message after it always starts a new group.
+        row = { ...run[0]!, id: `blocked-${key}`, sender_id: '', webhook_id: undefined, reply_to_id: undefined, blockedRun: { key, messages: run } };
+        blockedRunRows.set(cacheKey, row);
+      }
+      out.push(row);
+      if (shown.has(key)) out.push(...run);
+    }
+    for (const k of blockedRunRows.keys()) if (!live.has(k)) blockedRunRows.delete(k);
+    return out;
+  });
 
   /** Profile card for any user id in this room - message authors and @mention pills alike. */
   function openProfileForUser(userId: string, anchor: HTMLElement) {
@@ -1142,8 +1185,10 @@ export const MessageList: Component<MessageListProps> = (props) => {
     if (maxWhenEntered != null && messageIdGt(msg.id, maxWhenEntered)) return false;
     const isUnread = lastRead == null || messageIdGt(msg.id, lastRead);
     if (!isUnread) return false;
+    const rows = visibleMessages();
     for (let j = 0; j < index; j++) {
-      const m = props.messages[j];
+      const m = rows[j]!;
+      if (m.blockedRun) continue;
       if (m.sender_id !== currentUserId() && /^\d+$/.test(m.id)) {
         if (maxWhenEntered != null && messageIdGt(m.id, maxWhenEntered)) continue;
         const prevUnread = lastRead == null || messageIdGt(m.id, lastRead);
@@ -1172,14 +1217,15 @@ export const MessageList: Component<MessageListProps> = (props) => {
 
   /** Indices for E2EE/plaintext section headers (single pass). */
   const e2eeHeaderIndices = createMemo(() => {
-    const list = props.messages;
+    // Positions in the drawn rows, which is what the row loop's index counts.
+    const list = visibleMessages();
     let firstPlaintext = -1;
     let firstE2EEAfterPlaintext = -1;
     let seenPlaintext = false;
     let seenEncrypted = false;
     for (let i = 0; i < list.length; i++) {
       const m = list[i]!;
-      if (m.id.startsWith('temp-') || m.system_type) continue;
+      if (m.blockedRun || m.id.startsWith('temp-') || m.system_type) continue;
       if (m.notEncrypted === true) {
         // "No longer encrypted" only makes sense after encrypted history - a room that
         // was never encrypted shouldn't announce a change on its very first message.
@@ -1242,6 +1288,42 @@ export const MessageList: Component<MessageListProps> = (props) => {
         <For each={visibleMessages()}>
           {(msg, i) => {
             const prev = () => visibleMessages()[i() - 1];
+            const run = msg.blockedRun;
+            if (run) {
+              const shown = () => shownBlockedRuns().has(run.key);
+              const newestId = run.messages[run.messages.length - 1]!.id;
+              return (
+                <>
+                  <Show when={shouldShowDateHeader(msg, prev())}>
+                    <div class="flex items-center gap-3 py-3">
+                      <div class="h-px flex-1 bg-border/60" />
+                      <span class="shrink-0 px-1 text-[11px] font-medium tracking-wide text-muted-foreground/85">
+                        {formatDateHeader(new Date(msg.created_at))}
+                      </span>
+                      <div class="h-px flex-1 bg-border/60" />
+                    </div>
+                  </Show>
+                  {/* Collapsed, the row stands in for the run's newest message, so reading
+                      past it still marks the room read and scroll positions still anchor. */}
+                  <div
+                    data-msg-id={shown() ? undefined : newestId}
+                    class={`flex items-center gap-2 -mx-2 px-2 py-1 text-xs text-muted-foreground ${prev() ? 'mt-[var(--space-message-group)]' : ''}`}
+                  >
+                    <Icon class="fa-solid fa-ban text-[11px]" aria-hidden="true" />
+                    <span>{t('messages.blockedMessages', { count: run.messages.length })}</span>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      class="rounded px-0.5 font-medium text-foreground/80 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      aria-expanded={shown()}
+                      onClick={() => toggleBlockedRun(run.key)}
+                    >
+                      {shown() ? t('messages.blockedHide') : t('messages.blockedShow')}
+                    </button>
+                  </div>
+                </>
+              );
+            }
             const showHeader = () => shouldShowHeader(msg, prev());
             const needsDateHeader = () => shouldShowDateHeader(msg, prev());
             const sender = () =>
