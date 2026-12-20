@@ -2918,7 +2918,7 @@ export default {
       listeningTitle: "Ouvindo",
       listeningShare: "Compartilhar o que você está ouvindo",
       listeningHint: "A música, o artista, o álbum, a capa e o player vão para a sua instância, que os guarda no cache temporário enquanto toca. Nada enquanto a música está pausada.",
-      listeningPlayers: "Funciona com players que aparecem nos controles de mídia do sistema, como Spotify, Apple Music e a maioria dos navegadores. Definido separadamente para cada conta neste computador; enquanto estiver desligado, o Strafe não olha.",
+      listeningPlayers: "Funciona com players de música que aparecem nos controles de mídia do sistema, como Spotify e Apple Music. Navegadores ficam de fora, então um vídeo que você assiste nunca é compartilhado. Definido separadamente para cada conta neste computador; enquanto estiver desligado, o Strafe não olha.",
       listeningUnsupported: "Esta instância ainda não mostra o que as pessoas ouvem, então nada é enviado a ela.",
       listeningInvisible: "Você aparece como invisível, então ninguém vê o que você está ouvindo agora.",
       listeningNone: "Nada tocando agora.",

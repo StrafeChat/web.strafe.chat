@@ -2874,7 +2874,7 @@ export default {
       listeningTitle: "Listening",
       listeningShare: "Share what you're listening to",
       listeningHint: "The song, artist, album, cover and player go to your instance, held in its short-lived cache while it plays. Nothing while music is paused.",
-      listeningPlayers: "Works with players that show up in your system's media controls, like Spotify, Apple Music and most browsers. Set separately for each account on this computer; while it is off, Strafe does not look.",
+      listeningPlayers: "Works with music players that show up in your system's media controls, like Spotify and Apple Music. Web browsers are left out, so a video you watch is never shared. Set separately for each account on this computer; while it is off, Strafe does not look.",
       listeningUnsupported: "This instance does not show what people listen to yet, so nothing is sent to it.",
       listeningInvisible: "You appear invisible, so nobody sees what you are listening to right now.",
       listeningNone: "Nothing playing right now.",

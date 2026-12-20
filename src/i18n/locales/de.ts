@@ -2873,7 +2873,7 @@ export default {
       listeningTitle: "Musik",
       listeningShare: "Teilen, was du hörst",
       listeningHint: "Titel, Interpret, Album, Cover und Player gehen an deine Instanz, die sie während der Wiedergabe in ihrem kurzlebigen Cache hält. Nichts, solange die Musik pausiert ist.",
-      listeningPlayers: "Funktioniert mit Playern, die in den Mediensteuerungen deines Systems erscheinen, etwa Spotify, Apple Music und die meisten Browser. Für jedes Konto auf diesem Computer einzeln einstellbar; solange es aus ist, schaut Strafe nicht nach.",
+      listeningPlayers: "Funktioniert mit Musik-Playern, die in den Mediensteuerungen deines Systems erscheinen, etwa Spotify und Apple Music. Webbrowser bleiben außen vor, ein Video, das du schaust, wird also nie geteilt. Für jedes Konto auf diesem Computer einzeln einstellbar; solange es aus ist, schaut Strafe nicht nach.",
       listeningUnsupported: "Diese Instanz zeigt noch nicht an, was andere hören, deshalb wird nichts an sie gesendet.",
       listeningInvisible: "Du erscheinst unsichtbar, daher sieht gerade niemand, was du hörst.",
       listeningNone: "Gerade läuft nichts.",

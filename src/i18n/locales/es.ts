@@ -2917,7 +2917,7 @@ export default {
       listeningTitle: "Escuchando",
       listeningShare: "Compartir lo que escuchas",
       listeningHint: "La canción, el artista, el álbum, la portada y el reproductor van a tu instancia, que los guarda en su caché temporal mientras suena. Nada mientras la música está en pausa.",
-      listeningPlayers: "Funciona con los reproductores que aparecen en los controles multimedia del sistema, como Spotify, Apple Music y la mayoría de los navegadores. Se configura por separado para cada cuenta de este equipo; mientras está desactivado, Strafe no mira.",
+      listeningPlayers: "Funciona con los reproductores de música que aparecen en los controles multimedia del sistema, como Spotify y Apple Music. Los navegadores quedan fuera, así que nunca se comparte un vídeo que estés viendo. Se configura por separado para cada cuenta de este equipo; mientras está desactivado, Strafe no mira.",
       listeningUnsupported: "Esta instancia todavía no muestra lo que escucha la gente, así que no se le envía nada.",
       listeningInvisible: "Apareces como invisible, así que ahora nadie ve lo que escuchas.",
       listeningNone: "No suena nada ahora mismo.",
