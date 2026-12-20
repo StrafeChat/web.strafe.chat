@@ -51,7 +51,7 @@ import { resolveMessageRoom, spaceIdOfRoom } from './spaceRoomMirror';
 import { t } from '../i18n';
 import { onStargateEvent } from '../services/stargate/client';
 import { maybeNotifyMessage } from '../lib/notifications';
-import { setReadState, extractMentionedUserIds, extractMentionedRoleIds, mentionsEveryone, messageIdGt, isSnowflake } from './readState';
+import { readState, setReadState, extractMentionedUserIds, extractMentionedRoleIds, mentionsEveryone, messageIdGt, isSnowflake } from './readState';
 
 /** Sort messages by created_at ascending (oldest first) */
 function sortByCreatedAt<T extends { created_at: string }>(list: T[]): T[] {
@@ -1149,8 +1149,38 @@ export async function forwardMessage(targetRoomId: string, src: DecryptedMessage
   await createMessage(targetRoomId, { sender_device_id: deviceId, ciphertext });
 }
 
+const MAX_DELETED_TOMBSTONES_PER_ROOM = 256;
+const deletedMessageIdsByRoom = new Map<string, Set<string>>();
+
+function markMessageDeleted(roomId: string, messageId: string): void {
+  if (!roomId || !messageId) return;
+  let set = deletedMessageIdsByRoom.get(roomId);
+  if (!set) {
+    set = new Set();
+    deletedMessageIdsByRoom.set(roomId, set);
+  }
+  set.add(messageId);
+  while (set.size > MAX_DELETED_TOMBSTONES_PER_ROOM) {
+    const oldest = set.values().next().value;
+    if (oldest === undefined) break;
+    set.delete(oldest);
+  }
+}
+
+function isMessageDeleted(roomId: string, messageId: string): boolean {
+  return !!deletedMessageIdsByRoom.get(roomId)?.has(messageId);
+}
+
+function isStaleMessageUpdate(existingUpdatedAt: string | undefined, incomingUpdatedAt: string | undefined): boolean {
+  if (!existingUpdatedAt || !incomingUpdatedAt) return false;
+  const existingMs = Date.parse(existingUpdatedAt);
+  const incomingMs = Date.parse(incomingUpdatedAt);
+  return Number.isFinite(existingMs) && Number.isFinite(incomingMs) && incomingMs < existingMs;
+}
+
 export function clearMessages(roomId?: string) {
   if (roomId) {
+    deletedMessageIdsByRoom.delete(roomId);
     setMessages('byRoom', roomId, []);
     // Don't leave a stale "viewing an old window" flag behind, or live messages would stop
     // appending to the reloaded room.
@@ -1160,6 +1190,7 @@ export function clearMessages(roomId?: string) {
     forgetScrollPosition(roomId);
     releaseSentPreviews(roomId);
   } else {
+    deletedMessageIdsByRoom.clear();
     // `produce`: a store setter handed a plain object merges it, so `{}` cleared nothing.
     setMessages(
       produce((s) => {
@@ -1179,6 +1210,7 @@ export function clearMessages(roomId?: string) {
  * re-requested - and refused - on every reconnect.
  */
 function forgetRoomMessages(roomId: string): void {
+  deletedMessageIdsByRoom.delete(roomId);
   setMessages(
     produce((s) => {
       delete s.byRoom[roomId];
@@ -1211,6 +1243,7 @@ export async function addMessageFromEvent(payload: {
   updated_at: string;
 }) {
   const roomId = payload.room_id;
+  if (isMessageDeleted(roomId, payload.id)) return;
   // The viewer has jumped to an older window (newer messages aren't loaded): a live message
   // belongs to the unloaded tail, so appending it here would splice a gap. It loads when they
   // scroll down to the tail or hit "jump to present". The handler still runs unread/notification
@@ -1249,6 +1282,7 @@ export async function addMessageFromEvent(payload: {
   const resolved: ResolvedFields = currentUserId
     ? await resolvePlaintext(currentUserId, payload)
     : { plaintext: '', decryptError: true, attachments: [], embeds: [], forward: undefined };
+  if (isMessageDeleted(roomId, payload.id)) return;
 
   const msg: DecryptedMessage = { ...payload, ...resolved };
   let didReplaceInPlace = false;
@@ -1313,15 +1347,18 @@ export async function updateMessageFromEvent(payload: {
   updated_at: string;
 }) {
   const roomId = payload.room_id;
+  if (isMessageDeleted(roomId, payload.id)) return;
   const currentUserId = auth.user?.id;
   if (!currentUserId) return;
   const resolved = await resolvePlaintext(currentUserId, payload);
+  if (isMessageDeleted(roomId, payload.id)) return;
 
   setMessages('byRoom', roomId, (prev) => {
     const list = prev ?? [];
     const idx = list.findIndex((m) => m.id === payload.id);
     if (idx < 0) return prev;
     const existing = list[idx]!;
+    if (isStaleMessageUpdate(existing.updated_at, payload.updated_at)) return prev;
     const updated: DecryptedMessage = { ...existing, ...payload, ...resolved };
     return list.map((m, i) => (i === idx ? updated : m));
   });
@@ -1330,6 +1367,7 @@ export async function updateMessageFromEvent(payload: {
 
 /** Remove a message from local store (Stargate MESSAGE_DELETE) */
 export function removeMessageFromEvent(roomId: string, messageId: string) {
+  markMessageDeleted(roomId, messageId);
   noteLiveChange(roomId, 'deleted', messageId);
   if (messages.byRoom[roomId] !== undefined) {
     const next = messages.byRoom[roomId]!.filter((m) => m.id !== messageId);
@@ -1612,6 +1650,10 @@ function applyIncomingMentionSignal(roomId: string, data: Record<string, unknown
   if (!currentUserId) return;
   const senderId = data.sender_id != null ? String(data.sender_id) : '';
   if (senderId === currentUserId) return;
+  const msgId = data.id != null ? String(data.id) : '';
+  if (msgId && isMessageDeleted(roomId, msgId)) return;
+  const lastRead = readState.byRoom[roomId]?.lastReadMessageId;
+  if (msgId && lastRead && isSnowflake(msgId) && isSnowflake(lastRead) && !messageIdGt(msgId, lastRead)) return;
   const mentions = Array.isArray(data.mentions) ? (data.mentions as unknown[]).map(String) : [];
   const mentionRoles = Array.isArray(data.mention_roles) ? (data.mention_roles as unknown[]).map(String) : [];
   const everyone = data.mention_everyone === true;
@@ -1677,8 +1719,8 @@ export function initStargateMessageHandler() {
         if ('last_message_id' in data) {
           const raw = data.last_message_id;
           const next = raw == null ? null : String(raw);
-          setRoomLastMessageId(roomId, next);
-          setSpaceRoomLastMessageId(roomId, next);
+          setRoomLastMessageId(roomId, next, messageId);
+          setSpaceRoomLastMessageId(roomId, next, messageId);
         }
       }
     } else if (evt.t === 'ROOM_LEAVE') {

@@ -15,6 +15,26 @@ export const [readState, setReadState] = createStore<ReadStateStore>({
   byRoom: {},
 });
 
+type LatestMessageIdLookup = (roomId: string) => string | null | undefined;
+const latestMessageLookups: LatestMessageIdLookup[] = [];
+
+/** Register a lookup returning a room's latest known message id so partial MESSAGE_ACK
+ * events do not clear unread mentions belonging to newer messages. */
+export function registerLatestMessageLookup(lookup: LatestMessageIdLookup): void {
+  if (!latestMessageLookups.includes(lookup)) latestMessageLookups.push(lookup);
+}
+
+function latestKnownMessageId(roomId: string): string | null {
+  let best: string | null = null;
+  for (const lookup of latestMessageLookups) {
+    const candidate = lookup(roomId);
+    if (candidate && isSnowflake(candidate) && (!best || messageIdGt(candidate, best))) {
+      best = candidate;
+    }
+  }
+  return best;
+}
+
 /**
  * Optimistically advances the read cursor to messageId and clears the mention badge, then
  * persists via ackRoom - rolling local state back to what it was if the request fails, so a
@@ -120,14 +140,21 @@ export function setReadStateFromRoom(
   }
 }
 
-/** Update last read from MESSAGE_ACK event. */
-export function ackRoomFromEvent(roomId: string, lastReadMessageId: string) {
+/** Update last read from MESSAGE_ACK event. Advances monotonically and preserves
+ * unread mention counts when the ACK is partial (older than the room's latest message). */
+export function ackRoomFromEvent(
+  roomId: string,
+  lastReadMessageId: string,
+  latestMessageId?: string | null
+) {
   const current = readState.byRoom[roomId];
   const currentId = current?.lastReadMessageId;
   if (messageIdGt(lastReadMessageId, currentId ?? '0')) {
+    const latest = latestMessageId !== undefined ? latestMessageId : latestKnownMessageId(roomId);
+    const hasNewerUnread = !!latest && isSnowflake(latest) && messageIdGt(latest, lastReadMessageId);
     setReadState('byRoom', roomId, {
       lastReadMessageId,
-      mentionCount: 0,
+      mentionCount: hasNewerUnread ? (current?.mentionCount ?? 0) : 0,
     });
   }
 }

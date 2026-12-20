@@ -22,7 +22,7 @@ import { parsePerm } from '../lib/permBits';
 import { getThread } from '../api/threads';
 import { removeRoom } from './rooms';
 import { registerRoomIdentity } from './federationIds';
-import { setReadStateFromRoom } from './readState';
+import { setReadStateFromRoom, messageIdGt, isSnowflake, registerLatestMessageLookup } from './readState';
 // Read only inside functions, never at load: these import stores that import this one.
 import { spaceMembers } from './spaceMembers';
 import { dropActivitiesOutsideAudience } from './presence';
@@ -967,9 +967,10 @@ export function patchSpaceRoomNotifySettings(
   });
 }
 
-/** Update a space room last_message_id across cached space room lists without replacing
+/** Update a space room last_message_id monotonically across cached space room lists without replacing
  * the parent map or arrays (which would re-trigger gateway subscription memos on every message). */
 export function updateSpaceRoomLastMessage(roomId: string, messageId: string): void {
+  if (!isSnowflake(messageId)) return;
   const bySpaceId = spaces.spaceRoomsBySpaceId;
   for (const sid of Object.keys(bySpaceId)) {
     const list = bySpaceId[sid];
@@ -978,7 +979,9 @@ export function updateSpaceRoomLastMessage(roomId: string, messageId: string): v
     if (idx === -1) continue;
     const room = list[idx];
     if (room.last_message_id === messageId) return;
-    setSpaces('spaceRoomsBySpaceId', sid, idx, 'last_message_id', messageId);
+    if (!room.last_message_id || messageIdGt(messageId, room.last_message_id)) {
+      setSpaces('spaceRoomsBySpaceId', sid, idx, 'last_message_id', messageId);
+    }
     if (room.thread) {
       setSpaces('spaceRoomsBySpaceId', sid, idx, 'thread', 'message_count', room.thread.message_count + 1);
     }
@@ -987,8 +990,13 @@ export function updateSpaceRoomLastMessage(roomId: string, messageId: string): v
 }
 
 /** Set a space channel's last_message_id to an exact value or clear it (null). Used when a
- * deletion moves or removes the channel's newest message. */
-export function setSpaceRoomLastMessageId(roomId: string, messageId: string | null): void {
+ * deletion moves or removes the channel's newest message. When deletedMessageId is supplied,
+ * ignores a stale delete whose target is older than the room's current last_message_id. */
+export function setSpaceRoomLastMessageId(
+  roomId: string,
+  messageId: string | null,
+  deletedMessageId?: string
+): void {
   setSpaces('spaceRoomsBySpaceId', (bySpaceId) => {
     const next: Record<string, SpaceRoom[]> = {};
     let changed = false;
@@ -997,6 +1005,15 @@ export function setSpaceRoomLastMessageId(roomId: string, messageId: string | nu
       const updated = list.map((r) => {
         if (r.id !== roomId) return r;
         if ((r.last_message_id ?? null) === (messageId ?? null)) return r;
+        if (
+          deletedMessageId &&
+          r.last_message_id &&
+          isSnowflake(deletedMessageId) &&
+          isSnowflake(r.last_message_id) &&
+          messageIdGt(r.last_message_id, deletedMessageId)
+        ) {
+          return r;
+        }
         listChanged = true;
         return { ...r, last_message_id: messageId ?? undefined };
       });
@@ -1006,3 +1023,11 @@ export function setSpaceRoomLastMessageId(roomId: string, messageId: string | nu
     return changed ? next : bySpaceId;
   });
 }
+
+registerLatestMessageLookup((roomId) => {
+  for (const list of Object.values(spaces.spaceRoomsBySpaceId)) {
+    const room = list?.find((r) => r.id === roomId);
+    if (room) return room.last_message_id;
+  }
+  return undefined;
+});

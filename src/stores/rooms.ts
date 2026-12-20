@@ -4,7 +4,7 @@ import { listRooms, type Room, type RoomParticipant } from '../api/rooms';
 import { setUserPresence } from './presence';
 // Read only inside functions, never at load: auth imports this store.
 import { auth } from './auth';
-import { setReadStateFromRoom, setReadState } from './readState';
+import { setReadStateFromRoom, setReadState, messageIdGt, isSnowflake, registerLatestMessageLookup } from './readState';
 import { onStargateEvent } from '../services/stargate/client';
 import { registerRoomIdentity, registerUserIdentity } from './federationIds';
 // Read only when pruning kept space rooms, never at load: the spaces store imports this one.
@@ -42,6 +42,8 @@ export const [rooms, setRooms] = createStore<RoomsState>({
   loading: false,
   hydrated: false,
 });
+
+registerLatestMessageLookup((roomId) => rooms.rooms.find((r) => r.id === roomId)?.last_message_id);
 
 /** Space rooms the last READY / GET /rooms did not list but keepMirroredSpaceRooms kept. */
 let keptSpaceRoomIds = new Set<string>();
@@ -112,22 +114,44 @@ export function clearRooms() {
   );
 }
 
-/** Update room's last_message_id (for real-time unread when MESSAGE_CREATE arrives). */
+/** Update room's last_message_id monotonically (for real-time unread when MESSAGE_CREATE arrives).
+ * Out-of-order MESSAGE_CREATE events from multiple regions cannot rewind last_message_id backwards. */
 export function updateRoomLastMessage(roomId: string, messageId: string) {
-  setRoomLastMessageId(roomId, messageId);
+  if (!isSnowflake(messageId)) return;
+  setRooms('rooms', (list) => {
+    const existing = list.find((r) => r.id === roomId);
+    if (!existing) return list;
+    if (existing.last_message_id && !messageIdGt(messageId, existing.last_message_id)) return list;
+    return list.map((r) => (r.id === roomId ? { ...r, last_message_id: messageId } : r));
+  });
 }
 
 /** Set a room's last_message_id to an exact value or clear it (null) - used when a deletion
  * moves or removes the room's newest message, so the sidebar stops showing a phantom unread.
+ * When deletedMessageId is supplied, ignores a stale delete whose target is older than the
+ * room's current last_message_id.
  * Leaves the list alone when nothing changes: most messages arrive in space channels that
  * aren't in this list, and a fresh array per message re-runs everything that reads it. */
-export function setRoomLastMessageId(roomId: string, messageId: string | null) {
+export function setRoomLastMessageId(
+  roomId: string,
+  messageId: string | null,
+  deletedMessageId?: string
+) {
   const next = messageId ?? undefined;
-  setRooms('rooms', (list) =>
-    list.some((r) => r.id === roomId && r.last_message_id !== next)
-      ? list.map((r) => (r.id === roomId ? { ...r, last_message_id: next } : r))
-      : list
-  );
+  setRooms('rooms', (list) => {
+    const existing = list.find((r) => r.id === roomId);
+    if (!existing || existing.last_message_id === next) return list;
+    if (
+      deletedMessageId &&
+      existing.last_message_id &&
+      isSnowflake(deletedMessageId) &&
+      isSnowflake(existing.last_message_id) &&
+      messageIdGt(existing.last_message_id, deletedMessageId)
+    ) {
+      return list;
+    }
+    return list.map((r) => (r.id === roomId ? { ...r, last_message_id: next } : r));
+  });
 }
 
 /** Patch this room's own mute/notify-mode fields (PM/group PM rooms only - see
