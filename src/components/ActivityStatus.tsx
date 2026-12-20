@@ -1,5 +1,5 @@
 import { Icon } from './ui/Icon';
-import type { Component } from 'solid-js';
+import type { Component, JSX } from 'solid-js';
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 import { activityOf } from '../stores/presence';
 import { formatActivityDuration, type Activity } from '../lib/activity';
@@ -87,10 +87,10 @@ export const StatusLine: Component<{
 
 /**
  * The strip above your own user area while you play (Discord's): the game's cover and name,
- * with how long for. Yours alone, so it shows while you appear invisible too - only others
+ * with how long for, and `action` at the end (the user area's stream button). Yours alone, so it shows while you appear invisible too - only others
  * stop seeing your game then.
  */
-export const OwnNowPlaying: Component<{ activity: Activity; class?: string }> = (props) => {
+export const OwnNowPlaying: Component<{ activity: Activity; action?: JSX.Element; class?: string }> = (props) => {
   useActivityClock();
   const details = () => gameDetailsFor(props.activity.name) ?? undefined;
   const duration = createMemo(() => {
@@ -108,6 +108,7 @@ export const OwnNowPlaying: Component<{ activity: Activity; class?: string }> = 
           <p class="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">{t('activity.elapsed', { duration: duration() })}</p>
         </Show>
       </div>
+      {props.action}
     </div>
   );
 };

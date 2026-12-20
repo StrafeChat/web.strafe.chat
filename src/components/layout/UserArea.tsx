@@ -14,7 +14,10 @@ import { IconButton } from '../ui/IconButton';
 import { Button } from '../ui/Button';
 import { inputBaseClass } from '../ui/Input';
 import { instance } from '../../stores/instance';
-import { toggleDeafen, toggleMute, voice } from '../../stores/voice';
+import { setScreenShareEnabled, toggleDeafen, toggleMute, voice } from '../../stores/voice';
+import { openScreenShareDialog } from '../voice/ScreenShareDialog';
+import { voicePermsFor } from '../../lib/voice/perms';
+import type { Activity } from '../../lib/activity';
 import { t } from '../../i18n';
 import { isDesktop } from '../../desktop/env';
 import { DesktopAccountSection } from '../desktop/AccountSwitcher';
@@ -39,6 +42,36 @@ function statusLabel(status: string | undefined): string {
       return t('presence.invisible');
   }
 }
+
+/**
+ * Stream the game you are playing into your call (Discord's button beside the game): opens the
+ * same screen-share picker as the voice dock, under the same rules - the room's Video
+ * permission, the call's encryption on, a browser that can capture. Out of a call it stays,
+ * disabled, saying why; while sharing it stops.
+ */
+const StreamGameButton: Component<{ activity: Activity }> = (props) => {
+  const s = () => voice.session;
+  const inCall = () => s().status !== 'idle' && !!s().roomId;
+  const allowed = () =>
+    inCall() && voicePermsFor(auth.user?.id, s().spaceId ?? undefined, s().roomId ?? undefined).video;
+  const ready = () => s().status !== 'connecting' && s().encrypted && typeof navigator.mediaDevices?.getDisplayMedia === 'function';
+  const title = () => {
+    if (!inCall()) return t('activity.streamJoinVoice');
+    if (!allowed()) return t('activity.streamNotAllowed');
+    if (s().screen) return t('voice.stopSharing');
+    return t('activity.streamGame', { name: props.activity.name });
+  };
+  return (
+    <IconButton
+      size="sm"
+      icon="fa-solid fa-display"
+      label={title()}
+      active={s().screen}
+      disabled={!allowed() || !ready()}
+      onClick={() => (s().screen ? void setScreenShareEnabled(false) : openScreenShareDialog())}
+    />
+  );
+};
 
 export const UserArea: Component = () => {
   const navigate = useNavigate();
@@ -183,7 +216,7 @@ export const UserArea: Component = () => {
   return (
     <>
       <Show when={playing()}>
-        {(a) => <OwnNowPlaying activity={a()} class={`px-3 py-2 ${appUserDock}`} />}
+        {(a) => <OwnNowPlaying activity={a()} action={<StreamGameButton activity={a()} />} class={`ps-3 pe-2 py-2 ${appUserDock}`} />}
       </Show>
       <div
         ref={(el) => {
