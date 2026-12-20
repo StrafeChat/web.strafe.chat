@@ -770,6 +770,9 @@ export default {
     noConnect: 'ليست لديك صلاحية الانضمام إلى هذه الغرفة.',
     suppressed: 'لا يمكنك التحدث في هذه الغرفة.',
     pttOnly: 'الضغط للتحدث فقط في هذه الغرفة.',
+    controls: 'عناصر التحكم في المكالمة',
+    showChat: 'إظهار الدردشة',
+    hideChat: 'إخفاء الدردشة',
     serverMuted: 'كتمك أحد المشرفين.',
     serverDeafened: 'صمّك أحد المشرفين.',
     quality: {

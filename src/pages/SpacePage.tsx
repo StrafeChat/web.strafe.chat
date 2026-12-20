@@ -1,4 +1,6 @@
 import { Icon } from '../components/ui/Icon';
+import { IconButton } from '../components/ui/IconButton';
+import { Tooltip } from '../components/ui/Tooltip';
 import { RoomThreadsPanel } from '../components/room/RoomThreadsPanel';
 import { ForumView } from '../components/forum/ForumView';
 import { LinkRoomView } from '../components/forum/LinkRoomView';
@@ -50,7 +52,7 @@ import { getTypingUserIds, removeTyping } from '../stores/typing';
 import { auth } from '../stores/auth';
 import { stargate } from '../stores/stargate';
 import { createDismissOnOutside } from '../lib/dismissOnOutside';
-import { readState, ackRoomOptimistic, messageIdGt, getUnreadBannerInfo } from '../stores/readState';
+import { readState, ackRoomOptimistic, messageIdGt, getUnreadBannerInfo, hasUnread } from '../stores/readState';
 import { createViewportAck } from '../lib/viewportAck';
 import { MessageList } from '../components/MessageListView';
 import { MessageSkeleton } from '../components/MessageSkeleton';
@@ -81,7 +83,7 @@ import { settings, setMembersPanelOpen } from '../stores/settings';
 import type { SettingsData } from '../stores/settings';
 import { createComposerAutoFocus } from '../lib/composerFocus';
 import { scrollToMessage } from '../lib/utils/messages';
-import { appPageHeader, appPageTitle, zLayer } from '../theme/appChrome';
+import { appHeaderIndicator, appPageHeader, appPageTitle, zLayer } from '../theme/appChrome';
 import { confirmDialog } from '../stores/confirmDialog';
 import { createAttachmentDraft } from '../lib/attachments/draft';
 import { allCustomEmojis } from '../stores/customEmojis';
@@ -127,7 +129,7 @@ import {
 import { instance } from '../stores/instance';
 import { resolveProfile } from '../lib/spaceProfile';
 import { VoiceStage } from '../components/voice/VoiceStage';
-import { voiceStatesForRoom } from '../stores/voice';
+import { isConnectedTo, voice, voiceStatesForRoom } from '../stores/voice';
 import { t } from '../i18n';
 import { SpeakerIcon } from '../components/layout/spaceRooms/RoomTypeIcon';
 import { translateCaughtApiError } from '../lib/formatApiError';
@@ -521,6 +523,25 @@ const SpacePage: Component = () => {
     return spaceRooms().find((x) => x.id === r.parent_id) ?? null;
   });
   const isVoiceChannel = () => currentRoom()?.type === ROOM_TYPE_VOICE;
+  /** A room with messages: a text room or thread, or a voice room's own text chat. The
+   * server holds a voice room's chat to exactly a text room's permissions. */
+  const hasChat = () => isTextChannel() || isVoiceChannel();
+  /** Whether a voice room's chat is open beside the call (Discord's chat button). Kept
+   * across voice rooms, like the members panel. */
+  const [voiceChatOpen, setVoiceChatOpen] = createSignal(false);
+  /** For the voice room header: how many are in it, and whether this device's call there
+   * is encrypted (it always is once connected; a join that cannot encrypt is refused). */
+  const voiceCount = () => (isVoiceChannel() && roomId() ? voiceStatesForRoom(roomId()!).length : 0);
+  const voiceEncrypted = () => !!roomId() && isConnectedTo(roomId()!) && voice.session.encrypted;
+  /** New messages in a voice room's chat while it is closed, for a dot on its button. */
+  const voiceChatUnread = () => {
+    const id = roomId();
+    const uid = auth.user?.id;
+    if (!id || !uid || !isVoiceChannel()) return false;
+    return hasUnread(id, messages.byRoom[id] ?? [], uid);
+  };
+  /** The messages and composer are on screen. */
+  const chatShown = () => isTextChannel() || (isVoiceChannel() && voiceChatOpen());
   const isForum = () => isForumRoom(currentRoom());
   const isLink = () => isLinkRoom(currentRoom());
   /** The forum a post belongs to, when the open thread is a forum post. */
@@ -534,8 +555,8 @@ const SpacePage: Component = () => {
   // stray keystroke anywhere on the page starts a message rather than being swallowed.
   createComposerAutoFocus({
     inputRef,
-    focusKey: () => (currentRoom() && isTextChannel() ? roomId() : undefined),
-    enabled: () => isTextChannel(),
+    focusKey: () => (currentRoom() && chatShown() ? roomId() : undefined),
+    enabled: () => chatShown(),
     onType: appendToDraft,
   });
 
@@ -555,19 +576,19 @@ const SpacePage: Component = () => {
   // server payload): consumers stay permissive and the list is refreshed once.
   const roomOverridesRes = createMemo(() => {
     const r = currentRoom();
-    if (!r || (!isTextLike(r.type) && !isForumRoom(r))) return undefined;
+    if (!r || (!isTextLike(r.type) && !isForumRoom(r) && r.type !== ROOM_TYPE_VOICE)) return undefined;
     return channelOverridesSource(r, spaceRooms()).overrides;
   });
   const roomUserOverridesRes = createMemo(() => {
     const r = currentRoom();
-    if (!r || (!isTextLike(r.type) && !isForumRoom(r))) return undefined;
+    if (!r || (!isTextLike(r.type) && !isForumRoom(r) && r.type !== ROOM_TYPE_VOICE)) return undefined;
     return channelOverridesSource(r, spaceRooms()).userOverrides;
   });
   const refreshedForMissingOverrides = new Set<string>();
   createEffect(() => {
     const sid = spaceId();
     const r = currentRoom();
-    if (!sid || !r || !isTextLike(r.type)) return;
+    if (!sid || !r || (!isTextLike(r.type) && r.type !== ROOM_TYPE_VOICE)) return;
     if (r.permission_overrides !== undefined && r.user_overrides !== undefined) return;
     if (refreshedForMissingOverrides.has(sid)) return;
     refreshedForMissingOverrides.add(sid);
@@ -582,7 +603,7 @@ const SpacePage: Component = () => {
     const userOvs = roomUserOverridesRes();
     const sp = space();
     const rid = roomId();
-    if (!rid || !sp || !isTextLike(currentRoom()?.type)) {
+    if (!rid || !sp || !hasChat()) {
       return members;
     }
     if (roles === undefined || ovs === undefined || userOvs === undefined) {
@@ -651,7 +672,7 @@ const SpacePage: Component = () => {
    * roles/overrides are still loading (null reads as permissive so nothing flickers off). */
   const myChannelMask = createMemo<number | null>(() => {
     const uid = auth.user?.id;
-    if (!uid || (!isTextChannel() && !isForum())) return null;
+    if (!uid || (!hasChat() && !isForum())) return null;
     const sid = spaceId();
     const rid = roomId();
     const sp = space();
@@ -891,7 +912,7 @@ const SpacePage: Component = () => {
    * the send won't actually deliver. */
   const canMentionEveryone = createMemo(() => {
     const uid = auth.user?.id;
-    if (!uid || !isTextChannel()) return false;
+    if (!uid || !hasChat()) return false;
     const sid = spaceId();
     const rid = roomId();
     const sp = space();
@@ -1008,7 +1029,7 @@ const SpacePage: Component = () => {
 
   const canManageMessagesInRoom = createMemo(() => {
     const uid = auth.user?.id;
-    if (!uid || !isTextChannel()) return true;
+    if (!uid || !hasChat()) return true;
     const sid = spaceId();
     const rid = roomId();
     const sp = space();
@@ -1035,7 +1056,7 @@ const SpacePage: Component = () => {
    * PermAddReactions check on PUT .../reactions/:emoji, including per-room overrides. */
   const canReact = createMemo(() => {
     const uid = auth.user?.id;
-    if (!uid || !isTextChannel()) return true;
+    if (!uid || !hasChat()) return true;
     const sid = spaceId();
     const rid = roomId();
     const sp = space();
@@ -1061,7 +1082,7 @@ const SpacePage: Component = () => {
   /** Discord lets anyone with Read Message History join an existing reaction; Add Reactions
    * (canReact) is only needed to start a new one. */
   const canJoinReactions = createMemo(() => {
-    if (!isTextChannel()) return true;
+    if (!hasChat()) return true;
     const mask = myChannelMask();
     if (mask === null) return true;
     return hasPerm(mask, PermReadMessageHistory);
@@ -1141,6 +1162,125 @@ const SpacePage: Component = () => {
     void jumpToMessage(roomId()!, messageId);
   }
 
+  /** The messages and composer of the open room: a text room's whole page, or the chat
+   * panel beside a voice room's call. The composer floats over the list, so this is its
+   * positioning context and carries the measured bar height for the list's bottom padding. */
+  const chatColumn = () => (
+    <div
+      class="relative flex-1 flex flex-col min-h-0 min-w-0"
+      style={{ '--composer-height': `${composerHeight()}px` }}
+    >
+      <Show when={postForum() && currentRoom()}>
+        <PostTagsBar
+          post={currentRoom()!}
+          forum={postForum()}
+          canEdit={canManageThreads() || currentRoom()?.thread?.owner_id === auth.user?.id}
+          canManageThreads={canManageThreads()}
+        />
+      </Show>
+      <Show when={isThread() && currentRoom()?.thread?.archived}>
+        <div class="shrink-0 border-b border-border/60 bg-muted/20 px-4 py-2 text-center text-xs text-muted-foreground">
+          <Icon class="fa-solid fa-box-archive me-1.5 text-[10px]" aria-hidden="true" />
+          {currentRoom()?.thread?.locked ? t('threads.archivedBannerLocked') : t('threads.archivedBanner')}
+        </div>
+      </Show>
+      <div class="relative flex min-h-0 flex-1 flex-col">
+      <UnreadBanner
+        info={unreadBannerInfo()}
+        onMarkAsRead={handleMarkAsRead}
+        onJump={(messageId) => void jumpToMessage(roomId()!, messageId)}
+      />
+      <Show when={!isLoading()} fallback={<MessageSkeleton onShow={() => (skeletonRoom = roomId() ?? null)} />}>
+        <MessageList
+          reveal={skeletonRoom === roomId()}
+          messages={roomMessages()}
+          roomId={roomId()!}
+          roomType={currentRoom()!.type}
+          threadIntro={threadIntro()}
+          onCreateThread={!isThread() && canCreatePublicThreads() ? handleCreateThread : undefined}
+          roomName={currentRoom()!.name}
+          e2eeEnabled={currentRoom()!.e2ee_enabled === true}
+          participants={allSpaceMembers()}
+          spaceRoles={spaceRolesRes()}
+          spaceId={spaceId()!}
+          spaceOwnerId={space()?.owner_id ?? ''}
+          canManageMemberRoles={canManageRoles()}
+          onSpaceMemberRolesUpdated={() => {
+            const sid = spaceId();
+            if (sid) loadSpaceMembers(sid).catch(() => {});
+          }}
+          onMessageUser={(userId) => {
+            createPM(userId)
+              .then((r) => navigate(`/rooms/${r.id}`))
+              .catch((err) => console.error('Failed to open DM:', err));
+          }}
+          hasMoreOlder={messages.hasMoreOlder[roomId()!]}
+          onLoadOlder={(getScroll) => loadOlderMessages(roomId()!, getScroll)}
+          hasMoreNewer={messages.hasMoreNewer[roomId()!]}
+          onLoadNewer={(getScroll) => void loadNewerMessages(roomId()!, getScroll)}
+          onJumpToPresent={() => void jumpToPresent(roomId()!)}
+          lastReadMessageId={lastReadMessageIdWhenEntered()}
+          maxMessageIdWhenEntered={maxMessageIdWhenEntered()}
+          onReply={handleReplyToMessage}
+          canReply={canSendMessages()}
+          canManageMessages={canManageMessagesInRoom()}
+          announcement={currentRoom()?.announcement === true}
+          canKickMembers={canKickMembers()}
+          canBanMembers={canBanMembers()}
+          viewerHighestRolePosition={viewerHighestRolePosition()}
+          onKickMember={handleKickMember}
+          onBanMember={handleBanMember}
+          canChangeOwnNickname={canChangeOwnNickname()}
+          canManageNicknames={canManageNicknames()}
+          canReact={canReact()}
+          canJoinReactions={canJoinReactions()}
+          customEmojiSpaceId={customEmojiSpaceId()}
+        onBottomVisibleMessageChange={viewportAck.setBottomVisibleMessageId}
+        onNearBottomChange={setIsNearBottom}
+        />
+      </Show>
+      </div>
+      <RoomComposerDock roomId={roomId()} onHeightChange={setComposerHeight}>
+      {/* Keyed on the room so the composer's own state (a voice recording in progress, an
+          open picker, the completion list) ends with the room instead of following you. */}
+      <Show when={roomId()} keyed>
+      <Show when={!isThread() && canSendMessages()}>
+        <RoomBridgeHint spaceId={spaceId()} roomId={roomId()} />
+      </Show>
+      <RoomMessageInput
+        draft={draft()}
+        onInput={onInput}
+        onSubmit={handleSubmit}
+        placeholder={t('room.messageSpaceRoom', { name: currentRoom()!.name || t('space.defaultRoom') })}
+        disabled={!canSendMessages() || !!verificationNotice()}
+        sending={isSending()}
+        inputRef={setInputRef}
+        typingUsers={typingUsers()}
+        participants={visibleMembers()}
+        spaceRoles={spaceRolesRes()}
+        spaceRooms={spaceRooms()}
+        canMentionEveryone={canMentionEveryone()}
+        customEmojiSpaceId={customEmojiSpaceId()}
+        currentUserId={auth.user?.id}
+        cursorPos={cursorPos()}
+        onInsertMention={onInsertMention}
+        onCursorChange={setCursorPos}
+        mentionCatalog={mentionCatalog()}
+        replyTo={canSendMessages() ? replyTarget() : null}
+        attachments={attachmentDraft.items()}
+        onAddFiles={canAttachFiles() ? (files) => void roomDrafts.addFiles(files) : undefined}
+        onRemoveAttachment={attachmentDraft.remove}
+        attachmentError={attachmentDraft.error()}
+        customEmojis={allCustomEmojis()}
+        slowmodeRemaining={slowmodeRemaining(roomId())}
+        noSendMessage={canSendMessages() ? verificationNotice() : isThread() && currentRoom()?.thread?.locked ? t('threads.lockedNotice') : t('space.noSendPermission')}
+        onSendGif={handleSendGif}
+      />
+      </Show>
+      </RoomComposerDock>
+    </div>
+  );
+
   return (
     <div class="relative flex-1 flex flex-col min-h-0">
       <Show
@@ -1151,12 +1291,52 @@ const SpacePage: Component = () => {
               <MobileRailsOpenButton />
               {/* A voice room is named with its speaker, as a text room is with its hash. */}
               <Show when={isVoiceChannel()}>
-                <span aria-hidden="true">
+                <span class="shrink-0 text-muted-foreground" aria-hidden="true">
                   <SpeakerIcon />
                 </span>
               </Show>
               <h1 class={`min-w-0 truncate ${appPageTitle}`}>{headerName()}</h1>
+              <Show when={isVoiceChannel() && voiceEncrypted()}>
+                <Tooltip label={t('voice.e2ee')} inline side="bottom">
+                  <span class={`${appHeaderIndicator} cursor-default !px-1`} aria-label={t('voice.e2ee')}>
+                    <Icon class="fa-solid fa-lock text-[10px]" aria-hidden="true" />
+                  </span>
+                </Tooltip>
+              </Show>
+              <Show when={isVoiceChannel() && voiceCount() > 0}>
+                <span class={appHeaderIndicator} data-voice-count>
+                  <Icon class="fa-solid fa-user text-[10px]" aria-hidden="true" />
+                  {t('voice.participants', { count: voiceCount() })}
+                </span>
+              </Show>
+              <Show when={isVoiceChannel() && currentRoom()?.topic?.trim()}>
+                {(topic) => (
+                  <>
+                    <span class="hidden h-5 w-px shrink-0 bg-border/80 lg:block" aria-hidden="true" />
+                    <p class="hidden min-w-0 flex-1 truncate text-sm text-muted-foreground lg:block" title={topic()}>
+                      {topic()}
+                    </p>
+                  </>
+                )}
+              </Show>
             </div>
+            <Show when={isVoiceChannel() && instance.voiceEnabled}>
+              <div class="flex shrink-0 items-center gap-1">
+                <span class="relative">
+                  <IconButton
+                    size="lg"
+                    icon="fa-solid fa-message"
+                    label={voiceChatOpen() ? t('voice.hideChat') : t('voice.showChat')}
+                    active={voiceChatOpen()}
+                    onClick={() => setVoiceChatOpen((v) => !v)}
+                    data-voice-chat-toggle
+                  />
+                  <Show when={!voiceChatOpen() && voiceChatUnread()}>
+                    <span class="pointer-events-none absolute end-1 top-1 size-2 rounded-full bg-destructive ring-2 ring-background" aria-hidden="true" />
+                  </Show>
+                </span>
+              </div>
+            </Show>
           </div>
         }
       >
@@ -1277,14 +1457,26 @@ const SpacePage: Component = () => {
             </div>
           }
         >
-          <div class="flex-1 flex min-h-0 flex-col">
-            <VoiceStage
-              roomId={roomId()!}
-              spaceId={spaceId()!}
-              roomName={currentRoom()?.name || t('space.defaultRoom')}
-              kind="space"
-              layout="page"
-            />
+          <div class="flex-1 flex min-h-0">
+            {/* On a phone the chat takes the whole screen; the header button goes back. */}
+            <div class={`flex min-h-0 min-w-0 flex-1 flex-col ${voiceChatOpen() ? 'max-md:hidden' : ''}`}>
+              <VoiceStage
+                roomId={roomId()!}
+                spaceId={spaceId()!}
+                roomName={currentRoom()?.name || t('space.defaultRoom')}
+                kind="space"
+                layout="page"
+              />
+            </div>
+            <Show when={voiceChatOpen() && currentRoom()}>
+              <section
+                class="relative flex min-h-0 w-full shrink-0 flex-col border-border/50 md:w-[min(26rem,45%)] md:border-s"
+                aria-label={t('voice.showChat')}
+                data-voice-chat
+              >
+                {chatColumn()}
+              </section>
+            </Show>
           </div>
         </Show>
       </Show>
@@ -1334,121 +1526,7 @@ const SpacePage: Component = () => {
             <div class="flex-1 flex items-center justify-center p-8 text-muted-foreground">{t('space.loadingRoom')}</div>
           </Show>
           <Show when={currentRoom()}>
-            {/* The composer floats over the list, so this is its positioning context and
-                carries the measured bar height for the list's bottom padding. */}
-            <div
-              class="relative flex-1 flex flex-col min-h-0 min-w-0"
-              style={{ '--composer-height': `${composerHeight()}px` }}
-            >
-              <Show when={postForum() && currentRoom()}>
-                <PostTagsBar
-                  post={currentRoom()!}
-                  forum={postForum()}
-                  canEdit={canManageThreads() || currentRoom()?.thread?.owner_id === auth.user?.id}
-                  canManageThreads={canManageThreads()}
-                />
-              </Show>
-              <Show when={isThread() && currentRoom()?.thread?.archived}>
-                <div class="shrink-0 border-b border-border/60 bg-muted/20 px-4 py-2 text-center text-xs text-muted-foreground">
-                  <Icon class="fa-solid fa-box-archive me-1.5 text-[10px]" aria-hidden="true" />
-                  {currentRoom()?.thread?.locked ? t('threads.archivedBannerLocked') : t('threads.archivedBanner')}
-                </div>
-              </Show>
-              <div class="relative flex min-h-0 flex-1 flex-col">
-              <UnreadBanner
-                info={unreadBannerInfo()}
-                onMarkAsRead={handleMarkAsRead}
-                onJump={(messageId) => void jumpToMessage(roomId()!, messageId)}
-              />
-              <Show when={!isLoading()} fallback={<MessageSkeleton onShow={() => (skeletonRoom = roomId() ?? null)} />}>
-                <MessageList
-                  reveal={skeletonRoom === roomId()}
-                  messages={roomMessages()}
-                  roomId={roomId()!}
-                  roomType={currentRoom()!.type}
-                  threadIntro={threadIntro()}
-                  onCreateThread={!isThread() && canCreatePublicThreads() ? handleCreateThread : undefined}
-                  roomName={currentRoom()!.name}
-                  e2eeEnabled={currentRoom()!.e2ee_enabled === true}
-                  participants={allSpaceMembers()}
-                  spaceRoles={spaceRolesRes()}
-                  spaceId={spaceId()!}
-                  spaceOwnerId={space()?.owner_id ?? ''}
-                  canManageMemberRoles={canManageRoles()}
-                  onSpaceMemberRolesUpdated={() => {
-                    const sid = spaceId();
-                    if (sid) loadSpaceMembers(sid).catch(() => {});
-                  }}
-                  onMessageUser={(userId) => {
-                    createPM(userId)
-                      .then((r) => navigate(`/rooms/${r.id}`))
-                      .catch((err) => console.error('Failed to open DM:', err));
-                  }}
-                  hasMoreOlder={messages.hasMoreOlder[roomId()!]}
-                  onLoadOlder={(getScroll) => loadOlderMessages(roomId()!, getScroll)}
-                  hasMoreNewer={messages.hasMoreNewer[roomId()!]}
-                  onLoadNewer={(getScroll) => void loadNewerMessages(roomId()!, getScroll)}
-                  onJumpToPresent={() => void jumpToPresent(roomId()!)}
-                  lastReadMessageId={lastReadMessageIdWhenEntered()}
-                  maxMessageIdWhenEntered={maxMessageIdWhenEntered()}
-                  onReply={handleReplyToMessage}
-                  canReply={canSendMessages()}
-                  canManageMessages={canManageMessagesInRoom()}
-                  announcement={currentRoom()?.announcement === true}
-                  canKickMembers={canKickMembers()}
-                  canBanMembers={canBanMembers()}
-                  viewerHighestRolePosition={viewerHighestRolePosition()}
-                  onKickMember={handleKickMember}
-                  onBanMember={handleBanMember}
-                  canChangeOwnNickname={canChangeOwnNickname()}
-                  canManageNicknames={canManageNicknames()}
-                  canReact={canReact()}
-                  canJoinReactions={canJoinReactions()}
-                  customEmojiSpaceId={customEmojiSpaceId()}
-                onBottomVisibleMessageChange={viewportAck.setBottomVisibleMessageId}
-                onNearBottomChange={setIsNearBottom}
-                />
-              </Show>
-              </div>
-              <RoomComposerDock roomId={roomId()} onHeightChange={setComposerHeight}>
-              {/* Keyed on the room so the composer's own state (a voice recording in progress, an
-                  open picker, the completion list) ends with the room instead of following you. */}
-              <Show when={roomId()} keyed>
-              <Show when={!isThread() && canSendMessages()}>
-                <RoomBridgeHint spaceId={spaceId()} roomId={roomId()} />
-              </Show>
-              <RoomMessageInput
-                draft={draft()}
-                onInput={onInput}
-                onSubmit={handleSubmit}
-                placeholder={t('room.messageSpaceRoom', { name: currentRoom()!.name || t('space.defaultRoom') })}
-                disabled={!canSendMessages() || !!verificationNotice()}
-                sending={isSending()}
-                inputRef={setInputRef}
-                typingUsers={typingUsers()}
-                participants={visibleMembers()}
-                spaceRoles={spaceRolesRes()}
-                spaceRooms={spaceRooms()}
-                canMentionEveryone={canMentionEveryone()}
-                customEmojiSpaceId={customEmojiSpaceId()}
-                currentUserId={auth.user?.id}
-                cursorPos={cursorPos()}
-                onInsertMention={onInsertMention}
-                onCursorChange={setCursorPos}
-                mentionCatalog={mentionCatalog()}
-                replyTo={canSendMessages() ? replyTarget() : null}
-                attachments={attachmentDraft.items()}
-                onAddFiles={canAttachFiles() ? (files) => void roomDrafts.addFiles(files) : undefined}
-                onRemoveAttachment={attachmentDraft.remove}
-                attachmentError={attachmentDraft.error()}
-                customEmojis={allCustomEmojis()}
-                slowmodeRemaining={slowmodeRemaining(roomId())}
-                noSendMessage={canSendMessages() ? verificationNotice() : isThread() && currentRoom()?.thread?.locked ? t('threads.lockedNotice') : t('space.noSendPermission')}
-                onSendGif={handleSendGif}
-              />
-              </Show>
-              </RoomComposerDock>
-            </div>
+            {chatColumn()}
             {/* Tapping the chat closes the swiped-in member drawer, the way any drawer
                 dismisses on an outside tap. */}
             <Show when={!isMdViewport() && mobileMembersOpen()}>

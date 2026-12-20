@@ -710,6 +710,9 @@ export default {
     noConnect: 'No tienes permiso para unirte a esta sala.',
     suppressed: 'No puedes hablar en esta sala.',
     pttOnly: 'Solo pulsar para hablar en esta sala.',
+    controls: 'Controles de la llamada',
+    showChat: 'Mostrar chat',
+    hideChat: 'Ocultar chat',
     serverMuted: 'Un moderador te silenció.',
     serverDeafened: 'Un moderador te ensordeció.',
     quality: {

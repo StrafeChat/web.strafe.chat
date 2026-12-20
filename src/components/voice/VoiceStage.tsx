@@ -32,6 +32,8 @@ import { openVoiceUserMenu } from './VoiceUserMenu';
 import { toggleVoiceStats } from './VoiceStatsPopover';
 import { openScreenShareDialog } from './ScreenShareDialog';
 import { Button } from '../ui/Button';
+import { IconButton } from '../ui/IconButton';
+import { EmptyState } from '../ui/EmptyState';
 import { Tooltip } from '../ui/Tooltip';
 import { ApiError } from '../../api/ApiError';
 import { t } from '../../i18n';
@@ -56,11 +58,16 @@ interface Tile {
   kind: 'user' | 'screen';
 }
 
+/** Call controls: the same square, rounded-lg shape as every other toolbar button. */
 const controlBase =
-  'flex size-11 items-center justify-center rounded-full text-[15px] transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40';
-const controlIdle = 'bg-white/[0.08] text-foreground hover:bg-white/[0.15]';
-const controlOff = 'bg-destructive/90 text-white shadow-md shadow-destructive/25 hover:bg-destructive';
-const controlOn = 'bg-primary text-primary-foreground shadow-md shadow-primary/25 hover:bg-primary-hover';
+  'flex size-10 items-center justify-center rounded-lg text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40';
+const controlIdle = 'text-foreground hover:bg-accent';
+/** Something of yours that is off and normally on (mic, sound). */
+const controlOff = 'bg-destructive/15 text-destructive hover:bg-destructive/25';
+/** Something you turned on (camera, screen, noise suppression). */
+const controlOn = 'bg-accent text-accent-foreground hover:bg-accent/80';
+/** A quiet one-line notice above the tiles. */
+const notice = 'mx-auto flex max-w-lg items-center gap-2 rounded-lg border border-border/60 bg-card px-3 py-1.5 text-xs text-muted-foreground';
 
 /** Space between tiles, px (matches `gap-2`). */
 const TILE_GAP = 8;
@@ -227,90 +234,91 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
         return 'text-warning';
       case 'lost':
         return 'text-destructive';
-      case 'excellent':
-      case 'good':
-        return 'text-status-online';
       default:
         return 'text-foreground';
     }
   };
 
+  const joinButtons = () => (
+    <div class="flex flex-col items-center gap-2">
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <Button loading={busy()} disabled={busy() || !perms().connect} onClick={() => void join(false)}>
+          <Icon class={`fa-solid ${props.kind === 'call' ? 'fa-phone' : 'fa-volume-high'} text-xs`} aria-hidden="true" />
+          {props.kind === 'call' ? (states().length > 0 ? t('voice.joinCall') : t('voice.startCall')) : t('voice.join')}
+        </Button>
+        <Show when={perms().video}>
+          <Button variant="outline" loading={busy()} disabled={busy() || !perms().connect} onClick={() => void join(true)}>
+            <Icon class="fa-solid fa-video text-xs" aria-hidden="true" />
+            {props.kind === 'call' && states().length === 0 ? t('voice.startVideoCall') : t('voice.joinWithVideo')}
+          </Button>
+        </Show>
+      </div>
+      <Show when={!perms().connect}>
+        <p class="text-xs text-muted-foreground">{t('voice.noConnect')}</p>
+      </Show>
+      <Show when={joinError()}>
+        <p class="max-w-md text-center text-xs text-destructive">{joinError()}</p>
+      </Show>
+    </div>
+  );
+
   return (
     <div
-      class={`relative flex min-h-0 flex-col ${props.layout === 'panel' ? 'h-full' : 'flex-1'} bg-gradient-to-b from-black/15 via-black/30 to-black/45`}
+      class={`relative flex min-h-0 flex-col ${props.layout === 'panel' ? 'h-full bg-muted/20' : 'flex-1'}`}
       data-voice-stage={props.roomId}
     >
-      {/* Top status bar: E2EE lock + participant count + ringing */}
-      <Show when={connected() && (s().encrypted || states().length > 0 || (props.kind === 'call' && ringingNames()))}>
-        <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 pt-2.5">
-          <div class="flex items-center gap-2">
-            <Show when={s().encrypted}>
-              <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-popover/70 px-2.5 py-1 text-[11px] font-medium text-foreground/90 backdrop-blur-md">
-                <Icon class="fa-solid fa-lock text-[9px] text-primary" aria-hidden="true" />
-                <span>{t('voice.e2ee')}</span>
-              </span>
-            </Show>
-            <Show when={states().length > 0}>
-              <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-popover/60 px-2.5 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur-md">
-                <span class="size-1.5 rounded-full bg-status-online" aria-hidden="true" />
-                <span>{t('voice.participants', { count: states().length })}</span>
-              </span>
-            </Show>
-          </div>
-          <Show when={props.kind === 'call' && ringingNames()}>
-            <span class="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/15 px-3 py-1 text-xs font-medium text-foreground backdrop-blur-md">
-              <span class="size-2 rounded-full bg-primary motion-safe:animate-pulse" aria-hidden="true" />
+      {/* A call above a PM has no header of its own to carry these; a space voice room's
+          page header shows them instead. */}
+      <Show when={props.kind === 'call' && connected() && (s().encrypted || ringingNames())}>
+        <div class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 pt-2 text-xs text-muted-foreground">
+          <Show when={s().encrypted}>
+            <span class="inline-flex items-center gap-1.5">
+              <Icon class="fa-solid fa-lock text-[10px]" aria-hidden="true" />
+              {t('voice.e2ee')}
+            </span>
+          </Show>
+          <Show when={ringingNames()}>
+            <span class="inline-flex items-center gap-1.5 text-foreground">
+              <Icon class="fa-solid fa-bell text-[10px] text-primary" aria-hidden="true" />
               {t('voice.ringing', { names: ringingNames() })}
             </span>
           </Show>
         </div>
       </Show>
 
-      {/* Banners (inset floating alert pills) */}
       <div class="flex shrink-0 flex-col gap-1.5 px-3 pt-2 empty:hidden">
         <Show when={connected() && (s().audioBlocked || s().videoBlocked)}>
-          <button
-            type="button"
-            class="mx-auto flex items-center justify-center gap-2 rounded-full bg-warning px-4 py-1.5 text-xs font-semibold text-black shadow-lg transition-transform hover:brightness-105 active:scale-95"
-            onClick={() => void enableAudioPlayback()}
-          >
-            <Icon class={`fa-solid ${s().videoBlocked ? 'fa-play' : 'fa-volume-high'}`} aria-hidden="true" />
-            {s().videoBlocked ? t('voice.enablePlayback') : t('voice.enableAudio')}
-          </button>
+          <div class="mx-auto">
+            <Button size="sm" onClick={() => void enableAudioPlayback()}>
+              <Icon class={`fa-solid ${s().videoBlocked ? 'fa-play' : 'fa-volume-high'} text-xs`} aria-hidden="true" />
+              {s().videoBlocked ? t('voice.enablePlayback') : t('voice.enableAudio')}
+            </Button>
+          </div>
         </Show>
         <Show when={connected() && s().error}>
           {(key) => (
-            <div class="mx-auto flex max-w-lg items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/90 px-3.5 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-md">
-              <span class="flex items-center gap-2">
-                <Icon class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true" />
-                <span>{t(key())}</span>
-              </span>
-              <button
-                type="button"
-                class="flex size-6 shrink-0 items-center justify-center rounded-full hover:bg-white/15"
-                onClick={() => setVoice('session', 'error', null)}
-                aria-label={t('common.close')}
-              >
-                <Icon class="fa-solid fa-xmark" aria-hidden="true" />
-              </button>
+            <div class="mx-auto flex max-w-lg items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 py-1.5 pe-1.5 ps-3 text-xs text-foreground" role="alert">
+              <Icon class="fa-solid fa-circle-exclamation shrink-0 text-destructive" aria-hidden="true" />
+              <span class="flex-1">{t(key())}</span>
+              <IconButton size="sm" icon="fa-solid fa-xmark" label={t('common.close')} onClick={() => setVoice('session', 'error', null)} />
             </div>
           )}
         </Show>
         <Show when={connected() && (s().serverMute || s().serverDeaf || s().suppress)}>
-          <div class="mx-auto inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-popover/80 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">
-            <Icon class="fa-solid fa-microphone-slash text-[10px] text-destructive" aria-hidden="true" />
+          <div class={notice}>
+            <Icon class="fa-solid fa-microphone-slash shrink-0 text-[10px] text-destructive" aria-hidden="true" />
             <span>{s().serverDeaf ? t('voice.serverDeafened') : s().serverMute ? t('voice.serverMuted') : t('voice.suppressed')}</span>
           </div>
         </Show>
         <Show when={connected() && !perms().vad && voiceSettings.inputMode === 'vad' && !(s().serverMute || s().serverDeaf || s().suppress)}>
-          <div class="mx-auto inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-popover/80 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">
-            <Icon class="fa-solid fa-keyboard text-[10px]" aria-hidden="true" />
+          <div class={notice}>
+            <Icon class="fa-solid fa-keyboard shrink-0 text-[10px]" aria-hidden="true" />
             <span>{t('voice.pttOnly')}</span>
           </div>
         </Show>
         <Show when={connected() && unkeyed().length > 0}>
-          <div class="mx-auto inline-flex items-center gap-2 rounded-full border border-white/10 bg-popover/80 px-3 py-1 text-xs text-muted-foreground backdrop-blur-md">
-            <span class="size-2.5 animate-spin rounded-full border-2 border-primary/80 border-t-transparent" aria-hidden="true" />
+          <div class={notice}>
+            <span class="size-2.5 shrink-0 animate-spin rounded-full border-2 border-primary/80 border-t-transparent" aria-hidden="true" />
             <span>{t('voice.waitingForKeys', { names: unkeyed().join(', ') })}</span>
           </div>
         </Show>
@@ -321,24 +329,19 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
         ref={(el) => {
           areaEl = el;
         }}
-        class="relative min-h-0 flex-1 overflow-hidden p-3"
+        class="relative flex min-h-0 flex-1 flex-col overflow-hidden p-3"
       >
         <Show
           when={tiles().length > 0}
           fallback={
-            <div class="flex h-full flex-col items-center justify-center gap-4 p-4 text-center">
-              <div class="relative flex items-center justify-center">
-                <span class="absolute -inset-4 rounded-full bg-primary/10 blur-xl" aria-hidden="true" />
-                <span class="absolute -inset-2 rounded-full border border-primary/15" aria-hidden="true" />
-                <div class="relative flex size-16 items-center justify-center rounded-full border border-white/10 bg-card/85 text-primary shadow-xl shadow-black/35 backdrop-blur-md">
-                  <Icon class={`fa-solid ${props.kind === 'call' ? 'fa-phone' : 'fa-volume-high'} text-2xl`} aria-hidden="true" />
-                </div>
-              </div>
-              <div class="space-y-1">
-                <h2 class="text-base font-semibold text-foreground">{props.roomName}</h2>
-                <p class="max-w-sm text-sm text-muted-foreground">{emptyText()}</p>
-              </div>
-            </div>
+            <EmptyState
+              size="page"
+              icon={props.kind === 'call' ? 'fa-solid fa-phone' : 'fa-solid fa-volume-high'}
+              title={props.roomName}
+              body={emptyText()}
+              action={connected() ? undefined : <div class="mt-5">{joinButtons()}</div>}
+              class="!p-4"
+            />
           }
         >
           <Show
@@ -401,138 +404,116 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
         </Show>
       </div>
 
-      {/* Floating Glass Control Island */}
-      <div class="flex shrink-0 flex-wrap items-center justify-center px-3 pb-4 pt-1">
-        <Show
-          when={connected()}
-          fallback={
-            <div class="flex flex-col items-center gap-2.5">
-              <div class="flex flex-wrap items-center justify-center gap-2.5 rounded-full border border-white/10 bg-popover/75 p-2 shadow-2xl shadow-black/40 backdrop-blur-xl">
-                <Button size="md" class="rounded-full px-5" loading={busy()} disabled={busy() || !perms().connect} onClick={() => void join(false)}>
-                  <Icon class={`fa-solid ${props.kind === 'call' ? 'fa-phone' : 'fa-volume-high'} text-xs`} aria-hidden="true" />
-                  {props.kind === 'call' ? (states().length > 0 ? t('voice.joinCall') : t('voice.startCall')) : t('voice.join')}
-                </Button>
-                <Show when={perms().video}>
-                  <Button size="md" variant="outline" class="rounded-full px-4" loading={busy()} disabled={busy() || !perms().connect} onClick={() => void join(true)}>
-                    <Icon class="fa-solid fa-video text-xs" aria-hidden="true" />
-                    {props.kind === 'call' && states().length === 0 ? t('voice.startVideoCall') : t('voice.joinWithVideo')}
-                  </Button>
-                </Show>
-              </div>
-              <Show when={!perms().connect}>
-                <p class="text-xs text-muted-foreground">{t('voice.noConnect')}</p>
-              </Show>
-              <Show when={joinError()}>
-                <p class="max-w-md text-center text-xs text-destructive">{joinError()}</p>
-              </Show>
-            </div>
-          }
-        >
-          <div class="flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-white/10 bg-popover/85 px-2.5 py-2 shadow-2xl shadow-black/50 backdrop-blur-xl">
-            <Tooltip label={micOff() ? t('voice.unmute') : t('voice.mute')} inline side="top">
-              <button
-                type="button"
-                class={`${controlBase} ${micOff() ? controlOff : controlIdle}`}
-                aria-pressed={micOff()}
-                aria-label={micOff() ? t('voice.unmute') : t('voice.mute')}
-                disabled={s().serverMute || s().suppress}
-                onClick={toggleMute}
-              >
-                <Icon class={`fa-solid ${micOff() ? 'fa-microphone-slash' : 'fa-microphone'}`} aria-hidden="true" />
-              </button>
-            </Tooltip>
-            <Tooltip label={s().selfDeaf ? t('voice.undeafen') : t('voice.deafen')} inline side="top">
-              <button
-                type="button"
-                class={`${controlBase} ${s().selfDeaf || s().serverDeaf ? controlOff : controlIdle}`}
-                aria-pressed={s().selfDeaf}
-                aria-label={s().selfDeaf ? t('voice.undeafen') : t('voice.deafen')}
-                disabled={s().serverDeaf}
-                onClick={toggleDeafen}
-              >
-                <Icon class={`fa-solid ${s().selfDeaf || s().serverDeaf ? 'fa-volume-xmark' : 'fa-headphones'}`} aria-hidden="true" />
-              </button>
-            </Tooltip>
-            <Tooltip label={s().camera ? t('voice.cameraOff') : t('voice.cameraOn')} inline side="top">
-              <button
-                type="button"
-                class={`${controlBase} ${s().camera ? controlOn : controlIdle}`}
-                aria-pressed={s().camera}
-                aria-label={s().camera ? t('voice.cameraOff') : t('voice.cameraOn')}
-                disabled={!perms().video || !videoReady()}
-                onClick={toggleCamera}
-              >
-                <Icon class={`fa-solid ${s().camera ? 'fa-video' : 'fa-video-slash'}`} aria-hidden="true" />
-              </button>
-            </Tooltip>
-            <Tooltip label={s().screen ? t('voice.stopSharing') : t('voice.shareScreen')} inline side="top">
-              <button
-                type="button"
-                class={`${controlBase} ${s().screen ? controlOn : controlIdle}`}
-                aria-pressed={s().screen}
-                aria-label={s().screen ? t('voice.stopSharing') : t('voice.shareScreen')}
-                disabled={!perms().video || !videoReady() || typeof navigator.mediaDevices?.getDisplayMedia !== 'function'}
-                onClick={() => (s().screen ? void setScreenShareEnabled(false) : openScreenShareDialog())}
-              >
-                <Icon class="fa-solid fa-display" aria-hidden="true" />
-              </button>
-            </Tooltip>
-
-            <span class="mx-1 h-6 w-px bg-white/10" aria-hidden="true" />
-
-            <Tooltip
-              label={noiseSuppressionEnabled() ? t('voice.noiseSuppressionOff') : t('voice.noiseSuppressionOn')}
-              inline
-              side="top"
-            >
-              <button
-                type="button"
-                class={`${controlBase} ${noiseSuppressionEnabled() ? controlOn : controlIdle}`}
-                aria-pressed={noiseSuppressionEnabled()}
-                aria-label={noiseSuppressionEnabled() ? t('voice.noiseSuppressionOff') : t('voice.noiseSuppressionOn')}
-                onClick={toggleNoiseSuppression}
-              >
-                <Icon class="fa-solid fa-wind" aria-hidden="true" />
-              </button>
-            </Tooltip>
-            <Show when={props.kind === 'call' && notInCall().length > 0}>
-              <Tooltip label={t('voice.ringAgain')} inline side="top">
+      {/* Controls. Not connected with nobody here, the join buttons sit in the empty state. */}
+      <Show when={connected() || tiles().length > 0}>
+        <div class="flex shrink-0 flex-wrap items-center justify-center px-3 pb-3">
+          <Show when={connected()} fallback={joinButtons()}>
+            <div class="flex flex-wrap items-center justify-center gap-1 rounded-xl border border-border/60 bg-card p-1.5 shadow-sm" role="toolbar" aria-label={t('voice.controls')}>
+              <Tooltip label={micOff() ? t('voice.unmute') : t('voice.mute')} inline side="top">
                 <button
                   type="button"
-                  class={`${controlBase} ${controlIdle}`}
-                  aria-label={t('voice.ringAgain')}
-                  onClick={() => void ringMembers(props.roomId, notInCall()).catch(() => undefined)}
+                  class={`${controlBase} ${micOff() ? controlOff : controlIdle}`}
+                  aria-pressed={micOff()}
+                  aria-label={micOff() ? t('voice.unmute') : t('voice.mute')}
+                  disabled={s().serverMute || s().suppress}
+                  onClick={toggleMute}
                 >
-                  <Icon class="fa-solid fa-bell" aria-hidden="true" />
+                  <Icon class={`fa-solid ${micOff() ? 'fa-microphone-slash' : 'fa-microphone'}`} aria-hidden="true" />
                 </button>
               </Tooltip>
-            </Show>
-            <Tooltip label={t('voice.stats.title')} inline side="top">
-              <button
-                type="button"
-                class={`${controlBase} ${controlIdle} ${qualityTone()}`}
-                aria-label={t('voice.stats.title')}
-                onClick={(e) => toggleVoiceStats(e.currentTarget)}
-              >
-                <Icon class="fa-solid fa-signal" aria-hidden="true" />
-              </button>
-            </Tooltip>
+              <Tooltip label={s().selfDeaf ? t('voice.undeafen') : t('voice.deafen')} inline side="top">
+                <button
+                  type="button"
+                  class={`${controlBase} ${s().selfDeaf || s().serverDeaf ? controlOff : controlIdle}`}
+                  aria-pressed={s().selfDeaf}
+                  aria-label={s().selfDeaf ? t('voice.undeafen') : t('voice.deafen')}
+                  disabled={s().serverDeaf}
+                  onClick={toggleDeafen}
+                >
+                  <Icon class={`fa-solid ${s().selfDeaf || s().serverDeaf ? 'fa-volume-xmark' : 'fa-headphones'}`} aria-hidden="true" />
+                </button>
+              </Tooltip>
+              <Tooltip label={s().camera ? t('voice.cameraOff') : t('voice.cameraOn')} inline side="top">
+                <button
+                  type="button"
+                  class={`${controlBase} ${s().camera ? controlOn : controlIdle}`}
+                  aria-pressed={s().camera}
+                  aria-label={s().camera ? t('voice.cameraOff') : t('voice.cameraOn')}
+                  disabled={!perms().video || !videoReady()}
+                  onClick={toggleCamera}
+                >
+                  <Icon class={`fa-solid ${s().camera ? 'fa-video' : 'fa-video-slash'}`} aria-hidden="true" />
+                </button>
+              </Tooltip>
+              <Tooltip label={s().screen ? t('voice.stopSharing') : t('voice.shareScreen')} inline side="top">
+                <button
+                  type="button"
+                  class={`${controlBase} ${s().screen ? controlOn : controlIdle}`}
+                  aria-pressed={s().screen}
+                  aria-label={s().screen ? t('voice.stopSharing') : t('voice.shareScreen')}
+                  disabled={!perms().video || !videoReady() || typeof navigator.mediaDevices?.getDisplayMedia !== 'function'}
+                  onClick={() => (s().screen ? void setScreenShareEnabled(false) : openScreenShareDialog())}
+                >
+                  <Icon class="fa-solid fa-display" aria-hidden="true" />
+                </button>
+              </Tooltip>
 
-            <span class="mx-1 h-6 w-px bg-white/10" aria-hidden="true" />
+              <span class="mx-1 h-6 w-px bg-border" aria-hidden="true" />
 
-            <Tooltip label={t('voice.leave')} inline side="top">
-              <button
-                type="button"
-                class="flex h-11 w-14 items-center justify-center rounded-full bg-destructive text-[15px] text-white shadow-lg shadow-destructive/30 transition-all duration-150 hover:bg-destructive/90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label={t('voice.leave')}
-                onClick={() => void leaveVoiceRoom()}
+              <Tooltip
+                label={noiseSuppressionEnabled() ? t('voice.noiseSuppressionOff') : t('voice.noiseSuppressionOn')}
+                inline
+                side="top"
               >
-                <Icon class="fa-solid fa-phone-slash" aria-hidden="true" />
-              </button>
-            </Tooltip>
-          </div>
-        </Show>
-      </div>
+                <button
+                  type="button"
+                  class={`${controlBase} ${noiseSuppressionEnabled() ? controlOn : controlIdle}`}
+                  aria-pressed={noiseSuppressionEnabled()}
+                  aria-label={noiseSuppressionEnabled() ? t('voice.noiseSuppressionOff') : t('voice.noiseSuppressionOn')}
+                  onClick={toggleNoiseSuppression}
+                >
+                  <Icon class="fa-solid fa-wind" aria-hidden="true" />
+                </button>
+              </Tooltip>
+              <Show when={props.kind === 'call' && notInCall().length > 0}>
+                <Tooltip label={t('voice.ringAgain')} inline side="top">
+                  <button
+                    type="button"
+                    class={`${controlBase} ${controlIdle}`}
+                    aria-label={t('voice.ringAgain')}
+                    onClick={() => void ringMembers(props.roomId, notInCall()).catch(() => undefined)}
+                  >
+                    <Icon class="fa-solid fa-bell" aria-hidden="true" />
+                  </button>
+                </Tooltip>
+              </Show>
+              <Tooltip label={t('voice.stats.title')} inline side="top">
+                <button
+                  type="button"
+                  class={`${controlBase} hover:bg-accent ${qualityTone()}`}
+                  aria-label={t('voice.stats.title')}
+                  onClick={(e) => toggleVoiceStats(e.currentTarget)}
+                >
+                  <Icon class="fa-solid fa-gauge" aria-hidden="true" />
+                </button>
+              </Tooltip>
+
+              <span class="mx-1 h-6 w-px bg-border" aria-hidden="true" />
+
+              <Tooltip label={t('voice.leave')} inline side="top">
+                <button
+                  type="button"
+                  class="flex h-10 w-12 items-center justify-center rounded-lg bg-destructive text-[15px] text-white transition-colors hover:bg-destructive/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={t('voice.leave')}
+                  onClick={() => void leaveVoiceRoom()}
+                >
+                  <Icon class="fa-solid fa-phone-slash" aria-hidden="true" />
+                </button>
+              </Tooltip>
+            </div>
+          </Show>
+        </div>
+      </Show>
     </div>
   );
 };

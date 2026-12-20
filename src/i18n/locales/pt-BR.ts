@@ -710,6 +710,9 @@ export default {
     noConnect: 'Você não tem permissão para entrar nesta sala.',
     suppressed: 'Você não pode falar nesta sala.',
     pttOnly: 'Somente pressionar para falar nesta sala.',
+    controls: 'Controles da chamada',
+    showChat: 'Mostrar chat',
+    hideChat: 'Ocultar chat',
     serverMuted: 'Um moderador silenciou você.',
     serverDeafened: 'Um moderador ensurdeceu você.',
     quality: {

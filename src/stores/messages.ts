@@ -923,8 +923,9 @@ export async function sendMessage(
   // mistaken for the notes room (see isNotesRoom in stores/rooms).
   const isNotesRoom = room.type === 1 && !otherParticipant && participants.length === 1 && (room.recipients?.length ?? 0) <= 1;
   const isGroupRoom = room.type === 2 && participants.length >= 2;
-  // Threads (6) take their channel's E2EE setting and are plaintext rooms otherwise.
-  const isSpaceTextRoom = room.type === 3 || room.type === 6;
+  // Threads (6) take their channel's E2EE setting and are plaintext rooms otherwise; a
+  // voice room's (4) own chat is a space room's like any other.
+  const isSpaceTextRoom = room.type === 3 || room.type === 4 || room.type === 6;
   if (!otherParticipant && !isNotesRoom && !isGroupRoom && !isSpaceTextRoom) throw new Error(t('messages.roomUnavailable'));
   // The other account was deleted: the server refuses too (403 recipient_deleted).
   if (room.type === 1 && otherParticipant?.deleted) throw new Error(t('room.recipientDeleted'));
@@ -1117,7 +1118,7 @@ export async function forwardMessage(targetRoomId: string, src: DecryptedMessage
   const room = roomForMessage(targetRoomId);
   const participants = room.participants ?? [];
   const isGroupRoom = room.type === 2 && participants.length >= 2;
-  const isSpaceTextRoom = room.type === 3 || room.type === 6;
+  const isSpaceTextRoom = room.type === 3 || room.type === 4 || room.type === 6;
   const e2eeOff = roomE2EEOff(room, isGroupRoom, isSpaceTextRoom);
   if (e2eeOff && src.notEncrypted !== true) throw new Error(t('forward.encryptedToPlain'));
   if (!e2eeOff || !getCurrentDeviceId()) await ensureDevice(currentUserId);
@@ -1565,8 +1566,9 @@ export async function editMessage(
   // mistaken for the notes room (see isNotesRoom in stores/rooms).
   const isNotesRoom = room.type === 1 && !otherParticipant && participants.length === 1 && (room.recipients?.length ?? 0) <= 1;
   const isGroupRoom = room.type === 2 && participants.length >= 2;
-  // Threads (6) take their channel's E2EE setting and are plaintext rooms otherwise.
-  const isSpaceTextRoom = room.type === 3 || room.type === 6;
+  // Threads (6) take their channel's E2EE setting and are plaintext rooms otherwise; a
+  // voice room's (4) own chat is a space room's like any other.
+  const isSpaceTextRoom = room.type === 3 || room.type === 4 || room.type === 6;
   if (!otherParticipant && !isNotesRoom && !isGroupRoom && !isSpaceTextRoom) throw new Error(t('messages.roomUnavailable'));
   // The other account was deleted: the server refuses too (403 recipient_deleted).
   if (room.type === 1 && otherParticipant?.deleted) throw new Error(t('room.recipientDeleted'));

@@ -121,6 +121,7 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
     const sec = String(secs % 60).padStart(2, '0');
     return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
   };
+  /** Only a connection in trouble gets an icon; a healthy one is the status dot. */
   const qualityIcon = () => {
     switch (s().quality) {
       case 'poor':
@@ -128,7 +129,7 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
       case 'lost':
         return 'fa-xmark';
       default:
-        return 'fa-signal';
+        return null;
     }
   };
 
@@ -157,19 +158,13 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
             onClick={(e) => toggleVoiceStats(e.currentTarget)}
           >
             <span class={`flex min-w-0 flex-1 items-center gap-1.5 text-[13px] font-semibold leading-tight ${statusTone()}`}>
-              <Icon class={`fa-solid ${qualityIcon()} shrink-0 text-[11px]`} aria-hidden="true" />
+              <Show when={qualityIcon()} fallback={<span class="size-2 shrink-0 rounded-full bg-current" aria-hidden="true" />}>
+                {(icon) => <Icon class={`fa-solid ${icon()} shrink-0 text-[11px]`} aria-hidden="true" />}
+              </Show>
               <span class="truncate">{statusText()}</span>
             </span>
             <Show when={s().encrypted}>
-              <Icon class="fa-solid fa-lock shrink-0 text-[9px] text-primary/80" aria-hidden="true" title={t('voice.e2ee')} />
-            </Show>
-            <Show when={elapsed()}>
-              <span
-                class="shrink-0 rounded-full bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-muted-foreground"
-                data-voice-elapsed
-              >
-                {elapsed()}
-              </span>
+              <Icon class="fa-solid fa-lock shrink-0 text-[10px] text-muted-foreground" aria-hidden="true" title={t('voice.e2ee')} />
             </Show>
           </button>
           <IconButton
@@ -200,6 +195,13 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
             <span class="font-medium text-foreground/90 group-hover:text-foreground">{roomName()}</span>{' '}
             <span class="text-muted-foreground/60">/ {spaceName()}</span>
           </span>
+          {/* The time in the call shares this line: beside the status it pushed "Voice
+              connected" down to "Voice co…" in the rail's width. */}
+          <Show when={elapsed()}>
+            <span class="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground" data-voice-elapsed>
+              {elapsed()}
+            </span>
+          </Show>
           <Icon class="fa-solid fa-chevron-right shrink-0 text-[9px] text-muted-foreground/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </button>
 
@@ -213,9 +215,7 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
               {(st) => (
                 <span
                   class={`shrink-0 rounded-full ring-2 transition-[box-shadow,ring-color] duration-150 ${
-                    voice.speaking[st.user_id]
-                      ? 'ring-status-online shadow-[0_0_10px_color-mix(in_srgb,var(--color-status-online)_55%,transparent)]'
-                      : 'ring-transparent'
+                    voice.speaking[st.user_id] ? 'ring-status-online' : 'ring-transparent'
                   }`}
                   title={nameOf(st)}
                   onContextMenu={(e) =>

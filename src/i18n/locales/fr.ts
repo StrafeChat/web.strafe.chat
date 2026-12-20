@@ -710,6 +710,9 @@ export default {
     noConnect: "Vous n'avez pas la permission de rejoindre ce salon.",
     suppressed: 'Vous ne pouvez pas parler dans ce salon.',
     pttOnly: 'Appuyer pour parler uniquement dans ce salon.',
+    controls: 'Commandes de l\'appel',
+    showChat: 'Afficher le chat',
+    hideChat: 'Masquer le chat',
     serverMuted: 'Un modérateur vous a rendu muet.',
     serverDeafened: 'Un modérateur vous a rendu sourd.',
     quality: {

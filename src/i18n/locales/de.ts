@@ -696,6 +696,9 @@ export default {
     noConnect: 'Du darfst diesem Raum nicht beitreten.',
     suppressed: 'Du kannst in diesem Raum nicht sprechen.',
     pttOnly: 'In diesem Raum nur Push-to-Talk.',
+    controls: 'Anrufsteuerung',
+    showChat: 'Chat anzeigen',
+    hideChat: 'Chat ausblenden',
     serverMuted: 'Ein Moderator hat dich stummgeschaltet.',
     serverDeafened: 'Ein Moderator hat dich taub geschaltet.',
     quality: {

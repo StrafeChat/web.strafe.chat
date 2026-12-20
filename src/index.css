@@ -678,26 +678,6 @@ html.desktop-electron .desktop-no-drag {
   font-family: var(--font-mono);
 }
 
-/* Voice speaking equalizer bars on active tiles */
-@keyframes voice-eq-bar {
-  0%, 100% {
-    transform: scaleY(0.35);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-.voice-eq-bar {
-  transform-origin: bottom;
-  animation: voice-eq-bar 0.7s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .voice-eq-bar {
-    animation: none;
-    transform: scaleY(0.75);
-  }
-}
-
 /* Avatar status badges (PresenceBadge in components/PresenceDot.tsx), drawn the way Discord
    draws them: the badge sits on the avatar's edge at the bottom end corner and the avatar gets
    a round notch around it, so there is no ring colour to match the surface. Everything is a

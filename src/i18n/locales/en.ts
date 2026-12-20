@@ -696,6 +696,9 @@ export default {
     noConnect: "You don't have permission to join this room.",
     suppressed: "You can't speak in this room.",
     pttOnly: 'Push-to-talk only in this room.',
+    controls: 'Call controls',
+    showChat: 'Show chat',
+    hideChat: 'Hide chat',
     serverMuted: 'A moderator muted you.',
     serverDeafened: 'A moderator deafened you.',
     quality: {

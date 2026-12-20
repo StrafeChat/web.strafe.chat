@@ -22,6 +22,7 @@ import type {
   RemoteTrack,
   RemoteTrackPublication,
   Track,
+  TrackPublication,
 } from 'livekit-client';
 import { callEncryptionSupported, lk, loadLiveKit } from '../lib/voice/livekit';
 import {
@@ -349,10 +350,16 @@ const [trackVersion, setTrackVersion] = createSignal(0);
 /** How long others stay ducked after a priority speaker stops talking. */
 const DUCK_RELEASE_MS = 700;
 
-/** A published track by sid; reactive on publication changes. */
+/**
+ * A published track by sid, or undefined while its sender has it muted; reactive on
+ * publication and mute changes. LiveKit turns a camera off by muting it, keeping the
+ * publication: a tile asking only "is there a sid" kept showing a frozen, black video
+ * instead of going back to the avatar.
+ */
 export function trackFor(sid: string | undefined): Track | undefined {
   void trackVersion();
-  return sid ? live.tracks.get(sid) : undefined;
+  const track = sid ? live.tracks.get(sid) : undefined;
+  return track && !track.isMuted ? track : undefined;
 }
 
 function userIdOf(p: Participant | string): string {
@@ -590,6 +597,15 @@ function wireRoom(room: Room, gen: number) {
     setMedia(uid, pub.source === lk().Track.Source.ScreenShare ? 'screen' : 'camera', undefined);
     if (voice.focus === `${uid}:screen` && pub.source === lk().Track.Source.ScreenShare) setVoice('focus', null);
   });
+
+  // Muting keeps the publication (and its sid in voice.media); only trackFor's answer
+  // changes, so the tiles re-read it. Fires for our own tracks and everyone else's.
+  const onMuteChange = (pub: TrackPublication) => {
+    if (!mine()) return;
+    if (pub.source === lk().Track.Source.Camera || pub.source === lk().Track.Source.ScreenShare) setTrackVersion((v) => v + 1);
+  };
+  room.on(lk().RoomEvent.TrackMuted, onMuteChange);
+  room.on(lk().RoomEvent.TrackUnmuted, onMuteChange);
 
   room.on(lk().RoomEvent.LocalTrackPublished, (pub: LocalTrackPublication) => {
     if (!mine() || !pub.track) return;

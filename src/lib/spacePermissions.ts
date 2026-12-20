@@ -189,7 +189,8 @@ export const ROOM_OVERRIDE_PERM_ROWS: PermRow[] = [
   row(PermMasquerade, 'masquerade', 'roomRows'),
 ];
 
-/** Overrides that apply to a voice room: viewing it, plus every voice bit. */
+/** Overrides that apply to a voice room: viewing it, every voice bit, and the bits of its
+ * text chat, which the server holds to the same rules as a text room's. */
 export const VOICE_ROOM_OVERRIDE_PERM_ROWS: PermRow[] = [
   row(PermViewChannel, 'viewRoom', 'roomRows'),
   row(PermConnect, 'connect', 'roomRows'),
@@ -200,7 +201,14 @@ export const VOICE_ROOM_OVERRIDE_PERM_ROWS: PermRow[] = [
   row(PermMuteMembers, 'muteMembers', 'roomRows'),
   row(PermDeafenMembers, 'deafenMembers', 'roomRows'),
   row(PermMoveMembers, 'moveMembers', 'roomRows'),
-  // A voice room's text side can hold webhooks too.
+  row(PermSendMessages, 'sendMessages', 'roomRows'),
+  row(PermAttachFiles, 'attachFiles', 'roomRows'),
+  row(PermEmbedLinks, 'embedLinks', 'roomRows'),
+  row(PermReadMessageHistory, 'readMessageHistory', 'roomRows'),
+  row(PermAddReactions, 'addReactions', 'roomRows'),
+  row(PermUseExternalEmojis, 'useExternalEmojis', 'roomRows'),
+  row(PermMentionEveryone, 'mentionEveryone', 'roomRows'),
+  row(PermManageMessages, 'manageMessages', 'roomRows'),
   row(PermManageWebhooks, 'manageWebhooks', 'roomRows'),
 ];
 
