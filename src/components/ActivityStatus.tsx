@@ -86,6 +86,33 @@ export const StatusLine: Component<{
 );
 
 /**
+ * The strip above your own user area while you play (Discord's): the game's cover and name,
+ * with how long for. Yours alone, so it shows while you appear invisible too - only others
+ * stop seeing your game then.
+ */
+export const OwnNowPlaying: Component<{ activity: Activity; class?: string }> = (props) => {
+  useActivityClock();
+  const details = () => gameDetailsFor(props.activity.name) ?? undefined;
+  const duration = createMemo(() => {
+    const at = props.activity.started_at;
+    return at ? formatActivityDuration(now() - at, currentLanguage()) : '';
+  });
+  return (
+    <div class={`flex min-w-0 items-center gap-2.5 ${props.class ?? ''}`} role="status">
+      <GameCover name={props.activity.name} cover={details()?.cover} size="sm" />
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-[13px] font-semibold leading-tight text-foreground" dir="auto">
+          {props.activity.name}
+        </p>
+        <Show when={duration()}>
+          <p class="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">{t('activity.elapsed', { duration: duration() })}</p>
+        </Show>
+      </div>
+    </div>
+  );
+};
+
+/**
  * One clock for every activity card on screen, re-read every 15 s so "for 12 min" moves on
  * within the minute. It runs only while at least one card is mounted.
  */

@@ -18,6 +18,7 @@ import { toggleDeafen, toggleMute, voice } from '../../stores/voice';
 import { t } from '../../i18n';
 import { isDesktop } from '../../desktop/env';
 import { DesktopAccountSection } from '../desktop/AccountSwitcher';
+import { OwnNowPlaying, StatusLine } from '../ActivityStatus';
 
 const STATUS_OPTIONS: { id: UserPresence['status']; labelKey: string }[] = [
   { id: 'online', labelKey: 'presence.online' },
@@ -58,13 +59,9 @@ export const UserArea: Component = () => {
   const displayName = () => auth.user?.display_name || auth.user?.username || '';
   const username = () => auth.user?.username || '';
 
-  const statusText = () => {
-    const pres = p();
-    if (pres?.custom_status) return pres.custom_status;
-    return statusLabel(pres?.status);
-  };
-
-  const subtitleText = () => (isHovering() ? username() : statusText());
+  // What you are playing, from your own entry: unlike everyone else's (activityOf), it stays
+  // while you appear invisible - only others stop seeing it then.
+  const playing = () => p()?.activities?.[0];
 
   function handleDocumentClick(e: MouseEvent) {
     const target = e.target as Node;
@@ -185,6 +182,9 @@ export const UserArea: Component = () => {
 
   return (
     <>
+      <Show when={playing()}>
+        {(a) => <OwnNowPlaying activity={a()} class={`px-3 py-2 ${appUserDock}`} />}
+      </Show>
       <div
         ref={(el) => {
           areaEl = el;
@@ -211,7 +211,19 @@ export const UserArea: Component = () => {
           </div>
           <div class="min-w-0 flex-1 text-left">
             <div class="truncate text-xs font-semibold text-foreground">{displayName()}</div>
-            <div class="truncate text-[11px] leading-tight text-muted-foreground">{subtitleText()}</div>
+            {/* Hovering shows your username; otherwise your custom status and game share the
+                line (StatusLine), as in the members list, or your presence fills it. */}
+            <Show
+              when={!isHovering()}
+              fallback={<div class="truncate text-[11px] leading-tight text-muted-foreground">{username()}</div>}
+            >
+              <StatusLine
+                activity={playing()}
+                customStatus={p()?.custom_status || undefined}
+                fallback={statusLabel(p()?.status)}
+                class="block truncate text-[11px] leading-tight text-muted-foreground"
+              />
+            </Show>
           </div>
         </div>
         {/* Mute / deafen sit here permanently, as on Discord, so they are one click away
