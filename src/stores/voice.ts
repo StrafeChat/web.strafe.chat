@@ -18,6 +18,7 @@ import type {
   Room,
   LocalTrackPublication,
   Participant,
+  RemoteAudioTrack,
   RemoteParticipant,
   RemoteTrack,
   RemoteTrackPublication,
@@ -25,6 +26,7 @@ import type {
   TrackPublication,
 } from 'livekit-client';
 import { callEncryptionSupported, lk, loadLiveKit } from '../lib/voice/livekit';
+import { createSpeakingDetector, ownLevel, receiverLevel, receiverLevelsSupported, rmsLevel, speakingPollMs } from '../lib/voice/speaking';
 import {
   declineCall,
   disconnectVoiceMember,
@@ -296,6 +298,15 @@ const live = {
   ducked: false,
   /** Keeps the ducking on for a moment after the priority speaker pauses (see below). */
   duckReleaseTimer: 0 as number,
+  /** The poll that works out speaking indicators on this device (see lib/voice/speaking). */
+  speakingTimer: 0 as number,
+  speakingDetector: createSpeakingDetector(),
+  /** An analyser in each remote microphone's playback chain, by track sid: its level is
+   * measured on what we actually play (decrypted), which getStats does not report for
+   * audio played through Web Audio. */
+  analysers: new Map<string, { userId: string; node: AnalyserNode; buf: Float32Array<ArrayBuffer> }>(),
+  /** Whether the microphone gate is open: what we are really sending. */
+  gateOpen: false,
   /** Counters from the last statistics sample, for per-interval rates. */
   statsSample: null as VoiceStatsSample | null,
   /**
@@ -417,7 +428,8 @@ function computeGate(): boolean {
 }
 
 function refreshGate() {
-  live.mic?.setOpen(computeGate());
+  live.gateOpen = computeGate();
+  live.mic?.setOpen(live.gateOpen);
 }
 
 /** The call's AudioContext, created on first use and resumed (see `live.audioContext`). */
@@ -567,6 +579,13 @@ function wireRoom(room: Room, gen: number) {
     }
     if (track.kind === lk().Track.Kind.Audio) {
       live.audioElements.get(pub.trackSid)?.remove();
+      if (pub.source === lk().Track.Source.Microphone && live.audioContext) {
+        // Before attach(): LiveKit builds the playback chain through these nodes there.
+        const node = live.audioContext.createAnalyser();
+        node.fftSize = 1024;
+        (track as RemoteAudioTrack).setWebAudioPlugins([node]);
+        live.analysers.set(pub.trackSid, { userId: uid, node, buf: new Float32Array(node.fftSize) });
+      }
       const el = track.attach();
       audioSink().appendChild(el);
       live.audioElements.set(pub.trackSid, el);
@@ -590,6 +609,7 @@ function wireRoom(room: Room, gen: number) {
       }
       track.detach().forEach((x) => x.remove());
       live.audioElements.delete(pub.trackSid);
+      live.analysers.delete(pub.trackSid);
       return;
     }
     track.detach();
@@ -643,35 +663,30 @@ function wireRoom(room: Room, gen: number) {
     }
   });
 
+  // The SFU's list is only the fallback: it arrives every 400 ms or more after smoothing.
+  // Where the engine reports received levels, the poll below decides, within one poll.
+  const localSpeaking = receiverLevelsSupported();
   room.on(lk().RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
-    if (!mine()) return;
-    const next: Record<string, boolean> = {};
-    for (const p of speakers) next[userIdOf(p)] = true;
-    // reconcile, not a plain set: a store setter merges objects, so someone who stopped
-    // talking would otherwise keep their "speaking" flag forever.
-    setVoice('speaking', reconcile(next));
-    // Priority speaker: while one talks, everyone else is turned down. Releasing is
-    // held back a little, because speaker detection flips on every pause for breath and
-    // ducking that follows each flip pumps everyone else's volume up and down.
-    const rid = voice.session.roomId ?? '';
-    const me = auth.user?.id;
-    const ducked = speakers.some((p) => {
-      const uid = userIdOf(p);
-      if (uid === me) return false;
-      return voice.byRoom[rid]?.find((s) => s.user_id === uid)?.priority_speaker === true;
-    });
-    window.clearTimeout(live.duckReleaseTimer);
-    if (ducked && !live.ducked) {
-      live.ducked = true;
-      applyAllVolumes();
-    } else if (!ducked && live.ducked) {
-      live.duckReleaseTimer = window.setTimeout(() => {
-        if (!mine()) return;
-        live.ducked = false;
-        applyAllVolumes();
-      }, DUCK_RELEASE_MS);
-    }
+    if (!mine() || localSpeaking) return;
+    applySpeaking(new Set(speakers.map((p) => userIdOf(p))), mine);
   });
+  if (localSpeaking) {
+    window.clearInterval(live.speakingTimer);
+    live.speakingDetector.reset();
+    let polling = false;
+    live.speakingTimer = window.setInterval(() => {
+      if (!mine() || polling) return;
+      polling = true;
+      void pollSpeaking(room)
+        .then((ids) => {
+          if (mine()) applySpeaking(ids, mine);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          polling = false;
+        });
+    }, speakingPollMs());
+  }
 
   room.on(lk().RoomEvent.ParticipantConnected, (p: RemoteParticipant) => {
     if (!mine()) return;
@@ -833,6 +848,12 @@ function teardownLocal() {
   live.tracks.clear();
   live.ducked = false;
   window.clearTimeout(live.duckReleaseTimer);
+  live.duckReleaseTimer = 0;
+  window.clearInterval(live.speakingTimer);
+  live.speakingTimer = 0;
+  live.speakingDetector.reset();
+  live.analysers.clear();
+  live.gateOpen = false;
   live.pttHeld = false;
   window.clearTimeout(live.pttReleaseTimer);
   live.statsSample = null;
@@ -868,6 +889,71 @@ function teardownLocal() {
       })
     );
   });
+}
+
+/** Everyone's current level in the call, ours included, for the speaking detector. */
+async function pollSpeaking(room: Room): Promise<Set<string>> {
+  const now = Date.now();
+  const levels = new Map<string, number>();
+  const me = auth.user?.id;
+  if (me) levels.set(me, ownLevel(voice.micLevel, live.gateOpen));
+  const measured = new Set<string>();
+  for (const a of live.analysers.values()) {
+    a.node.getFloatTimeDomainData(a.buf);
+    levels.set(a.userId, Math.max(levels.get(a.userId) ?? 0, rmsLevel(a.buf)));
+    measured.add(a.userId);
+  }
+  const reads: Promise<void>[] = [];
+  for (const p of room.remoteParticipants.values()) {
+    const uid = userIdOf(p);
+    if (!levels.has(uid)) levels.set(uid, 0);
+    if (measured.has(uid)) continue;
+    // No analyser (Web Audio playback unavailable): what the receiver reports.
+    const pub = p.getTrackPublication(lk().Track.Source.Microphone);
+    if (!pub || pub.isMuted || !pub.track) continue;
+    const receiver = (pub.track as RemoteTrack).receiver;
+    reads.push(
+      receiverLevel(receiver, now).then((lv) => {
+        levels.set(uid, Math.max(levels.get(uid) ?? 0, lv));
+      })
+    );
+  }
+  await Promise.all(reads);
+  return live.speakingDetector.update(levels, now);
+}
+
+/** Write who is speaking, only when it changed, and duck for a priority speaker. */
+function applySpeaking(ids: Set<string>, mine: () => boolean) {
+  const current = voice.speaking;
+  const keys = Object.keys(current).filter((k) => current[k]);
+  if (keys.length !== ids.size || keys.some((k) => !ids.has(k))) {
+    const next: Record<string, boolean> = {};
+    for (const id of ids) next[id] = true;
+    // reconcile, not a plain set: a store setter merges objects, so someone who stopped
+    // talking would otherwise keep their "speaking" flag forever.
+    setVoice('speaking', reconcile(next));
+  }
+  // Priority speaker: while one talks, everyone else is turned down. Releasing is
+  // held back a little, because speaker detection flips on every pause for breath and
+  // ducking that follows each flip pumps everyone else's volume up and down.
+  const rid = voice.session.roomId ?? '';
+  const me = auth.user?.id;
+  const ducked = [...ids].some((uid) => uid !== me && voice.byRoom[rid]?.find((s) => s.user_id === uid)?.priority_speaker === true);
+  if (ducked) {
+    window.clearTimeout(live.duckReleaseTimer);
+    live.duckReleaseTimer = 0;
+    if (!live.ducked) {
+      live.ducked = true;
+      applyAllVolumes();
+    }
+  } else if (live.ducked && !live.duckReleaseTimer) {
+    live.duckReleaseTimer = window.setTimeout(() => {
+      live.duckReleaseTimer = 0;
+      if (!mine()) return;
+      live.ducked = false;
+      applyAllVolumes();
+    }, DUCK_RELEASE_MS);
+  }
 }
 
 /** Record (or clear, with undefined) the sid of a user's camera / screen track. */
