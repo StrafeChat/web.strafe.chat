@@ -11,7 +11,7 @@
  * the same release: bump `version` when a member's meaning changes.
  */
 
-import type { DesktopPrefs, DiscordPresence, GameActivity, GameRow, GamesState, RunningProgram } from './native';
+import type { DesktopPrefs, DiscordPresence, GameActivity, GameRow, GamesState, ListeningTrack, MusicState, RunningProgram } from './native';
 
 export interface ScreenSource {
   /** Opaque id to hand back to `screen.choose`. */
@@ -135,6 +135,20 @@ export interface ElectronDesktopBridge {
     remove(key: string): Promise<void>;
     /** strafe:games:activity, pushed to the main window on change; returns the unsubscribe. */
     onActivityChanged(cb: (activity: GameActivity | null) => void): () => void;
+  };
+
+  /**
+   * What is playing in the system's media players ("Listening to X"), over `strafe:music:*`.
+   * Optional like `games`; main window only. Off per account until turned on, and while off
+   * the shell does not look.
+   */
+  music?: {
+    /** strafe:music:getState - `share` is for the active account. */
+    getState(): Promise<MusicState>;
+    /** strafe:music:setShare */
+    setShare(on: boolean, account: string): Promise<void>;
+    /** strafe:music:listening, pushed to the main window on change; returns the unsubscribe. */
+    onListeningChanged(cb: (track: ListeningTrack | null) => void): () => void;
   };
 
   /**

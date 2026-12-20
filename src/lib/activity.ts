@@ -116,3 +116,92 @@ function formatUnit(locale: string, unit: 'hour' | 'minute', n: number): string 
   if (s === new Intl.NumberFormat(locale).format(n)) throw new RangeError('no unit formatting');
   return s;
 }
+
+/**
+ * What someone is listening to, from their desktop app's media detection (a presence's
+ * `listening`, beside the game in `activities`). Kept apart from `activities` on the wire so a
+ * client or instance from before it, which reads `activities[0]` as "Playing X", never shows a
+ * song as a game.
+ *
+ * Every text field is untrusted the same way a game's name is, and is shown as plain text.
+ * `art` is the instance's image-proxy address for the cover, never the cover's own host: the
+ * server only signs covers from known music hosts and never relays them to other instances.
+ */
+export interface ListeningActivity {
+  type: 'listening';
+  /** The track's title. */
+  name: string;
+  artist?: string;
+  album?: string;
+  /** The app playing it ("Spotify", "Music"). */
+  player?: string;
+  /** Cover art through the instance's image proxy. */
+  art?: string;
+  /** Unix ms the track started (now minus its position). */
+  started_at?: number;
+  /** Unix ms the track ends, when its length is known. */
+  ends_at?: number;
+}
+
+/** Longest player name, in code points. */
+export const LISTENING_PLAYER_MAX = 32;
+
+function cleanText(raw: unknown, max: number): string | undefined {
+  const s = cleanActivityName(raw);
+  if (!s) return undefined;
+  const points = [...s];
+  return points.length > max ? points.slice(0, max).join('').trim() : s;
+}
+
+function unixMs(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+}
+
+/**
+ * A presence's `listening` as this client keeps it, or undefined when it is absent or
+ * malformed. Optional fields that do not pass are dropped, not the whole song. `art` must be
+ * an https address (the server hands out the proxy's); an end before the start is dropped.
+ */
+export function normalizeListening(raw: unknown): ListeningActivity | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const o = raw as Record<string, unknown>;
+  if (o.type !== 'listening') return undefined;
+  const name = cleanActivityName(o.name);
+  if (!name) return undefined;
+  const out: ListeningActivity = { type: 'listening', name };
+  const artist = cleanText(o.artist, ACTIVITY_NAME_MAX);
+  if (artist) out.artist = artist;
+  const album = cleanText(o.album, ACTIVITY_NAME_MAX);
+  if (album) out.album = album;
+  const player = cleanText(o.player, LISTENING_PLAYER_MAX);
+  if (player) out.player = player;
+  if (typeof o.art === 'string' && o.art.length <= 2048 && /^https:\/\/[^\s]+$/i.test(o.art)) out.art = o.art;
+  const start = unixMs(o.started_at);
+  if (start) out.started_at = start;
+  const end = unixMs(o.ends_at);
+  if (end && start && end > start) out.ends_at = end;
+  return out;
+}
+
+/** Same song, every field. */
+export function sameListening(a: ListeningActivity | null | undefined, b: ListeningActivity | null | undefined): boolean {
+  if (!a || !b) return !a && !b;
+  return (
+    a.name === b.name &&
+    a.artist === b.artist &&
+    a.album === b.album &&
+    a.player === b.player &&
+    a.art === b.art &&
+    (a.started_at ?? 0) === (b.started_at ?? 0) &&
+    (a.ends_at ?? 0) === (b.ends_at ?? 0)
+  );
+}
+
+/** "3:07" (or "1:02:03"), for a track's position and length. Never negative. */
+export function formatTrackTime(ms: number): string {
+  const total = Math.max(0, Math.floor((Number.isFinite(ms) ? ms : 0) / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}

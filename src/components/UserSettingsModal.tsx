@@ -27,11 +27,12 @@ import {
   AuthorizedAppsSettingsPage,
   DesktopSettingsPage,
   ActivitySettingsPage,
+  ListeningSettings,
   RecentActivitySettings,
   type SettingsNavGroup,
 } from './settings';
 import { desktopShell, isDesktop } from '../desktop/env';
-import { gamesAvailable } from '../desktop/native';
+import { gamesAvailable, musicAvailable } from '../desktop/native';
 import { SearchInput } from './ui/SearchInput';
 import { Button } from './ui/Button';
 import { t } from '../i18n';
@@ -50,7 +51,8 @@ export const UserSettingsModal: Component = () => {
   // Settings -> Activity exists only in a desktop shell that can detect games (an older build
   // cannot, and neither can a browser or the phone app, whose isDesktop() is also true).
   const [gamesOk, setGamesOk] = createSignal(false);
-  const showActivity = () => gamesOk() || instance.recentActivity;
+  const [musicOk, setMusicOk] = createSignal(false);
+  const showActivity = () => gamesOk() || musicOk() || instance.recentActivity;
   const [searchQuery, setSearchQuery] = createSignal('');
   // One flag per page with drafts, not a shared one: either page reporting "clean" (its load
   // finishing, a save) must not wipe the other's unsaved edits from the close guard.
@@ -76,6 +78,9 @@ export const UserSettingsModal: Component = () => {
         void gamesAvailable()
           .then(setGamesOk)
           .catch(() => setGamesOk(false));
+        void musicAvailable()
+          .then(setMusicOk)
+          .catch(() => setMusicOk(false));
       }
     } else {
       setSection('account');
@@ -243,6 +248,9 @@ export const UserSettingsModal: Component = () => {
             <div class="space-y-6">
               <Show when={gamesOk()}>
                 <ActivitySettingsPage />
+              </Show>
+              <Show when={musicOk()}>
+                <ListeningSettings />
               </Show>
               <Show when={instance.recentActivity}>
                 <RecentActivitySettings desktop={gamesOk()} />

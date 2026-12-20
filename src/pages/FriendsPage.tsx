@@ -11,7 +11,7 @@ import {
   removeRelationshipLocally,
 } from '../stores/relationships';
 import type { Relationship } from '../api/relationships';
-import { presence, isPresentStatus, activityOf, customStatusOf } from '../stores/presence';
+import { presence, isPresentStatus, activityOf, customStatusOf, listeningOf } from '../stores/presence';
 import { StatusLine } from '../components/ActivityStatus';
 import { PresenceBadge } from '../components/PresenceDot';
 import { MessageAvatar } from '../components/messageList/MessageAvatar';
@@ -130,6 +130,7 @@ const FriendRow: Component<{
         fallback={
           <StatusLine
             activity={props.showPresence ? activityOf(props.rel.user.id) : undefined}
+            listening={props.showPresence ? listeningOf(props.rel.user.id) : undefined}
             customStatus={friendStatusText(props.rel)}
             fallback={props.showPresence ? statusLabel(props.rel) : userTag(props.rel)}
             class="block truncate text-[13px] leading-5 text-muted-foreground"

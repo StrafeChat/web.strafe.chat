@@ -22,6 +22,7 @@ export { DevelopersSettingsPage } from './DevelopersSettingsPage';
 export { AuthorizedAppsSettingsPage } from './AuthorizedAppsSettingsPage';
 export { DesktopSettingsPage } from './DesktopSettingsPage';
 export { ActivitySettingsPage } from './ActivitySettingsPage';
+export { ListeningSettings } from './ListeningSettings';
 export { RecentActivitySettings } from './RecentActivitySettings';
 export { PrivacySettingsPage } from './PrivacySettingsPage';
 export { ConnectionsSettingsPage } from './ConnectionsSettingsPage';

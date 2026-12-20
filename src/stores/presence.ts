@@ -13,15 +13,18 @@ import { relationshipType, updatePresence, RelType } from './relationships';
 import { spaceMembers } from './spaceMembers';
 import { spaces } from './spaces';
 import { auth } from './auth';
-import { normalizeActivities, sameActivities, type Activity } from '../lib/activity';
+import { normalizeActivities, normalizeListening, sameActivities, sameListening, type Activity, type ListeningActivity } from '../lib/activity';
 
-export type { Activity } from '../lib/activity';
+export type { Activity, ListeningActivity } from '../lib/activity';
 
 export interface UserPresence {
   status: 'online' | 'idle' | 'dnd' | 'offline' | 'invisible';
   custom_status?: string;
   /** What they are playing (at most one), from the gateway's ephemeral store - never saved. */
   activities?: Activity[];
+  /** What they are listening to, beside the game - the same ephemeral store, the same
+   * payloads, written and cleared together with `activities`. */
+  listening?: ListeningActivity;
 }
 
 export interface PresenceState {
@@ -55,8 +58,12 @@ export function setUserPresence(userId: string, p: UserPresence, opts?: { activi
     return;
   }
   const next = normalizeActivities(p.activities);
-  const prev = untrack(() => presence.byUser[userId]?.activities);
-  setPresence('byUser', userId, sameActivities(prev, next) ? base : { ...base, activities: next });
+  const song = normalizeListening(p.listening);
+  const prev = untrack(() => presence.byUser[userId]);
+  const patch: Partial<UserPresence> = { ...base };
+  if (!sameActivities(prev?.activities, next)) patch.activities = next;
+  if (!sameListening(prev?.listening, song)) patch.listening = song;
+  setPresence('byUser', userId, patch);
 }
 
 /** What the user is playing, if anything - only while they are present (online, idle or
@@ -68,6 +75,14 @@ export function activityOf(userId: string | undefined): Activity | undefined {
   const p = presence.byUser[userId];
   if (!p || !isPresentStatus(p.status)) return undefined;
   return p.activities?.[0];
+}
+
+/** What the user is listening to, if anything - the same rule as activityOf. Reactive. */
+export function listeningOf(userId: string | undefined): ListeningActivity | undefined {
+  if (!userId) return undefined;
+  const p = presence.byUser[userId];
+  if (!p || !isPresentStatus(p.status)) return undefined;
+  return p.listening;
 }
 
 /** A user's custom status: the presence store's when it has an entry for them, the row's
@@ -87,8 +102,9 @@ export function customStatusOf(
  * everything that showed it to us; PRESENCE_UPDATE stops coming for them, so nothing else
  * would ever clear it. */
 export function dropActivity(userId: string): void {
-  if (untrack(() => presence.byUser[userId]?.activities) === undefined) return;
-  setPresence('byUser', userId, 'activities', undefined);
+  const cur = untrack(() => presence.byUser[userId]);
+  if (cur?.activities === undefined && cur?.listening === undefined) return;
+  setPresence('byUser', userId, { activities: undefined, listening: undefined });
 }
 
 /** Whether we still share something with this user that shows us their activity: they are
@@ -126,7 +142,7 @@ export function dropActivitiesOutsideAudience(userIds: Iterable<string>): void {
  * loaded (those lists are refetched on the next visit); drop everyone else's.
  */
 export function pruneActivitiesAfterReady(): void {
-  const ids = untrack(() => Object.keys(presence.byUser).filter((id) => presence.byUser[id]?.activities !== undefined));
+  const ids = untrack(() => Object.keys(presence.byUser).filter((id) => presence.byUser[id]?.activities !== undefined || presence.byUser[id]?.listening !== undefined));
   dropActivitiesOutsideAudience(ids);
 }
 
@@ -196,7 +212,7 @@ export function initPresenceHandler(): () => void {
     if (event.t !== 'PRESENCE_UPDATE') return;
 
     const payload = (event.d as {
-      d?: { user_id?: string; presence?: { status?: string; custom_status?: string; activities?: unknown } };
+      d?: { user_id?: string; presence?: { status?: string; custom_status?: string; activities?: unknown; listening?: unknown } };
     })?.d;
     const userId = payload?.user_id;
     const p = payload?.presence;
@@ -216,8 +232,9 @@ export function initPresenceHandler(): () => void {
       status: p.status as UserPresence['status'],
       custom_status: p.custom_status,
       activities: normalizeActivities(p.activities),
+      listening: normalizeListening(p.listening),
     };
-    // Every PRESENCE_UPDATE carries the user's current activity (none = not playing).
+    // Every PRESENCE_UPDATE carries the user's current activity (none = not playing) and song.
     setUserPresence(userId, presence, { activities: true });
     updatePresence(userId, presence);
   });
