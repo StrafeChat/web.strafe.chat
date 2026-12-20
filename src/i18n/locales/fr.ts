@@ -1249,6 +1249,7 @@ export default {
       noBanner: 'Pas encore de bannière',
       uploadBanner: 'Importer une bannière',
       bannerUploadFailed: 'Impossible d’importer la bannière.',
+      bannerRemoveFailed: 'Impossible de retirer la bannière.',
       birthdaysTitle: 'Anniversaires',
       birthdaysHint: 'Une fois par jour, Strafe publie un vœu dans un salon texte pour chaque membre ayant activé son anniversaire et dont c’est le jour.',
       birthdayChannel: 'Salon des annonces',

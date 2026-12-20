@@ -1236,6 +1236,7 @@ export default {
       noBanner: 'No banner yet',
       uploadBanner: 'Upload banner',
       bannerUploadFailed: 'Could not upload banner.',
+      bannerRemoveFailed: 'Could not remove banner.',
       birthdaysTitle: 'Birthdays',
       birthdaysHint: 'Once a day, Strafe posts a greeting in a text room for each member who has opted in and whose birthday is today.',
       birthdayChannel: 'Announcement room',

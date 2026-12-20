@@ -4,6 +4,7 @@ import {
   patchSpace,
   uploadSpaceIcon,
   uploadSpaceBanner,
+  removeSpaceBanner,
   type Space,
   type SpaceMember,
   type SpaceRoom,
@@ -140,6 +141,19 @@ export const SpaceOverviewPage: Component<Props> = (props) => {
     }
   }
 
+  async function onRemoveBanner() {
+    if (!props.canManage) return;
+    setBannerBusy(true);
+    props.onError('');
+    try {
+      addOrUpdateSpace(await removeSpaceBanner(props.spaceId));
+    } catch (e) {
+      props.onError(e instanceof Error ? e.message : t('spaceSettings.overview.bannerRemoveFailed'));
+    } finally {
+      setBannerBusy(false);
+    }
+  }
+
   return (
     <div class="max-w-2xl space-y-8">
       <section class="space-y-3">
@@ -231,9 +245,16 @@ export const SpaceOverviewPage: Component<Props> = (props) => {
           }}
         />
         <Show when={props.canManage}>
-          <Button size="sm" variant="outline" disabled={bannerBusy()} loading={bannerBusy()} onClick={() => bannerInput?.click()}>
-            {t('spaceSettings.overview.uploadBanner')}
-          </Button>
+          <div class="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" disabled={bannerBusy()} loading={bannerBusy()} onClick={() => bannerInput?.click()}>
+              {t('spaceSettings.overview.uploadBanner')}
+            </Button>
+            <Show when={props.space?.banner}>
+              <Button size="sm" variant="ghost" disabled={bannerBusy()} onClick={() => void onRemoveBanner()}>
+                {t('common.remove')}
+              </Button>
+            </Show>
+          </div>
         </Show>
       </section>
 

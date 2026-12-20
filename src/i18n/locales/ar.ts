@@ -1327,6 +1327,7 @@ export default {
       noBanner: 'لا يوجد بانر بعد',
       uploadBanner: 'رفع بانر',
       bannerUploadFailed: 'تعذّر رفع البانر.',
+      bannerRemoveFailed: 'تعذّرت إزالة البانر.',
       birthdaysTitle: 'أعياد الميلاد',
       birthdaysHint: 'مرة كل يوم، ينشر Strafe تهنئة في غرفة نصية لكل عضو اختار إظهار عيد ميلاده وكان يومه اليوم.',
       birthdayChannel: 'غرفة الإعلانات',

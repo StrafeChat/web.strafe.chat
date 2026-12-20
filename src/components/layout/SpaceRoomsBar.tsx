@@ -36,6 +36,7 @@ import {
   canViewSpaceChannel,
 } from '../../lib/spacePermissions';
 import { SpaceThreadRow } from './spaceRooms/SpaceThreadRow';
+import { SpaceHeaderBanner } from './spaceRooms/SpaceHeaderBanner';
 import { joinThread, leaveThread } from '../../api/threads';
 import { InviteSpaceModal } from '../InviteSpaceModal';
 import { deferredComponent } from '../../lib/deferredComponent';
@@ -92,6 +93,8 @@ export const SpaceRoomsBar: Component = () => {
   const [collapsedSectionIds, setCollapsedSectionIds] = createSignal<Set<string>>(loadCollapsedSections());
 
   const space = () => spaces.spaces.find((s) => s.id === spaceId());
+  /** The header is hovered or focused: an animated banner plays only then. */
+  const [headerHovered, setHeaderHovered] = createSignal(false);
   const [editingRoom, setEditingRoom] = createSignal<SpaceRoom | null>(null);
   const [inviteOpen, setInviteOpen] = createSignal(false);
   const [spaceSettingsOpen, setSpaceSettingsOpen] = createSignal(false);
@@ -598,9 +601,13 @@ export const SpaceRoomsBar: Component = () => {
               ? 'block min-h-20 !px-0'
               : 'flex h-12 items-center max-md:h-[calc(3.5rem+env(safe-area-inset-top))] max-md:pt-[env(safe-area-inset-top)]'
           }`}
+          onMouseEnter={() => setHeaderHovered(true)}
+          onMouseLeave={() => setHeaderHovered(false)}
+          onFocusIn={() => setHeaderHovered(true)}
+          onFocusOut={() => setHeaderHovered(false)}
         >
           <Show when={space()?.banner}>
-            <img src={space()!.banner} alt="" class="pointer-events-none block h-auto max-h-48 w-full object-contain" />
+            {(banner) => <SpaceHeaderBanner src={banner()} playing={headerHovered()} />}
           </Show>
           <button
             type="button"

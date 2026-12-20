@@ -1231,6 +1231,7 @@ export default {
       noBanner: 'Noch kein Banner',
       uploadBanner: 'Banner hochladen',
       bannerUploadFailed: 'Banner konnte nicht hochgeladen werden.',
+      bannerRemoveFailed: 'Banner konnte nicht entfernt werden.',
       birthdaysTitle: 'Geburtstage',
       birthdaysHint:
         'Einmal am Tag postet Strafe in einem Textraum einen Gruß für jedes Mitglied, das den Geburtstag freigegeben hat und heute Geburtstag hat.',

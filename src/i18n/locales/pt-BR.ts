@@ -1249,6 +1249,7 @@ export default {
       noBanner: 'Ainda sem banner',
       uploadBanner: 'Enviar banner',
       bannerUploadFailed: 'Não foi possível enviar o banner.',
+      bannerRemoveFailed: 'Não foi possível remover o banner.',
       birthdaysTitle: 'Aniversários',
       birthdaysHint:
         'Uma vez por dia, o Strafe publica uma mensagem em uma sala de texto para cada membro que ativou o aniversário e cuja data é hoje.',

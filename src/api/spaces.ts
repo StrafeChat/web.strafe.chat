@@ -807,6 +807,11 @@ export async function uploadSpaceBanner(spaceId: string, file: File): Promise<Sp
   return res.json() as Promise<Space>;
 }
 
+/** Remove the space banner (Manage Space). */
+export function removeSpaceBanner(spaceId: string): Promise<Space> {
+  return api<Space>(`/spaces/${spaceId}/banner`, { method: 'DELETE' });
+}
+
 export function listSpaceRoles(spaceId: string) {
   return api<SpaceRole[]>(`/spaces/${spaceId}/roles`).then((list) => list.map(normalizeRole));
 }
