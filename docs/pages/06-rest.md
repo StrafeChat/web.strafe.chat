@@ -16,7 +16,7 @@ All paths are relative to this instance's API base: <code data-instance="api">ht
 What this instance is and what it has switched on. Clients read it before anyone signs in.
 
 ```json
-{ "strafe": { "version": "…" }, "federation": { "enabled": true, "domain": "your-instance.example" }, "features": { "captcha": { "enabled": true, "provider": "altcha" }, "email": { "enabled": true, "verification_required": false }, "invite_only": { "enabled": false }, "voice": { "enabled": true }, "gifs": { "enabled": true, "providers": ["giphy"] }, "activities": { "enabled": true } }, "services": { "cdn": { "enabled": true, "url": "…" }, "voice": { "enabled": true, "url": "…" } } }
+{ "strafe": { "version": "…" }, "federation": { "enabled": true, "domain": "your-instance.example" }, "features": { "captcha": { "enabled": true, "provider": "altcha" }, "email": { "enabled": true, "verification_required": false }, "invite_only": { "enabled": false }, "voice": { "enabled": true }, "gifs": { "enabled": true, "providers": ["giphy"] }, "activities": { "enabled": true }, "game_details": { "enabled": true }, "recent_activity": { "enabled": true } }, "services": { "cdn": { "enabled": true, "url": "…" }, "voice": { "enabled": true, "url": "…" } } }
 ```
 
 `features.gifs.providers` lists the GIF providers (`giphy`, `heypster`) this instance has an API key for, and `enabled` is true when there is at least one; see [GIFs](#gifs). The keys themselves never leave the server.
@@ -24,6 +24,8 @@ What this instance is and what it has switched on. Clients read it before anyone
 `features.sso` is `{"mode": "off" | "optional" | "required", "button_label"}`: whether the instance signs people in through its own identity provider; see [Single sign-on](#single-sign-on-session-only).
 
 `features.activities.enabled` is true when the instance takes activities ("Playing …") over the gateway's `op 9` and shows them on presences; see [Gateway › Activity](/docs/gateway/#activity). Clients send none to an instance without it.
+
+`features.game_details.enabled` is true when the instance looks up games on IGDB (its operator set Twitch credentials); see [Games](#games). `features.recent_activity.enabled` is true when accounts may keep recent activity on their profile; see [Recent activity](#recent-activity-session-only).
 
 ## Users
 
@@ -119,6 +121,25 @@ With a session: every connection (`id`, `provider`, `name`, `url`, `method`, `ve
 - `PATCH /users/@me/connections/settings` with `{ "public_page" }` turns the public page at `<web>/@<username>` on or off (off by default); `GET /public/users/:username` is its data, with no auth.
 
 One identity belongs to at most one account per instance: a second claim answers `409 connection_claimed`. At most 20 connections per account (`409 connection_limit`). `USER_CONNECTIONS_UPDATE` arrives on the account's own channel when they change.
+
+### Games
+
+`POST /games/lookup` with `{"names": ["Hades", …]}` (1 to 20 names, as activities carry them) answers `{"games": {"Hades": {…} | null}}`: what IGDB knows about each game, or `null` when it knows no game by that name. A name left out of the answer could not be looked up this time (IGDB failed, or the request's share of lookups ran out); ask again later. `404 game_details_off` when the instance has no IGDB credentials, `502 game_details_unavailable` when IGDB failed for every name. A game is:
+
+```json
+{ "igdb_id": 113112, "name": "Hades", "summary": "…", "url": "https://www.igdb.com/games/hades--1", "release_year": 2020, "genres": ["Role-playing (RPG)"], "platforms": ["PC", "Switch"], "developers": ["Supergiant Games"], "cover": "https://your-instance.example/api/media/v1/external/…" }
+```
+
+Every field but `igdb_id` and `name` may be missing. `cover` is on the instance's image proxy, never IGDB's own address; a client loads covers from there only. The instance asks IGDB with the game's name and nobody's identity, and keeps the answer a week. Show the text as plain text, and credit IGDB with a link to `url`.
+
+### Recent activity (session only)
+
+The games an account played in the last 14 days, shown on its profile. Off until the account turns it on; turning it off deletes it. Only games the account shares (its [activity](/docs/gateway/#activity)) are kept, nothing while it appears invisible, and never for bots. A game is `{ "name", "started_at", "last_played_at", "game"? }` (unix ms; `started_at` is when its last session started, `game` the details above when the instance has them), most recent first, at most 20.
+
+- `GET /users/@me/recent-activity` answers `{ "enabled", "games" }`.
+- `PATCH /users/@me/recent-activity` with `{"enabled": true | false}` switches it, and answers the same.
+- `DELETE /users/@me/recent-activity?name=Hades` removes one game; without `name`, every game. `204`.
+- `GET /users/:id/recent-activity` answers `{ "games" }`: the account's recent activity when the caller is its friend or shares a space with it (and neither blocked the other), otherwise an empty list. Bots always get an empty list. For an account on another instance, that instance is asked and decides.
 
 ### Spaces list layout (session only)
 
