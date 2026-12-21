@@ -18,6 +18,15 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS_DIR = join(ROOT, 'docs');
 const PAGES_DIR = join(DOCS_DIR, 'pages');
 const BASE = '/docs/';
+// Latin subsets of the app's fonts (Inter for text, Outfit for headings), from @fontsource.
+const DOCS_FONTS = [
+  'inter-latin-400-normal.woff2',
+  'inter-latin-500-normal.woff2',
+  'inter-latin-600-normal.woff2',
+  'inter-latin-700-normal.woff2',
+  'outfit-latin-600-normal.woff2',
+  'outfit-latin-700-normal.woff2',
+];
 
 // ---- markdown ---------------------------------------------------------------------------
 
@@ -30,6 +39,17 @@ function parseFrontMatter(src) {
     if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim();
   }
   return { meta, body: src.slice(m[0].length) };
+}
+
+// marked hands back escaped text (&#39;, &quot;, &amp;); text that is escaped again on output
+// (the outline, search.json) is decoded first so it never shows "&#39;".
+function decodeEntities(s) {
+  return s
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
 }
 
 function escapeHtml(s) {
@@ -108,7 +128,7 @@ function createRenderer(toc) {
     heading({ tokens, depth }) {
       const text = this.parser.parseInline(tokens);
       const id = slugify(text);
-      if (depth === 2 || depth === 3) toc.push({ id, text: text.replace(/<[^>]+>/g, ''), depth });
+      if (depth === 2 || depth === 3) toc.push({ id, text: decodeEntities(text.replace(/<[^>]+>/g, '')), depth });
       // The page title gets no anchor link; sections do.
       const anchor = depth === 1 ? '' : `<a class="anchor" href="#${id}" aria-label="Link to this section">#</a>`;
       return `<h${depth} id="${id}">${text}${anchor}</h${depth}>\n`;
@@ -161,9 +181,7 @@ function plainText(html) {
   return html
     .replace(/<script[\s\S]*?<\/script>/g, '')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
+    .replace(/&#39;|&quot;|&lt;|&gt;|&amp;/g, (e) => decodeEntities(e))
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -249,10 +267,15 @@ export function buildDocs() {
   );
   out.set('docs/assets/docs.css', readFileSync(join(DOCS_DIR, 'theme.css'), 'utf8'));
   out.set('docs/assets/docs.js', readFileSync(join(DOCS_DIR, 'docs.js'), 'utf8'));
+  // The app's own typefaces, served from this instance like everything else here.
+  for (const font of DOCS_FONTS) {
+    const [pkg] = font.split('-');
+    out.set(`docs/assets/fonts/${font}`, readFileSync(join(ROOT, 'node_modules', '@fontsource', pkg, 'files', font)));
+  }
   return out;
 }
 
-const MIME = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json; charset=utf-8' };
+const MIME = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json; charset=utf-8', woff2: 'font/woff2' };
 
 /** Vite plugin: /docs/ in dev, dist/docs/ in the build. */
 export function strafeDocsPlugin() {
@@ -290,7 +313,8 @@ export function strafeDocsPlugin() {
         if (body === undefined) return next();
         const ext = key.split('.').pop();
         res.setHeader('Content-Type', MIME[ext] || 'application/octet-stream');
-        res.setHeader('Cache-Control', 'no-store');
+        // Fonts never change under a name; refetching them on every page swapped the text's font.
+        res.setHeader('Cache-Control', ext === 'woff2' ? 'public, max-age=86400' : 'no-store');
         res.end(body);
       });
     },

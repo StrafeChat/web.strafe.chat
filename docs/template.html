@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,47 +8,75 @@
       content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'; frame-ancestors 'none';"
     />
     <meta name="description" content="{{description}}" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#191b20" />
     <title>{{title}} · Strafe Developer Docs</title>
     <link rel="icon" href="/icons/icon-192.png" />
+    <link rel="preload" href="{{base}}assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="{{base}}assets/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="{{base}}assets/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="{{base}}assets/fonts/outfit-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="{{base}}assets/fonts/outfit-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="{{base}}assets/docs.css" />
     <script src="/config.js" defer></script>
     <script src="{{base}}assets/docs.js" defer></script>
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
-    <header class="topbar">
-      <button type="button" class="menu-btn" id="menu-btn" aria-label="Open navigation" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
-      <a class="brand" href="{{base}}"><span class="brand-mark">Strafe</span><span class="brand-dot">.chat</span> <span class="brand-docs">Developers</span></a>
-      <div class="search" id="search">
-        <input type="search" id="search-input" placeholder="Search the docs…" aria-label="Search the docs" autocomplete="off" spellcheck="false" />
-        <kbd>/</kbd>
-        <div class="search-results" id="search-results" hidden></div>
-      </div>
-      <a class="top-link" href="/">Open Strafe</a>
-    </header>
-    <div class="layout">
-      <aside class="sidebar" id="sidebar">
-        <nav aria-label="Documentation">
-          <ul class="nav">{{nav}}</ul>
-        </nav>
-        <div class="sidebar-foot">
-          <div class="instance">
-            <div class="instance-label">This instance</div>
-            <div class="instance-row"><span>API</span><code data-instance="api">…</code></div>
-            <div class="instance-row"><span>Gateway</span><code data-instance="gateway">…</code></div>
-          </div>
+    <div class="shell">
+      <aside class="sidebar" id="sidebar" aria-label="Documentation">
+        <a class="brand" href="{{base}}">
+          <img class="brand-mark" src="/icons/icon-192.png" alt="" width="28" height="28" />
+          <span class="brand-name">Strafe</span>
+          <span class="brand-tag">Developers</span>
+        </a>
+        <div class="search" id="search">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input type="search" id="search-input" placeholder="Search the docs" aria-label="Search the docs" aria-controls="search-results" autocomplete="off" spellcheck="false" />
+          <kbd>/</kbd>
+        </div>
+        <div class="sidebar-scroll">
+          <div class="search-results" id="search-results" role="listbox" hidden></div>
+          <nav class="nav-wrap" aria-label="Pages">
+            <ul class="nav">{{nav}}</ul>
+          </nav>
+        </div>
+        <div class="instance">
+          <div class="instance-label">This instance</div>
+          <div class="instance-row"><span>API</span><code data-instance="api">…</code></div>
+          <div class="instance-row"><span>Gateway</span><code data-instance="gateway">…</code></div>
         </div>
       </aside>
       <div class="backdrop" id="backdrop" hidden></div>
-      <main class="content" id="content">
-        <article class="prose">{{content}}</article>
-        <nav class="pager" aria-label="Pages">{{pager}}</nav>
-        <footer class="foot">Strafe is open source · <a href="https://github.com/StrafeChat" target="_blank" rel="noopener">github.com/StrafeChat</a> · this documentation ships with every instance at <code>/docs/</code></footer>
-      </main>
-      <aside class="right">{{toc}}</aside>
+
+      <div class="main">
+        <header class="topbar">
+          <button type="button" class="menu-btn" id="menu-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+          <a class="topbar-brand" href="{{base}}">
+            <img src="/icons/icon-192.png" alt="" width="24" height="24" />
+            <span>Strafe</span>
+            <span class="brand-tag">Docs</span>
+          </a>
+          <div class="topbar-links">
+            <a class="ghost-link" href="https://github.com/StrafeChat" target="_blank" rel="noopener">GitHub</a>
+            <a class="open-link" href="/">Open Strafe</a>
+          </div>
+        </header>
+
+        <div class="page">
+          <main class="content" id="content">
+            <article class="prose">{{content}}</article>
+            <nav class="pager" aria-label="Previous and next page">{{pager}}</nav>
+            <footer class="foot">
+              Strafe is open source on <a href="https://github.com/StrafeChat" target="_blank" rel="noopener">GitHub</a>.
+              These docs ship with every instance at <code>/docs/</code>.
+            </footer>
+          </main>
+          <aside class="right">{{toc}}</aside>
+        </div>
+      </div>
     </div>
   </body>
 </html>

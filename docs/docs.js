@@ -47,6 +47,8 @@
   }
 
   // ---- sidebar drawer ------------------------------------------------------------------
+  // Below 860px the sidebar is a drawer: the page behind it stops scrolling while it is open,
+  // and Escape, the backdrop or following a link closes it.
   function drawer() {
     var btn = document.getElementById('menu-btn');
     var sidebar = document.getElementById('sidebar');
@@ -54,12 +56,27 @@
     if (!btn || !sidebar || !backdrop) return;
     function set(open) {
       sidebar.classList.toggle('open', open);
+      document.body.classList.toggle('drawer-open', open);
       backdrop.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
     }
     btn.addEventListener('click', function () { set(!sidebar.classList.contains('open')); });
     backdrop.addEventListener('click', function () { set(false); });
     sidebar.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && sidebar.classList.contains('open')) { set(false); btn.focus(); }
+    });
+    // Growing past the breakpoint with the drawer open must not leave the page locked.
+    if (window.matchMedia) {
+      var wide = window.matchMedia('(min-width: 861px)');
+      var onChange = function () { if (wide.matches) set(false); };
+      if (wide.addEventListener) wide.addEventListener('change', onChange);
+      else if (wide.addListener) wide.addListener(onChange);
+    }
+    // Keep the current page's link in view in a long sidebar.
+    var active = sidebar.querySelector('.nav a.active');
+    if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
   }
 
   // ---- on-this-page highlight ----------------------------------------------------------
@@ -85,7 +102,13 @@
   function search() {
     var input = document.getElementById('search-input');
     var results = document.getElementById('search-results');
+    var sidebar = document.getElementById('sidebar');
     if (!input || !results) return;
+    // Results replace the page list in the sidebar while there is a query.
+    function show(visible) {
+      results.hidden = !visible;
+      if (sidebar) sidebar.classList.toggle('searching', visible);
+    }
     var index = null;
     var selected = -1;
     function load() {
@@ -100,12 +123,12 @@
     }
     function render(hits, q) {
       selected = -1;
-      if (!q) { results.hidden = true; results.innerHTML = ''; return; }
-      if (!hits.length) { results.innerHTML = '<div class="r-empty">No matches.</div>'; results.hidden = false; return; }
+      if (!q) { show(false); results.innerHTML = ''; return; }
+      if (!hits.length) { results.innerHTML = '<div class="r-empty">No matches.</div>'; show(true); return; }
       results.innerHTML = hits.map(function (h) {
         return '<a href="' + h.url + '"><div class="r-title">' + escapeHtml(h.title) + '</div><div class="r-sub">' + escapeHtml(h.sub) + '</div></a>';
       }).join('');
-      results.hidden = false;
+      show(true);
     }
     function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     function run() {
@@ -140,14 +163,16 @@
         var target = links[selected] || links[0];
         if (target) window.location.href = target.getAttribute('href');
       } else if (e.key === 'Escape') {
-        results.hidden = true;
+        input.value = '';
+        render([], '');
         input.blur();
       }
     });
-    document.addEventListener('click', function (e) { if (!e.target.closest('#search')) results.hidden = true; });
     document.addEventListener('keydown', function (e) {
       if (e.key === '/' && document.activeElement !== input && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
         e.preventDefault();
+        var menu = document.getElementById('menu-btn');
+        if (menu && sidebar && !sidebar.classList.contains('open') && menu.offsetParent !== null) menu.click();
         input.focus();
       }
     });
