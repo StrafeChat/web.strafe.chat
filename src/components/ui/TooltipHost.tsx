@@ -4,6 +4,7 @@ import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { zLayer } from '../../theme/appChrome';
 import { Emoji } from '../emoji/Emoji';
+import { EMOJI_REGEX, mayContainEmoji } from '../../lib/emoji/regex';
 
 /**
  * A single, app-wide custom tooltip.
@@ -117,15 +118,33 @@ function repeatsVisibleLabel(el: TooltipElement, label: string): boolean {
   return ![el, ...el.querySelectorAll('*')].some((node) => node instanceof HTMLElement && node.clientWidth > 0 && node.scrollWidth > node.clientWidth + 1);
 }
 
+/** Draws any Unicode emoji inside tooltip prose using the user's chosen emoji set (Twemoji
+ * by default) so tooltips match buttons/messages instead of falling back to OS glyphs. */
+function renderEmojiText(text: string): JSX.Element {
+  if (!text || !mayContainEmoji(text)) return text;
+  const parts: JSX.Element[] = [];
+  let last = 0;
+  EMOJI_REGEX.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = EMOJI_REGEX.exec(text)) !== null) {
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    parts.push(<Emoji emoji={m[0]} noTitle class="!align-[-0.2em]" />);
+    last = m.index + m[0].length;
+  }
+  if (parts.length === 0) return text;
+  if (last < text.length) parts.push(text.slice(last));
+  return <>{parts}</>;
+}
+
 /** The label with its last occurrence of `part` in the accent colour. */
 function emphasized(text: string, part: string | null): JSX.Element {
   const at = part ? text.lastIndexOf(part) : -1;
-  if (at < 0 || !part) return text;
+  if (at < 0 || !part) return renderEmojiText(text);
   return (
     <>
-      {text.slice(0, at)}
-      <span class="text-primary">{part}</span>
-      {text.slice(at + part.length)}
+      {renderEmojiText(text.slice(0, at))}
+      <span class="text-primary">{renderEmojiText(part)}</span>
+      {renderEmojiText(text.slice(at + part.length))}
     </>
   );
 }
@@ -386,16 +405,16 @@ export const TooltipHost: Component = () => {
             <Show
               when={media()}
               fallback={
-            <Show when={detail().length > 0 || badge()} fallback={label()}>
+            <Show when={detail().length > 0 || badge()} fallback={<span>{renderEmojiText(label())}</span>}>
               <div class="flex flex-col gap-1">
                 <span class="flex items-center gap-1.5">
-                  <span>{label()}</span>
+                  <span>{renderEmojiText(label())}</span>
                   <Show when={badge() === 'official'}>
                     <Icon class="fa-solid fa-circle-check text-xs text-primary" aria-hidden="true" />
                   </Show>
                 </span>
                 <For each={detail()}>
-                  {(line) => <span class="text-xs font-normal text-muted-foreground">{line}</span>}
+                  {(line) => <span class="text-xs font-normal text-muted-foreground">{renderEmojiText(line)}</span>}
                 </For>
               </div>
             </Show>

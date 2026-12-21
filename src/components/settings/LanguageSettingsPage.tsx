@@ -1,4 +1,5 @@
 import { Icon } from '../ui/Icon';
+import { Emoji } from '../emoji/Emoji';
 import type { Component } from 'solid-js';
 import { For, Show } from 'solid-js';
 import { LOCALES, RTL_LOCALES, currentLanguage, setLanguage, t } from '../../i18n';
@@ -31,8 +32,8 @@ export const LanguageSettingsPage: Component = () => {
                   }`}
                   onClick={() => void setLanguage(l.code)}
                 >
-                  <span class="select-none text-2xl leading-none" aria-hidden="true">
-                    {l.flag}
+                  <span class="flex shrink-0 select-none items-center text-2xl leading-none" aria-hidden="true">
+                    <Emoji emoji={l.flag} noTitle forceImage class="!m-0 !size-6" />
                   </span>
                   <span class="min-w-0 flex-1">
                     <span class="block truncate text-sm font-semibold text-foreground">{l.label}</span>

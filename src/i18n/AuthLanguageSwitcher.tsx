@@ -1,4 +1,5 @@
 import { Icon } from '../components/ui/Icon';
+import { Emoji } from '../components/emoji/Emoji';
 import { createSignal, onMount, onCleanup, For, Show } from 'solid-js';
 import { useTransContext } from '@mbarzda/solid-i18next';
 import { I18N_STORAGE_KEY, LOCALES, SUPPORTED_LOCALES, applyDocumentLangDir } from './config';
@@ -71,8 +72,8 @@ export function AuthLanguageSwitcher() {
         >
           
           <span class="flex min-w-0 flex-1 items-center gap-3 ps-3.5 py-2.5 pe-2">
-            <span class="select-none text-xl leading-none" aria-hidden="true">
-              {current().flag}
+            <span class="flex shrink-0 select-none items-center text-xl leading-none" aria-hidden="true">
+              <Emoji emoji={current().flag} noTitle forceImage class="!m-0 !size-5" />
             </span>
             <span class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
               {current().label}
@@ -113,8 +114,8 @@ export function AuthLanguageSwitcher() {
                       void onSelect(l.code);
                     }}
                   >
-                    <span class="select-none text-lg leading-none" aria-hidden="true">
-                      {l.flag}
+                    <span class="flex shrink-0 select-none items-center text-lg leading-none" aria-hidden="true">
+                      <Emoji emoji={l.flag} noTitle forceImage class="!m-0 !size-[1.125rem]" />
                     </span>
                     <span class="min-w-0 flex-1">{l.label}</span>
                     <Show when={active()}>

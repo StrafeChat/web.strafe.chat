@@ -14,6 +14,9 @@ export interface EmojiProps {
   /** Render without any `title` - for when a wrapping <Tooltip> supplies the label instead,
    * so the auto `:shortcode:` title doesn't get adopted and win over it (e.g. reaction pills). */
   noTitle?: boolean;
+  /** Always draw an image (falling back to Twemoji when the user chose `native`), so glyphs
+   * missing from OS fonts (like Regional Indicator country flags on Windows) still render. */
+  forceImage?: boolean;
 }
 
 /**
@@ -25,7 +28,9 @@ export const Emoji: Component<EmojiProps> = (props) => {
   const [failed, setFailed] = createSignal(false);
   const url = createMemo(() => {
     const p = getEmojiProvider(appearance.emojiProvider);
-    return p.imageUrl ? p.imageUrl(props.emoji) : null;
+    if (p.imageUrl) return p.imageUrl(props.emoji);
+    if (props.forceImage) return getEmojiProvider('twemoji').imageUrl?.(props.emoji) ?? null;
+    return null;
   });
   // A different provider may well have the image the last one lacked.
   createEffect(on(url, () => setFailed(false), { defer: true }));
