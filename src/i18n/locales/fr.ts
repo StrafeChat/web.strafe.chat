@@ -734,6 +734,7 @@ export default {
       nothing: 'rien',
       noise: 'Réduction du bruit',
       quality: 'Qualité',
+      region: 'Région',
       alone: 'Personne d\'autre n\'est ici.',
       loss: 'perte',
       jitter: 'gigue',
@@ -2860,6 +2861,7 @@ export default {
     title: 'Paramètres',
     searchAria: 'Rechercher dans les paramètres',
     betaFooter: 'Bêta publique · v{{version}}',
+    regionFooter: 'Région : {{region}}',
     escToClose: 'Échap pour fermer',
     backToSections: 'Retour aux réglages',
     groups: {

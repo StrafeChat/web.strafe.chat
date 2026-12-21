@@ -734,6 +734,7 @@ export default {
       nothing: 'nada',
       noise: 'Supressão de ruído',
       quality: 'Qualidade',
+      region: 'Região',
       alone: 'Não há mais ninguém aqui.',
       loss: 'perda',
       jitter: 'jitter',
@@ -2860,6 +2861,7 @@ export default {
     title: 'Configurações',
     searchAria: 'Buscar configurações',
     betaFooter: 'Beta pública · v{{version}}',
+    regionFooter: 'Região: {{region}}',
     escToClose: 'ESC para fechar',
     backToSections: 'Voltar para as configurações',
     groups: {

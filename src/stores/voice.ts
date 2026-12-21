@@ -88,6 +88,8 @@ export interface VoiceSession {
   error: string | null;
   /** Bitrate the room asked for (bits per second). */
   bitrate: number;
+  /** Voice server region hosting this call, when multi-region voice is configured. */
+  region: string | null;
   /** Media is end-to-end encrypted (always true once connected - see joinVoiceRoom). */
   encrypted: boolean;
   /** Participants we hold a media key for, by LiveKit identity. Anyone connected but
@@ -208,6 +210,7 @@ const idleSession: VoiceSession = {
   videoBlocked: false,
   error: null,
   bitrate: 64_000,
+  region: null,
   encrypted: false,
   keyed: [],
 };
@@ -1229,6 +1232,7 @@ export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = 
       serverDeaf: res.state.deaf,
       suppress: res.state.suppress,
       bitrate: res.bitrate,
+      region: res.region && res.region !== 'default' ? res.region : null,
     });
   });
 

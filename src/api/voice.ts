@@ -50,6 +50,7 @@ export interface VoiceCall {
 export interface VoiceJoinResult {
   url: string;
   token: string;
+  region?: string;
   room_name: string;
   state: VoiceState;
   states: VoiceState[];

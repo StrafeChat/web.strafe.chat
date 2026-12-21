@@ -734,6 +734,7 @@ export default {
       nothing: 'nada',
       noise: 'Supresión de ruido',
       quality: 'Calidad',
+      region: 'Región',
       alone: 'No hay nadie más aquí.',
       loss: 'pérdida',
       jitter: 'jitter',
@@ -2859,6 +2860,7 @@ export default {
     title: 'Ajustes',
     searchAria: 'Buscar ajustes',
     betaFooter: 'Beta pública · v{{version}}',
+    regionFooter: 'Región: {{region}}',
     escToClose: 'ESC para cerrar',
     backToSections: 'Volver a los ajustes',
     groups: {

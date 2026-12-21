@@ -5,6 +5,7 @@ import { userSettingsOpen, closeUserSettings, takePendingSettingsSection, hasPen
 import { confirmDialog } from '../stores/confirmDialog';
 import { getInstanceCapabilities } from '../api/instance';
 import { instance } from '../stores/instance';
+import { stargate } from '../stores/stargate';
 import { ACCOUNT_ITEMS, APP_ITEMS, INSTANCE_ITEM, DEVELOPERS_ITEM, DESKTOP_ITEM, ACTIVITY_ITEM, sectionDescription, sectionTitle, type SectionId, type SettingsNavItem } from './settings/types.js';
 import {
   SettingsShell,
@@ -164,9 +165,16 @@ export const UserSettingsModal: Component = () => {
             />
           }
           footer={
-            <p class="text-[10px] leading-relaxed text-muted-foreground/80" title={__BUILD_ID__}>
-              {t('settings.betaFooter', { version: __APP_VERSION__ })}
-            </p>
+            <div>
+              <p class="text-[10px] leading-relaxed text-muted-foreground/80" title={__BUILD_ID__}>
+                {t('settings.betaFooter', { version: __APP_VERSION__ })}
+              </p>
+              <Show when={stargate.region}>
+                <p class="mt-0.5 text-[10px] leading-relaxed text-muted-foreground/70">
+                  {t('settings.regionFooter', { region: stargate.region! })}
+                </p>
+              </Show>
+            </div>
           }
         />
         <SettingsPanel

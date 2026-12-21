@@ -798,6 +798,7 @@ export default {
       nothing: 'لا شيء',
       noise: 'كتم الضوضاء',
       quality: 'الجودة',
+      region: 'المنطقة',
       alone: 'لا أحد آخر هنا.',
       loss: 'فقد',
       jitter: 'تذبذب',
@@ -3078,6 +3079,7 @@ export default {
     title: 'الإعدادات',
     searchAria: 'البحث في الإعدادات',
     betaFooter: 'نسخة تجريبية عامة · v{{version}}',
+    regionFooter: 'المنطقة: {{region}}',
     escToClose: 'ESC للإغلاق',
     backToSections: 'العودة إلى الإعدادات',
     groups: {

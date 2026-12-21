@@ -210,6 +210,12 @@ export const VoiceStatsPopover: Component = () => {
                   <span class="text-muted-foreground">{t('voice.stats.quality')}</span>
                   <span class="font-medium text-foreground">{t(`voice.quality.${voice.session.quality}`)}</span>
                 </div>
+                <Show when={voice.session.region}>
+                  <div class="flex items-center justify-between rounded-lg bg-muted/25 px-2.5 py-1 text-[11px]">
+                    <span class="text-muted-foreground">{t('voice.stats.region')}</span>
+                    <span class="font-medium text-foreground">{voice.session.region}</span>
+                  </div>
+                </Show>
                 <Show when={s().participants.length > 0} fallback={<p class="text-muted-foreground">{t('voice.stats.alone')}</p>}>
                   <ul class="space-y-2 border-t border-border/60 pt-2">
                     <For each={s().participants}>

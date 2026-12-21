@@ -720,6 +720,7 @@ export default {
       nothing: 'nothing',
       noise: 'Noise suppression',
       quality: 'Quality',
+      region: 'Region',
       alone: 'No one else is here.',
       loss: 'loss',
       jitter: 'jitter',
@@ -2816,6 +2817,7 @@ export default {
     title: 'Settings',
     searchAria: 'Search settings',
     betaFooter: 'Public beta · v{{version}}',
+    regionFooter: 'Region: {{region}}',
     escToClose: 'ESC to close',
     backToSections: 'Back to settings',
     groups: {
