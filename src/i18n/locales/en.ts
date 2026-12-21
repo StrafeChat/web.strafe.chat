@@ -2852,7 +2852,7 @@ export default {
         description: 'Manage devices signed in to your account and your end-to-end encryption backup.',
       },
       desktop: { title: 'Desktop app', description: 'Updates, start-up and how the window behaves.' },
-      activity: { title: 'Activity', description: "Share the game you're playing with your friends and spaces." },
+      activity: { title: 'Activity', description: "Share the game you're playing and the song you're listening to with your friends and spaces." },
       privacy: {
         title: 'Privacy',
         description: "Who can PM you, and whether bridges copy your messages to other platforms.",

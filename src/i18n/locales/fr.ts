@@ -2896,7 +2896,7 @@ export default {
         description: 'Gérez les appareils connectés à votre compte et votre sauvegarde de chiffrement de bout en bout.',
       },
       desktop: { title: 'Application de bureau', description: 'Mises à jour, démarrage et comportement de la fenêtre.' },
-      activity: { title: 'Activité', description: 'Partagez le jeu auquel vous jouez avec vos amis et vos espaces.' },
+      activity: { title: 'Activité', description: 'Partagez le jeu auquel vous jouez et le morceau que vous écoutez avec vos amis et vos espaces.' },
       privacy: {
         title: 'Confidentialité',
         description: "Qui peut vous envoyer des MP, et si les ponts copient vos messages vers d'autres plateformes.",

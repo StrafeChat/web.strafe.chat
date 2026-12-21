@@ -2851,7 +2851,7 @@ export default {
         description: 'Verwalte die bei deinem Konto angemeldeten Geräte und dein Backup der Ende-zu-Ende-Verschlüsselung.',
       },
       desktop: { title: 'Desktop-App', description: 'Updates, Start und Verhalten des Fensters.' },
-      activity: { title: 'Aktivität', description: 'Zeige deinen Freunden und Spaces, was du gerade spielst.' },
+      activity: { title: 'Aktivität', description: 'Zeige deinen Freunden und Spaces, was du gerade spielst und hörst.' },
       privacy: {
         title: 'Privatsphäre',
         description: "Wer dir PNs schicken darf und ob Brücken deine Nachrichten auf andere Plattformen kopieren.",

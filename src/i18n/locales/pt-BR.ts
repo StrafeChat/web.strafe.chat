@@ -2896,7 +2896,7 @@ export default {
         description: 'Gerencie os dispositivos conectados à sua conta e o backup da criptografia de ponta a ponta.',
       },
       desktop: { title: 'App para desktop', description: 'Atualizações, inicialização e comportamento da janela.' },
-      activity: { title: 'Atividade', description: 'Compartilhe o jogo que você está jogando com seus amigos e espaços.' },
+      activity: { title: 'Atividade', description: 'Compartilhe o jogo que você está jogando e a música que está ouvindo com seus amigos e espaços.' },
       privacy: {
         title: 'Privacidade',
         description: "Quem pode enviar MPs para você e se as pontes copiam suas mensagens para outras plataformas.",

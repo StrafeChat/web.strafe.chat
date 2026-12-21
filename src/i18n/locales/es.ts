@@ -2895,7 +2895,7 @@ export default {
         description: 'Gestiona los dispositivos con sesión iniciada y tu copia de seguridad del cifrado de extremo a extremo.',
       },
       desktop: { title: 'App de escritorio', description: 'Actualizaciones, inicio y comportamiento de la ventana.' },
-      activity: { title: 'Actividad', description: 'Comparte el juego al que juegas con tus amigos y tus espacios.' },
+      activity: { title: 'Actividad', description: 'Comparte el juego al que juegas y la canción que escuchas con tus amigos y tus espacios.' },
       privacy: {
         title: 'Privacidad',
         description: "Quién puede enviarte MP y si los puentes copian tus mensajes a otras plataformas.",
