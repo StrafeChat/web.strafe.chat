@@ -69,7 +69,7 @@ import {
 import { VoiceChatResizeHandle } from '../components/layout/VoiceChatResizeHandle';
 import { MobileRailsOpenButton } from '../components/layout/MobileRailsOpenButton';
 import { RoomBridgeBadge } from '../components/room/RoomBridgeBadge';
-import { RoomBridgeHint, markBridgeHintSeen } from '../components/room/RoomBridgeHint';
+import { RoomBridgeHint, bridgeHintShown, markBridgeHintSeen } from '../components/room/RoomBridgeHint';
 import { getMessagePreviewSource, getMessageSenderDisplay, getSenderDisplay, messagePreviewText } from '../components/messageList';
 import { spaceMembers, loadSpaceMembers, ensureSpaceMembers } from '../stores/spaceMembers';
 import { lastSpaceRoom } from '../stores/lastSpaceRoom';
@@ -1245,14 +1245,13 @@ const SpacePage: Component = () => {
       {/* Keyed on the room so the composer's own state (a voice recording in progress, an
           open picker, the completion list) ends with the room instead of following you. */}
       <Show when={roomId()} keyed>
-      <Show when={!isThread() && canSendMessages()}>
-        <RoomBridgeHint spaceId={spaceId()} roomId={roomId()} />
-      </Show>
       <RoomMessageInput
         draft={draft()}
         onInput={onInput}
         onSubmit={handleSubmit}
         placeholder={t('room.messageSpaceRoom', { name: currentRoom()!.name || t('space.defaultRoom') })}
+        topNotice={<RoomBridgeHint spaceId={spaceId()} roomId={roomId()} />}
+        hasTopNotice={!isThread() && canSendMessages() && bridgeHintShown(spaceId(), roomId())}
         disabled={!canSendMessages() || !!verificationNotice()}
         sending={isSending()}
         inputRef={setInputRef}

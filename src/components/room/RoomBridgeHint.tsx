@@ -5,6 +5,7 @@ import { activeRoomBridges, ensureAccountBridgeConsent, ensureSpaceBridgeConsent
 import { openSpaceBridgeConsent } from '../../stores/bridgeConsentDialog';
 import { bridgedPlatformsLabel } from './RoomBridgeBadge';
 import { t } from '../../i18n';
+import { appComposerStrip } from '../../theme/appChrome';
 
 const STORAGE_KEY = 'strafe_bridge_hints_seen';
 const MAX_KEPT = 200;
@@ -50,17 +51,20 @@ export function markBridgeHintSeen(spaceId: string | undefined, roomId: string |
 }
 
 /**
- * The one-line hint over the composer of a bridged room, until the person has posted there
+ * The one-line strip on top of the composer card in a bridged room, until the person has posted there
  * once (or closed it): this room is copied to Discord, and whether *their* messages are -
  * which is their own privacy setting, one click away. A room is never bridged silently.
  */
+/** Whether the hint shows in this room: the composer uses it to join the hint to its card. */
+export function bridgeHintShown(spaceId: string | undefined, roomId: string | undefined): boolean {
+  const k = hintKey(spaceId, roomId);
+  return !!k && !seen().includes(k);
+}
+
 export const RoomBridgeHint: Component<{ spaceId: string | undefined; roomId: string | undefined }> = (props) => {
   const active = createMemo(() => activeRoomBridges(props.spaceId, props.roomId));
   const key = createMemo(() => hintKey(props.spaceId, props.roomId));
-  const show = () => {
-    const k = key();
-    return !!k && !seen().includes(k);
-  };
+  const show = () => bridgeHintShown(props.spaceId, props.roomId);
   const consent = createMemo(() => myBridgeConsentIn(props.spaceId));
   const platforms = createMemo(() => bridgedPlatformsLabel(active()));
 
@@ -72,7 +76,11 @@ export const RoomBridgeHint: Component<{ spaceId: string | undefined; roomId: st
 
   return (
     <Show when={show()}>
-      <div class="pointer-events-auto flex items-center gap-2 px-3 pb-1.5 pt-0.5 text-xs text-muted-foreground" role="note" data-bridge-hint={consent()}>
+      <div
+        class={`pointer-events-auto flex items-center gap-2 rounded-t-lg border border-b-0 border-input py-1 pl-3 pr-1.5 text-xs text-muted-foreground max-md:rounded-t-3xl ${appComposerStrip}`}
+        role="note"
+        data-bridge-hint={consent()}
+      >
         <Icon class="fa-solid fa-bridge shrink-0 text-[11px] text-muted-foreground" aria-hidden="true" />
         <p class="min-w-0 flex-1 leading-snug">
           {consent() === 'allow'
@@ -83,7 +91,7 @@ export const RoomBridgeHint: Component<{ spaceId: string | undefined; roomId: st
           {(sid) => (
             <button
               type="button"
-              class="min-h-11 shrink-0 px-2 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+              class="shrink-0 rounded px-1.5 py-0.5 font-semibold max-md:min-h-11 text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => openSpaceBridgeConsent(sid())}
             >
               {t('bridges.hint.change')}

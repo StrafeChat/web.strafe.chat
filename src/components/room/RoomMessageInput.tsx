@@ -1,7 +1,7 @@
 import { Icon } from '../ui/Icon';
 import { isTouchKeyboard, returnSends } from '../../lib/touchInput';
 import { recordMediaDimensions } from '../../lib/mediaDimensions';
-import type { Component } from 'solid-js';
+import type { Component, JSX } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, Show, onCleanup, onMount } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import type { RoomParticipant } from '../../api/rooms';
@@ -86,6 +86,9 @@ export interface RoomMessageInputProps {
   mentionCatalog?: MentionCatalog;
   /** Shown as a strip attached to the top of the box while replying. */
   replyTo?: ReplyTarget | null;
+  /** A strip joined to the top of the card (a bridged room's hint), and whether it shows. */
+  topNotice?: JSX.Element;
+  hasTopNotice?: boolean;
   /** Files queued to go with the next message. */
   attachments?: PendingAttachment[];
   /** Enables the attach button, drag-and-drop and paste-to-attach. */
@@ -628,7 +631,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     }
   };
 
-  const hasTopStrip = () => hasAttachments() || !!props.replyTo || !!props.editMode;
+  const hasTopStrip = () => hasAttachments() || !!props.replyTo || !!props.editMode || !!props.hasTopNotice;
 
   return (
     <>
@@ -709,8 +712,9 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
               </button>
             </Show>
             <div class={`relative min-w-0 flex-1 ${appComposerCard} max-md:rounded-3xl`}>
+              <Show when={props.hasTopNotice}>{props.topNotice}</Show>
               <Show when={hasAttachments()}>
-                <div class={`flex flex-wrap gap-2 rounded-t-lg border border-b-0 border-input p-2 ${appComposerStrip}`}>
+                <div class={`flex flex-wrap gap-2 border border-b-0 border-input p-2 ${appComposerStrip} ${props.hasTopNotice ? '' : 'rounded-t-lg'}`}>
                   <For each={props.attachments}>
                     {(att) => {
                       const kind = attachmentKind(att.file.type, att.file.name);
@@ -789,7 +793,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                 {(reply) => (
                   <div
                     class={`flex items-center gap-2 border border-b-0 border-input py-1.5 pl-3 pr-1.5 text-xs ${appComposerStrip} ${
-                      hasAttachments() ? 'border-t-0' : 'rounded-t-lg'
+                      hasAttachments() ? 'border-t-0' : props.hasTopNotice ? '' : 'rounded-t-lg'
                     }`}
                   >
                     <Icon class="fa-solid fa-reply shrink-0 -scale-x-100 text-[11px] text-muted-foreground" aria-hidden="true" />

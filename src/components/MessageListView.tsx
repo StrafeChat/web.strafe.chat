@@ -1266,7 +1266,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
           below this scroll area, so only the normal message gutter is needed. */}
       <div
         ref={(el) => contentRef[1](el)}
-        class="flex flex-col p-4 gap-2 min-h-full justify-end pb-[calc(var(--composer-height,0px)+1rem)] max-md:pb-4"
+        class="flex flex-col p-4 gap-2 min-h-full justify-end pb-[calc(var(--composer-height,0px)+0.25rem)] max-md:pb-4"
       >
         {/* The room's beginning only once history is exhausted; above an unfinished window
             the skeleton edge stands in for the pages still to come. */}

@@ -173,7 +173,7 @@ export const MessageSkeleton: Component<{ onShow?: () => void }> = (props) => {
   return (
   <div class="room-skeleton-in relative flex-1 min-h-0">
     <div class="absolute inset-0 overflow-hidden">
-      <div class="absolute inset-x-0 bottom-0 flex flex-col p-4 pb-[calc(var(--composer-height,0px)+1rem)]">
+      <div class="absolute inset-x-0 bottom-0 flex flex-col p-4 pb-[calc(var(--composer-height,0px)+0.25rem)]">
         <MessageSkeletonRows groups={SCRIPT.length * 2} />
       </div>
     </div>
