@@ -2818,6 +2818,8 @@ export default {
       alsoAppearance: 'Reduzir movimento é controlado pelo sistema enquanto "Seguir a configuração do sistema" estiver ativado.',
     },
     keybinds: {
+      automaticIdle: "Ausência automática",
+      automaticIdleHint: "Apareça ausente após cinco minutos sem usar o app e volte a Online ao retornar. Seu status manual não muda.",
       systemTitle: 'Sistema',
       restoreLast: 'Abrir a última página visitada ao iniciar',
       restoreLastHint: 'Continue de onde parou em vez de começar na página inicial.',

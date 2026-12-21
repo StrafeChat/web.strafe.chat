@@ -3,6 +3,8 @@ import { createStore } from 'solid-js/store';
 const STORAGE_KEY = 'strafe_settings';
 
 export type SettingsData = {
+  /** Automatically appear idle after five minutes without interaction with this app. */
+  automaticIdle: boolean;
   messageCompact: boolean;
   membersPanelOpen: boolean;
   /** Reopen the last visited page when the app starts on "/". */
@@ -20,6 +22,7 @@ export type SettingsData = {
 };
 
 const DEFAULTS: SettingsData = {
+  automaticIdle: true,
   messageCompact: false,
   membersPanelOpen: false,
   restoreLastVisited: false,
@@ -34,6 +37,7 @@ function loadSettings(): SettingsData {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<SettingsData>;
       return {
+        automaticIdle: typeof parsed.automaticIdle === 'boolean' ? parsed.automaticIdle : DEFAULTS.automaticIdle,
         messageCompact: parsed.messageCompact ?? DEFAULTS.messageCompact,
         membersPanelOpen: parsed.membersPanelOpen ?? DEFAULTS.membersPanelOpen,
         restoreLastVisited: parsed.restoreLastVisited ?? DEFAULTS.restoreLastVisited,
@@ -89,4 +93,9 @@ export function setLinkPreviewsInEncrypted(on: boolean) {
 export function setBotEmbeds(on: boolean) {
   setSettings('botEmbeds', on);
   persistSettings({ botEmbeds: on });
+}
+
+export function setAutomaticIdle(on: boolean) {
+  setSettings('automaticIdle', on);
+  persistSettings({ automaticIdle: on });
 }

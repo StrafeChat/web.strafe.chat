@@ -2773,6 +2773,8 @@ export default {
       alsoAppearance: 'Solange „Systemeinstellung folgen“ aktiv ist, steuert dein System die reduzierte Bewegung.',
     },
     keybinds: {
+      automaticIdle: "Automatisch abwesend",
+      automaticIdleHint: "Zeige nach fünf Minuten ohne App-Nutzung Abwesend und bei deiner Rückkehr wieder Online an. Dein manuell gewählter Status bleibt unverändert.",
       systemTitle: 'System',
       restoreLast: 'Beim Start die zuletzt besuchte Seite öffnen',
       restoreLastHint: 'Dort weitermachen, wo du aufgehört hast, statt auf der Startseite.',

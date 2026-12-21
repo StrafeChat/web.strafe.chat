@@ -13,7 +13,7 @@ import {
   setKeybind,
   type KeybindAction,
 } from '../../stores/keybinds';
-import { settings, setRestoreLastVisited, setSpellcheck } from '../../stores/settings';
+import { settings, setAutomaticIdle, setRestoreLastVisited, setSpellcheck } from '../../stores/settings';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { Toggle } from '../ui/Toggle';
@@ -95,6 +95,12 @@ export const KeybindsSettingsPage: Component = () => {
             title={t('settings.keybinds.restoreLast')}
             description={t('settings.keybinds.restoreLastHint')}
             control={<Toggle label={t('settings.keybinds.restoreLast')} checked={settings.restoreLastVisited} onChange={setRestoreLastVisited} />}
+          />
+          <Row
+            icon="fa-moon"
+            title={t('settings.keybinds.automaticIdle')}
+            description={t('settings.keybinds.automaticIdleHint')}
+            control={<Toggle label={t('settings.keybinds.automaticIdle')} checked={settings.automaticIdle} onChange={setAutomaticIdle} />}
           />
           <Row
             icon="fa-spell-check"

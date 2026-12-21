@@ -2818,6 +2818,8 @@ export default {
       alsoAppearance: 'La réduction des animations est gérée par votre système tant que « Suivre le réglage du système » est activé.',
     },
     keybinds: {
+      automaticIdle: "Absence automatique",
+      automaticIdleHint: "Passez en absence après cinq minutes sans utiliser l’app, puis revenez en ligne à votre retour. Votre statut manuel reste inchangé.",
       systemTitle: 'Système',
       restoreLast: 'Ouvrir la dernière page visitée au lancement',
       restoreLastHint: 'Reprenez là où vous vous étiez arrêté plutôt que sur l\'accueil.',

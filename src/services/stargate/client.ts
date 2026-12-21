@@ -12,8 +12,16 @@ const eventHandlers = new Set<EventHandler>();
 
 type ReadyHandler = (payload: ReadyPayload) => void;
 let readyHandler: ReadyHandler | null = null;
+let automaticIdleSource: (() => boolean) | undefined;
+
+/** The current page's inactivity at handshake time, including a reconnect while away. */
+export function setAutomaticIdleSource(source: () => boolean): () => void {
+  automaticIdleSource = source;
+  return () => { if (automaticIdleSource === source) automaticIdleSource = undefined; };
+}
 
 export interface ReadyPayload {
+  automatic_idle?: boolean;
   user?: { id: string; username: string; discriminator: number | string; display_name: string };
   session_id?: string;
   rooms?: unknown[];
@@ -162,6 +170,7 @@ function subKey(spaceId?: string, userId?: string): string {
 function getUrl(token: string): string {
   const base = stargateUrl();
   const url = new URL(base.replace(/^ws/, 'http'));
+  if (automaticIdleSource?.()) url.searchParams.set('idle', '1');
   // A base URL with no path at all (e.g. "ws://localhost:4001") would silently hit
   // the server's root instead of /events and never connect - default the path only
   // when the configured base didn't specify one; custom deployment paths are left as-is.
@@ -469,4 +478,11 @@ export function resubscribeAll(): void {
   for (const key of subRefCounts.keys()) {
     enqueueSubscribeKey(key);
   }
+}
+
+/** Connection-scoped inactivity. Only send when READY advertised op 10 support. */
+export function sendAutomaticIdle(idle: boolean): boolean {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+  try { ws.send(JSON.stringify({ op: Op.AutomaticIdle, d: { idle } })); return true; }
+  catch { return false; }
 }

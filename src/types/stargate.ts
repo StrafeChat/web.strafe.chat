@@ -15,6 +15,8 @@ export const Op = {
   Error: 8,
   /** Client -> server: what this connection reports the user is playing (null clears). */
   Activity: 9,
+  /** Client -> server: this socket’s app inactivity, without changing the saved status. */
+  AutomaticIdle: 10,
 } as const;
 
 export type ConnectionStatus =

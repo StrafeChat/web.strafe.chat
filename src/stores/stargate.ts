@@ -8,6 +8,7 @@ import { createStore } from 'solid-js/store';
 export interface StargateState {
   status: ConnectionStatus;
   ready: boolean;
+  automaticIdle: boolean;
   lastEventAt: number | null;
   error: string | null;
 }
@@ -15,6 +16,7 @@ export interface StargateState {
 export const [stargate, setStargate] = createStore<StargateState>({
   status: 'idle',
   ready: false,
+  automaticIdle: false,
   lastEventAt: null,
   error: null,
 });
@@ -28,7 +30,7 @@ export let lastReadyPayload: unknown = null;
 
 export function setStargateReady(ready: boolean, payload?: unknown) {
   if (payload != null) lastReadyPayload = payload;
-  setStargate('ready', ready);
+  setStargate({ ready, automaticIdle: ready && (payload as { automatic_idle?: boolean } | undefined)?.automatic_idle === true });
 }
 
 export function setStargateLastEvent() {

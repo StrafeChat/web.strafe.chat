@@ -1,3 +1,4 @@
+import { createAutomaticIdle } from '../lib/automaticIdle';
 import { initPinHandlers } from '../stores/pinnedMessages';
 import { initWebhooksHandler } from '../stores/webhooks';
 import { initBridgesHandler } from '../stores/bridges';
@@ -37,6 +38,7 @@ const READY_FALLBACK_MS = 5000;
 /** Connects Stargate WebSocket when authenticated; bootstrap from READY (skip REST). */
 export const StargateProvider: Component<{ children?: import('solid-js').JSX.Element }> = (props) => {
   onMount(() => {
+    createAutomaticIdle();
     onCleanup(initStargateMessageHandler());
     onCleanup(initPresenceHandler());
     onCleanup(initReadStateHandler());

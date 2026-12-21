@@ -2817,6 +2817,8 @@ export default {
       alsoAppearance: 'Reducir movimiento lo gestiona tu sistema mientras "Seguir la configuración del sistema" esté activado.',
     },
     keybinds: {
+      automaticIdle: "Ausencia automática",
+      automaticIdleHint: "Aparece ausente tras cinco minutos sin usar la app y vuelve a En línea al regresar. El estado elegido manualmente no cambia.",
       systemTitle: 'Sistema',
       restoreLast: 'Abrir la última página visitada al iniciar',
       restoreLastHint: 'Empieza donde lo dejaste en lugar de en Inicio.',

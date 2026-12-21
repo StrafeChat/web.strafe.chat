@@ -41,6 +41,7 @@ Every frame is a JSON object with an `op` and, usually, a `d`.
 | `5` | Unsubscribe | `{"space_id": "…"}` | Stop receiving a space's or a room's events |
 | `6` | Ping | - | Answered with `op 7` |
 | `9` | Activity | `{"activities": [{"type": "playing", "name": "…", "started_at": 1761000000000}]}` | Say what the account is doing on this connection; `null` or `[]` clears it. At most one game and, where `features.listening` is on, one song, rate limited per connection (a burst of 5, then one every 12 s; over budget the latest report is applied when a token frees, without an error). See [Activity](#activity) |
+| `10` | Automatic idle | `{"idle": true}` or `{"idle": false}` | Report this connection’s app inactivity without changing the saved status. Send only when `READY.automatic_idle` is true. See [Automatic idle](#automatic-idle) |
 
 ### Server → client
 
@@ -112,6 +113,7 @@ Payloads carry the same ids, the way Discord's carry `channel_id` and `guild_id`
 | Field | |
 | --- | --- |
 | `user` | The connected account, with its own `presence` as only you see it: `invisible` stays `invisible`, and `activities` holds what any of your connections reports (see [Activity](#activity)) |
+| `automatic_idle` | `true` when this gateway supports connection-scoped automatic idle (`op 10`); absent on older gateways |
 | `session_id` | The client session's id; `"0"` for a bot (a bot has no session row - its token is the credential) |
 | `rooms` | Private messages and group PMs (room types `1` and `2`) with their `recipients` |
 | `relationships` | Friends and friend requests; a friend's `user.presence` carries their `activities` |
@@ -158,6 +160,23 @@ A subscribe the account may not have - a room it cannot view, a space it is not 
 ```
 
 Subscribers receive it as a `MESSAGE` event whose `d` is the frame's `d`, with the room's `room_id` and `space_id` on the envelope. It is rate limited per connection (a burst of 20, refilling one every 250 ms) and requires the room subscription. Everything that is *stored* - messages, reactions, membership changes - goes through REST, and the gateway reports it back as an event.
+
+## Automatic idle
+
+A client can report app inactivity on its own socket after `READY.automatic_idle` is true:
+
+```json
+{ "op": 10, "d": { "idle": true } }
+{ "op": 10, "d": { "idle": false } }
+```
+
+The Strafe web client defaults to five minutes without app interaction and returns to active when the window is focused again or receives input. Settings → System & keybinds → Automatic idle turns this off for the device. A reconnect that is already idle adds `idle=1` to the handshake URL so it starts idle without briefly announcing Online; report the current state again after READY.
+
+The gateway combines every live connection, across gateway nodes. Automatic idle appears only when **all** connections are idle. An active connection (including an older client that reports nothing) keeps an otherwise Online account online. Closing a socket removes its report; crashed nodes are ignored and reaped. WebSocket pongs renew the ephemeral report; they do not count as user interaction.
+
+This is a live overlay on a saved Online status, never a `PATCH /users/@me` status change. Manually selected Idle, Do Not Disturb and Invisible keep their meaning; an invisible account remains offline to others. Custom status, games and songs are preserved. Only a boolean is reported: no input contents or input timestamps leave the device, and nothing is written to the profile or activity history. Status changes use the existing `PRESENCE_UPDATE` event and federation presence relay; API member and friend snapshots use the same live state. Idle reports permit a burst of five, then one per second; excess reports receive `4029`.
+
+During an upgrade, update both API and gateway: the API reads the idle overlay for snapshots, while the gateway records reports and broadcasts changes. A new client sends no op 10 to an older gateway, and older clients keep working.
 
 ## Activity
 

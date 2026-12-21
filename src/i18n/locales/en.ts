@@ -2774,6 +2774,8 @@ export default {
       alsoAppearance: 'Reduce motion is managed by your system setting while "Follow system setting" is on.',
     },
     keybinds: {
+      automaticIdle: "Automatic idle",
+      automaticIdleHint: "Appear idle after five minutes without using the app. Return to Online when you come back. Your manual status stays unchanged.",
       systemTitle: 'System',
       restoreLast: 'Open the last visited page on launch',
       restoreLastHint: 'Start where you left off instead of on the Home page.',

@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+const server=await createServer({logLevel:'error',server:{host:'127.0.0.1',port:0,strictPort:false}});
+let browser;
+try {
+ await server.listen();
+ browser=await chromium.launch({executablePath:process.env.BROWSER_PATH || ['/usr/bin/chromium','/usr/bin/google-chrome'].find(existsSync),headless:true});
+ const page=await browser.newPage({viewport:{width:1050,height:900}});
+ const errors=[];const patches=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.route('**/fixture-api/**',route=>{if(route.request().method()==='PATCH') patches.push(route.request().postDataJSON());return route.fulfill({json:{}});});
+ await page.clock.install();
+ await page.goto(new URL('scripts/fixtures/automatic-idle.html',server.resolvedUrls.local[0]).href);
+ await page.getByRole('switch',{name:'Automatic idle',exact:true}).waitFor();
+ const reports=()=>page.evaluate(()=>[...window.idleFixture.reports]);
+ assert.deepEqual(await reports(),[false]);
+ await page.clock.fastForward(299000);
+ assert.deepEqual(await reports(),[false],'No early idle transition');
+ // Programmatic movement must not count as someone using the app.
+ await page.evaluate(()=>document.dispatchEvent(new PointerEvent('pointermove')));
+ await page.clock.fastForward(1001);
+ assert.deepEqual(await reports(),[false,true],'Five minutes of inactivity reports idle');
+ await page.mouse.click(700,20);
+ assert.deepEqual(await reports(),[false,true,false],'A real pointer event restores active presence');
+ await page.clock.fastForward(240000);
+ await page.keyboard.press('Tab');
+ await page.clock.fastForward(61000);
+ assert.equal((await reports()).at(-1),false,'Keyboard activity extends the inactivity deadline');
+ await page.evaluate(()=>window.idleFixture.away());
+ await page.clock.fastForward(300000);
+ assert.equal((await reports()).at(-1),true,'Background app becomes idle');
+ await page.mouse.click(700,20);
+ assert.equal((await reports()).at(-1),true,'Input from a background window cannot make it active');
+ await page.evaluate(()=>window.idleFixture.back());
+ assert.equal((await reports()).at(-1),false,'Focus/visibility return restores active presence');
+ await page.evaluate(()=>window.idleFixture.away());
+ await page.clock.fastForward(300000);
+ await page.evaluate(()=>window.idleFixture.reconnect());
+ assert.equal((await reports()).at(-1),true,'Reconnect while away keeps idle instead of resetting the timer');
+ assert.equal(await page.evaluate(()=>new URL(window.idleFixture.urls.at(-1)).searchParams.get('idle')), '1', 'A background reconnect starts idle at the handshake, avoiding a false Online broadcast');
+ await page.evaluate(()=>window.idleFixture.back());
+ for(const status of ['DND','Idle','Invisible']) {
+   await page.getByRole('button',{name:`Choose ${status}`,exact:true}).click();
+   await page.clock.fastForward(300001);
+   await page.mouse.click(700,20);
+   assert.equal(await page.locator('#status').innerText(),status==='DND'?'dnd':status.toLowerCase(),'Automatic transitions preserve a manual status');
+ }
+ assert.equal(patches.length,3,'Only manual choices write the saved profile status');
+ const toggle=page.getByRole('switch',{name:'Automatic idle',exact:true});
+ await toggle.click();
+ assert.equal(await toggle.getAttribute('aria-checked'),'false');
+ const count=(await reports()).length;
+ await page.clock.fastForward(600000);
+ assert.equal((await reports()).length,count,'Turning the setting off stops automatic idle');
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('strafe_settings')).automaticIdle),false);
+ await toggle.click();
+ await page.evaluate(()=>window.idleFixture.reconnect(false));
+ const oldCount=(await reports()).length;
+ await page.clock.fastForward(600000);
+ assert.equal((await reports()).length,oldCount,'Older gateways receive no unknown opcode');
+ assert.deepEqual(errors,[]);
+ console.log('Automatic idle browser checks passed: inactivity, trusted input, focus, reconnects, manual statuses, setting and older gateways.');
+} finally {await browser?.close();await server.close();}
