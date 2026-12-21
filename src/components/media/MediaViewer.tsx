@@ -117,7 +117,7 @@ const MediaViewerFrame: Component = () => {
       <IconButton
         icon={dir === 'prev' ? 'fa-solid fa-chevron-left' : 'fa-solid fa-chevron-right'}
         label={dir === 'prev' ? t('attachments.viewer.previous') : t('attachments.viewer.next')}
-        tone="overlay"
+        tone="default"
         size="lg"
         class={`absolute top-1/2 z-10 -translate-y-1/2 ${dir === 'prev' ? 'start-2' : 'end-2'}`}
         onClick={() => (dir === 'prev' ? prevMedia() : nextMedia())}
@@ -132,7 +132,7 @@ const MediaViewerFrame: Component = () => {
       <div
         ref={overlay}
         data-modal
-        class={`fixed inset-x-0 bottom-0 top-[var(--desktop-titlebar-height)] flex flex-col ${zLayer.lightbox} bg-black/92 backdrop-blur-sm dialog-overlay-in`}
+        class={`fixed inset-x-0 bottom-0 top-[var(--desktop-titlebar-height)] flex flex-col ${zLayer.lightbox} bg-background/95 backdrop-blur-sm dialog-overlay-in`}
         onClick={(e) => {
           if (e.target === e.currentTarget) closeMediaViewer();
         }}
@@ -148,11 +148,11 @@ const MediaViewerFrame: Component = () => {
           onKeyDown={onKeyDown}
         >
           {/* Top bar: name + position, and the controls. */}
-          <div class="flex shrink-0 items-center gap-2 px-3 py-2.5 text-white/85">
+          <div class="flex shrink-0 items-center gap-2 px-3 py-2.5 text-foreground">
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium">{current()?.filename}</p>
               <Show when={many()}>
-                <p class="text-[11px] tabular-nums text-white/50">
+                <p class="text-[11px] tabular-nums text-muted-foreground">
                   {t('attachments.viewer.position', {
                     current: mediaViewer.index + 1,
                     total: items().length,
@@ -165,35 +165,35 @@ const MediaViewerFrame: Component = () => {
                 <IconButton
                   icon="fa-solid fa-magnifying-glass-minus"
                   label={t('attachments.viewer.zoomOut')}
-                  tone="overlay"
+                  tone="default"
                   disabled={zoom() <= 1}
                   onClick={() => stepZoom(-1)}
                 />
                 <Show when={zoom() !== 1}>
-                  <span class="min-w-10 text-center text-xs tabular-nums text-white/70">
+                  <span class="min-w-10 text-center text-xs tabular-nums text-muted-foreground">
                     {Math.round(zoom() * 100)}%
                   </span>
                 </Show>
                 <IconButton
                   icon="fa-solid fa-magnifying-glass-plus"
                   label={t('attachments.viewer.zoomIn')}
-                  tone="overlay"
+                  tone="default"
                   disabled={zoom() >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
                   onClick={() => stepZoom(1)}
                 />
               </>
             }>
-              <span class="text-xs text-white/70">{t('attachments.viewer.failed')}</span>
+              <span class="text-xs text-muted-foreground">{t('attachments.viewer.failed')}</span>
             </Show>
             <Show when={current()}>
               <IconButton
                 icon="fa-solid fa-download"
                 label={t('attachments.download')}
-                tone="overlay"
+                tone="default"
                 onClick={() => current() && download(current()!)}
               />
             </Show>
-            <IconButton icon="fa-solid fa-xmark" label={t('common.close')} tone="overlay" onClick={closeMediaViewer} />
+            <IconButton icon="fa-solid fa-xmark" label={t('common.close')} tone="default" onClick={closeMediaViewer} />
           </div>
 
           {/* Stage: the image, or the per-image error notice. The panel fills the overlay, so
@@ -208,12 +208,12 @@ const MediaViewerFrame: Component = () => {
             {navButton('prev')}
             <Show
               when={current()}
-              fallback={<p class="text-sm text-white/60">{t('attachments.viewer.failed')}</p>}
+              fallback={<p class="text-sm text-muted-foreground">{t('attachments.viewer.failed')}</p>}
             >
               <Show
                 when={!failed()}
                 fallback={
-                  <p class="max-w-xs text-center text-sm text-white/60">{t('attachments.viewer.failed')}</p>
+                  <p class="max-w-xs text-center text-sm text-muted-foreground">{t('attachments.viewer.failed')}</p>
                 }
               >
                 <Show when={!loaded()}>
@@ -248,8 +248,8 @@ const MediaViewerFrame: Component = () => {
                     title={it.filename}
                     class={`size-12 shrink-0 overflow-hidden rounded border transition ${
                       i() === mediaViewer.index
-                        ? 'border-white/90 opacity-100'
-                        : 'border-white/20 opacity-55 hover:opacity-90'
+                        ? 'border-primary opacity-100'
+                        : 'border-border opacity-55 hover:opacity-90'
                     }`}
                   >
                     <img src={it.url} alt="" loading="lazy" decoding="async" class="size-full object-cover" draggable={false} />
@@ -260,7 +260,7 @@ const MediaViewerFrame: Component = () => {
           </Show>
 
           <Show when={current()?.size || current()?.width}>
-            <p class="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[11px] text-white/45">
+            <p class="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[11px] text-muted-foreground">
               <Show when={current()?.size}>{(s) => <>{formatFileSize(s())} · </>}</Show>
               <Show when={(current()?.width ?? 0) > 0}>
                 {current()!.width}×{current()!.height}

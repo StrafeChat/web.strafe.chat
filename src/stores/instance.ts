@@ -20,6 +20,8 @@ export interface InstanceState {
   domain: string;
   /** Public web hostname for local profile labels; never an encryption identity. */
   publicDomain: string;
+  /** Official community chosen by the connected instance; empty hides the Home action. */
+  communityInviteUrl: string;
   /** Registration challenge, when the instance runs one. The site key is public by design.
    * `apiUrl` is set only for providers the browser contacts directly (Cap). */
   captcha: { enabled: boolean; provider: string; siteKey: string; apiUrl: string };
@@ -64,6 +66,7 @@ export const [instance, setInstance] = createStore<InstanceState>({
   federationEnabled: false,
   domain: '',
   publicDomain: '',
+  communityInviteUrl: '',
   captcha: { enabled: false, provider: '', siteKey: '', apiUrl: '' },
   voiceEnabled: false,
   inviteOnly: false,
@@ -79,6 +82,7 @@ export const [instance, setInstance] = createStore<InstanceState>({
 });
 
 interface IndexResponse {
+  community_invite_url?: string;
   strafe?: { version?: string };
   federation?: { enabled?: boolean; domain?: string };
   services?: { web?: { url?: string } };
@@ -119,6 +123,15 @@ function parseSso(v: { mode?: string; button_label?: string } | undefined): Inst
   return { mode, buttonLabel: mode === 'off' ? '' : (v?.button_label ?? '') };
 }
 
+/** Reject non-navigation schemes even when connected to an older/custom instance. */
+function parseCommunityInvite(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  try {
+    const url = new URL(value);
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
+}
+
 let inflight: Promise<void> | null = null;
 
 /**
@@ -134,6 +147,7 @@ export function resetInstanceInfo(): void {
     federationEnabled: false,
     domain: '',
     publicDomain: '',
+    communityInviteUrl: '',
     captcha: { enabled: false, provider: '', siteKey: '', apiUrl: '' },
     voiceEnabled: false,
     inviteOnly: false,
@@ -168,6 +182,7 @@ export function loadInstanceInfo(): Promise<void> {
           federationEnabled: res.federation?.enabled === true,
           domain: res.federation?.enabled ? (res.federation.domain ?? '') : '',
           publicDomain: publicWebDomain(res.services?.web?.url),
+          communityInviteUrl: parseCommunityInvite(res.community_invite_url),
           captcha: {
             // Only treat it as on when the widget can actually be rendered: hosted
             // providers need a site key, Cap needs a site key *and* the URL the browser

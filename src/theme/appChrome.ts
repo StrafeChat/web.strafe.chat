@@ -207,3 +207,6 @@ export const appComposerCard =
  * tint, a shade toward muted, slightly see-through and blurred like the field. */
 export const appComposerStrip =
   'bg-[color-mix(in_srgb,var(--color-muted)_45%,color-mix(in_srgb,var(--color-card)_80%,transparent))] backdrop-blur-md';
+
+/** Theme-aware identity labels for bots, webhooks, bridges and followed announcements. */
+export const appIdentityTag = 'rounded-[4px] bg-primary/15 text-primary ring-1 ring-inset ring-primary/25';

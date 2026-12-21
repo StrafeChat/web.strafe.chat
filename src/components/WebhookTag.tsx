@@ -1,6 +1,7 @@
 import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { Show } from 'solid-js';
+import { appIdentityTag } from '../theme/appChrome';
 import { t } from '../i18n';
 import type { BridgedIdentity } from '../lib/webhookMessages';
 import { bridgePlatformLabel } from '../lib/bridgePlatforms';
@@ -19,7 +20,7 @@ export type WebhookTagSubject =
  * - a webhook message: the WEBHOOK tag, drawn like the BOT tag (identity, not flair);
  * - a published copy of an announcement room's message: SPACE, saying which room it came from;
  * - a bridged message: the platform ("DISCORD", "MATRIX", or the bridge's own platform name)
- *   with a small bridge glyph, in a neutral colour so it can't pass for a role pill. Its
+ *   with a small bridge glyph, in the shared identity-tag colour so it can't pass for a role pill. Its
  *   tooltip and accessible name say who bridged it ("Bridged from Discord by Strife").
  *
  * Renders nothing for an ordinary message, so it can be placed unconditionally next to BotTag.
@@ -46,7 +47,7 @@ export const WebhookTag: Component<{ webhook?: WebhookTagSubject; size?: 'xs' | 
     return via ? t('bridges.tagLabelVia', { platform: platform(), via }) : t('bridges.tagLabel', { platform: platform() });
   };
   const base = () =>
-    `ms-1.5 inline-flex shrink-0 select-none items-center self-center rounded-[4px] align-middle font-semibold uppercase leading-none tracking-[0.02em] ${sizing()} ${props.class ?? ''}`;
+    `ms-1.5 inline-flex shrink-0 select-none items-center self-center ${appIdentityTag} align-middle font-semibold uppercase leading-none tracking-[0.02em] ${sizing()} ${props.class ?? ''}`;
 
   const follow = () => {
     const w = props.webhook;
@@ -65,12 +66,12 @@ export const WebhookTag: Component<{ webhook?: WebhookTagSubject; size?: 'xs' | 
           <Show
             when={follow()}
             fallback={
-              <span class={`${base()} bg-primary text-white`} title={t('badges.webhook')} aria-label={t('badges.webhook')}>
+              <span class={`${base()}`} title={t('badges.webhook')} aria-label={t('badges.webhook')}>
                 <span class="tag-caps">{t('badges.webhookTag')}</span>
               </span>
             }
           >
-            <span class={`${base()} gap-1 bg-primary text-white`} title={followLabel()} aria-label={followLabel()} data-follow-tag>
+            <span class={`${base()} gap-1`} title={followLabel()} aria-label={followLabel()} data-follow-tag>
               <Icon class="fa-solid fa-bullhorn size-[1.1em]" aria-hidden="true" />
               <span class="tag-caps">{t('announcements.copyTag')}</span>
             </span>
@@ -78,7 +79,7 @@ export const WebhookTag: Component<{ webhook?: WebhookTagSubject; size?: 'xs' | 
         }
       >
         <span
-          class={`${base()} gap-1 bg-muted-foreground/20 text-foreground/80 ring-1 ring-inset ring-border`}
+          class={`${base()} gap-1`}
           title={bridgeLabel()}
           aria-label={bridgeLabel()}
           data-bridge-tag

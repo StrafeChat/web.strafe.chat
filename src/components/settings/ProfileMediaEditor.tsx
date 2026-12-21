@@ -81,7 +81,6 @@ export const ProfileMediaEditor: Component<ProfileMediaEditorProps> = (props) =>
       <button
         type="button"
         disabled={props.bannerUploading}
-        title={t('settings.profile.changeBanner')}
         aria-label={props.bannerLabel ?? t('settings.profile.changeBannerAria')}
         class="group/banner relative block w-full cursor-pointer border-0 bg-transparent p-0 text-start outline-none ring-inset ring-ring transition focus-visible:ring-2 disabled:cursor-wait disabled:opacity-70"
         onClick={() => {
@@ -107,7 +106,6 @@ export const ProfileMediaEditor: Component<ProfileMediaEditorProps> = (props) =>
         <button
           type="button"
           disabled={props.avatarUploading}
-          title={t('settings.profile.changeAvatar')}
           aria-label={props.avatarLabel ?? t('settings.profile.changeAvatarAria')}
           class="group/avatar relative -mt-12 shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-card transition focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-70 sm:-mt-14"
           onClick={() => {

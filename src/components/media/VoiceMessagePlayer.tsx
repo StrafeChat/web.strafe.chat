@@ -62,7 +62,7 @@ export const VoiceMessagePlayer: Component<VoiceMessagePlayerProps> = (props) =>
 
   function onKeyDown(e: KeyboardEvent) {
     const target = e.target as HTMLElement | null;
-    if (target?.getAttribute('role') === 'slider' && e.key.startsWith('Arrow')) return;
+    if (target?.closest('button, a, [role="slider"]')) return;
     switch (e.key) {
       case ' ':
       case 'k':
@@ -85,7 +85,7 @@ export const VoiceMessagePlayer: Component<VoiceMessagePlayerProps> = (props) =>
 
   return (
     <div
-      class="flex w-full max-w-sm items-center gap-3 rounded-lg border border-border/80 bg-card/40 p-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      class="flex w-full max-w-sm items-center gap-3 rounded-xl border border-border bg-card p-2.5 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       tabIndex={0}
       onKeyDown={onKeyDown}
       aria-label={t('attachments.voice.label')}

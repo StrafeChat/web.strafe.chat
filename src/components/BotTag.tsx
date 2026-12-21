@@ -1,4 +1,5 @@
 import type { Component } from 'solid-js';
+import { appIdentityTag } from '../theme/appChrome';
 import { t } from '../i18n';
 
 /**
@@ -7,7 +8,7 @@ import { t } from '../i18n';
  * person. Deliberately not part of the badge row: badges are optional flair, this is
  * identity. Renders nothing for people, so it can be placed unconditionally.
  *
- * A compact neutral label, centered on the name's line box (self-center in a flex row,
+ * A compact theme-colored label, centered on the name's line box (self-center in a flex row,
  * align-middle inline). Identity stays visible without competing with brand actions. The
  * word sits in `.tag-caps` (index.css) so its capitals, not its line box, are centered.
  */
@@ -22,7 +23,7 @@ export const BotTag: Component<{ bot?: boolean; size?: 'xs' | 'sm' | 'md'; class
     <>
       {props.bot ? (
         <span
-          class={`ms-1.5 inline-flex shrink-0 select-none items-center self-center justify-center rounded-[3px] bg-muted align-middle font-semibold uppercase leading-none tracking-[0.02em] text-muted-foreground ${sizing()} ${props.class ?? ''}`}
+          class={`ms-1.5 inline-flex shrink-0 select-none items-center self-center justify-center ${appIdentityTag} align-middle font-semibold uppercase leading-none tracking-[0.02em] ${sizing()} ${props.class ?? ''}`}
           title={t('badges.bot')}
           aria-label={t('badges.bot')}
         >

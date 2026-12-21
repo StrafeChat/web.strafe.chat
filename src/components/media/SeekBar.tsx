@@ -9,7 +9,7 @@ import { isRtl, t } from '../../i18n';
  * Timeline for the video player: buffered range, played range, a thumb that grows on
  * hover, and a time bubble following the pointer. Dragging scrubs live.
  */
-export const SeekBar: Component<{ player: MediaPlayer; class?: string }> = (props) => {
+export const SeekBar: Component<{ player: MediaPlayer; class?: string; tone?: 'overlay' | 'card' }> = (props) => {
   const duration = () => props.player.duration();
   const played = createMemo(() => (duration() > 0 ? clamp01(props.player.currentTime() / duration()) : 0));
   const bufferedFrac = createMemo(() => (duration() > 0 ? clamp01(props.player.buffered() / duration()) : 0));
@@ -39,8 +39,8 @@ export const SeekBar: Component<{ player: MediaPlayer; class?: string }> = (prop
       onPointerLeave={scrubber.onPointerLeave}
       onKeyDown={scrubber.onKeyDown}
     >
-      <div class="relative h-1 w-full overflow-hidden rounded-full bg-white/25 transition-[height] group-hover/seek:h-1.5 group-focus-visible/seek:h-1.5">
-        <div class="absolute inset-y-0 start-0 bg-white/30" style={{ width: `${bufferedFrac() * 100}%` }} />
+      <div class={`relative h-1 w-full overflow-hidden rounded-full transition-[height] group-hover/seek:h-1.5 group-focus-visible/seek:h-1.5 ${props.tone === 'card' ? 'bg-muted-foreground/20' : 'bg-white/25'}`}>
+        <div class={`absolute inset-y-0 start-0 ${props.tone === 'card' ? 'bg-muted-foreground/30' : 'bg-white/30'}`} style={{ width: `${bufferedFrac() * 100}%` }} />
         <div class="absolute inset-y-0 start-0 bg-primary" style={{ width: `${shown() * 100}%` }} />
       </div>
       <div

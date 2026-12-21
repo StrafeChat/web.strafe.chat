@@ -825,7 +825,6 @@ export const DevelopersSettingsPage: Component = () => {
                     <button
                       type="button"
                       disabled={botBannerUploading()}
-                      title={t('settings.profile.changeBanner')}
                       aria-label={t('settings.profile.changeBannerAria')}
                       class="group/banner relative flex h-24 w-full cursor-pointer border-0 bg-gradient-to-br from-primary/30 to-primary/10 bg-cover bg-center p-0 text-start outline-none ring-inset ring-ring transition focus-visible:ring-2 disabled:cursor-wait disabled:opacity-70"
                       style={bot().banner ? { 'background-image': `url(${bot().banner})` } : undefined}
@@ -847,7 +846,6 @@ export const DevelopersSettingsPage: Component = () => {
                       <button
                         type="button"
                         disabled={botAvatarUploading()}
-                        title={t('settings.profile.changeAvatar')}
                         aria-label={t('settings.profile.changeAvatarAria')}
                         class="group/avatar relative -mt-10 shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0 outline-none ring-offset-2 ring-offset-card transition focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-70"
                         onClick={() => {

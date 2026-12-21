@@ -19,6 +19,8 @@ What this instance is and what it has switched on. Clients read it before anyone
 { "strafe": { "version": "…" }, "federation": { "enabled": true, "domain": "your-instance.example" }, "features": { "captcha": { "enabled": true, "provider": "altcha" }, "email": { "enabled": true, "verification_required": false }, "invite_only": { "enabled": false }, "voice": { "enabled": true }, "gifs": { "enabled": true, "providers": ["giphy"] }, "activities": { "enabled": true }, "game_details": { "enabled": true }, "recent_activity": { "enabled": true }, "listening": { "enabled": true } }, "services": { "cdn": { "enabled": true, "url": "…" }, "voice": { "enabled": true, "url": "…" } } }
 ```
 
+`community_invite_url`, when present, is the official community invite configured by this instance (`COMMUNITY_INVITE_URL`). Clients show a join button on Home and hide it when absent. It is an absolute HTTP(S) URL; visiting it never joins automatically.
+
 `features.gifs.providers` lists the GIF providers (`giphy`, `heypster`) this instance has an API key for, and `enabled` is true when there is at least one; see [GIFs](#gifs). The keys themselves never leave the server.
 
 `features.sso` is `{"mode": "off" | "optional" | "required", "button_label"}`: whether the instance signs people in through its own identity provider; see [Single sign-on](#single-sign-on-session-only).

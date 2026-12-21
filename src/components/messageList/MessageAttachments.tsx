@@ -172,8 +172,8 @@ const UploadProgress: Component<{ att: AttachmentView }> = (props) => (
 /** Stands in for an attachment that could not be fetched or decrypted (a dropped connection, a
  * CDN error, a bad key), with a way to try again instead of a skeleton that never resolves. */
 const AttachmentFailed: Component<{ att: AttachmentView; onRetry: () => void }> = (props) => (
-  <div class="flex w-full max-w-md items-center gap-3 rounded-lg border border-border/80 bg-card/40 p-3">
-    <span class="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/60 text-lg text-muted-foreground">
+  <div class="flex w-full max-w-md items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm">
+    <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-lg text-primary">
       <Icon class="fa-solid fa-triangle-exclamation" aria-hidden="true" />
     </span>
     <div class="min-w-0 flex-1">
@@ -362,9 +362,9 @@ const FileCard: Component<{ att: AttachmentView; children?: import('solid-js').J
   const { url, failed, retry } = useDisplayUrl(() => props.att);
   return (
     <Show when={!failed()} fallback={<AttachmentFailed att={props.att} onRetry={retry} />}>
-      <div class="relative flex w-full max-w-md flex-col gap-2 overflow-hidden rounded-lg border border-border/80 bg-card/40 p-3">
+      <div class="relative flex w-full max-w-md flex-col gap-2 overflow-hidden rounded-xl border border-border bg-card p-3 shadow-sm">
         <div class="flex items-center gap-3">
-          <span class="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted/60 text-lg text-muted-foreground">
+          <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-lg text-primary">
             <Icon class={`fa-solid ${fileIcon(props.att.contentType, props.att.filename)}`} aria-hidden="true" />
           </span>
           <div class="min-w-0 flex-1">
@@ -386,7 +386,7 @@ const FileCard: Component<{ att: AttachmentView; children?: import('solid-js').J
               download={props.att.filename}
               target="_blank"
               rel="noopener noreferrer"
-              class="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              class="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title={t('attachments.download')}
               aria-label={t('attachments.downloadNamed', { name: props.att.filename })}
             >

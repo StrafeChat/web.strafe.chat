@@ -66,6 +66,7 @@ import {
   UnreadBanner,
   createReachedBottom,
 } from '../components/room';
+import { VoiceChatResizeHandle } from '../components/layout/VoiceChatResizeHandle';
 import { MobileRailsOpenButton } from '../components/layout/MobileRailsOpenButton';
 import { RoomBridgeBadge } from '../components/room/RoomBridgeBadge';
 import { RoomBridgeHint, markBridgeHintSeen } from '../components/room/RoomBridgeHint';
@@ -1470,10 +1471,11 @@ const SpacePage: Component = () => {
             </div>
             <Show when={voiceChatOpen() && currentRoom()}>
               <section
-                class="relative flex min-h-0 w-full shrink-0 flex-col border-border/50 md:w-[min(26rem,45%)] md:border-s"
+                class="relative flex min-h-0 w-full shrink-0 flex-col border-border/50 md:w-[min(var(--voice-chat-width,416px),65%)] md:border-s"
                 aria-label={t('voice.showChat')}
                 data-voice-chat
               >
+                <VoiceChatResizeHandle />
                 {chatColumn()}
               </section>
             </Show>

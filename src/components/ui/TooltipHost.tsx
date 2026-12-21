@@ -109,6 +109,14 @@ function adoptNativeTitle(el: TooltipElement): void {
   el.removeAttribute('title');
 }
 
+/** Repeating readable text adds noise. Keep extra context and labels for clipped text. */
+function repeatsVisibleLabel(el: TooltipElement, label: string): boolean {
+  if (['detail', 'badge', 'emoji', 'image', 'emphasis'].some((key) => el.hasAttribute(`data-tooltip-${key}`))) return false;
+  const normalize = (value: string) => value.replace(/\s+/g, ' ').trim();
+  if (normalize(el instanceof HTMLElement ? el.innerText : (el.textContent ?? '')) !== normalize(label)) return false;
+  return ![el, ...el.querySelectorAll('*')].some((node) => node instanceof HTMLElement && node.clientWidth > 0 && node.scrollWidth > node.clientWidth + 1);
+}
+
 /** The label with its last occurrence of `part` in the accent colour. */
 function emphasized(text: string, part: string | null): JSX.Element {
   const at = part ? text.lastIndexOf(part) : -1;
@@ -202,7 +210,7 @@ export const TooltipHost: Component = () => {
 
   function openFor(el: TooltipElement) {
     const text = el.getAttribute('data-tooltip') ?? '';
-    if (!text) {
+    if (!text || repeatsVisibleLabel(el, text)) {
       hide();
       return;
     }
@@ -222,7 +230,7 @@ export const TooltipHost: Component = () => {
       labelObserver = new MutationObserver(() => {
         if (!target) return;
         const next = target.getAttribute('data-tooltip') ?? '';
-        if (!next) {
+        if (!next || repeatsVisibleLabel(target, next)) {
           hide();
           return;
         }

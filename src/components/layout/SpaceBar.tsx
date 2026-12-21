@@ -41,7 +41,7 @@ const PlusIcon = () => (
   <Icon name="plus" class="size-6" />
 );
 
-const Divider = () => <div class="w-8 h-px bg-border rounded-sm mx-auto my-1" />;
+const Divider = () => <div class="w-8 h-px shrink-0 bg-border rounded-sm mx-auto my-1" />;
 
 function spaceInitial(space: { name_acronym?: string; name?: string }): string {
   const s = space.name_acronym || space.name || '?';

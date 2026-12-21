@@ -6,7 +6,7 @@ import { createScrubber } from './createScrubber';
 import { isRtl, t } from '../../i18n';
 
 /** Mute toggle plus a slider that slides open on hover/focus (video) or stays open (audio). */
-export const VolumeControl: Component<{ player: MediaPlayer; alwaysOpen?: boolean; tone?: 'overlay' | 'card' }> = (props) => {
+export const VolumeControl: Component<{ player: MediaPlayer; alwaysOpen?: boolean; tone?: 'overlay' | 'card'; compact?: boolean }> = (props) => {
   const level = createMemo(() => (props.player.muted() ? 0 : props.player.volume()));
   const icon = createMemo(() => {
     const v = level();
@@ -30,10 +30,10 @@ export const VolumeControl: Component<{ player: MediaPlayer; alwaysOpen?: boolea
   const fillClass = () => (tone() === 'overlay' ? 'bg-white' : 'bg-primary');
 
   return (
-    <div class={`group/vol flex items-center ${props.alwaysOpen ? 'gap-2' : ''}`}>
+    <div class={`group/vol relative flex items-center ${props.alwaysOpen ? 'gap-2' : ''}`}>
       <button
         type="button"
-        class={`flex size-8 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${buttonClass()}`}
+        class={`flex h-11 w-9 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${buttonClass()}`}
         aria-label={props.player.muted() ? t('attachments.player.unmute') : t('attachments.player.mute')}
         title={props.player.muted() ? t('attachments.player.unmute') : t('attachments.player.mute')}
         onClick={() => props.player.toggleMute()}
@@ -41,8 +41,8 @@ export const VolumeControl: Component<{ player: MediaPlayer; alwaysOpen?: boolea
         <Icon class={`fa-solid ${icon()} text-sm`} aria-hidden="true" />
       </button>
       <div
-        class={`flex h-8 items-center overflow-hidden transition-[width,margin] duration-200 ${
-          props.alwaysOpen ? 'w-16' : 'w-0 group-hover/vol:ms-1 group-hover/vol:w-16 group-focus-within/vol:ms-1 group-focus-within/vol:w-16'
+        class={`flex items-center ${
+          props.alwaysOpen ? 'h-8 w-16' : props.compact ? 'hidden' : 'absolute bottom-full left-1/2 z-10 h-11 w-24 -translate-x-1/2 rounded-lg border border-border bg-popover px-3 text-popover-foreground opacity-0 pointer-events-none transition-opacity [@media(hover:hover)]:group-hover/vol:opacity-100 [@media(hover:hover)]:group-hover/vol:pointer-events-auto group-focus-within/vol:opacity-100 group-focus-within/vol:pointer-events-auto'
         }`}
       >
         <div

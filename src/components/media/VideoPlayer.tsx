@@ -1,6 +1,6 @@
 import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
-import { Show, createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { createMediaPlayer } from './createMediaPlayer';
 import { SeekBar } from './SeekBar';
 import { VolumeControl } from './VolumeControl';
@@ -9,13 +9,14 @@ import { fitWithin } from '../../lib/attachments/format';
 import { t } from '../../i18n';
 
 const MAX_W = 400;
+const CONTROLS_H = 84;
 const MAX_H = 300;
 // A portrait clip gets a taller budget and a floor on its width, so a tall, thin video isn't
 // squeezed so narrow that the control bar's buttons collide. Below COMPACT_W the row drops its
 // (widest, most expendable) time readout so it still never overflows.
 const MAX_H_PORTRAIT = 420;
 const MIN_W = 232;
-const COMPACT_W = 288;
+const COMPACT_W = 360;
 /** How long the controls stay after the pointer stops moving while playing. */
 const HIDE_AFTER_MS = 2500;
 
@@ -25,10 +26,10 @@ const HIDE_AFTER_MS = 2500;
 export function videoPlayerBox(width?: number, height?: number): { width: number; height: number } {
   const w = width ?? 0;
   const h = height ?? 0;
-  if (w <= 0 || h <= 0) return { width: MAX_W, height: Math.round((MAX_W * 9) / 16) };
+  if (w <= 0 || h <= 0) return { width: MAX_W, height: Math.round((MAX_W * 9) / 16) + CONTROLS_H };
   const fit = fitWithin(w, h, MAX_W, h > w ? MAX_H_PORTRAIT : MAX_H);
   // Never let the frame get narrower than the controls need; a thinner clip letterboxes within.
-  return { width: Math.max(fit.width, MIN_W), height: fit.height };
+  return { width: Math.max(fit.width, MIN_W), height: fit.height + CONTROLS_H };
 }
 
 export interface VideoPlayerProps {
@@ -49,11 +50,11 @@ export interface VideoPlayerProps {
 }
 
 /**
- * Attachment video player: click-to-play surface, auto-hiding overlay controls
+ * Attachment video player: click-to-play surface, themed inline controls
  * (play/pause, timeline with hover time, volume, speed, picture-in-picture, fullscreen,
  * download), keyboard shortcuts on the focused player (space/k, ←/→ 5s, j/l 10s, ↑/↓
  * volume, m, f), and a buffering indicator. Inline it is sized like an image attachment;
- * fullscreen it takes the whole screen.
+ * fullscreen it takes the whole screen and overlays the controls.
  */
 export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
   const player = createMediaPlayer();
@@ -63,17 +64,23 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
   const [speedOpen, setSpeedOpen] = createSignal(false);
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const hasDims = () => (props.width ?? 0) > 0 && (props.height ?? 0) > 0;
   const box = createMemo(() => videoPlayerBox(props.width, props.height));
   // A narrow (portrait) player hides the time readout so the button row keeps its layout instead
-  // of the buttons squeezing into each other. Fullscreen is always wide enough.
-  const compact = () => !fullscreen() && box().width < COMPACT_W;
+  // of the buttons squeezing into each other. Measure the actual box, including on phones.
+  const [renderedWidth, setRenderedWidth] = createSignal(MAX_W);
+  const compact = () => renderedWidth() < COMPACT_W;
+  onMount(() => {
+    if (!root) return;
+    const observer = new ResizeObserver(([entry]) => setRenderedWidth(entry.contentRect.width));
+    observer.observe(root);
+    onCleanup(() => observer.disconnect());
+  });
   const pipSupported = typeof document !== 'undefined' && 'pictureInPictureEnabled' in document && document.pictureInPictureEnabled;
 
   function showControls() {
     setControlsVisible(true);
     if (hideTimer) clearTimeout(hideTimer);
-    if (player.playing() && !speedOpen()) {
+    if (fullscreen() && player.playing() && !speedOpen() && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       hideTimer = setTimeout(() => setControlsVisible(false), HIDE_AFTER_MS);
     }
   }
@@ -112,7 +119,9 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
       if (document.fullscreenElement === root) await document.exitFullscreen();
       else await root.requestFullscreen();
     } catch {
-      // Not permitted (e.g. iframe without allowfullscreen); nothing to do.
+      // iPhone Safari uses the video's native fullscreen API rather than element fullscreen.
+      const nativeVideo = videoEl as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | undefined;
+      try { nativeVideo?.webkitEnterFullscreen?.(); } catch { /* Not permitted for this stream. */ }
     }
   }
 
@@ -129,8 +138,8 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
 
   function onKeyDown(e: KeyboardEvent) {
     const target = e.target as HTMLElement | null;
-    // Sliders handle their own arrow keys.
-    if (target?.getAttribute('role') === 'slider' && e.key.startsWith('Arrow')) return;
+    // Native buttons/links and sliders own their keyboard activation.
+    if (target !== root && target?.closest('button, a, [role="slider"]')) return;
     switch (e.key) {
       case ' ':
       case 'k':
@@ -177,86 +186,92 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
   return (
     <div
       ref={root}
-      class={`group/video relative select-none overflow-hidden bg-black text-white outline-none ${
-        fullscreen() ? 'flex h-full w-full items-center justify-center' : 'rounded-lg'
+      data-video-player
+      class={`group/video relative flex select-none flex-col overflow-hidden border border-border bg-card text-foreground outline-none ${
+        fullscreen() ? 'h-full w-full' : 'rounded-xl shadow-sm'
       } ${controlsVisible() ? '' : 'cursor-none'} ${props.class ?? ''}`}
       style={
         fullscreen()
           ? undefined
-          : hasDims()
-            ? { width: `${box().width}px`, height: `${box().height}px`, 'max-width': '100%' }
-            : { width: `${MAX_W}px`, 'max-width': '100%', 'aspect-ratio': '16 / 9', 'max-height': `${MAX_H}px` }
+          : { width: `${box().width}px`, height: `${box().height}px`, 'max-width': '100%' }
       }
       tabIndex={0}
       aria-label={props.filename}
       onKeyDown={onKeyDown}
       onPointerMove={showControls}
-      onPointerLeave={() => {
-        if (player.playing() && !speedOpen()) setControlsVisible(false);
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse' && fullscreen() && player.playing() && !speedOpen()) setControlsVisible(false);
       }}
     >
-      <video
-        ref={(el) => {
-          videoEl = el;
-          player.attach(el);
-        }}
-        src={props.src}
-        poster={props.poster}
-        preload="metadata"
-        playsinline
-        class={`block ${fullscreen() ? 'max-h-full max-w-full' : 'size-full object-contain'}`}
-        onClick={() => player.toggle()}
-        onDblClick={() => void toggleFullscreen()}
-      />
-
-      {/* Centre state: big play button, buffering spinner, or the error notice. */}
-      <Show when={player.failed()}>
-        <div class="absolute inset-0 flex items-center justify-center bg-black/70 p-4 text-center text-sm text-white/80">
-          {t('attachments.player.unsupported')}
-        </div>
-      </Show>
-      <Show when={!player.failed() && !player.playing()}>
-        <button
-          type="button"
-          class="absolute inset-0 m-auto flex size-16 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur transition-transform hover:scale-105 hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={label()}
-          title={label()}
+      <div class="relative flex min-h-0 flex-1 items-center justify-center bg-black" data-video-stage>
+        <video
+          ref={(el) => {
+            videoEl = el;
+            player.attach(el);
+          }}
+          src={props.src}
+          poster={props.poster}
+          preload="metadata"
+          playsinline
+          class="block size-full object-contain"
           onClick={() => player.toggle()}
-        >
-          <Icon class={`fa-solid ${player.ended() ? 'fa-rotate-left' : 'fa-play'} ${player.ended() ? 'text-xl' : 'ms-1 text-2xl'}`} aria-hidden="true" />
-        </button>
-      </Show>
-      <Show when={player.waiting() && player.playing()}>
-        <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <Icon class="fa-solid fa-circle-notch animate-spin text-3xl text-white/80" aria-hidden="true" />
-        </div>
-      </Show>
+          onDblClick={() => {
+            if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) void toggleFullscreen();
+          }}
+        />
 
-      {/* Bottom controls. */}
+        {/* Centre state: big play button, buffering spinner, or the error notice. */}
+        <Show when={player.failed()}>
+          <div class="absolute inset-0 flex items-center justify-center bg-black/70 p-4 text-center text-sm text-white/80">
+            {t('attachments.player.unsupported')}
+          </div>
+        </Show>
+        <Show when={!player.failed() && !player.playing()}>
+          <button
+            type="button"
+            data-video-play
+            class="absolute left-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={label()}
+            title={label()}
+            onClick={() => player.toggle()}
+          >
+            <Icon class={`fa-solid ${player.ended() ? 'fa-rotate-left' : 'fa-play'} ${player.ended() ? 'text-xl' : 'text-2xl'}`} aria-hidden="true" />
+          </button>
+        </Show>
+        <Show when={player.waiting() && player.playing()}>
+          <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <Icon class="fa-solid fa-circle-notch animate-spin text-3xl text-white/80" aria-hidden="true" />
+          </div>
+        </Show>
+
+      </div>
+
+      {/* Inline controls never overlap the play surface, including very short clips. */}
       <div
-        class={`absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3 pb-2 pt-8 transition-opacity duration-200 ${
-          controlsVisible() ? 'opacity-100' : 'pointer-events-none opacity-0'
+        data-video-controls
+        class={`flex h-[84px] shrink-0 flex-col gap-1 border-t border-border/60 bg-card px-3 py-2 transition-opacity duration-200 ${fullscreen() ? 'absolute inset-x-0 bottom-0' : ''} ${
+          !fullscreen() || controlsVisible() || speedOpen() ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <SeekBar player={player} />
+        <SeekBar player={player} tone="card" />
         {/* [&>*]:shrink-0 keeps every button at its natural size - on a narrow (portrait) player
             they must never squeeze into each other; the spacer and hidden time give the room. */}
         <div class="flex items-center gap-1 [&>*]:shrink-0">
           <button
             type="button"
-            class="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="flex h-11 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={label()}
             title={label()}
             onClick={() => player.toggle()}
           >
             <Icon class={`fa-solid ${player.playing() ? 'fa-pause' : 'fa-play'} text-sm`} aria-hidden="true" />
           </button>
-          <VolumeControl player={player} />
+          <VolumeControl player={player} tone="card" compact={compact()} />
           <Show when={!compact()}>
-            <span class="ms-1 whitespace-nowrap font-mono text-[11px] tabular-nums text-white/85" aria-live="off">
+            <span class="ms-1 whitespace-nowrap font-mono text-[11px] tabular-nums text-muted-foreground" aria-live="off">
               {formatMediaTime(player.currentTime())}
-              <span class="text-white/50"> / </span>
+              <span class="text-muted-foreground/60"> / </span>
               {formatMediaTime(player.duration())}
             </span>
           </Show>
@@ -264,8 +279,8 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
           <div class="relative">
             <button
               type="button"
-              class={`flex h-8 min-w-8 items-center justify-center rounded-md px-1.5 font-mono text-[11px] tabular-nums transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                speedOpen() ? 'bg-white/15 text-white' : 'text-white/90'
+              class={`flex h-11 min-w-9 items-center justify-center rounded-md px-1.5 font-mono text-[11px] tabular-nums transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                speedOpen() ? 'bg-accent text-foreground' : 'text-muted-foreground'
               }`}
               aria-label={t('attachments.player.speed')}
               title={t('attachments.player.speed')}
@@ -278,15 +293,15 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
             <Show when={speedOpen()}>
               <div
                 role="menu"
-                class="absolute bottom-full end-0 mb-2 min-w-20 rounded-lg border border-white/10 bg-black/90 p-1 shadow-xl backdrop-blur"
+                class="absolute bottom-full end-0 mb-2 min-w-20 rounded-lg border border-border bg-popover text-popover-foreground p-1 shadow-xl backdrop-blur"
               >
-                {[0.5, 0.75, 1, 1.25, 1.5, 2].map((r) => (
+                <For each={[0.5, 0.75, 1, 1.25, 1.5, 2]}>{(r) => (
                   <button
                     type="button"
                     role="menuitemradio"
                     aria-checked={player.rate() === r}
-                    class={`flex w-full items-center justify-between gap-3 rounded-md px-2 py-1 text-start font-mono text-[12px] tabular-nums hover:bg-white/15 ${
-                      player.rate() === r ? 'text-primary' : 'text-white/90'
+                    class={`flex w-full items-center justify-between gap-3 rounded-md px-2 py-1 text-start font-mono text-[12px] tabular-nums hover:bg-accent ${
+                      player.rate() === r ? 'text-primary' : 'text-foreground'
                     }`}
                     onClick={() => {
                       player.setRate(r);
@@ -299,14 +314,14 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
                       <Icon class="fa-solid fa-check text-[10px]" aria-hidden="true" />
                     </Show>
                   </button>
-                ))}
+                )}</For>
               </div>
             </Show>
           </div>
           <Show when={pipSupported && !compact()}>
             <button
               type="button"
-              class="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              class="flex h-11 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={t('attachments.player.pip')}
               title={t('attachments.player.pip')}
               onClick={() => void togglePip()}
@@ -320,7 +335,7 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
               download={props.filename}
               target="_blank"
               rel="noopener noreferrer"
-              class="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              class="flex h-11 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={t('attachments.downloadNamed', { name: props.filename })}
               title={t('attachments.download')}
             >
@@ -329,7 +344,7 @@ export const VideoPlayer: Component<VideoPlayerProps> = (props) => {
           </Show>
           <button
             type="button"
-            class="flex size-8 items-center justify-center rounded-md text-white/90 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="flex h-11 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={fullscreen() ? t('attachments.player.exitFullscreen') : t('attachments.player.fullscreen')}
             title={fullscreen() ? t('attachments.player.exitFullscreen') : t('attachments.player.fullscreen')}
             onClick={() => void toggleFullscreen()}
