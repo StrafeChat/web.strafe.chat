@@ -43,6 +43,9 @@ export interface InstanceState {
   /** The instance looks up game details (cover, genres, year) on IGDB for what people play
    * (POST /games/lookup). Off: activities show the name alone. */
   gameDetails: boolean;
+  /** The instance takes a song beside the game in op 9 and shows it (`presence.listening`).
+   * Off on an instance from before it, which refuses the whole report when it has a song. */
+  listeningEnabled: boolean;
   /** The instance keeps opt-in recent activity (/users/@me/recent-activity). */
   recentActivity: boolean;
   /** Single sign-on through the operator's identity provider: 'off', 'optional' (a button
@@ -68,6 +71,7 @@ export const [instance, setInstance] = createStore<InstanceState>({
   instanceAdmin: false,
   gifProviders: [],
   activitiesEnabled: false,
+  listeningEnabled: false,
   gameDetails: false,
   recentActivity: false,
   sso: { mode: 'off', buttonLabel: '' },
@@ -87,6 +91,7 @@ interface IndexResponse {
     activities?: { enabled?: boolean };
     game_details?: { enabled?: boolean };
     recent_activity?: { enabled?: boolean };
+    listening?: { enabled?: boolean };
     sso?: { mode?: string; button_label?: string };
     discord_templates?: { enabled?: boolean };
   };
@@ -136,6 +141,7 @@ export function resetInstanceInfo(): void {
     instanceAdmin: false,
     gifProviders: [],
     activitiesEnabled: false,
+    listeningEnabled: false,
     gameDetails: false,
     recentActivity: false,
     sso: { mode: 'off', buttonLabel: '' },
@@ -189,6 +195,7 @@ export function loadInstanceInfo(): Promise<void> {
           activitiesEnabled: res.features?.activities?.enabled === true,
           gameDetails: res.features?.game_details?.enabled === true,
           recentActivity: res.features?.recent_activity?.enabled === true,
+          listeningEnabled: res.features?.listening?.enabled === true,
           sso: parseSso(res.features?.sso),
           discordTemplates: res.features?.discord_templates?.enabled === true,
         });

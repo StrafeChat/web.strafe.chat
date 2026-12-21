@@ -3,8 +3,8 @@ import type { Component } from 'solid-js';
 import { createMemo, For, Show } from 'solid-js';
 import { Button } from './ui/Button';
 import { EmptyState } from './ui/EmptyState';
-import { GameCover, activityNow, useActivityClock } from './ActivityStatus';
-import { activityOf } from '../stores/presence';
+import { GameCover, ListeningCard, activityNow, useActivityClock } from './ActivityStatus';
+import { activityOf, listeningOf } from '../stores/presence';
 import { gameDetailsFor } from '../stores/gameDetails';
 import { requestOpenExternalLink } from '../stores/externalLink';
 import { formatActivityDuration, type Activity } from '../lib/activity';
@@ -143,6 +143,7 @@ export const ProfileRecentActivity: Component<{
   return (
     <div class="min-w-0 space-y-4">
       <Show when={live()}>{(a) => <NowPlaying activity={a()} details={liveDetails()} />}</Show>
+      <Show when={listeningOf(props.userId)}>{(s) => <ListeningCard song={s()} />}</Show>
 
       <section class="min-w-0 space-y-3">
         <div class="flex items-baseline justify-between gap-3 px-1">

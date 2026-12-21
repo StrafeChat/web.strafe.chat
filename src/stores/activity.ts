@@ -19,6 +19,11 @@
  *   next account, and passing that on here would link the two),
  * - sharing is off for this account.
  *
+ * The song playing now (Settings > Activity, "Share what I'm listening to") goes beside the
+ * game, under the same conditions plus `features.listening`: an instance from before it
+ * refuses a report with a song in it, and would then take no game either. Its own switch,
+ * also off until turned on per account.
+ *
  * Started once, from installAppWideIndicators() in desktop/boot.ts - never from a popup, which
  * runs the whole client with its own socket, and never on mobile (that boot is overridden).
  * Nothing else imports it. There is no logout hook: signing out closes the socket, and the
@@ -32,8 +37,18 @@ import { auth } from './auth';
 import { selfStatus } from './presence';
 import { sendActivity } from '../services/stargate/client';
 import { activeDesktopAccountId, desktopAccountsSaved, desktopAccountSwitching, pageDesktopAccountId } from '../desktop/accounts';
-import { gamesAvailable, gamesGetState, onActivityChanged, type GameActivity } from '../desktop/native';
-import { cleanActivityName } from '../lib/activity';
+import {
+  gamesAvailable,
+  gamesGetState,
+  musicAvailable,
+  musicGetState,
+  onActivityChanged,
+  onListeningChanged,
+  type GameActivity,
+  type ListeningTrack,
+} from '../desktop/native';
+import { cleanActivityName, normalizeListening, sameListening, type ListeningActivity } from '../lib/activity';
+import type { ActivityReport } from '../services/stargate/client';
 
 let started = false;
 
@@ -52,14 +67,90 @@ function cleanGame(v: GameActivity | null): GameActivity | null {
 export function startActivityReporting(): void {
   if (started) return;
   started = true;
-  void gamesAvailable()
-    .then((ok) => {
-      if (ok) install();
-    })
-    .catch(() => undefined);
+  const no = () => false;
+  void Promise.all([gamesAvailable().catch(no), musicAvailable().catch(no)]).then(([games, music]) => {
+    if (games || music) install(games, music);
+  });
 }
 
-function install(): void {
+/** The shell's track as the song op 9 carries (the server cleans it again and proxies the art). */
+function toSong(t: ListeningTrack | null): ListeningActivity | null {
+  if (!t) return null;
+  const ends = t.ends_at && t.started_at && t.ends_at > t.started_at ? t.ends_at : 0;
+  return (
+    normalizeListening({
+      type: 'listening',
+      name: t.title,
+      artist: t.artist,
+      album: t.album,
+      player: t.player,
+      art: t.art_url || undefined,
+      started_at: t.started_at || undefined,
+      ends_at: ends || undefined,
+    }) ?? null
+  );
+}
+
+/**
+ * The song half: the same pull-and-follow as the game half, against the music commands.
+ * Returns what this page may share now (already gated on account and switch), or null.
+ */
+function followMusic(): () => ListeningActivity | null {
+  const [detected, setDetected] = createSignal<ListeningActivity | null>(null, { equals: sameListening });
+  const [share, setShare] = createSignal(false);
+  const [shellAccount, setShellAccount] = createSignal<string | null>(null);
+  let eventSeq = 0;
+  let pullSeq = 0;
+
+  const pull = () => {
+    const events = eventSeq;
+    const mine = ++pullSeq;
+    void musicGetState()
+      .then((s) => {
+        if (mine !== pullSeq) return;
+        setShare(s.share);
+        setShellAccount(s.account);
+        if (events !== eventSeq) return;
+        setDetected(s.share ? toSong(s.current) : null);
+      })
+      .catch(() => undefined);
+  };
+
+  void onListeningChanged((t) => {
+    eventSeq += 1;
+    setDetected(toSong(t));
+    if (t && (!untrack(share) || untrack(shellAccount) !== untrack(pageDesktopAccountId))) pull();
+  }).catch((e) => console.warn('[activity] could not follow the shell (music)', e));
+
+  pull();
+  createEffect(
+    on(
+      activeDesktopAccountId,
+      () => {
+        queueMicrotask(() => void desktopAccountsSaved().then(pull));
+      },
+      { defer: true },
+    ),
+  );
+  createEffect(
+    on(
+      () => stargate.ready,
+      (ready) => {
+        if (ready) pull();
+      },
+      { defer: true },
+    ),
+  );
+
+  // eslint-disable-next-line solid/reactivity -- read only inside install()'s wantedSong memo
+  return () => {
+    const me = pageDesktopAccountId();
+    if (!me || shellAccount() !== me || !share()) return null;
+    return detected();
+  };
+}
+
+function install(gamesOk: boolean, musicOk: boolean): void {
   createRoot(() => {
     // What the shell says to share now, and whether sharing is on for the account signed in.
     // Events are not buffered, so the state is pulled at start and after every READY too.
@@ -73,6 +164,7 @@ function install(): void {
     let pullSeq = 0;
 
     const pull = () => {
+      if (!gamesOk) return;
       const events = eventSeq;
       const mine = ++pullSeq;
       void gamesGetState()
@@ -86,7 +178,7 @@ function install(): void {
         .catch(() => undefined);
     };
 
-    void onActivityChanged((a) => {
+    if (gamesOk) void onActivityChanged((a) => {
       eventSeq += 1;
       setDetected(cleanGame(a));
       // A game while we believe sharing is off, or is for another account: it was just
@@ -110,22 +202,36 @@ function install(): void {
       ),
     );
 
+    const musicNow = musicOk ? followMusic() : () => null;
+
+    // Whether this page may report anything at all now (instance, account, status).
+    const reporting = () => {
+      if (!instance.activitiesEnabled) return false;
+      if (!auth.user || desktopAccountSwitching()) return false;
+      const me = pageDesktopAccountId();
+      if (!me || activeDesktopAccountId() !== me) return false;
+      return selfStatus() !== 'invisible';
+    };
+
     const wanted = createMemo<GameActivity | null>(
       () => {
-        if (!instance.activitiesEnabled) return null;
-        if (!auth.user || desktopAccountSwitching()) return null;
-        const me = pageDesktopAccountId();
-        if (!me || activeDesktopAccountId() !== me || shellAccount() !== me) return null;
-        if (!share()) return null;
-        if (selfStatus() === 'invisible') return null;
+        if (!reporting()) return null;
+        if (shellAccount() !== pageDesktopAccountId() || !share()) return null;
         return detected();
       },
       null,
       { equals: sameGame },
     );
 
+    const wantedSong = createMemo<ListeningActivity | null>(
+      () => (reporting() && instance.listeningEnabled ? musicNow() : null),
+      null,
+      { equals: sameListening },
+    );
+
     // What this socket has been told: undefined = nothing yet (a new socket holds no report).
     let sent: GameActivity | null | undefined;
+    let sentSong: ListeningActivity | null = null;
 
     createEffect(
       on(
@@ -133,6 +239,7 @@ function install(): void {
         (ready) => {
           if (!ready) {
             sent = undefined;
+            sentSong = null;
             return;
           }
           pull();
@@ -148,17 +255,27 @@ function install(): void {
       queued = false;
       if (!stargate.ready) return;
       const want = wanted();
-      if (sent === undefined && want === null) {
+      const song = wantedSong();
+      if (sent === undefined && want === null && song === null) {
         sent = null;
+        sentSong = null;
         return;
       }
-      if (sent !== undefined && sameGame(sent, want)) return;
-      const ok = sendActivity(want ? [{ type: 'playing', name: want.name, ...(want.started_at ? { started_at: want.started_at } : {}) }] : null);
-      if (ok) sent = want;
+      if (sent !== undefined && sameGame(sent, want) && sameListening(sentSong, song)) return;
+      // op 9 is the whole state: a type left out is cleared, so both always go together.
+      const report: ActivityReport[] = [];
+      if (want) report.push({ type: 'playing', name: want.name, ...(want.started_at ? { started_at: want.started_at } : {}) });
+      if (song) report.push(song);
+      const ok = sendActivity(report.length ? report : null);
+      if (ok) {
+        sent = want;
+        sentSong = song;
+      }
     };
     createEffect(() => {
       void stargate.ready;
       void wanted();
+      void wantedSong();
       if (queued) return;
       queued = true;
       queueMicrotask(() => untrack(flush));

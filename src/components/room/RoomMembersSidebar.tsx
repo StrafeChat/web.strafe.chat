@@ -5,7 +5,7 @@ import type { RoomParticipant } from '../../api/rooms';
 import type { SpaceRole } from '../../api/spaces';
 import { PresenceBadge, presenceStatusLabel } from '../PresenceDot';
 import { MessageAvatar } from '../messageList/MessageAvatar';
-import { activityOf, customStatusOf, presence } from '../../stores/presence';
+import { activityOf, customStatusOf, listeningOf, presence } from '../../stores/presence';
 import { StatusLine } from '../ActivityStatus';
 import { showContextMenu } from '../../stores/contextMenu';
 import { buildUserMenuItems, buildSpaceModerationItems } from '../../lib/userContextMenu';
@@ -433,6 +433,7 @@ const MemberRow: Component<{
   // was fetched must not come back from the row's snapshot (and hide what they are playing).
   const customStatus = () => (present() ? customStatusOf(props.p.id, props.p.presence) : undefined);
   const activity = () => (present() ? activityOf(props.p.id) : undefined);
+  const listening = () => (present() ? listeningOf(props.p.id) : undefined);
   const statusFallback = () => {
     const st = present();
     return st ? presenceStatusLabel(st) : undefined;
@@ -546,6 +547,7 @@ const MemberRow: Component<{
           </p>
           <StatusLine
             activity={activity()}
+            listening={listening()}
             customStatus={customStatus()}
             fallback={statusFallback()}
             class="mt-0.5 block truncate text-xs leading-snug text-muted-foreground"

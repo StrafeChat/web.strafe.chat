@@ -396,13 +396,27 @@ export function subscribe(spaceId?: string, userId?: string): void {
   enqueueSubscribeKey(key);
 }
 
-/** One entry of `op 9`: the game this connection reports. */
-export interface ActivityReport {
-  type: 'playing';
-  name: string;
-  /** Unix ms the game started; 0 or absent means now. */
-  started_at?: number;
-}
+/** One entry of `op 9`: the game, or the song, this connection reports (at most one of each).
+ * A song goes only to an instance with `features.listening`. */
+export type ActivityReport =
+  | {
+      type: 'playing';
+      name: string;
+      /** Unix ms the game started; 0 or absent means now. */
+      started_at?: number;
+    }
+  | {
+      type: 'listening';
+      /** The track's title. */
+      name: string;
+      artist?: string;
+      album?: string;
+      player?: string;
+      /** The cover's own https address; the instance proxies it, or drops it. */
+      art?: string;
+      started_at?: number;
+      ends_at?: number;
+    };
 
 /**
  * Report what the user is playing on this connection (`op 9`); null clears it. The report

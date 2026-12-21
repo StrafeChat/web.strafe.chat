@@ -1,8 +1,8 @@
 import { Icon } from './ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
-import { activityOf } from '../stores/presence';
-import { formatActivityDuration, type Activity } from '../lib/activity';
+import { activityOf, listeningOf } from '../stores/presence';
+import { formatActivityDuration, formatTrackTime, type Activity, type ListeningActivity } from '../lib/activity';
 import { gameByline } from '../lib/gameDetails';
 import { gameDetailsFor } from '../stores/gameDetails';
 import { appSectionLabel } from '../theme/appChrome';
@@ -48,14 +48,35 @@ export const PlayingText: Component<{ activity: Activity; class?: string; nameCl
   />
 );
 
+/** "Listening to <title>" in the reader's language, the title in bold - the one-line form. */
+export const ListeningText: Component<{ song: ListeningActivity; class?: string; nameClass?: string }> = (props) => (
+  <SentenceWithName
+    sentence={(name) => t('activity.listening', { name })}
+    name={props.song.name}
+    class={props.class}
+    nameClass={props.nameClass ?? 'font-semibold'}
+  />
+);
+
+/** A song as one plain-text line, for a tooltip: "Title by Artist" or the title alone. The
+ * names are isolated (FSI ... PDI) so a right-to-left one cannot reorder the sentence. */
+export function songLabel(song: ListeningActivity): string {
+  const name = `\u2068${song.name}\u2069`;
+  return song.artist
+    ? t('activity.listeningBy', { name, artist: `\u2068${song.artist}\u2069` })
+    : t('activity.listening', { name });
+}
+
 /**
  * The one line under a name in a list (members, PMs, friends). A custom status and a game
  * share it the way Discord does: a gamepad, whose tooltip names the game, then the status.
  * With only one of them it gets the line alone ("Playing X", or the status), and with neither
- * the fallback (usually "Online") shows.
+ * the fallback (usually "Online") shows. A song stands in for the game when there is none:
+ * a music note before the status, or "Listening to X" alone. A game always comes first.
  */
 export const StatusLine: Component<{
   activity?: Activity;
+  listening?: ListeningActivity;
   customStatus?: string;
   fallback?: string;
   class?: string;
@@ -63,8 +84,28 @@ export const StatusLine: Component<{
   <Show
     when={props.activity}
     fallback={
-      <Show when={props.customStatus || props.fallback}>
-        {(text) => <span class={props.class}>{text()}</span>}
+      <Show
+        when={props.listening}
+        fallback={
+          <Show when={props.customStatus || props.fallback}>
+            {(text) => <span class={props.class}>{text()}</span>}
+          </Show>
+        }
+      >
+        {(song) => (
+          <Show when={props.customStatus} fallback={<ListeningText song={song()} class={props.class} />}>
+            {(status) => (
+              <span class={props.class}>
+                <Icon
+                  class="fa-solid fa-music me-1 inline-block size-[1.1em] align-[-0.2em] text-primary"
+                  aria-label={songLabel(song())}
+                  data-tooltip={songLabel(song())}
+                />
+                {status()}
+              </span>
+            )}
+          </Show>
+        )}
       </Show>
     }
   >
@@ -205,21 +246,131 @@ const ActivityCard: Component<{ activity: Activity }> = (props) => {
   );
 };
 
+/** Album art from the instance's image proxy, or the music-note tile when there is none. */
+export const SongArt: Component<{ song: ListeningActivity; size?: 'sm' | 'md'; class?: string }> = (props) => {
+  const [failed, setFailed] = createSignal(false);
+  createEffect(on(() => props.song.art, () => setFailed(false), { defer: true }));
+  const box = () => (props.size === 'sm' ? 'size-10 rounded-md' : 'size-14 rounded-md');
+  return (
+    <Show
+      when={props.song.art && !failed()}
+      fallback={
+        <div class={`flex shrink-0 items-center justify-center bg-primary/15 text-primary ${box()} ${props.class ?? ''}`}>
+          <Icon class="fa-solid fa-music text-base" aria-hidden="true" />
+        </div>
+      }
+    >
+      <img
+        src={props.song.art}
+        alt={t('activity.artAlt', { name: props.song.album || props.song.name })}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        draggable={false}
+        onError={() => setFailed(true)}
+        class={`shrink-0 bg-muted object-cover shadow-sm ${box()} ${props.class ?? ''}`}
+      />
+    </Show>
+  );
+};
+
+/**
+ * Where in the track they are, from when it started and when it ends: a bar with the time
+ * played and the length. Ticks every second while shown. Nothing when the length is unknown.
+ */
+const TrackProgress: Component<{ song: ListeningActivity }> = (props) => {
+  const [tick, setTick] = createSignal(Date.now());
+  onMount(() => {
+    const timer = setInterval(() => setTick(Date.now()), 1000);
+    onCleanup(() => clearInterval(timer));
+  });
+  const span = () => {
+    const a = props.song.started_at ?? 0;
+    const b = props.song.ends_at ?? 0;
+    return a && b > a ? { start: a, length: b - a } : null;
+  };
+  return (
+    <Show when={span()}>
+      {(sp) => {
+        const played = () => Math.min(sp().length, Math.max(0, tick() - sp().start));
+        return (
+          <div class="mt-1.5">
+            <div
+              class="h-1 overflow-hidden rounded-full bg-muted"
+              role="progressbar"
+              aria-label={t('activity.trackProgress')}
+              aria-valuemin={0}
+              aria-valuemax={Math.round(sp().length / 1000)}
+              aria-valuenow={Math.round(played() / 1000)}
+              aria-valuetext={`${formatTrackTime(played())} / ${formatTrackTime(sp().length)}`}
+            >
+              <div class="h-full rounded-full bg-foreground/70" style={{ width: `${(played() / sp().length) * 100}%` }} />
+            </div>
+            <div class="mt-1 flex justify-between text-[11px] tabular-nums text-muted-foreground" dir="ltr">
+              <span>{formatTrackTime(played())}</span>
+              <span>{formatTrackTime(sp().length)}</span>
+            </div>
+          </div>
+        );
+      }}
+    </Show>
+  );
+};
+
+export const ListeningCard: Component<{ song: ListeningActivity }> = (props) => (
+  <div>
+    <p class={`mb-1.5 ${appSectionLabel}`}>
+      <Show when={props.song.player} fallback={t('activity.listeningMusic')}>
+        {(player) => <SentenceWithName sentence={(name) => t('activity.listening', { name })} name={player()} nameClass="" />}
+      </Show>
+    </p>
+    <div class="flex items-center gap-3 rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5">
+      <SongArt song={props.song} />
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-sm font-semibold text-foreground" dir="auto">
+          {props.song.name}
+        </p>
+        <Show when={props.song.artist}>
+          {(artist) => (
+            <SentenceWithName
+              sentence={(name) => t('activity.byArtist', { name })}
+              name={artist()}
+              nameClass=""
+              class="mt-0.5 block truncate text-xs text-muted-foreground"
+            />
+          )}
+        </Show>
+        <Show when={props.song.album}>
+          {(album) => (
+            <SentenceWithName
+              sentence={(name) => t('activity.onAlbum', { name })}
+              name={album()}
+              nameClass=""
+              class="mt-0.5 block truncate text-xs text-muted-foreground"
+            />
+          )}
+        </Show>
+        <TrackProgress song={props.song} />
+      </div>
+    </div>
+  </div>
+);
+
 /**
  * The activity block on a profile (popover and full modal): what the person is playing and for
- * how long. Read live from the presence store by user id - the profile subject is a snapshot
- * taken when the card opened and would freeze both the game and the timer. Renders nothing
- * when they are not playing, or are offline or invisible.
+ * how long, and what they are listening to. Read live from the presence store by user id - the
+ * profile subject is a snapshot taken when the card opened and would freeze both the game and
+ * the timer. Renders nothing when they are doing neither, or are offline or invisible.
  */
 export const ProfileActivity: Component<{ userId: string | undefined; class?: string }> = (props) => {
   const activity = () => activityOf(props.userId);
+  const song = () => listeningOf(props.userId);
   return (
-    <Show when={activity()}>
-      {(a) => (
-        <div class={props.class}>
-          <ActivityCard activity={a()} />
-        </div>
-      )}
+    <Show when={activity() || song()}>
+      <div class={`space-y-3 ${props.class ?? ''}`}>
+        <Show when={activity()}>{(a) => <ActivityCard activity={a()} />}</Show>
+        <Show when={song()}>{(s) => <ListeningCard song={s()} />}</Show>
+      </div>
     </Show>
   );
 };

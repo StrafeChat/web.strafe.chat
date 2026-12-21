@@ -586,6 +586,112 @@ export async function onActivityChanged(cb: (activity: GameActivity | null) => v
   return getCurrentWebviewWindow().listen<unknown>('activity-changed', (e) => cb(toGameActivity(e.payload)));
 }
 
+// ---- music (listening activity) ---------------------------------------------------------------
+
+/*
+ * The shell reads what the system's media players are playing - MPRIS on Linux, the system
+ * media controls on Windows, Spotify and Music on macOS - and tells the page only the track
+ * that is playing now (paused or stopped is null). Like games, sharing is off per desktop
+ * account until turned on, and while it is off the shell does not look. Tauri: the music_*
+ * commands and a `listening-changed` event on the main window. Electron: the bridge's optional
+ * `music` member. A shell from before this has neither, and musicAvailable() says so.
+ */
+
+/** The track playing now, as the shell sends it (snake_case). */
+export interface ListeningTrack {
+  title: string;
+  artist: string;
+  album: string;
+  /** The player's name ("Spotify"). */
+  player: string;
+  /** The cover's https address, or '' (Windows gives none; a file:// cover is never sent). */
+  art_url: string;
+  /** Unix ms the track started: now minus its position (0 when unknown). */
+  started_at: number;
+  /** Unix ms it ends, from its length (0 when unknown). */
+  ends_at: number;
+}
+
+export interface MusicState {
+  /** Sharing is on for `account`. */
+  share: boolean;
+  /** The desktop account `share` and `current` are for (see GamesState.account). */
+  account: string | null;
+  current: ListeningTrack | null;
+}
+
+function toListeningTrack(v: unknown): ListeningTrack | null {
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  const title = str(o.title);
+  if (!title) return null;
+  const art = str(o.art_url);
+  return {
+    title,
+    artist: str(o.artist),
+    album: str(o.album),
+    player: str(o.player),
+    art_url: /^https:\/\//i.test(art) ? art : '',
+    started_at: startedAt(o.started_at),
+    ends_at: startedAt(o.ends_at),
+  };
+}
+
+function toMusicState(v: unknown): MusicState {
+  const o = v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  return {
+    share: o.share === true,
+    account: typeof o.account === 'string' && o.account ? o.account : null,
+    current: toListeningTrack(o.current),
+  };
+}
+
+let musicProbe: Promise<boolean> | null = null;
+
+/** Whether this shell can tell what is playing. False in a browser, an older desktop build
+ * and a popup window. */
+export function musicAvailable(): Promise<boolean> {
+  if (electron) return Promise.resolve(!electron.isPopup && typeof electron.music?.getState === 'function');
+  if (!('__TAURI_INTERNALS__' in window) || desktopWindow.isPopup()) return Promise.resolve(false);
+  if (!musicProbe) {
+    musicProbe = invoke('music_get_state').then(
+      () => true,
+      () => {
+        musicProbe = null;
+        return false;
+      },
+    );
+  }
+  return musicProbe;
+}
+
+function electronMusic() {
+  const m = electron?.music;
+  if (!m) throw new Error('This version of Strafe Desktop cannot tell what is playing.');
+  return m;
+}
+
+/** The share switch and the track being shared. */
+export async function musicGetState(): Promise<MusicState> {
+  if (electron) return toMusicState(await bridged(() => electronMusic().getState()));
+  return toMusicState(await invoke('music_get_state'));
+}
+
+/** Turn sharing what is playing on or off for one desktop account. */
+export async function musicSetShare(on: boolean, account: string): Promise<void> {
+  if (electron) {
+    await bridged(() => electronMusic().setShare(on, account));
+    return;
+  }
+  await invoke('music_set_share', { on, account });
+}
+
+/** Calls back with the track to share whenever it changes, or null. Not buffered. */
+export async function onListeningChanged(cb: (track: ListeningTrack | null) => void): Promise<() => void> {
+  if (electron) return bridged(() => electronMusic().onListeningChanged((v) => cb(toListeningTrack(v))));
+  return getCurrentWebviewWindow().listen<unknown>('listening-changed', (e) => cb(toListeningTrack(e.payload)));
+}
+
 // ---- single sign-on ---------------------------------------------------------------------------
 
 /**

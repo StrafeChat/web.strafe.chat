@@ -40,7 +40,7 @@ Every frame is a JSON object with an `op` and, usually, a `d`.
 | `2` | Send | `{"space_id": "<room id>", "type": "typing", "content": {…}}` | Publish a lightweight event to a room's subscribers (typing). Messages are **not** sent this way - use REST |
 | `5` | Unsubscribe | `{"space_id": "…"}` | Stop receiving a space's or a room's events |
 | `6` | Ping | - | Answered with `op 7` |
-| `9` | Activity | `{"activities": [{"type": "playing", "name": "…", "started_at": 1761000000000}]}` | Say what the account is doing on this connection; `null` or `[]` clears it. At most one entry, rate limited per connection (a burst of 5, then one every 12 s; over budget the latest report is applied when a token frees, without an error). See [Activity](#activity) |
+| `9` | Activity | `{"activities": [{"type": "playing", "name": "…", "started_at": 1761000000000}]}` | Say what the account is doing on this connection; `null` or `[]` clears it. At most one game and, where `features.listening` is on, one song, rate limited per connection (a burst of 5, then one every 12 s; over budget the latest report is applied when a token frees, without an error). See [Activity](#activity) |
 
 ### Server → client
 
@@ -161,18 +161,29 @@ Subscribers receive it as a `MESSAGE` event whose `d` is the frame's `d`, with t
 
 ## Activity
 
-`op 9` sets what the account is doing - in this version, the game it is playing. The Strafe desktop app sends it when someone turns on sharing in its settings, and a bot can use it to show "Playing …" too:
+`op 9` sets what the account is doing: the game it is playing and the song it is listening to. The Strafe desktop app sends them when someone turns on sharing in its settings, and a bot can use it to show "Playing …" too:
 
 ```json
 { "op": 9, "d": { "activities": [ { "type": "playing", "name": "Factory Builder", "started_at": 1761000000000 } ] } }
 { "op": 9, "d": null }   // stopped playing
 ```
 
-- **One entry at most.** `type` must be `"playing"`. `name` is cleaned before use - control characters, line and paragraph separators and bidi controls are removed, runs of whitespace become one space, the ends are trimmed - and must then hold 1 to 128 characters (counted in code points), at least one of them visible. `started_at` is unix milliseconds: `0` or absent means now, a time in the future becomes now, and one more than 7 days ago becomes 7 days ago.
-- **A malformed report** (a second entry, another `type`, a name that is empty or too long) is answered with error `4007` and changes nothing. The connection stays open.
+With a song beside the game (only where [`features.listening`](/docs/rest/#instance) is on - an instance without it answers a `"listening"` entry with `4007` and applies none of the report):
+
+```json
+{ "op": 9, "d": { "activities": [
+  { "type": "playing", "name": "Factory Builder", "started_at": 1761000000000 },
+  { "type": "listening", "name": "Song Title", "artist": "Artist", "album": "Album", "player": "Spotify",
+    "art": "https://i.scdn.co/image/…", "started_at": 1761000100000, "ends_at": 1761000310000 }
+] } }
+```
+
+- **One entry of each type at most:** `"playing"`, and `"listening"` where the instance has `features.listening`. The report is the whole state: a type left out is cleared. `name` is cleaned before use - control characters, line and paragraph separators and bidi controls are removed, runs of whitespace become one space, the ends are trimmed - and must then hold 1 to 128 characters (counted in code points), at least one of them visible. `started_at` is unix milliseconds: `0` or absent means now, a time in the future becomes now, and one more than 7 days ago becomes 7 days ago.
+- **A song** has the track's title as `name` (cleaned the same way) and may have `artist` and `album` (up to 128 characters), `player` (up to 32), `ends_at` (unix ms, after `started_at`, at most 12 hours later; it moves with a clamped start) and `art`, the cover's https address. An optional field that does not pass is dropped rather than refused. `art` is kept only from known album-art hosts (Spotify, Apple Music, YouTube, the Cover Art Archive) and is served to others through the instance's image proxy, never as the original address; it is never relayed to other instances. Songs are never kept in recent activity.
+- **A malformed report** (two entries of one type, an unknown `type`, a name that is empty or too long) is answered with error `4007` and changes nothing. The connection stays open.
 - **Rate limit:** a burst of 5 reports per connection, then one every 12 seconds. A report over the budget is not refused: it waits, a newer one replaces it, and the latest is applied when the next token frees, without an error frame. Reporting the same activity again changes nothing and costs nothing.
 - **It belongs to the connection.** It is never written to the database: the instance holds it in its short-lived cache and forgets it when the connection closes (after a short grace period, so a quick reconnect does not flicker). A new connection starts with none, so report again after every `READY`. When several of an account's connections report, the most recent report wins.
-- **Who sees it:** the account itself, its friends and the members of its spaces - in `PRESENCE_UPDATE`, on [member objects](/docs/rest/#the-member-object) and on friends' relationship entries, as `presence.activities`. Nobody else sees it while the account appears offline or invisible; its own connections still do. People on other instances see it the way they see the account's status.
+- **Who sees it:** the account itself, its friends and the members of its spaces - in `PRESENCE_UPDATE`, on [member objects](/docs/rest/#the-member-object) and on friends' relationship entries, as `presence.activities` (the game) and `presence.listening` (the song - kept apart so a client from before it never shows a song as "Playing"). Nobody else sees it while the account appears offline or invisible; its own connections still do. People on other instances see it the way they see the account's status.
 - **Recent activity:** if the account has turned on "Show recent activity on my profile", the server also keeps the games it played in the last 14 days (name and times only, nothing else) and serves them at `GET /users/{user.id}/recent-activity` to the same people. It is off by default, a session that appears invisible is never recorded, and turning it off deletes the list.
 - **Show the name as plain text** - never as Markdown, a link, emoji or a mention - and isolate its direction (`<bdi>`, `dir="auto"`), since it is someone else's text.
 
@@ -261,7 +272,7 @@ Sent space-wide when everyone can view the parent channel, otherwise only to the
 
 | `t` | `d` |
 | --- | --- |
-| `PRESENCE_UPDATE` | `{"user_id", "presence": {"status": "online" \| "offline" \| …, "custom_status"?, "activities"?}}` for people you share a space or PM with. `activities` is what they are doing now (see [Activity](#activity)), for friends and space members only; absent means nothing, so replace the stored value rather than merging. Sent again when the status, the custom status or the activity changes. On a space's channel (the envelope's `space_id` names it) it is the view everyone gets, where `invisible` reads `offline` - your own presence included; your real status comes on your own channel, with no `space_id` |
+| `PRESENCE_UPDATE` | `{"user_id", "presence": {"status": "online" \| "offline" \| …, "custom_status"?, "activities"?, "listening"?}}` for people you share a space or PM with. `activities` is what they are playing and `listening` what they are listening to (see [Activity](#activity)), for friends and space members only; absent means nothing, so replace the stored value rather than merging. Sent again when the status, the custom status or the activity changes. On a space's channel (the envelope's `space_id` names it) it is the view everyone gets, where `invisible` reads `offline` - your own presence included; your real status comes on your own channel, with no `space_id` |
 | `USER_UPDATE` | A profile changed (display name, avatar, pronouns, …) - `{"user_id", "display_name", "avatar", "pronouns", …}`. With `"deleted": true` the account was deleted by an instance administrator: every profile field comes blank, and from then on it is a [deleted account](/docs/rest/#deleted-accounts) - show "Deleted User" wherever you hold it and drop it from friend lists |
 | `USER_EMAIL_UPDATE` | `{"email", "verified_email"}` - your own account's address or its verification changed (a confirmed change, a change on an instance without email, an administrator's change, or a verification link opened). Only on your own channel, to your own sessions; never to anyone else, never to bots or other instances, and never inside `USER_UPDATE` |
 | `USER_CONNECTIONS_UPDATE` | `{"user_id"}` - your own [connections](/docs/rest/#connections) changed (added, verified, re-checked, moved, removed, or the public page turned on or off): fetch `GET /users/@me/connections` again. Only on your own channel |

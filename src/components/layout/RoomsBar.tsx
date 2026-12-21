@@ -9,7 +9,7 @@ import { VoiceDock } from '../voice/VoiceDock';
 import { CreateGroupModal } from '../CreateGroupModal';
 import { rooms, roomDisplayName, isNotesRoom, sortRoomsByLastMessage } from '../../stores/rooms';
 import { auth } from '../../stores/auth';
-import { presence, isPresentStatus, activityOf, customStatusOf, type Activity } from '../../stores/presence';
+import { presence, isPresentStatus, activityOf, listeningOf, customStatusOf, type Activity, type ListeningActivity } from '../../stores/presence';
 import { StatusLine } from '../ActivityStatus';
 import { getUnreadCountForDisplay, ackRoomOptimistic } from '../../stores/readState';
 import { messages, warmRoomOnHover } from '../../stores/messages';
@@ -94,6 +94,8 @@ interface ConvItemProps {
   subtitle?: string;
   /** What the other person is playing; shown only when there is no subtitle. */
   activity?: Activity;
+  /** What the other person is listening to, when they are not playing anything. */
+  listening?: ListeningActivity;
   href?: string;
   roomId?: string;
   /** User ID for presence indicator (1:1 PMs) */
@@ -141,7 +143,7 @@ const ConvItem: Component<ConvItemProps> = (props) => {
             <Icon class="fa-solid fa-bell-slash shrink-0 text-[10px] text-muted-foreground/70" aria-hidden="true" />
           </Show>
         </span>
-        <StatusLine activity={props.activity} customStatus={props.subtitle} class="block truncate text-xs text-muted-foreground" />
+        <StatusLine activity={props.activity} listening={props.listening} customStatus={props.subtitle} class="block truncate text-xs text-muted-foreground" />
       </div>
       <Show when={(props.unreadCount ?? 0) > 0 && !props.muted}>
         <span class="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
@@ -311,6 +313,7 @@ export const RoomsBar: Component = () => {
                           : undefined
                     }
                     activity={!isGroup() ? activityOf(otherParticipant()?.id) : undefined}
+                    listening={!isGroup() ? listeningOf(otherParticipant()?.id) : undefined}
                     href={`/rooms/${room.id}`}
                     roomId={room.id}
                     presenceUserId={isGroup() ? undefined : otherParticipant()?.id}

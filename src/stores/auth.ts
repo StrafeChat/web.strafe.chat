@@ -20,7 +20,7 @@ import { spaceRailOrder } from './spaceRailOrder';
 import { spaceFolders } from './spaceFolders';
 import { resetSpaceLayoutSync } from './spaceLayoutSync';
 import { pruneActivitiesAfterReady, setUserPresence, type UserPresence } from './presence';
-import { normalizeActivities } from '../lib/activity';
+import { normalizeActivities, normalizeListening } from '../lib/activity';
 import { loadRooms, clearRooms, hydrateRoomsFromReady } from './rooms';
 import { loadRelationships, clearRelationships, hydrateRelationshipsFromReady } from './relationships';
 import { loadSpaces, clearSpaces, hydrateSpacesFromReady, hydrateSpaceRoomsFromReady } from './spaces';
@@ -187,7 +187,7 @@ export function hydrateFromReady(payload: {
     created_at?: string;
     bridge_consent?: 'allow' | 'deny' | null;
     block_bot_pms?: boolean;
-    presence?: { status: string; custom_status?: string; activities?: unknown };
+    presence?: { status: string; custom_status?: string; activities?: unknown; listening?: unknown };
   };
   session_id?: string;
   rooms?: unknown[];
@@ -240,6 +240,7 @@ function applyReady(payload: Parameters<typeof hydrateFromReady>[0]) {
             status: p.status as UserPresence['status'],
             custom_status: p.custom_status,
             activities: normalizeActivities(p.activities),
+            listening: normalizeListening(p.listening),
           },
           { activities: true },
         );
@@ -321,7 +322,7 @@ export async function bootstrapFromRest() {
     // instead of waiting on getMe() first, to shave a full round trip off this fallback.
     const [me] = await Promise.all([getMe(), loadRooms(), loadRelationships(), loadSpaces()]);
     if (me.presence && typeof me.presence === 'object' && 'status' in me.presence) {
-      const p = me.presence as { status: string; custom_status?: string; activities?: unknown };
+      const p = me.presence as { status: string; custom_status?: string; activities?: unknown; listening?: unknown };
       if (SELF_STATUSES.includes(p.status)) {
         setUserPresence(
           me.id,
@@ -329,6 +330,7 @@ export async function bootstrapFromRest() {
             status: p.status as UserPresence['status'],
             custom_status: p.custom_status,
             activities: normalizeActivities(p.activities),
+            listening: normalizeListening(p.listening),
           },
           { activities: true },
         );

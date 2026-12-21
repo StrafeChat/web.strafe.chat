@@ -12,7 +12,7 @@ import { MemberRolesEditor } from './MemberRolesEditor';
 import { MessageBody } from './messageList/MessageBody';
 import { PresenceBadge } from './PresenceDot';
 import { ProfileActivity } from './ActivityStatus';
-import { activityOf } from '../stores/presence';
+import { activityOf, listeningOf } from '../stores/presence';
 import { createPM } from '../api/rooms';
 import { getPublicApplication } from '../api/developers';
 import { openBotInstall } from '../stores/botInstall';
@@ -117,6 +117,7 @@ export const UserProfilePopover: Component = () => {
     if (!el) return;
     // The activity card and bot install button come and go live while the card is open.
     void !!activityOf(subject()?.userId);
+    void !!listeningOf(subject()?.userId);
     void !!(readyBotApp()?.has_bot && readyBotApp()?.bot_public);
     refreshPopoverHeight();
   });
@@ -249,6 +250,7 @@ export const UserProfilePopover: Component = () => {
   /** Whether anything renders under the identity block, so the divider never trails empty. */
   const hasDetailSections = () =>
     !!activityOf(subject()?.userId) ||
+    !!listeningOf(subject()?.userId) ||
     showEditSpaceProfile() ||
     !!(subject()?.bot && readyBotApp()?.has_bot && readyBotApp()?.bot_public) ||
     !!subject()?.aboutMe?.trim() ||

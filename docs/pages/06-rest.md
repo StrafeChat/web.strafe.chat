@@ -16,14 +16,14 @@ All paths are relative to this instance's API base: <code data-instance="api">ht
 What this instance is and what it has switched on. Clients read it before anyone signs in.
 
 ```json
-{ "strafe": { "version": "…" }, "federation": { "enabled": true, "domain": "your-instance.example" }, "features": { "captcha": { "enabled": true, "provider": "altcha" }, "email": { "enabled": true, "verification_required": false }, "invite_only": { "enabled": false }, "voice": { "enabled": true }, "gifs": { "enabled": true, "providers": ["giphy"] }, "activities": { "enabled": true }, "game_details": { "enabled": true }, "recent_activity": { "enabled": true } }, "services": { "cdn": { "enabled": true, "url": "…" }, "voice": { "enabled": true, "url": "…" } } }
+{ "strafe": { "version": "…" }, "federation": { "enabled": true, "domain": "your-instance.example" }, "features": { "captcha": { "enabled": true, "provider": "altcha" }, "email": { "enabled": true, "verification_required": false }, "invite_only": { "enabled": false }, "voice": { "enabled": true }, "gifs": { "enabled": true, "providers": ["giphy"] }, "activities": { "enabled": true }, "game_details": { "enabled": true }, "recent_activity": { "enabled": true }, "listening": { "enabled": true } }, "services": { "cdn": { "enabled": true, "url": "…" }, "voice": { "enabled": true, "url": "…" } } }
 ```
 
 `features.gifs.providers` lists the GIF providers (`giphy`, `heypster`) this instance has an API key for, and `enabled` is true when there is at least one; see [GIFs](#gifs). The keys themselves never leave the server.
 
 `features.sso` is `{"mode": "off" | "optional" | "required", "button_label"}`: whether the instance signs people in through its own identity provider; see [Single sign-on](#single-sign-on-session-only).
 
-`features.activities.enabled` is true when the instance takes activities ("Playing …") over the gateway's `op 9` and shows them on presences; see [Gateway › Activity](/docs/gateway/#activity). Clients send none to an instance without it.
+`features.activities.enabled` is true when the instance takes activities ("Playing …") over the gateway's `op 9` and shows them on presences; see [Gateway › Activity](/docs/gateway/#activity). Clients send none to an instance without it. `features.listening.enabled` is true when `op 9` also takes a song (`"type": "listening"`) and presences carry it as `listening`; an instance without it refuses a report that has one.
 
 `features.game_details.enabled` is true when the instance looks up games on IGDB (its operator set Twitch credentials); see [Games](#games). `features.recent_activity.enabled` is true when accounts may keep recent activity on their profile; see [Recent activity](#recent-activity-session-only).
 
@@ -61,6 +61,7 @@ An account can be deleted for good by the person it belongs to ([below](#deletin
 | --- | --- |
 | `status` | `online`, `idle`, `dnd` or `offline`. Your own presence can also be `invisible`; everyone else sees an invisible account as `offline` |
 | `custom_status` | The account's custom status, absent when there is none |
+| `listening` | What the account is listening to right now, absent when nothing: `type` `"listening"`, the track's `name`, and when known `artist`, `album`, `player`, `started_at` and `ends_at` (unix ms, for a progress bar) and `art` (the cover through this instance's image proxy). Same source, lifetime and audience as `activities`; never kept in recent activity, and its `art` is never relayed to other instances. Show every text field as plain text |
 | `activities` | What the account is doing right now, absent when nothing: at most one entry, `type` `"playing"`, the game's `name` (1-128 characters; show it as plain text) and `started_at` (unix ms). Set over the gateway with [`op 9`](/docs/gateway/#activity) and kept only in the instance's short-lived cache while the reporting connection is open - never in its database. It appears on your own presence, on space [member objects](#the-member-object) and on friends' entries - never while the account appears offline or invisible to you, and not on every user object: a message author or a PM's recipients carry none, so keep the last value you saw rather than clearing it from those. Sessions and bot tokens see it; an OAuth2 access token never does (`GET /users/@me` gives it the status without `activities`) |
 
 ### `PATCH` /users/@me
