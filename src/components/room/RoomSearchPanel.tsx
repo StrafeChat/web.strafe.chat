@@ -5,7 +5,7 @@ import type { DecryptedMessage } from '../../stores/messages';
 import type { RoomParticipant } from '../../api/rooms';
 import type { SpaceRole } from '../../api/spaces';
 import { appActivityRail, appSectionLabel, zLayer } from '../../theme/appChrome';
-import { isMdViewport } from '../../stores/mobileShellLayout';
+import { hasSideArea } from '../../stores/mobileShellLayout';
 import { IconButton } from '../ui/IconButton';
 import { getMessageBodyText, getMessageSenderDisplay, getSenderDisplay } from '../messageList';
 import { MessageAvatar } from '../messageList/MessageAvatar';
@@ -132,7 +132,7 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
 
   function pick(messageId: string, roomId: string) {
     props.onSelectMessage(messageId, roomId);
-    if (!isMdViewport()) props.onClose();
+    if (!hasSideArea()) props.onClose();
   }
 
   const countLabel = () =>
@@ -143,9 +143,10 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
   return (
     // A phone has no room beside the messages, so results cover them, under the room header
     // (absolute, not fixed: the phone pager's transform would make `fixed` span both of its
-    // panels). Picking one closes them to show the message in place.
+    // panels). Picking one closes them to show the message in place. A tablet held upright has
+    // no column to spare either, so there they slide over the chat's edge.
     <aside
-      class={`absolute inset-0 ${zLayer.drawer} flex flex-col overflow-hidden max-md:!bg-background max-md:border-l-0 md:static md:z-auto md:w-[22rem] md:shrink-0 lg:w-[26rem] ${appActivityRail}`}
+      class={`absolute inset-0 ${zLayer.drawer} flex flex-col overflow-hidden max-md:!bg-background max-md:border-l-0 md:start-auto md:w-[22rem] md:shadow-2xl md:shadow-black/40 lg:static lg:z-auto lg:shrink-0 lg:shadow-none xl:w-[26rem] ${appActivityRail}`}
       aria-label={t('room.searchMessages')}
     >
       <div class="flex shrink-0 items-center justify-between gap-2 border-b border-border/70 px-4 py-3">

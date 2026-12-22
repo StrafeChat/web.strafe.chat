@@ -33,8 +33,8 @@ import {
   UnreadBanner,
   createReachedBottom,
 } from '../components/room';
-import { settings, setMessageCompact, setMembersPanelOpen } from '../stores/settings';
-import type { SettingsData } from '../stores/settings';
+import { settings, setMessageCompact } from '../stores/settings';
+import { membersShown, toggleMembersShown } from '../stores/membersPanel';
 import { stargate } from '../stores/stargate';
 import { createDismissOnOutside } from '../lib/dismissOnOutside';
 import { messageIdGt, readState, ackRoomOptimistic, getUnreadBannerInfo } from '../stores/readState';
@@ -52,6 +52,7 @@ import { allCustomEmojis } from '../stores/customEmojis';
 import { isRoomMuted, muteRoom, setRoomNotifyMode, unmuteRoom } from '../lib/roomNotify';
 import {
   isMdViewport,
+  hasSideArea,
   mobileMembersOpen,
   setMobileMembersAvailable,
   setMobileMembersOpen,
@@ -504,12 +505,8 @@ const RoomPage: Component = () => {
         onSearchQueryChange={setSearchDraft}
         onSearchSubmit={handleSearchSubmit}
         searchPeople={room()?.participants}
-        membersPanelOpen={isMdViewport() ? !!(settings as SettingsData).membersPanelOpen : mobileMembersOpen()}
-        onToggleMembers={() =>
-          isMdViewport()
-            ? setMembersPanelOpen(!(settings as SettingsData).membersPanelOpen)
-            : setMobileMembersOpen(!mobileMembersOpen())
-        }
+        membersPanelOpen={membersShown()}
+        onToggleMembers={toggleMembersShown}
         onAddPeople={() => setShowAddPeople(true)}
         isCreator={room()?.type === 2 && !!room()?.creator_id && room()?.creator_id !== '0' && room()?.creator_id === auth.user?.id}
         onOpenSettings={() => setRenameModalOpen(true)}
@@ -637,10 +634,10 @@ const RoomPage: Component = () => {
           </Show>
         </div>
         {/* Tapping the chat closes the swiped-in member drawer. */}
-        <Show when={!isMdViewport() && mobileMembersOpen()}>
+        <Show when={!hasSideArea() && mobileMembersOpen() && !(isMdViewport() && searchOpen())}>
           <button
             type="button"
-            class="absolute inset-0 z-20 bg-black/40 md:hidden"
+            class="absolute inset-0 z-20 bg-black/40 lg:hidden"
             aria-label={t('room.hideMembers')}
             onClick={() => setMobileMembersOpen(false)}
           />
@@ -648,11 +645,11 @@ const RoomPage: Component = () => {
         <Show
           when={
             room() &&
-            (isMdViewport()
+            (hasSideArea()
               ? isGroupRoom()
-                ? (settings as SettingsData).membersPanelOpen || searchOpen()
+                ? settings.membersPanelOpen || searchOpen()
                 : searchOpen()
-              : isGroupRoom())
+              : isGroupRoom() || (isMdViewport() && searchOpen()))
           }
         >
           <Show

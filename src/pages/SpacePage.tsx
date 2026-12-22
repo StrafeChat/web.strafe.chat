@@ -80,8 +80,8 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { createPM } from '../api/rooms';
 import { dismissNewHeader, clearNewHeaderDismissed, newHeaderDismissed } from '../stores/newHeaderDismissed';
 import { ensureRoomPins, pinnedMessages } from '../stores/pinnedMessages';
-import { settings, setMembersPanelOpen } from '../stores/settings';
-import type { SettingsData } from '../stores/settings';
+import { settings } from '../stores/settings';
+import { membersShown, toggleMembersShown } from '../stores/membersPanel';
 import { createComposerAutoFocus } from '../lib/composerFocus';
 import { scrollToMessage } from '../lib/utils/messages';
 import { appHeaderIndicator, appPageHeader, appPageTitle, zLayer } from '../theme/appChrome';
@@ -93,6 +93,7 @@ import { slowmodeRemaining, startSlowmode } from '../stores/slowmode';
 import { formatWait, gateApplies, verificationGate } from '../lib/spaceVerification';
 import {
   isMdViewport,
+  hasSideArea,
   mobileMembersOpen,
   setMobileMembersAvailable,
   setMobileMembersOpen,
@@ -1398,15 +1399,8 @@ const SpacePage: Component = () => {
           searchPeople={visibleMembers()}
           searchChannels={searchChannels()}
           showMembersToggle
-          // On a phone the members list is a swipe-in drawer keyed off mobileMembersOpen,
-          // not the desktop membersPanelOpen setting - so the header button has to drive the
-          // one that matches the viewport, or on mobile it toggled a setting nothing showed.
-          membersPanelOpen={isMdViewport() ? !!(settings as SettingsData).membersPanelOpen : mobileMembersOpen()}
-          onToggleMembers={() =>
-            isMdViewport()
-              ? setMembersPanelOpen(!(settings as SettingsData).membersPanelOpen)
-              : setMobileMembersOpen(!mobileMembersOpen())
-          }
+          membersPanelOpen={membersShown()}
+          onToggleMembers={toggleMembersShown}
           onAddPeople={() => {}}
           notifyMode={currentRoom()?.notify_mode ?? 0}
           muted={isRoomMuted(currentRoom())}
@@ -1538,18 +1532,18 @@ const SpacePage: Component = () => {
             {chatColumn()}
             {/* Tapping the chat closes the swiped-in member drawer, the way any drawer
                 dismisses on an outside tap. */}
-            <Show when={!isMdViewport() && mobileMembersOpen()}>
+            <Show when={!hasSideArea() && mobileMembersOpen() && !(isMdViewport() && searchOpen())}>
               <button
                 type="button"
-                class="absolute inset-0 z-20 bg-black/40 md:hidden"
+                class="absolute inset-0 z-20 bg-black/40 lg:hidden"
                 aria-label={t('room.hideMembers')}
                 onClick={() => setMobileMembersOpen(false)}
               />
             </Show>
             <Show
               when={
-                isMdViewport()
-                  ? (settings as SettingsData).membersPanelOpen || searchOpen()
+                hasSideArea()
+                  ? settings.membersPanelOpen || searchOpen()
                   : isTextChannel()
               }
             >

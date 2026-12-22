@@ -255,6 +255,9 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     !props.sending &&
     !recording() &&
     slowmodeLeft() === 0;
+  /** The wide layout's send button, for a touch keyboard: once there is something to send, or
+   * always where there is no voice message to offer instead. */
+  const tabletSend = () => !mobile() && isTouchKeyboard() && !recording() && (canSend() || !!props.sending || !props.onAddFiles);
 
   // Voice messages. The recorder lives here rather than in the page because it is pure UI
   // state that dies with the composer; the finished clip is handed to the normal
@@ -550,7 +553,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
       props.replyTo.onCancel();
       return;
     }
-    // On a phone's keyboard Return starts a new line and the send button sends.
+    // On a touch keyboard Return starts a new line and the send button sends.
     if (returnSends(e)) {
       e.preventDefault();
       if (canSend()) {
@@ -968,7 +971,22 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                     data-expr-toggle=""
                     onClick={() => togglePicker('gif')}
                   />
-                  <Show when={props.onAddFiles && !recording() && !mobile()}>
+                  {/* A tablet has this layout but a keyboard whose Return starts a new line, so
+                      it gets a send button: in the microphone's place, as on a phone. */}
+                  <Show when={tabletSend()}>
+                    <button
+                      type="submit"
+                      disabled={!canSend()}
+                      // Keeps the on-screen keyboard open, as the phone's button below does.
+                      onPointerDown={(e) => e.preventDefault()}
+                      class="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors active:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                      title={props.editMode ? t('common.save') : t('common.send')}
+                      aria-label={props.editMode ? t('common.save') : t('common.send')}
+                    >
+                      <Icon class={`fa-solid ${props.editMode ? 'fa-check' : 'fa-paper-plane'} text-sm`} aria-hidden="true" />
+                    </button>
+                  </Show>
+                  <Show when={props.onAddFiles && !recording() && !mobile() && !tabletSend()}>
                     <IconButton
                       size="lg"
                       tone="subtle"

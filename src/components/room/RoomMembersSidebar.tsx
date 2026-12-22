@@ -23,6 +23,7 @@ import { openNicknameDialog } from '../../stores/nicknameDialog';
 import { openUserSettings } from '../../stores/userSettingsModal';
 import { IconButton } from '../ui/IconButton';
 import { t } from '../../i18n';
+import { hasSideArea } from '../../stores/mobileShellLayout';
 import { BotTag } from '../BotTag';
 
 export interface RoomMembersSidebarProps {
@@ -296,10 +297,12 @@ export const RoomMembersSidebar: Component<RoomMembersSidebarProps> = (props) =>
 
   return (
     <aside
-      class={`absolute inset-y-0 end-0 z-30 flex w-[78vw] max-w-xs flex-col overflow-hidden shadow-2xl shadow-black/40 transition-transform duration-[280ms] ease-out md:static md:z-auto md:w-60 md:max-w-none md:shrink-0 md:translate-x-0 md:shadow-none ${
-        props.mobileOpen ? 'translate-x-0' : 'translate-x-full'
+      class={`absolute inset-y-0 end-0 z-30 flex w-[78vw] max-w-xs flex-col overflow-hidden shadow-2xl shadow-black/40 transition-transform duration-[280ms] ease-out md:w-64 lg:static lg:z-auto lg:w-60 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:shadow-none rtl:lg:translate-x-0 ${
+        props.mobileOpen ? 'translate-x-0' : 'translate-x-full rtl:-translate-x-full'
       } ${appActivityRail}`}
       aria-label={listAriaLabel()}
+      // Off screen, the closed drawer must not take focus from the keyboard.
+      inert={!hasSideArea() && !props.mobileOpen}
     >
       <Show when={showHeader()}>
         <div class="shrink-0 px-4 pt-4">

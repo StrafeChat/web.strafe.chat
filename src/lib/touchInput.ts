@@ -3,9 +3,18 @@
  * Chrome): what Return does in a message field, and iOS Safari's zoom-on-focus.
  */
 
-/** A phone or tablet's on-screen keyboard: no hovering pointer, only a finger. */
+import { createSignal } from 'solid-js';
+
+const touchQuery = typeof window !== 'undefined' ? window.matchMedia?.('(hover: none) and (pointer: coarse)') : undefined;
+const [touchKeyboard, setTouchKeyboard] = createSignal(!!touchQuery?.matches);
+// A trackpad attached to a tablet (or taken off it) changes the answer.
+touchQuery?.addEventListener?.('change', (e) => setTouchKeyboard(e.matches));
+
+/** A phone or tablet's on-screen keyboard: no hovering pointer, only a finger. Whatever the
+ * width: a tablet has the wide layout, so a composer must offer its send button by this and
+ * not by the phone breakpoint - Return does not send here (returnSends). */
 export function isTouchKeyboard(): boolean {
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;
+  return touchKeyboard();
 }
 
 /**

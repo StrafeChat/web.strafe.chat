@@ -274,7 +274,7 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
   }
 
   return (
-    <div class={props.fill ? 'relative min-w-0 flex-1' : 'relative hidden md:block'} ref={(el) => (wrapperEl = el)}>
+    <div class={props.fill ? 'relative min-w-0 flex-1' : 'relative hidden md:block md:max-lg:w-32 md:max-lg:shrink-0'} ref={(el) => (wrapperEl = el)}>
       <Icon
         class="fa-solid fa-magnifying-glass pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground"
         aria-hidden="true"
@@ -294,7 +294,7 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
         value={props.value}
         placeholder={props.placeholder ?? t('room.search.placeholder')}
         aria-label={t('room.searchMessages')}
-        class={`${inputBaseClass} ${props.fill ? 'h-10 w-full text-[15px]' : 'h-8 w-40 text-xs transition-[width] focus:w-64'} pl-7 pr-7`}
+        class={`${inputBaseClass} ${props.fill ? 'h-10 w-full text-[15px]' : 'h-8 w-40 text-xs transition-[width] focus:w-64 max-lg:focus:w-full'} pl-7 pr-7`}
         onInput={(e) => {
           props.onValueChange(e.currentTarget.value);
           setCaret(e.currentTarget.selectionStart ?? e.currentTarget.value.length);

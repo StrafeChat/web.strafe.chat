@@ -17,6 +17,16 @@ export const [isMdViewport, setIsMdViewport] = createSignal(
   typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : false
 );
 
+/**
+ * Wide enough for a column beside the chat (Tailwind's `lg`). A tablet held upright gets the
+ * wide layout but not this: with the space rail and room list already there, a member list
+ * beside the chat would leave it a couple of hundred pixels, so it slides over it instead.
+ */
+export const SIDE_AREA_QUERY = '(min-width: 1024px)';
+export const [hasSideArea, setHasSideArea] = createSignal(
+  typeof window !== 'undefined' ? window.matchMedia(SIDE_AREA_QUERY).matches : true
+);
+
 export const [mobilePanel, setMobilePanel] = createSignal<MobilePanel>('nav');
 export const [mobileTab, setMobileTab] = createSignal<MobileTab>('home');
 
@@ -26,7 +36,8 @@ export const [swipeOffset, setSwipeOffset] = createSignal(0);
  * turned off and the panels follow the finger 1:1. */
 export const [swiping, setSwiping] = createSignal(false);
 
-/** Right-hand member drawer, opened by swiping left inside a room. */
+/** Right-hand member drawer, used wherever there is no side area. On a phone, swiping left
+ * inside a room opens it too. */
 export const [mobileMembersOpen, setMobileMembersOpen] = createSignal(false);
 /** Set by the page currently on screen: whether this room has a member list to swipe to. */
 export const [mobileMembersAvailable, setMobileMembersAvailable] = createSignal(false);

@@ -1,5 +1,5 @@
 import type { Component } from 'solid-js';
-import { createEffect, createMemo, createSignal, Show, onCleanup, onMount } from 'solid-js';
+import { createEffect, createMemo, createSignal, on, Show, onCleanup, onMount } from 'solid-js';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { SpaceBar } from './SpaceBar';
 import { RoomsBar } from './RoomsBar';
@@ -21,7 +21,8 @@ import { MediaViewer } from '../media/MediaViewer';
 import { IncomingCallModal, ScreenShareDialog, VoiceDock, VoiceStatsPopover, VoiceUserMenu } from '../voice';
 import { leaveVoiceRoom, toggleDeafen, toggleMute } from '../../stores/voice';
 import { lastVisited } from '../../stores/lastVisited';
-import { settings, setMembersPanelOpen, setMessageCompact } from '../../stores/settings';
+import { settings, setMessageCompact } from '../../stores/settings';
+import { toggleMembersShown } from '../../stores/membersPanel';
 import { openUserSettings } from '../../stores/userSettingsModal';
 import { initKeybinds } from '../../stores/keybinds';
 import { rooms, sortRoomsByLastMessage, isNotesRoom } from '../../stores/rooms';
@@ -33,6 +34,8 @@ import { installRoomLinkInterceptor } from '../../lib/openRoomLink';
 import { attachSwipeNavigation } from '../../lib/mobileSwipe';
 import {
   isMdViewport,
+  setHasSideArea,
+  SIDE_AREA_QUERY,
   mobileMembersAvailable,
   mobileMembersOpen,
   mobilePanel,
@@ -101,9 +104,9 @@ export const AppShell: Component<AppShellProps> = (props) => {
     onCleanup(
       initKeybinds({
         openSettings: () => openUserSettings(),
-        toggleMembers: () => setMembersPanelOpen(!settings.membersPanelOpen),
+        toggleMembers: toggleMembersShown,
         toggleCompact: () => setMessageCompact(!settings.messageCompact),
-        focusSearch: () => document.getElementById('room-search-input')?.focus(),
+        focusSearch: () => document.getElementById('room-message-search')?.focus(),
         markSpaceRead: () => {
           const sid = location.pathname.match(/^\/spaces\/(\d+)/)?.[1];
           if (sid) void ackAllSpaceRooms(sid).catch(() => undefined);
@@ -126,11 +129,20 @@ export const AppShell: Component<AppShellProps> = (props) => {
     const apply = () => setIsMdViewport(mq.matches);
     apply();
     mq.addEventListener('change', apply);
+    const side = window.matchMedia(SIDE_AREA_QUERY);
+    const applySide = () => {
+      setHasSideArea(side.matches);
+      // The drawer is momentary: turning the tablet must not bring an old one back.
+      if (side.matches) setMobileMembersOpen(false);
+    };
+    applySide();
+    side.addEventListener('change', applySide);
     const onResize = () => setViewportWidth(window.innerWidth);
     onResize();
     window.addEventListener('resize', onResize);
     onCleanup(() => {
       mq.removeEventListener('change', apply);
+      side.removeEventListener('change', applySide);
       window.removeEventListener('resize', onResize);
     });
   });
@@ -166,6 +178,15 @@ export const AppShell: Component<AppShellProps> = (props) => {
       setMobilePanel('content');
     }
   });
+
+  // The member drawer belongs to the room it was opened in, in the wide layout as well.
+  createEffect(
+    on(
+      () => location.pathname,
+      () => setMobileMembersOpen(false),
+      { defer: true }
+    )
+  );
 
   const mobile = () => !isMdViewport();
 
