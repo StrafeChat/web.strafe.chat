@@ -1644,8 +1644,8 @@ export async function editMessage(
 /**
  * Whether a message's role mentions reach the current user: a role they hold in the room's
  * space, other than @everyone, that is mentionable. The server also lets a sender who may
- * mention everyone ping an unmentionable role; that case isn't knowable here and shows on
- * the next READY. Unknown (no member list loaded for the space yet) counts as no.
+ * mention everyone ping an unmentionable role; that case, and a space whose member list is not
+ * loaded yet, count as no here: MESSAGE_MENTION_UPDATE follows with the server's own count.
  */
 function mentionsHeldRole(roomId: string, roleIds: string[], currentUserId: string): boolean {
   if (roleIds.length === 0) return false;
@@ -1700,7 +1700,7 @@ export function initStargateMessageHandler() {
         const msgId = rawMsgId != null ? String(rawMsgId) : '';
         // Notify once the message (and, in E2EE rooms, its plaintext) is in the store.
         void addMessageFromEvent({ ...data, room_id: roomId } as Parameters<typeof addMessageFromEvent>[0]).then(() => {
-          if (msgId) maybeNotifyMessage(roomId, msgId);
+          if (msgId) void maybeNotifyMessage(roomId, msgId);
         });
         applyIncomingMentionSignal(roomId, data);
         if (msgId) {

@@ -7,8 +7,8 @@ import { auth } from '../stores/auth';
 import { messages } from '../stores/messages';
 import { rooms, roomDisplayName } from '../stores/rooms';
 import { spaces } from '../stores/spaces';
-import { spaceMembers } from '../stores/spaceMembers';
-import { extractMentionedRoleIds, extractMentionedUserIds, mentionsEveryone } from '../stores/readState';
+import { ensureSpaceMembers, spaceMembers } from '../stores/spaceMembers';
+import { messageMentionsUser } from './mentionsUser';
 import { notificationPrefs, playNotificationSound, showDesktopNotification } from '../stores/notificationPrefs';
 import { notificationsSuppressedByStatus } from '../stores/presence';
 import { getMessageBodyText, getMessagePreviewSource, isSystemMessage, messagePreviewText } from '../components/messageList/utils';
@@ -138,33 +138,15 @@ function webhookSenderProfile(msg: Parameters<typeof webhookAuthorOf>[0]): { nam
   return { name, icon: absoluteUrl(userAvatarUrl(avatar, w.puppetId ?? w.webhookId)) };
 }
 
-function mentionsMe(
-  roomId: string,
-  content: string,
-  /** The server's verdict, used instead of the text for a webhook message: its @everyone and
-   * role pings notify only when the webhook was allowed them (the text stays either way). */
-  serverFlags?: { mention_everyone?: boolean; mentions?: string[]; mention_roles?: string[] },
-  /** The people the message mentions, as the server lists them: a reply mentions the author it
-   * answers without naming them in its text. */
-  mentioned?: string[]
-): boolean {
-  const me = auth.user?.id;
-  if (!me) return false;
-  if (serverFlags ? serverFlags.mention_everyone === true : mentionsEveryone(content)) return true;
-  if (mentioned?.some((uid) => String(uid) === me)) return true;
-  if ((serverFlags ? (serverFlags.mentions ?? []) : extractMentionedUserIds(content)).includes(me)) return true;
-  const roleIds = serverFlags ? (serverFlags.mention_roles ?? []) : extractMentionedRoleIds(content);
-  if (roleIds.length === 0) return false;
-  for (const [spaceId, list] of Object.entries(spaces.spaceRoomsBySpaceId)) {
-    if (!list.some((r) => r.id === roomId)) continue;
-    const mine = spaceMembers.bySpaceId[spaceId]?.find((m) => m.id === me)?.roles ?? [];
-    return roleIds.some((rid) => mine.includes(rid));
-  }
-  return false;
+/** The roles the reader holds in a space. The member list says, and it is loaded only once the
+ * space has been opened - so a role mention elsewhere fetches it. */
+async function myRoleIds(spaceId: string, me: string): Promise<string[]> {
+  if (!spaceMembers.bySpaceId[spaceId]?.some((m) => m.id === me)) await ensureSpaceMembers(spaceId).catch(() => undefined);
+  return spaceMembers.bySpaceId[spaceId]?.find((m) => m.id === me)?.roles ?? [];
 }
 
 /** Notify for a message that just arrived, if the user's preferences say so. */
-export function maybeNotifyMessage(roomId: string, messageId: string): void {
+export async function maybeNotifyMessage(roomId: string, messageId: string): Promise<void> {
   const prefs = notificationPrefs;
   if (!prefs.desktop && !prefs.sounds) return;
   // Do Not Disturb silences all message notifications (sound + desktop); the unread/mention
@@ -200,7 +182,10 @@ export function maybeNotifyMessage(roomId: string, messageId: string): void {
     mode = prefs.pmMode;
   }
   if (mode === 'none') return;
-  if (mode === 'mentions' && !mentionsMe(roomId, body, msg.webhook_id ? msg : undefined, msg.mentions)) return;
+  if (mode === 'mentions' && !messageMentionsUser(msg, me, undefined)) {
+    if (!spaceId || !msg.mention_roles?.length) return;
+    if (!messageMentionsUser(msg, me, await myRoleIds(spaceId, me))) return;
+  }
 
   if (prefs.sounds) playNotificationSound(prefs.volume);
   if (prefs.desktop) {

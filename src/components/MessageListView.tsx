@@ -75,6 +75,8 @@ import { Emoji } from './emoji/Emoji';
 import { resolveCustomEmoji } from '../stores/customEmojis';
 import { pushRecentEmoji, quickReactionKeys } from '../lib/emoji/recent';
 import { shiftHeld } from '../lib/shiftHeld';
+import { messageMentionsUser } from '../lib/mentionsUser';
+import { spaceMembers } from '../stores/spaceMembers';
 import { pinMessage, unpinMessage } from '../stores/pinnedMessages';
 import { openUserProfilePopover } from '../stores/userProfilePopover';
 import { popoverSubjectFromSender } from '../lib/userProfilePopoverHelpers';
@@ -388,16 +390,19 @@ export const MessageList: Component<MessageListProps> = (props) => {
     for (const p of resolvedParticipants() ?? []) map.set(p.id, p);
     return map;
   });
+  const myRoleIds = createMemo(() => {
+    const uid = currentUserId();
+    return props.spaceId && uid ? spaceMembers.bySpaceId[props.spaceId]?.find((m) => m.id === uid)?.roles : undefined;
+  });
   // Whether a message pings the current user - reads the server-authoritative signal
   // (mention_everyone / the resolved `mentions` list, which includes the author's own id when
-  // they @mention themselves). Your own messages highlight too when they actually mention you
-  // (`@you` or `@everyone`), matching what you'd see from anyone else - the mention *count*
+  // they @mention themselves / `mention_roles` against the roles you hold here). Your own
+  // messages highlight too when they actually mention you (`@you`, `@everyone` or a role of
+  // yours), matching what you'd see from anyone else - the mention *count*
   // still excludes your own messages, that's a separate server-side concern.
   const mentionsCurrentUser = (msg: DecryptedMessage): boolean => {
     const uid = currentUserId();
-    if (!uid) return false;
-    if (msg.mention_everyone === true) return true;
-    return msg.mentions?.some((m) => String(m) === uid) ?? false;
+    return !!uid && messageMentionsUser(msg, uid, myRoleIds());
   };
   const compact = () => (props.compact !== undefined ? props.compact : settings.messageCompact);
   // Link previews always render in non-encrypted rooms; in E2EE rooms only when the user opts
