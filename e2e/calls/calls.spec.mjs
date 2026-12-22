@@ -437,7 +437,16 @@ test('keys rotate on membership change; a departed client cannot decrypt', async
   // frames each of A and B, while every frame on the wire had switched to the new key 3 s
   // earlier and never switched back). Play it out, and keep what came out as evidence; the
   // measurement below is the one that must decode nothing.
-  evidence.steps['after C left: jitter buffer drained'] = await measure(state.probeC, 3000);
+  // Concealment starts only once the buffer is empty, so its fade-out can fall in the next
+  // measurement (run 51136327202: nothing emitted, every sample concealed, one reading of A's
+  // tone at -72 dB). So drain until a measurement had nothing to emit; the one below still has
+  // to be silent throughout, and it fails if keys C held ever open a frame again.
+  for (let i = 0; i < 5; i++) {
+    const drained = await measure(state.probeC, 3000);
+    evidence.steps['after C left: jitter buffer drained'] = drained;
+    const audio = drained.filter((r) => r.kind === 'audio' && r.stats);
+    if (audio.length > 0 && audio.every((r) => r.stats.jitterBufferEmittedCount === 0)) break;
+  }
 
   const [atProbeC, atA, atB, frames] = await Promise.all([
     measure(state.probeC, 8000),

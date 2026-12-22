@@ -7,7 +7,7 @@ import {
   patchWebhook,
   resetWebhookToken,
   webhookAvatarDataUri,
-  WEBHOOK_TYPE_INCOMING,
+  WEBHOOK_TYPE_BRIDGE,
   type Webhook,
   type WebhookWithToken,
 } from '../../api/webhooks';
@@ -77,7 +77,8 @@ export const RoomWebhooksPage: Component<Props> = (props) => {
     )
   );
 
-  const list = createMemo(() => (webhooks.byRoom[props.roomId] ?? []).filter((w) => w.type === WEBHOOK_TYPE_INCOMING || !w.type));
+  // Follows of announcement rooms included: this is where one is undone. Bridges have their own page.
+  const list = createMemo(() => (webhooks.byRoom[props.roomId] ?? []).filter((w) => w.type !== WEBHOOK_TYPE_BRIDGE));
   const loaded = () => webhooks.byRoom[props.roomId] !== undefined;
   const canCreate = () => props.canManage && !props.encrypted && !busy();
 
