@@ -42,7 +42,8 @@ import { MenuSelect } from '../ui/MenuSelect';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { Textarea } from '../ui/Textarea';
-import { ThemeEditorDialog } from './ThemeEditorDialog';
+import { openThemeEditor } from '../../stores/themeEditor';
+import { closeUserSettings } from '../../stores/userSettingsModal';
 import { ThemePreview } from '../themes/ThemePreview';
 import { downloadThemeCss, parseThemeCss, THEME_CSS_MAX, themeCssProblemText } from '../../theme/themeCss';
 import { newCustomThemeId, saveCustomTheme } from '../../stores/appearance';
@@ -81,8 +82,6 @@ function themeKind(th: ThemeDefinition): string {
 }
 
 export const AppearanceSettingsPage: Component = () => {
-  const [editorOpen, setEditorOpen] = createSignal(false);
-  const [editorBase, setEditorBase] = createSignal<ThemeDefinition | null>(null);
   const [cssDraft, setCssDraft] = createSignal(appearance.customCss);
 
   const themes = createMemo(() => allThemes());
@@ -107,9 +106,10 @@ export const AppearanceSettingsPage: Component = () => {
     saveCustomTheme({ ...res.theme, id: newCustomThemeId() });
   }
 
+  /** The editor sits beside the app, so Settings gets out of its way (and comes back after). */
   function openEditor(base: ThemeDefinition | null) {
-    setEditorBase(base);
-    setEditorOpen(true);
+    closeUserSettings();
+    openThemeEditor(base);
   }
 
   function applyCss() {
@@ -568,8 +568,6 @@ export const AppearanceSettingsPage: Component = () => {
           </div>
         </div>
       </section>
-
-      <ThemeEditorDialog open={editorOpen()} base={editorBase()} onClose={() => setEditorOpen(false)} />
     </div>
   );
 };

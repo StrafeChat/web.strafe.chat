@@ -501,7 +501,7 @@ const MemberRow: Component<{
   return (
     <div
       data-avatar-hover
-      class={`group/member flex items-center gap-1 rounded-lg px-2 py-[var(--density-member-py)] transition-colors hover:bg-accent/50`}
+      class={`app-member-row group/member flex items-center gap-1 rounded-lg px-2 py-[var(--density-member-py)] transition-colors hover:bg-accent/50`}
       onContextMenu={(e) => {
         const extraItems = buildSpaceModerationItems(moderationContext());
         const items = buildUserMenuItems({
@@ -553,7 +553,7 @@ const MemberRow: Component<{
             listening={listening()}
             customStatus={customStatus()}
             fallback={statusFallback()}
-            class="mt-0.5 block truncate text-xs leading-snug text-muted-foreground"
+            class="app-member-status mt-0.5 block truncate text-xs leading-snug text-muted-foreground"
           />
         </div>
       </button>

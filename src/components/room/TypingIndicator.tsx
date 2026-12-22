@@ -91,7 +91,7 @@ export const TypingIndicator: Component<TypingIndicatorProps> = (props) => {
       }
     >
       <Show when={props.people.length > 0}>
-        <p class="flex min-w-0 items-center gap-1.5 text-xs leading-none text-muted-foreground" aria-live="polite" aria-atomic="true">
+        <p class="app-typing flex min-w-0 items-center gap-1.5 text-xs leading-none text-muted-foreground" aria-live="polite" aria-atomic="true">
           <TypingFaces people={props.people} />
           <TypingDots />
           <span class="truncate">{message(props.people.slice(0, MAX_NAMED + 1))}</span>

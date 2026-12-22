@@ -596,7 +596,7 @@ export const SpaceRoomsBar: Component = () => {
     >
       <div class="flex-1 flex flex-col min-h-0 overflow-hidden w-full">
         <div
-          class={`relative shrink-0 gap-2 px-2.5 ${appHeaderBar} ${
+          class={`app-space-header relative shrink-0 gap-2 px-2.5 ${appHeaderBar} ${
             space()?.banner
               ? 'block min-h-20 !px-0'
               : 'flex h-12 items-center max-md:h-[calc(3.5rem+env(safe-area-inset-top))] max-md:pt-[env(safe-area-inset-top)]'

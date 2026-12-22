@@ -1,5 +1,5 @@
 import { Icon } from './Icon';
-import type { Component } from 'solid-js';
+import type { Component, JSX } from 'solid-js';
 import { createEffect, createMemo, createSignal, createUniqueId, onCleanup, Show, untrack } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { t } from '../../i18n';
@@ -14,6 +14,10 @@ export interface ColorPickerProps {
   disabled?: boolean;
   class?: string;
   compact?: boolean;
+  /** Classes for the open panel instead of the app's menu look and layer. The theme editor
+   * passes its own so the theme being edited cannot make the picker unusable. */
+  panelClass?: string;
+  panelStyle?: JSX.CSSProperties;
 }
 
 interface Hsv {
@@ -415,8 +419,10 @@ export const ColorPicker: Component<ColorPickerProps> = (props) => {
         <Portal mount={document.body}>
           <div
             ref={(el) => (panelEl = el)}
-            class={`fixed ${zLayer.popover} w-80 max-w-[calc(100vw-1rem)] max-h-[calc(100vh-1rem)] overflow-y-auto overscroll-contain ${appMenuPanel}`}
+            class={`fixed w-80 max-w-[calc(100vw-1rem)] max-h-[calc(100vh-1rem)] overflow-y-auto overscroll-contain ${props.panelClass ?? `${zLayer.popover} ${appMenuPanel}`}`}
+            data-theme-editor-ui={props.panelClass ? '' : undefined}
             style={{
+              ...props.panelStyle,
               left: `${panelPos()?.left ?? 0}px`,
               top: `${panelPos()?.top ?? 0}px`,
               visibility: panelPos() ? 'visible' : 'hidden',

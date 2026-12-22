@@ -141,7 +141,7 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
    */
   const panel = () => (
     <div
-      class={`${
+      class={`app-voice-dock ${
         props.variant === 'mobile'
           ? 'fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 rounded-2xl border border-border shadow-2xl shadow-black/45 md:hidden'
           : ''

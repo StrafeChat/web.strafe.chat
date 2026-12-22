@@ -4,6 +4,13 @@
 
 import { authGlassSurface, authGlassTint } from '../components/auth/authLayout';
 
+/*
+ * The `app-*` classes in this file and in the components are public: themes style them, the
+ * theme editor's picker finds parts by them (theme/parts.ts), and they are documented in
+ * docs/pages/09-themes.md. Renaming one breaks people's saved themes. `app-active` on the same
+ * element marks the selected / switched-on state.
+ */
+
 /** Main shell: transparent so the fixed AppBackground layer shows through */
 export const appShellCanvas = 'relative z-10 min-h-0 bg-transparent text-foreground';
 
@@ -14,7 +21,7 @@ export const appSpaceRail = 'app-space-rail';
 export const appChannelRail = 'app-room-rail border-e border-border/50 md:border-s';
 
 /** Right activity column */
-export const appActivityRail = 'bg-card border-s border-border/50';
+export const appActivityRail = 'app-side-panel bg-card border-s border-border/50';
 
 /** Sticky title row (Home, room header, sidebar h-12) */
 export const appHeaderBar = 'app-header-bar border-b border-border/50';
@@ -32,7 +39,7 @@ export const appHeaderIndicatorButton =
   `${appHeaderIndicator} max-md:size-11 max-md:p-0 transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-accent/60 aria-expanded:text-foreground`;
 
 /** The h1 inside appPageHeader. */
-export const appPageTitle = 'text-base font-semibold text-foreground';
+export const appPageTitle = 'app-page-title text-base font-semibold text-foreground';
 
 /** In-content strips (search, sub-toolbars) */
 export const appContentBand = `${authGlassTint} border-b border-border/80`;
@@ -60,16 +67,22 @@ export const zLayer = {
   menu: 'z-[310]',
   /** Recovery PIN / environment errors - above everything. */
   critical: 'z-[400]',
+  /** The theme editor's highlight boxes and its panel: over everything it can restyle, and
+   * under the desktop title bar (500). */
+  themeHighlight: 'z-[440]',
+  themeEditor: 'z-[450]',
+  /** Popovers opened from the theme editor. */
+  themeEditorPopover: 'z-[460]',
 } as const;
 
 /** Modal overlays */
-export const appModalBackdrop = 'bg-black/60 backdrop-blur-sm';
+export const appModalBackdrop = 'app-dialog-backdrop bg-black/60 backdrop-blur-sm';
 
 /** Large modals (settings) — full auth glass */
-export const appModalPanel = authGlassSurface;
+export const appModalPanel = `app-settings-window ${authGlassSurface}`;
 
 /** Standard dialogs (create space, confirm, etc.) */
-export const appDialogPanel = authGlassSurface;
+export const appDialogPanel = `app-dialog ${authGlassSurface}`;
 
 /**
  * Bottom sheet on small screens, centered dialog from md+.
@@ -82,7 +95,7 @@ const appResponsiveDialogGlass =
 
 /** Panel shell of every ResponsiveDialog: sheet on phones, centered rounded card from md+. Width comes from `appResponsiveDialogWidth`. */
 export const appResponsiveDialogPanel =
-  'relative flex w-full max-w-full min-h-0 max-h-[min(92dvh,42rem)] flex-col overflow-hidden rounded-t-3xl border-x border-t border-border border-b-0 md:max-h-[85vh] md:rounded-3xl md:border md:border-border ' +
+  'app-dialog relative flex w-full max-w-full min-h-0 max-h-[min(92dvh,42rem)] flex-col overflow-hidden rounded-t-3xl border-x border-t border-border border-b-0 md:max-h-[85vh] md:rounded-3xl md:border md:border-border ' +
   appResponsiveDialogGlass;
 
 export const appResponsiveDialogWidth = {
@@ -98,18 +111,18 @@ export const appResponsiveDialogPadding =
 
 /** Card-style popovers (user area card, profile card) */
 export const appMenuPopover =
-  'rounded-3xl border border-border bg-popover/90 backdrop-blur-xl shadow-2xl shadow-black/40';
+  'app-popover rounded-3xl border border-border bg-popover/90 backdrop-blur-xl shadow-2xl shadow-black/40';
 
 /**
  * List menus (context menu, header dropdowns, @mention autocomplete). Padded so the
  * rounded item rows nest inside the panel corners instead of clipping against them.
  */
 export const appMenuPanel =
-  'rounded-2xl border border-border bg-popover/90 p-1.5 backdrop-blur-xl shadow-2xl shadow-black/40';
+  'app-menu rounded-2xl border border-border bg-popover/90 p-1.5 backdrop-blur-xl shadow-2xl shadow-black/40';
 
 /** One row inside appMenuPanel. Compose with a tone below. */
 export const appMenuItem =
-  'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors';
+  'app-menu-item flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors';
 export const appMenuItemDefault = `${appMenuItem} text-foreground hover:bg-accent/70`;
 export const appMenuItemDanger = `${appMenuItem} text-destructive hover:bg-destructive/10`;
 export const appMenuItemDisabled = `${appMenuItem} cursor-not-allowed text-muted-foreground/50`;
@@ -122,7 +135,7 @@ export const appMenuIndicator = 'size-4 shrink-0 max-md:size-[18px]';
 export const appMenuLabel = 'px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
 
 /** Small uppercase group label: sidebar sections, member buckets, settings sections. */
-export const appSectionLabel = 'text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
+export const appSectionLabel = 'app-section-label text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
 
 /** The `@name` handle under a display name, everywhere one is shown. */
 export const appNameTagLine =
@@ -131,16 +144,16 @@ export const appNameTagLine =
 /** Interactive list rows (sidebar nav, conversations, members). Compose with a state below.
  * Vertical padding is driven by the UI-density appearance setting (--density-row-py). */
 export const appListRow =
-  'flex w-full min-w-0 items-center gap-3 rounded-lg px-2 py-[var(--density-row-py)] text-start transition-colors';
+  'app-list-row flex w-full min-w-0 items-center gap-3 rounded-lg px-2 py-[var(--density-row-py)] text-start transition-colors';
 export const appListRowIdle = 'text-foreground hover:bg-accent hover:text-accent-foreground';
-export const appListRowActive = 'bg-primary/15 text-foreground ring-1 ring-inset ring-primary/20';
+export const appListRowActive = 'app-active bg-primary/15 text-foreground ring-1 ring-inset ring-primary/20';
 
 /** Compact rows (channel list, section headers) - a little tighter than appListRow.
  * Vertical padding is driven by the UI-density appearance setting (--density-compact-py). */
 export const appCompactRow =
-  'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-[var(--density-compact-py)] text-start text-sm transition-colors';
+  'app-room-row flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-[var(--density-compact-py)] text-start text-sm transition-colors';
 export const appCompactRowIdle = 'text-muted-foreground hover:bg-accent/50 hover:text-foreground';
-export const appCompactRowActive = 'bg-primary/15 text-foreground ring-1 ring-inset ring-primary/20';
+export const appCompactRowActive = 'app-active bg-primary/15 text-foreground ring-1 ring-inset ring-primary/20';
 
 /** Dialog footer row: actions right-aligned on every dialog. */
 export const appDialogActions = 'flex justify-end gap-2 pt-2';
@@ -173,18 +186,18 @@ export const appEmptyStateTitle = 'text-sm font-medium text-foreground';
 export const appEmptyStateBody = 'text-xs text-muted-foreground';
 
 /** Bottom dock in sidebars (user area) */
-export const appUserDock = `${authGlassTint} border-t border-border`;
+export const appUserDock = `app-user-dock ${authGlassTint} border-t border-border`;
 
 /** Settings modal sidebar (borders are applied per-breakpoint by SettingsNav) */
-export const appSettingsSidebar = authGlassTint;
+export const appSettingsSidebar = `app-settings-nav ${authGlassTint}`;
 
 /** Floating compact panels (pinned messages) */
 export const appFloatPanel =
-  'rounded-3xl border border-border bg-card/70 backdrop-blur-xl shadow-lg shadow-black/30';
+  'app-float-panel rounded-3xl border border-border bg-card/70 backdrop-blur-xl shadow-lg shadow-black/30';
 
 /** Small hover toolbars (message actions) - tighter radius so icon buttons nest cleanly. */
 export const appFloatToolbar =
-  'rounded-xl border border-border bg-card/85 backdrop-blur-xl shadow-lg shadow-black/30';
+  'app-message-toolbar rounded-xl border border-border bg-card/85 backdrop-blur-xl shadow-lg shadow-black/30';
 
 /**
  * The composer floats over the end of the message list instead of sitting below it: the
@@ -206,7 +219,7 @@ export const appComposerCard =
 /** Fill for strips stacked on the composer card (attachments, reply, notices): the card's
  * tint, a shade toward muted, slightly see-through and blurred like the field. */
 export const appComposerStrip =
-  'bg-[color-mix(in_srgb,var(--color-muted)_45%,color-mix(in_srgb,var(--color-card)_80%,transparent))] backdrop-blur-md';
+  'app-composer-strip bg-[color-mix(in_srgb,var(--color-muted)_45%,color-mix(in_srgb,var(--color-card)_80%,transparent))] backdrop-blur-md';
 
 /** Theme-aware identity labels for bots, webhooks, bridges and followed announcements. */
-export const appIdentityTag = 'rounded-[4px] bg-primary/15 text-primary ring-1 ring-inset ring-primary/25';
+export const appIdentityTag = 'app-tag rounded-[4px] bg-primary/15 text-primary ring-1 ring-inset ring-primary/25';

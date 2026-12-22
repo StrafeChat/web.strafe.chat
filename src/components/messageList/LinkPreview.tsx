@@ -81,7 +81,7 @@ export const EmbedShell: ParentComponent<{
   arriving?: boolean;
 }> = (props) => (
   <div
-    class={`${props.arriving ? 'link-preview-in ' : ''}mt-1.5 overflow-hidden rounded-md border border-s-[3px] border-border/80 bg-card/80 ${props.class ?? 'w-fit max-w-md'}`}
+    class={`${props.arriving ? 'link-preview-in ' : ''}app-link-preview mt-1.5 overflow-hidden rounded-md border border-s-[3px] border-border/80 bg-card/80 ${props.class ?? 'w-fit max-w-md'}`}
     style={{ 'border-inline-start-color': props.color || 'var(--color-primary)' }}
     role={props.label ? 'article' : undefined}
     aria-label={props.label}

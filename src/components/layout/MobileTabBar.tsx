@@ -38,7 +38,7 @@ export const MobileTabBar: Component<MobileTabBarProps> = (props) => {
   return (
     <nav
       aria-label={t('mobile.tabs.aria')}
-      class={`fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t border-border ${appHeaderBar} pb-[env(safe-area-inset-bottom)] md:hidden ${
+      class={`app-tab-bar fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t border-border ${appHeaderBar} pb-[env(safe-area-inset-bottom)] md:hidden ${
         props.dragging ? '' : 'transition-[opacity,transform] duration-200 ease-out'
       }`}
       style={{
@@ -77,7 +77,7 @@ export const MobileTabBar: Component<MobileTabBarProps> = (props) => {
                   </span>
                 </Show>
                 <Show when={tab.id === 'notifications' && badge() > 0}>
-                  <span class="absolute -right-3 -top-1 min-w-4 rounded-full bg-destructive px-1 text-center text-[10px] font-bold leading-4 text-destructive-foreground">
+                  <span class="app-badge absolute -right-3 -top-1 min-w-4 rounded-full bg-destructive px-1 text-center text-[10px] font-bold leading-4 text-destructive-foreground">
                     {badge() > 99 ? '99+' : badge()}
                   </span>
                 </Show>

@@ -122,13 +122,13 @@ const SpaceIcon: Component<SpaceIconProps> = (props) => {
   // corner mention badge, which sits just outside the squircle, isn't sliced into a half
   // circle. The clip layer follows this element's animated radius via rounded-[inherit].
   const base =
-    'flex items-center justify-center size-12 rounded-[24px] text-foreground font-semibold text-sm transition-all duration-200 hover:rounded-[16px]';
+    'app-space-icon flex items-center justify-center size-12 rounded-[24px] text-foreground font-semibold text-sm transition-all duration-200 hover:rounded-[16px]';
   // Accessors, not consts: this component lives for the whole session inside <For>, so a
   // one-shot `const hasUnread = ...` froze whatever the counts were at creation. A space
   // that was unread at page load kept its dot and badge (reading "0") after everything was
   // read, and one that was clean at load never lit up at all - "indicators won't go away"
   // and "no indicator appears" were the same bug.
-  const active = () => (props.active ? 'rounded-[16px]' : '');
+  const active = () => (props.active ? 'app-active rounded-[16px]' : '');
   const dropRing = () => (props.dropActive ? 'ring-2 ring-primary/35' : '');
   const hasUnread = () => (props.unreadCount ?? 0) > 0;
   const hasMention = () => (props.mentionCount ?? 0) > 0;
@@ -148,7 +148,7 @@ const SpaceIcon: Component<SpaceIconProps> = (props) => {
         )}
       </span>
       <Show when={hasMention()}>
-        <span class="absolute -top-1 -right-1 z-10 min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold px-1 ring-2 ring-background">
+        <span class="app-badge absolute -top-1 -right-1 z-10 min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold px-1 ring-2 ring-background">
           {(props.mentionCount ?? 0) > 99 ? '99+' : props.mentionCount}
         </span>
       </Show>
@@ -173,8 +173,8 @@ const SpaceIcon: Component<SpaceIconProps> = (props) => {
   const indicatorLeft = () => (props.railIndicator ? '-left-3' : 'left-0');
   const dotClass = () =>
     hasUnread() && !props.active
-      ? `absolute ${indicatorLeft()} top-1/2 -translate-y-1/2 w-1 h-2 rounded-r-full bg-foreground pointer-events-none`
-      : `absolute ${indicatorLeft()} top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 pointer-events-none`;
+      ? `absolute ${indicatorLeft()} top-1/2 -translate-y-1/2 w-1 h-2 app-space-indicator rounded-r-full bg-foreground pointer-events-none`
+      : `absolute ${indicatorLeft()} top-1/2 -translate-y-1/2 w-1 h-5 app-space-indicator rounded-r-full bg-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 pointer-events-none`;
 
   // One tree with a tracked <Show> for the link-vs-button choice, rather than two early
   // returns: a component body runs once, so `if (props.href) return ...` would pin the
@@ -182,7 +182,7 @@ const SpaceIcon: Component<SpaceIconProps> = (props) => {
   return (
     <div class="group relative w-full flex items-center justify-center min-h-12">
       <Show when={props.active} fallback={<div class={dotClass()} />}>
-        <div class={`absolute ${indicatorLeft()} top-1/2 -translate-y-1/2 w-1 h-12 rounded-r-full bg-foreground pointer-events-none`} />
+        <div class={`absolute ${indicatorLeft()} top-1/2 -translate-y-1/2 w-1 h-12 app-space-indicator rounded-r-full bg-foreground pointer-events-none`} />
       </Show>
       <Show
         when={props.href}
@@ -233,12 +233,12 @@ const DmRailIcon: Component<DmRailIconProps> = (props) => {
   const base = 'presence-host flex items-center justify-center size-12 rounded-full transition-all duration-200';
   const dotClass = () =>
     hasUnread() && !props.active
-      ? 'absolute left-0 top-1/2 -translate-y-1/2 w-1 h-2 rounded-r-full bg-foreground pointer-events-none'
-      : 'absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 pointer-events-none';
+      ? 'absolute left-0 top-1/2 -translate-y-1/2 w-1 h-2 app-space-indicator rounded-r-full bg-foreground pointer-events-none'
+      : 'absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 app-space-indicator rounded-r-full bg-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 pointer-events-none';
   return (
     <div class="group relative w-full flex items-center justify-center min-h-12">
       <Show when={props.active} fallback={<div class={dotClass()} />}>
-        <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-12 rounded-r-full bg-foreground pointer-events-none" />
+        <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-12 app-space-indicator rounded-r-full bg-foreground pointer-events-none" />
       </Show>
       <A
         href={`/rooms/${props.room.id}`}
@@ -257,7 +257,7 @@ const DmRailIcon: Component<DmRailIconProps> = (props) => {
           <PresenceBadge userId={other()!.id} />
         </Show>
         <Show when={hasUnread()}>
-          <span class="absolute -top-1 -right-1 z-10 min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold px-1 ring-2 ring-background">
+          <span class="app-badge absolute -top-1 -right-1 z-10 min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold px-1 ring-2 ring-background">
             {props.unread > 99 ? '99+' : props.unread}
           </span>
         </Show>
@@ -748,7 +748,7 @@ export const SpaceBar: Component = () => {
         >
           <div class="relative w-12" onPointerDown={(e) => reorder.start(e, folder.id, e.currentTarget)}>
             <Show when={collapsed() && folderUnread() > 0}>
-              <div class="absolute -left-3 top-1/2 -translate-y-1/2 w-1 h-2 rounded-r-full bg-foreground pointer-events-none" />
+              <div class="absolute -left-3 top-1/2 -translate-y-1/2 w-1 h-2 app-space-indicator rounded-r-full bg-foreground pointer-events-none" />
             </Show>
             <Tooltip label={folder.name}>
               <button
@@ -765,7 +765,7 @@ export const SpaceBar: Component = () => {
                 }}
               >
                 <span
-                  class="relative flex size-12 items-center justify-center rounded-[16px] transition-all duration-200"
+                  class="app-space-folder relative flex size-12 items-center justify-center rounded-[16px] transition-all duration-200"
                   style={{
                     'background-color': `${folderColor()}33`,
                     color: folderColor(),
@@ -795,7 +795,7 @@ export const SpaceBar: Component = () => {
                     </span>
                   </Show>
                   <Show when={collapsed() && folderMentions() > 0}>
-                    <span class="absolute -top-1 -right-1 z-10 min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold px-1 ring-2 ring-background">
+                    <span class="app-badge absolute -top-1 -right-1 z-10 min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold px-1 ring-2 ring-background">
                       {folderMentions() > 99 ? '99+' : folderMentions()}
                     </span>
                   </Show>
@@ -935,24 +935,24 @@ export const SpaceBar: Component = () => {
           <Show
             when={isHomeAppActive()}
             fallback={
-              <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 pointer-events-none" />
+              <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 app-space-indicator rounded-r-full bg-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 pointer-events-none" />
             }
           >
-            <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-12 rounded-r-full bg-foreground pointer-events-none" />
+            <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-12 app-space-indicator rounded-r-full bg-foreground pointer-events-none" />
           </Show>
           <A
             href={lastVisited.path()}
             aria-label={t('nav.privateMessages')}
-            class={`relative flex items-center justify-center size-12 transition-all duration-200 ${
+            class={`app-rail-button relative flex items-center justify-center size-12 transition-all duration-200 ${
               isHomeAppActive()
-                ? 'text-foreground bg-primary/30 rounded-[16px]'
+                ? 'app-active text-foreground bg-primary/30 rounded-[16px]'
                 : 'text-muted-foreground hover:text-foreground hover:bg-primary/20 rounded-[24px] hover:rounded-[16px]'
             }`}
           >
             <span class="relative inline-flex items-center justify-center">
               <HomeIcon />
               <Show when={friendRequestCount() > 0}>
-                <span class="absolute -top-1 -right-1 min-w-[14px] h-[14px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold px-1" title={t('friends.pendingRequests', { count: friendRequestCount() })}>
+                <span class="app-badge absolute -top-1 -right-1 min-w-[14px] h-[14px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold px-1" title={t('friends.pendingRequests', { count: friendRequestCount() })}>
                   {friendRequestCount() > 99 ? '99+' : friendRequestCount()}
                 </span>
               </Show>
@@ -990,11 +990,11 @@ export const SpaceBar: Component = () => {
       <Divider />
       <Tooltip label={t('space.addSpace')}>
         <div class="group relative w-full flex items-center justify-center min-h-12">
-          <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 pointer-events-none" />
+          <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 app-space-indicator rounded-r-full bg-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 pointer-events-none" />
           <button
             type="button"
             aria-label={t('space.addSpace')}
-            class="relative flex items-center justify-center size-12 rounded-[24px] text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:rounded-[16px] transition-all duration-200"
+            class="app-rail-button relative flex items-center justify-center size-12 rounded-[24px] text-muted-foreground hover:text-foreground hover:bg-primary/20 hover:rounded-[16px] transition-all duration-200"
             onClick={() => setShowCreateSpace(true)}
           >
             <PlusIcon />
@@ -1006,18 +1006,18 @@ export const SpaceBar: Component = () => {
           <Show
             when={location.pathname === '/discover'}
             fallback={
-              <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 pointer-events-none" />
+              <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 app-space-indicator rounded-r-full bg-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 pointer-events-none" />
             }
           >
-            <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-12 rounded-r-full bg-foreground pointer-events-none" />
+            <div class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-12 app-space-indicator rounded-r-full bg-foreground pointer-events-none" />
           </Show>
           <A
             href="/discover"
             aria-label={t('discover.title')}
             data-space-bar-discover
-            class={`relative flex items-center justify-center size-12 transition-all duration-200 ${
+            class={`app-rail-button relative flex items-center justify-center size-12 transition-all duration-200 ${
               location.pathname === '/discover'
-                ? 'text-foreground bg-primary/30 rounded-[16px]'
+                ? 'app-active text-foreground bg-primary/30 rounded-[16px]'
                 : 'text-muted-foreground hover:text-foreground hover:bg-primary/20 rounded-[24px] hover:rounded-[16px]'
             }`}
           >

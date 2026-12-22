@@ -78,8 +78,8 @@ export const VoiceTile: Component<VoiceTileProps> = (props) => {
       }}
       role={props.onClick ? 'button' : undefined}
       tabIndex={props.onClick ? 0 : undefined}
-      class={`group relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-card ring-inset transition-shadow duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-        speaking() ? 'ring-2 ring-status-online' : 'ring-1 ring-border/60 hover:ring-border'
+      class={`app-voice-tile group relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-card ring-inset transition-shadow duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        speaking() ? 'app-active ring-2 ring-status-online' : 'ring-1 ring-border/60 hover:ring-border'
       } ${props.compact ? 'h-24 w-40' : ''} ${props.onClick ? 'cursor-pointer' : ''}`}
       style={props.compact ? undefined : { width: `${props.width ?? 0}px`, height: `${props.height ?? 0}px` }}
       onClick={() => props.onClick?.()}

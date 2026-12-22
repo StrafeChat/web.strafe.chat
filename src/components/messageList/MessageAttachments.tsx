@@ -172,7 +172,7 @@ const UploadProgress: Component<{ att: AttachmentView }> = (props) => (
 /** Stands in for an attachment that could not be fetched or decrypted (a dropped connection, a
  * CDN error, a bad key), with a way to try again instead of a skeleton that never resolves. */
 const AttachmentFailed: Component<{ att: AttachmentView; onRetry: () => void }> = (props) => (
-  <div class="flex w-full max-w-md items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm">
+  <div class="app-file-card flex w-full max-w-md items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm">
     <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-lg text-primary">
       <Icon class="fa-solid fa-triangle-exclamation" aria-hidden="true" />
     </span>
@@ -241,7 +241,7 @@ const ImageAttachment: Component<{ att: AttachmentView; onOpen: (url: string) =>
       <Show when={!imgFailed()} fallback={<FileCard att={props.att} />}>
         <button
           type="button"
-          class={`group/att relative block overflow-hidden rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          class={`app-media group/att relative block overflow-hidden rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
             props.att.uploading ? 'cursor-default' : 'cursor-zoom-in'
           }`}
           style={box() ? { width: `${box()!.width}px`, height: `${box()!.height}px` } : undefined}
@@ -362,7 +362,7 @@ const FileCard: Component<{ att: AttachmentView; children?: import('solid-js').J
   const { url, failed, retry } = useDisplayUrl(() => props.att);
   return (
     <Show when={!failed()} fallback={<AttachmentFailed att={props.att} onRetry={retry} />}>
-      <div class="relative flex w-full max-w-md flex-col gap-2 overflow-hidden rounded-xl border border-border bg-card p-3 shadow-sm">
+      <div class="app-file-card relative flex w-full max-w-md flex-col gap-2 overflow-hidden rounded-xl border border-border bg-card p-3 shadow-sm">
         <div class="flex items-center gap-3">
           <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-lg text-primary">
             <Icon class={`fa-solid ${fileIcon(props.att.contentType, props.att.filename)}`} aria-hidden="true" />

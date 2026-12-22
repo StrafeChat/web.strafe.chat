@@ -39,7 +39,7 @@ const toneStyles: Record<NonNullable<IconButtonProps['tone']>, string> = {
   overlay: 'rounded-full bg-black/45 text-white/90 backdrop-blur enabled:hover:bg-black/65 enabled:hover:text-white',
 };
 
-const activeStyle = 'bg-accent text-accent-foreground';
+const activeStyle = 'app-active bg-accent text-accent-foreground';
 
 /**
  * Square icon-only button. Every toolbar / header / row action in the app uses this so
@@ -56,7 +56,7 @@ export const IconButton: Component<IconButtonProps> = (props) => {
       aria-label={local.label}
       title={local.title ?? local.label}
       {...(local.active !== undefined ? { 'aria-pressed': local.active } : {})}
-      class={`inline-flex shrink-0 cursor-pointer items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${sizeStyles[size()]} ${
+      class={`app-icon-button inline-flex shrink-0 cursor-pointer items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${sizeStyles[size()]} ${
         local.active ? activeStyle : toneStyles[tone()]
       } ${local.class ?? ''}`}
       {...rest}

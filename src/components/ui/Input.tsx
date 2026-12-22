@@ -7,7 +7,7 @@ import { createUniqueId, Show, splitProps } from 'solid-js';
  * app builds on this so they all share the same border, fill, radius and focus ring.
  */
 export const inputBaseClass =
-  'box-border flex w-full rounded-lg border border-input bg-background/80 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-ring/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50';
+  'app-input box-border flex w-full rounded-lg border border-input bg-background/80 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-ring/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50';
 
 export const inputErrorClass = 'border-destructive';
 

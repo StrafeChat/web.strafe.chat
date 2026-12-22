@@ -76,7 +76,7 @@ const PaneButton: Component<PaneButtonProps> = (props) => {
       </div>
       <span class="min-w-0 truncate text-sm font-medium">{props.label}</span>
       <Show when={(props.badge ?? 0) > 0}>
-        <span class="ms-auto inline-flex min-w-[18px] items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-semibold leading-5 text-destructive-foreground">
+        <span class="app-badge ms-auto inline-flex min-w-[18px] items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-semibold leading-5 text-destructive-foreground">
           {(props.badge ?? 0) > 99 ? '99+' : props.badge}
         </span>
       </Show>
@@ -146,7 +146,7 @@ const ConvItem: Component<ConvItemProps> = (props) => {
         <StatusLine activity={props.activity} listening={props.listening} customStatus={props.subtitle} class="block truncate text-xs text-muted-foreground" />
       </div>
       <Show when={(props.unreadCount ?? 0) > 0 && !props.muted}>
-        <span class="flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
+        <span class="app-badge flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
           {(props.unreadCount ?? 0) > 99 ? '99+' : props.unreadCount}
         </span>
       </Show>

@@ -334,7 +334,7 @@ export const UserProfilePopover: Component = () => {
           id="user-profile-popover-root"
           ref={setRootRef}
           data-modal
-          class={`fixed ${zLayer.popover} flex max-h-[85vh] flex-col overflow-hidden border border-border bg-popover/95 shadow-2xl shadow-black/50 backdrop-blur-xl dialog-panel-in dialog-sheet inset-x-0 bottom-0 w-full rounded-t-3xl pb-[env(safe-area-inset-bottom)] md:inset-x-auto md:bottom-auto md:w-[320px] md:rounded-3xl md:pb-0`}
+          class={`app-popover fixed ${zLayer.popover} flex max-h-[85vh] flex-col overflow-hidden border border-border bg-popover/95 shadow-2xl shadow-black/50 backdrop-blur-xl dialog-panel-in dialog-sheet inset-x-0 bottom-0 w-full rounded-t-3xl pb-[env(safe-area-inset-bottom)] md:inset-x-auto md:bottom-auto md:w-[320px] md:rounded-3xl md:pb-0`}
           style={mobile() ? undefined : {
             left: `${userProfilePopover.left}px`,
             top: `${userProfilePopover.top}px`,

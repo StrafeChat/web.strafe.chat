@@ -51,7 +51,7 @@ export const UnreadBanner: Component<UnreadBannerProps> = (props) => (
   <Show when={props.info}>
     {(info) => (
       <div class="pointer-events-none absolute inset-x-0 top-0 z-10 px-3" data-unread-banner>
-        <div class="pointer-events-auto flex items-center gap-2 rounded-b-lg bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground shadow-md">
+        <div class="app-unread-banner pointer-events-auto flex items-center gap-2 rounded-b-lg bg-primary px-3 py-1 text-[13px] font-medium text-primary-foreground shadow-md">
           <button
             type="button"
             class="min-w-0 flex-1 truncate text-start hover:underline"

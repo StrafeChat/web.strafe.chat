@@ -67,7 +67,7 @@ export const ReplyReference: Component<ReplyReferenceProps> = (props) => {
   };
 
   return (
-    <div class="mb-1 flex h-5 min-w-0 items-center gap-1.5 text-xs">
+    <div class="app-message-reply mb-1 flex h-5 min-w-0 items-center gap-1.5 text-xs">
       <Show when={props.compact}>
         <Icon class="fa-solid fa-reply -scale-x-100 text-[10px] text-muted-foreground" aria-hidden="true" />
       </Show>

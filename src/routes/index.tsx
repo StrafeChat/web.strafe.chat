@@ -34,6 +34,7 @@ import { E2eeEnvironmentModal } from '../components/E2eeEnvironmentModal';
 import { ExternalLinkModal } from '../components/ExternalLinkModal';
 import { deferredComponent } from '../lib/deferredComponent';
 import { userSettingsOpen } from '../stores/userSettingsModal';
+import { themeEditorSession } from '../stores/themeEditor';
 import { SafetyNumberModal } from '../components/SafetyNumberModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PasswordPromptHost } from '../components/PasswordPromptHost';
@@ -50,6 +51,11 @@ import { BootSplash } from '../components/BootSplash';
 const UserSettingsModal = deferredComponent(
   () => import('../components/UserSettingsModal').then((m) => m.UserSettingsModal),
   () => userSettingsOpen(),
+);
+
+const ThemeEditor = deferredComponent(
+  () => import('../components/themeEditor/ThemeEditor').then((m) => m.ThemeEditor),
+  () => !!themeEditorSession(),
 );
 
 function NotFound() {
@@ -98,6 +104,9 @@ function RootLayout(props: { children?: import('solid-js').JSX.Element }) {
         <SafetyNumberModal />
         <ConfirmDialog />
         <PasswordPromptHost />
+        <Show when={auth.token}>
+          <ThemeEditor />
+        </Show>
       </Show>
       </StargateProvider>
     </>

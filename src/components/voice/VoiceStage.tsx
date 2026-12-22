@@ -264,7 +264,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
 
   return (
     <div
-      class={`relative flex min-h-0 flex-col ${props.layout === 'panel' ? 'h-full bg-muted/20' : 'flex-1'}`}
+      class={`app-voice-stage relative flex min-h-0 flex-col ${props.layout === 'panel' ? 'h-full bg-muted/20' : 'flex-1'}`}
       data-voice-stage={props.roomId}
     >
       {/* A call above a PM has no header of its own to carry these; a space voice room's

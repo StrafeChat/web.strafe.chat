@@ -107,9 +107,9 @@ const ReactionPill: Component<{
       <button
         type="button"
         disabled={!canClick()}
-        class={`flex h-6 items-center gap-1.5 rounded-reaction border px-2 text-xs font-medium transition-all duration-150 ${
+        class={`app-reaction flex h-6 items-center gap-1.5 rounded-reaction border px-2 text-xs font-medium transition-all duration-150 ${
           props.reaction.me
-            ? 'border-primary/60 bg-primary/15 text-primary hover:bg-primary/20 active:scale-95'
+            ? 'app-active border-primary/60 bg-primary/15 text-primary hover:bg-primary/20 active:scale-95'
             : canClick()
               ? 'border-border/70 bg-card/40 text-foreground hover:border-border hover:bg-accent/60 active:scale-95'
               : 'cursor-not-allowed border-border/50 bg-card/20 text-muted-foreground'
@@ -166,7 +166,7 @@ export const MessageReactions: Component<{
               touch screen has no hover, so there it always shows. */}
           <button
             type="button"
-            class={`flex h-6 items-center rounded-reaction border px-2 text-muted-foreground transition-all duration-150 hover:border-border hover:bg-accent/60 hover:text-foreground focus-visible:opacity-100 active:scale-95 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 ${
+            class={`app-reaction flex h-6 items-center rounded-reaction border px-2 text-muted-foreground transition-all duration-150 hover:border-border hover:bg-accent/60 hover:text-foreground focus-visible:opacity-100 active:scale-95 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 ${
               props.adding ? 'border-border bg-accent/60 text-foreground [@media(hover:hover)]:opacity-100' : 'border-border/70 bg-card/40'
             }`}
             aria-label={t('messages.actions.addReaction')}

@@ -721,7 +721,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                 <Icon class="fa-solid fa-plus text-lg" aria-hidden="true" />
               </button>
             </Show>
-            <div class={`relative min-w-0 flex-1 ${appComposerCard} max-md:rounded-3xl`}>
+            <div class={`app-composer-box relative min-w-0 flex-1 ${appComposerCard} max-md:rounded-3xl`}>
               <Show when={props.hasTopNotice}>{props.topNotice}</Show>
               <Show when={hasAttachments()}>
                 <div class={`flex flex-wrap gap-2 border border-b-0 border-input p-2 ${appComposerStrip} ${props.hasTopNotice ? '' : 'rounded-t-lg'}`}>
@@ -854,13 +854,14 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                   onCancel={cancelRecording}
                 />
               </Show>
-              <div class={`relative ${props.disabled ? 'opacity-50' : ''} ${recording() ? 'hidden' : ''}`}>
-                {/* Paint order is DOM order: field fill, then the styled mirror, then the
+              <div class={`group/field relative ${props.disabled ? 'opacity-50' : ''} ${recording() ? 'hidden' : ''}`}>
+                {/* Paint order is DOM order: field fill (which also draws the border and the focus
+                    ring, so a theme styles the field in one place), then the styled mirror, then the
                     transparent textarea on top (it owns the caret, selection and events),
                     then the attach/emoji buttons floating at either end. */}
                 <div
                   aria-hidden="true"
-                  class={`absolute inset-0 rounded-lg bg-card/80 backdrop-blur-md ${hasTopStrip() ? 'rounded-t-none max-md:rounded-b-3xl' : 'max-md:rounded-3xl'}`}
+                  class={`app-composer absolute inset-0 rounded-lg border border-input bg-card/80 backdrop-blur-md transition-[border-color,box-shadow] duration-150 group-has-[textarea:focus]/field:border-primary/50 group-has-[textarea:focus]/field:shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-primary)_20%,transparent)] ${hasTopStrip() ? 'rounded-t-none max-md:rounded-b-3xl' : 'max-md:rounded-3xl'}`}
                 />
                 <div
                   ref={(el) => {
@@ -906,7 +907,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                   rows={1}
                   enterkeyhint={isTouchKeyboard() ? 'enter' : 'send'}
                   spellcheck={settings.spellcheck}
-                  class={`relative box-border block min-h-12 w-full resize-none overflow-hidden rounded-lg border border-input bg-transparent text-transparent caret-foreground placeholder:truncate placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-150 focus:border-primary/50 focus:shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-primary)_20%,transparent)] focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed max-md:min-h-11 ${composerTextClass(slowmodeLeft() > 0)} ${
+                  class={`relative box-border block min-h-12 w-full resize-none overflow-hidden rounded-lg border border-transparent bg-transparent text-transparent caret-foreground placeholder:truncate placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed max-md:min-h-11 ${composerTextClass(slowmodeLeft() > 0)} ${
                     hasTopStrip() ? 'rounded-t-none max-md:rounded-b-3xl' : 'max-md:rounded-3xl'
                   }`}
                   disabled={props.disabled}

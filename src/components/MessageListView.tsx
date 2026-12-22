@@ -1265,7 +1265,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
     <div class={`relative flex-1 min-h-0 ${untrack(() => props.reveal) ? 'room-list-reveal' : ''}`}>
     <div
       ref={(el) => listRef[1](el)}
-      class="absolute inset-0 overflow-y-auto overflow-x-hidden"
+      class="app-message-list absolute inset-0 overflow-y-auto overflow-x-hidden"
     >
       {/* Desktop padding clears the floating composer. On phones the composer is
           below this scroll area, so only the normal message gutter is needed. */}
@@ -1300,7 +1300,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
               return (
                 <>
                   <Show when={shouldShowDateHeader(msg, prev())}>
-                    <div class="flex items-center gap-3 py-3">
+                    <div class="app-date-divider flex items-center gap-3 py-3">
                       <div class="h-px flex-1 bg-border/60" />
                       <span class="shrink-0 px-1 text-[11px] font-medium tracking-wide text-muted-foreground/85">
                         {formatDateHeader(new Date(msg.created_at))}
@@ -1556,7 +1556,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
             return (
               <>
                 <Show when={showCombinedHeader()}>
-                  <div class="flex items-center gap-3 py-2">
+                  <div class="app-new-divider flex items-center gap-3 py-2">
                     <div class="flex-1 h-px bg-primary/60" />
                     <span class="text-xs font-semibold text-primary shrink-0 uppercase tracking-wide">
                       {t('messages.newMessages')} · {formatDateHeader(new Date(msg.created_at))}
@@ -1565,14 +1565,14 @@ export const MessageList: Component<MessageListProps> = (props) => {
                   </div>
                 </Show>
                 <Show when={showUnreadHeader() && !showDateHeader()}>
-                  <div class="flex items-center gap-3 py-2">
+                  <div class="app-new-divider flex items-center gap-3 py-2">
                     <div class="flex-1 h-px bg-primary/60" />
                     <span class="text-xs font-semibold text-primary shrink-0 uppercase tracking-wide">{t('messages.newMessages')}</span>
                     <div class="flex-1 h-px bg-primary/60" />
                   </div>
                 </Show>
                 <Show when={showDateHeader() && !showUnreadHeader()}>
-                  <div class="flex items-center gap-3 py-3">
+                  <div class="app-date-divider flex items-center gap-3 py-3">
                     <div class="h-px flex-1 bg-border/60" />
                     <span class="shrink-0 px-1 text-[11px] font-medium tracking-wide text-muted-foreground/85">
                       {formatDateHeader(new Date(msg.created_at))}
@@ -1581,7 +1581,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                   </div>
                 </Show>
                 <Show when={firstPlaintextMessageIndex() === i()}>
-                  <div class="flex items-center gap-3 py-3">
+                  <div class="app-date-divider flex items-center gap-3 py-3">
                     <div class="h-px flex-1 bg-border/60" />
                     <span class="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground/85">
                       <Icon class="fa-solid fa-lock-open text-[10px]" />
@@ -1591,7 +1591,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                   </div>
                 </Show>
                 <Show when={firstE2EEMessageIndex() === i()}>
-                  <div class="flex items-center gap-3 py-3">
+                  <div class="app-date-divider flex items-center gap-3 py-3">
                     <div class="h-px flex-1 bg-border/60" />
                     <span class="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground/85">
                       <Icon class="fa-solid fa-lock text-[10px]" />
@@ -1606,9 +1606,9 @@ export const MessageList: Component<MessageListProps> = (props) => {
                 <div
                   data-msg-id={msg.id}
                   data-avatar-hover
-                  class={`flex gap-3 -mx-2 px-2 rounded-md group relative transition-colors ${
+                  class={`app-message flex gap-3 -mx-2 px-2 rounded-md group relative transition-colors ${
                     mentionsCurrentUser(msg)
-                      ? 'bg-primary/10 md:hover:bg-primary/15 shadow-[inset_2px_0_0_0_var(--color-primary)]'
+                      ? 'app-mentioned bg-primary/10 md:hover:bg-primary/15 shadow-[inset_2px_0_0_0_var(--color-primary)]'
                       : 'md:hover:bg-muted/40'
                   } ${
                     compact() ? 'py-0.5' : 'py-0.5'
@@ -1682,7 +1682,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                       <span
                         role="button"
                         tabIndex={0}
-                        class={`text-sm font-semibold ${senderNameClass()}`}
+                        class={`app-message-author text-sm font-semibold ${senderNameClass()}`}
                         style={senderNameStyle()}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -1702,12 +1702,12 @@ export const MessageList: Component<MessageListProps> = (props) => {
                       <BotTag bot={sender().bot} size="sm" class="-ms-0.5" />
                       <WebhookTag webhook={sender().webhook} size="sm" class="-ms-0.5" />
                       <OfficialTag system={sender().system} size="sm" class="-ms-0.5" />
-                      <span class="text-[11px] text-muted-foreground shrink-0">
+                      <span class="app-message-time text-[11px] text-muted-foreground shrink-0">
                         {formatMessageTimestamp(new Date(msg.created_at))}
                       </span>
                       <span class="text-muted-foreground/70 shrink-0">·</span>
                       <span
-                        class={`text-sm break-words flex-1 min-w-0 transition-colors duration-200 ${
+                        class={`app-message-text text-sm break-words flex-1 min-w-0 transition-colors duration-200 ${
                           msg.pending ? 'text-muted-foreground/70' : 'text-foreground/90'
                         } ${isPlaceholderBody(msg) ? 'italic text-muted-foreground' : ''}`}
                       >
@@ -1770,7 +1770,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         <span
                           role="button"
                         tabIndex={0}
-                        class={`text-sm font-semibold truncate ${senderNameClass()}`}
+                        class={`app-message-author text-sm font-semibold truncate ${senderNameClass()}`}
                         style={senderNameStyle()}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -1790,7 +1790,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         <BotTag bot={sender().bot} size="sm" class="-ms-0.5" />
                         <WebhookTag webhook={sender().webhook} size="sm" class="-ms-0.5" />
                       <OfficialTag system={sender().system} size="sm" class="-ms-0.5" />
-                        <span class="shrink-0 text-[11px] font-normal tabular-nums text-muted-foreground/75">
+                        <span class="app-message-time shrink-0 text-[11px] font-normal tabular-nums text-muted-foreground/75">
                           {formatMessageTimestamp(new Date(msg.created_at))}
                         </span>
                       </div>
@@ -1798,7 +1798,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                     <Show when={editingMessageId() === msg.id}>{editBox()}</Show>
                     <Show when={editingMessageId() !== msg.id}>
                     <div
-                      class={`text-sm leading-[1.45] break-words transition-colors duration-200 ${
+                      class={`app-message-text text-sm leading-[1.45] break-words transition-colors duration-200 ${
                         msg.pending ? 'text-muted-foreground/70' : 'text-foreground/92'
                       } ${isPlaceholderBody(msg) ? 'italic text-muted-foreground' : ''}`}
                     >

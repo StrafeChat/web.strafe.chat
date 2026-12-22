@@ -60,7 +60,7 @@ export interface MessageBodyProps {
   styleOnly?: boolean;
 }
 
-const pillBase = 'rounded px-1 py-0.5 font-medium';
+const pillBase = 'app-mention rounded px-1 py-0.5 font-medium';
 const brandPill = `${pillBase} bg-primary/20 text-primary`;
 const brandPillClickable = `${brandPill} cursor-pointer transition-colors hover:bg-primary/35 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`;
 
@@ -456,7 +456,7 @@ export const MessageBody: Component<MessageBodyProps> = (props) => {
         }
         if (seg.type === 'code') {
           return (
-            <code class="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">
+            <code class="app-inline-code rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">
               {seg.content}
             </code>
           );

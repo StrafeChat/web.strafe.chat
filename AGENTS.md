@@ -142,6 +142,13 @@ new i18n keys.
   theme is kept *and* before it is applied, with the shared vectors in
   `npm run check:theme-css`. The personal Custom CSS box stays unrestricted - it is the
   person's own, not something they installed.
+  The theme editor (`src/components/themeEditor/`, `src/theme/parts.ts`, `partStyles.ts`) restyles
+  the app part by part: each part is a public `app-*` class on the real element, and its changes
+  are a marked block at the top of the theme's CSS. Those classes are in people's saved and shared
+  themes: never rename, reuse or drop one. A new visible piece of UI gets its own class, a
+  `THEME_PARTS` entry, a name in all six locales and a row in `docs/pages/09-themes.md`
+  (`npm run check:theme-parts`). Selected/on/speaking is `app-active`. The editor's own UI
+  uses none of these classes, so no theme can break it.
 - **Solid.js `<select>` gotcha**: the native `value` prop can silently fail to apply if
   set before/independent of its `<option>` children rendering. `src/components/ui/
   Select.tsx` already works around this with a `ref` + `createEffect` re-assert — don't

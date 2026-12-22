@@ -375,7 +375,7 @@ export const TooltipHost: Component = () => {
             visibility: placement() ? 'visible' : 'hidden',
           }}
         >
-          <div class="relative flex items-center whitespace-nowrap rounded-md border border-border bg-popover/95 px-3 py-2 text-sm font-medium text-popover-foreground shadow-2xl shadow-black/40 backdrop-blur-xl">
+          <div class="app-tooltip relative flex items-center whitespace-nowrap rounded-md border border-border bg-popover/95 px-3 py-2 text-sm font-medium text-popover-foreground shadow-2xl shadow-black/40 backdrop-blur-xl">
             <Show when={placement()}>
               {(p) => (
                 <Show

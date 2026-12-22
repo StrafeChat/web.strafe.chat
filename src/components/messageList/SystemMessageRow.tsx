@@ -169,8 +169,8 @@ export const SystemMessageRow: Component<SystemMessageRowProps> = (props) => {
       data-avatar-hover
       class={
         emphasized()
-          ? `my-1.5 rounded-xl border ${meta().tone.card}`
-          : '-mx-2 my-0.5 rounded-md transition-colors md:hover:bg-muted/35'
+          ? `app-system-message my-1.5 rounded-xl border ${meta().tone.card}`
+          : 'app-system-message -mx-2 my-0.5 rounded-md transition-colors md:hover:bg-muted/35'
       }
       onContextMenu={(e) => props.onContextMenu?.(e)}
     >

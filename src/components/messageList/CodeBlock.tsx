@@ -48,7 +48,7 @@ export const CodeBlock: Component<CodeBlockProps> = (props) => {
           {copied() ? t('common.copied') : t('common.copy')}
         </button>
       </div>
-      <pre class="message-code-block overflow-x-auto rounded-md border border-border bg-muted/50 px-3 py-2">
+      <pre class="app-code-block message-code-block overflow-x-auto rounded-md border border-border bg-muted/50 px-3 py-2">
         <Show
           when={highlightedReady()}
           fallback={<code class="hljs font-mono text-[0.85em]">{props.content}</code>}

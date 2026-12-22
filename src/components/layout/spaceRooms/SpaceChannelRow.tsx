@@ -151,7 +151,7 @@ export const SpaceChannelRow: Component<SpaceChannelRowProps> = (props) => {
     >
       <Show when={baseUnread() > 0 && mentions() === 0 && !muted()}>
         <span
-          class="pointer-events-none absolute -left-3 top-1/2 h-2 w-1 -translate-y-1/2 rounded-r-full bg-foreground"
+          class="app-unread-dot pointer-events-none absolute -left-3 top-1/2 h-2 w-1 -translate-y-1/2 rounded-r-full bg-foreground"
           aria-hidden="true"
         />
       </Show>
@@ -215,7 +215,7 @@ export const SpaceChannelRow: Component<SpaceChannelRowProps> = (props) => {
         </span>
       </Show>
       <Show when={mentions() > 0 && !muted()}>
-        <span class="shrink-0 min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-semibold px-1.5">
+        <span class="app-badge shrink-0 min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-semibold px-1.5">
           {mentions() > 99 ? '99+' : mentions()}
         </span>
       </Show>

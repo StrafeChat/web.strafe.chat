@@ -283,7 +283,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => (
             <span class="hidden h-5 w-px shrink-0 bg-border/80 lg:block" aria-hidden="true" />
             {/* The topic is the part that gives way when the header is tight: it shrinks
                 and truncates while the name keeps its width. */}
-            <p class="hidden min-w-0 flex-1 truncate text-sm text-muted-foreground lg:block" title={topic()}>
+            <p class="app-room-topic hidden min-w-0 flex-1 truncate text-sm text-muted-foreground lg:block" title={topic()}>
               {topic()}
             </p>
           </>

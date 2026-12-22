@@ -181,9 +181,9 @@ export function SettingsNav<T extends string = string>(props: SettingsNavProps<T
                   <button
                     type="button"
                     disabled={item.disabled}
-                    class={`${settingsNavButtonBase} max-md:py-3 ${
+                    class={`app-settings-nav-item ${settingsNavButtonBase} max-md:py-3 ${
                       props.active === item.id
-                        ? 'bg-primary/15 font-medium text-foreground ring-1 ring-inset ring-primary/20'
+                        ? 'app-active bg-primary/15 font-medium text-foreground ring-1 ring-inset ring-primary/20'
                         : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
                     } ${item.disabled ? 'pointer-events-none opacity-40' : ''}`}
                     onClick={() => {

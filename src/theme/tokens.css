@@ -64,6 +64,12 @@
   --shell-frame: var(--color-card);
   --shell-navigation: color-mix(in srgb, var(--color-card) 82%, var(--color-background));
 }
+/* Behind every page: the canvas with one soft brand glow (components/auth/AppBackground). */
+.app-backdrop {
+  background:
+    radial-gradient(ellipse 80% 45% at 50% -5%, color-mix(in srgb, var(--color-primary), transparent 86%) 0%, transparent 65%),
+    var(--color-background);
+}
 .app-shell,
 .app-title-bar,
 .app-space-rail {

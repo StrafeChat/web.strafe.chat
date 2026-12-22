@@ -22,7 +22,7 @@ export function presenceStatusLabel(status: string | undefined): string {
  * fills the whole 16x16 box so the four read the same size: a dot, a crescent, a dot with a
  * bar, and a ring. */
 export const PresenceIcon: Component<{ status?: string; class?: string }> = (props) => (
-  <svg viewBox="0 0 16 16" fill="currentColor" class={`block shrink-0 ${STATUS_COLORS[props.status ?? 'offline'] ?? 'text-muted-foreground'} ${props.class ?? 'size-3.5'}`} aria-hidden="true" data-presence-status={KNOWN_STATUSES.has(props.status ?? '') ? props.status : 'offline'}>
+  <svg viewBox="0 0 16 16" fill="currentColor" class={`app-presence block shrink-0 ${STATUS_COLORS[props.status ?? 'offline'] ?? 'text-muted-foreground'} ${props.class ?? 'size-3.5'}`} aria-hidden="true" data-presence-status={KNOWN_STATUSES.has(props.status ?? '') ? props.status : 'offline'}>
     <Switch fallback={<path fill-rule="evenodd" d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0Zm0 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8Z" />}>
       <Match when={props.status === 'online'}><circle cx="8" cy="8" r="8" /></Match>
       <Match when={props.status === 'idle'}><path d="M8.486 0.014A8 8 0 1 1 0.014 8.486A6 6 0 0 0 8.486 0.014Z" /></Match>

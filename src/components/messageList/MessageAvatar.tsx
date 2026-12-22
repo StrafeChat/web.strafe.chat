@@ -170,15 +170,15 @@ export const MessageAvatar: Component<MessageAvatarProps> = (props) => {
       ref={(el) => {
         root = el;
       }}
-      class={`shrink-0 rounded-full flex items-center justify-center text-sm font-medium bg-popover text-foreground ring-1 ring-border/50 overflow-hidden ${props.class ?? 'size-10'}`}
+      class={`app-avatar shrink-0 rounded-full flex items-center justify-center text-sm font-medium bg-popover text-foreground ring-1 ring-border/50 overflow-hidden ${props.class ?? 'size-10'}`}
     >
       <Show when={src()} fallback={(props.name?.[0] ?? '?').toUpperCase()}>
         {(url) => (
           <Show
             when={holds()}
-            fallback={<img loading="lazy" decoding="async" src={url()} alt="" class="size-full rounded-full object-cover" onError={onError} />}
+            fallback={<img loading="lazy" decoding="async" src={url()} alt="" class="size-full rounded-[inherit] object-cover" onError={onError} />}
           >
-            <span class="relative block size-full">
+            <span class="relative block size-full rounded-[inherit]">
               <canvas
                 ref={(el) => {
                   still = el;
@@ -191,7 +191,7 @@ export const MessageAvatar: Component<MessageAvatarProps> = (props) => {
                 <img loading="lazy" decoding="async"
                   src={url()}
                   alt=""
-                  class="absolute inset-0 size-full rounded-full object-cover"
+                  class="absolute inset-0 size-full rounded-[inherit] object-cover"
                   onLoad={() => {
                     if (hovered()) setFrameReady(true);
                   }}

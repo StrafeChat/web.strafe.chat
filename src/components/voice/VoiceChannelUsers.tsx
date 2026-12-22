@@ -58,7 +58,7 @@ export const VoiceChannelUsers: Component<VoiceChannelUsersProps> = (props) => {
             return (
               <button
                 type="button"
-                class={`flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-start text-[13px] transition-colors hover:bg-accent/50 ${
+                class={`app-voice-user flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-start text-[13px] transition-colors hover:bg-accent/50 ${
                   speaking() ? 'text-foreground' : 'text-muted-foreground'
                 }`}
                 onClick={(e) => openProfile(e, st)}

@@ -43,7 +43,7 @@ export const MessageThreadFooter: Component<{ threadId: string; spaceId?: string
       {(th) => (
         <button
           type="button"
-          class="mt-1.5 flex max-w-md items-center gap-2 rounded-lg border border-border/60 bg-card/40 px-2.5 py-1.5 text-start text-xs transition-colors hover:bg-accent/40"
+          class="app-thread-card mt-1.5 flex max-w-md items-center gap-2 rounded-lg border border-border/60 bg-card/40 px-2.5 py-1.5 text-start text-xs transition-colors hover:bg-accent/40"
           onClick={(e) => {
             e.stopPropagation();
             navigate(`/spaces/${th().space_id ?? props.spaceId}/rooms/${th().id}`);

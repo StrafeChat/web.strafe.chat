@@ -14,6 +14,7 @@
     "check:default-avatar": "node scripts/check-default-avatar.mjs",
     "check:perm-bits": "node scripts/check-perm-bits.mjs",
     "check:theme-css": "node scripts/check-theme-css.mjs",
+    "check:theme-parts": "node scripts/check-theme-parts.mjs",
     "icons:build": "node scripts/build-icons.mjs",
     "check:icons": "node scripts/build-icons.mjs --check",
     "serve": "vite preview",
