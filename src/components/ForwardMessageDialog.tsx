@@ -52,6 +52,8 @@ export const ForwardMessageDialog: Component = () => {
   const [comment, setComment] = createSignal('');
   const [busy, setBusy] = createSignal(false);
   const [failed, setFailed] = createSignal<{ name: string; reason: string }[]>([]);
+  /** Rooms that already have the forward but not the comment: trying again sends only that. */
+  let forwarded = new Set<string>();
 
   function close() {
     if (busy()) return;
@@ -60,6 +62,7 @@ export const ForwardMessageDialog: Component = () => {
     setPicked([]);
     setComment('');
     setFailed([]);
+    forwarded = new Set();
   }
 
   const sourceEncrypted = () => subject()?.message.notEncrypted !== true;
@@ -114,20 +117,23 @@ export const ForwardMessageDialog: Component = () => {
     if (!s || picked().length === 0) return;
     setBusy(true);
     setFailed([]);
-    const errors: { name: string; reason: string }[] = [];
+    const errors: { id: string; name: string; reason: string }[] = [];
     const note = comment().trim();
     for (const id of picked()) {
       const d = destinations().find((x) => x.id === id);
       try {
-        await forwardMessage(id, s.message, s.spaceId, s.names);
+        if (!forwarded.has(id)) await forwardMessage(id, s.message, s.spaceId, s.names);
+        forwarded.add(id);
         if (note) await sendMessage(id, note);
       } catch (err) {
-        errors.push({ name: d?.name ?? id, reason: reasonOf(err) });
+        errors.push({ id, name: d?.name ?? id, reason: reasonOf(err) });
       }
     }
     setBusy(false);
     if (errors.length) {
       setFailed(errors);
+      // The rooms it reached are done: trying again must not send it there twice.
+      setPicked(errors.map((e) => e.id));
       return;
     }
     close();
