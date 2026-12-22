@@ -46,6 +46,11 @@ app; at start-up it writes `config.js` from `STRAFE_API_URL`, `STRAFE_STARGATE_U
 `STRAFE_CDN_URL`, so one image works for any instance. Everything in `config.js` is public,
 so nothing secret goes there.
 
+Invite links (`/invite/:code`) show the space's name, icon and member count in other apps. For
+that, nginx asks the API directly at `STRAFE_API_UPSTREAM` (default `equinox-api:4000`, the
+service name in the deploy repository). If it can't reach it, the page still works and the link
+just shows the generic card.
+
 The image also serves the developer documentation (bots, OAuth2, the gateway, the REST API)
 at `/docs/`, built from [`docs/pages`](docs/pages).
 
