@@ -82,6 +82,8 @@ html.overlay-scrollbars *::-webkit-scrollbar {
   width: 0;
   height: 0;
 }
+/* No transition on its size: it grows from the far edge, so a slow one slips out from under the
+   pointer and a quick press misses. */
 .overlay-scrollbar-thumb {
   position: absolute;
   top: 0;
@@ -92,8 +94,6 @@ html.overlay-scrollbars *::-webkit-scrollbar {
   pointer-events: none;
   transition:
     opacity 0.2s ease,
-    width 0.12s ease,
-    height 0.12s ease,
     background-color 0.12s ease;
   will-change: transform;
 }
