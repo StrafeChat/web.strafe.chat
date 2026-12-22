@@ -128,7 +128,9 @@ async function clickWhenReady(page, locator, timeout = 60_000) {
 
 async function joinCall(page, { video = true } = {}) {
   await clickWhenReady(page, page.getByRole('button', { name: video ? 'Join with video' : 'Join voice', exact: true }));
-  await expect(page.getByText('End-to-end encrypted', { exact: true })).toBeVisible({ timeout: 30_000 });
+  // The dock says so only once the call is up; the room header's lock is what the person sees.
+  await expect(page.getByText('Voice connected', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel('End-to-end encrypted', { exact: true }).first()).toBeVisible();
   await dismissDialogs(page);
 }
 
