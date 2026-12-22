@@ -75,6 +75,7 @@
   },
   "overrides": {
     "cross-spawn": "^7.1.2",
+    "parse5": "^8.1.1",
     "js-beautify": {
       "glob": "^14.0.9"
     },
