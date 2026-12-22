@@ -70,7 +70,7 @@ import { VoiceChatResizeHandle } from '../components/layout/VoiceChatResizeHandl
 import { MobileRailsOpenButton } from '../components/layout/MobileRailsOpenButton';
 import { RoomBridgeBadge } from '../components/room/RoomBridgeBadge';
 import { RoomBridgeHint, bridgeHintShown, markBridgeHintSeen } from '../components/room/RoomBridgeHint';
-import { getMessagePreviewSource, getMessageSenderDisplay, getSenderDisplay, messagePreviewText } from '../components/messageList';
+import { getMessagePreviewSource, getMessageSenderDisplay, getSenderDisplay, messagePreviewText, replyCanMention } from '../components/messageList';
 import { spaceMembers, loadSpaceMembers, ensureSpaceMembers } from '../stores/spaceMembers';
 import { lastSpaceRoom } from '../stores/lastSpaceRoom';
 import { pickLandingRoomId } from '../lib/spaceRoomsNav';
@@ -267,6 +267,8 @@ const SpacePage: Component = () => {
 
   const [inputRef, setInputRef] = createSignal<HTMLTextAreaElement | undefined>();
   const [replyToMessageId, setReplyToMessageId] = createSignal<string | null>(null);
+  /** Whether that reply notifies its author; null when there is nobody to notify. */
+  const [replyMention, setReplyMention] = createSignal<boolean | null>(null);
   // This page stays mounted from one room to the next, and from one space to another, so each
   // room's unsent text, files and reply are swapped out on the way out and back in on return.
   const roomDrafts = createRoomDrafts({
@@ -277,6 +279,8 @@ const SpacePage: Component = () => {
     attachments: attachmentDraft,
     replyTo: replyToMessageId,
     setReplyTo: setReplyToMessageId,
+    replyMention,
+    setReplyMention,
   });
   const [maxMessageIdWhenEntered, setMaxMessageIdWhenEntered] = createSignal<string | null>(null);
   /** Read cursor as it stood the moment we entered - frozen for the whole visit so the NEW
@@ -438,13 +442,14 @@ const SpacePage: Component = () => {
     lastTypingSent = 0;
     const files = attachmentDraft.take();
     const replyTo = replyToMessageId() ?? undefined;
+    const mentionAuthor = replyMention() === true;
     setDraft('');
     setReplyToMessageId(null);
     // Refocus synchronously, inside the send gesture, so the mobile on-screen keyboard doesn't
     // close and pop back (a focus() after the send promise resolves lands outside the gesture,
     // which some mobile browsers answer by flashing the keyboard).
     inputRef()?.focus();
-    sendMessage(id, text, replyTo, files)
+    sendMessage(id, text, replyTo, files, mentionAuthor)
       .then(() => {
         dismissNewHeader(id);
         startSlowmode(id, slowmodeSeconds());
@@ -480,6 +485,7 @@ const SpacePage: Component = () => {
 
   function handleReplyToMessage(msg: DecryptedMessage) {
     setReplyToMessageId(msg.id);
+    setReplyMention(replyCanMention(msg, auth.user?.id) ? settings.replyMention : null);
     queueMicrotask(() => inputRef()?.focus());
   }
 
@@ -665,6 +671,8 @@ const SpacePage: Component = () => {
       colorHex: sender?.colour ?? memberNameColorHex(member?.roles, spaceRolesRes()),
       preview: target ? messagePreviewText(getMessagePreviewSource(target), allSpaceMembers(), auth.user?.id, 120) : '',
       onJump: target ? () => scrollToMessage(id) : undefined,
+      mention: replyMention(),
+      onToggleMention: () => setReplyMention((on) => !on),
       onCancel: () => setReplyToMessageId(null),
     };
   });

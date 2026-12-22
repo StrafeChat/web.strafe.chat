@@ -692,6 +692,62 @@ export async function onListeningChanged(cb: (track: ListeningTrack | null) => v
   return getCurrentWebviewWindow().listen<unknown>('listening-changed', (e) => cb(toListeningTrack(e.payload)));
 }
 
+// ---- global shortcuts --------------------------------------------------------------------------
+
+/**
+ * How the shell hears a shortcut while another window has focus:
+ *  - `passive` (Windows): it asks whether the shortcut's own keys are down. Other apps still get
+ *    them, and so does this page while it has focus.
+ *  - `grab` (macOS, Linux on X11): the system hands the shortcut to Strafe alone, whoever has focus.
+ *  - `portal` (Linux on Wayland): the same through the desktop, which asks the person to
+ *    approve the shortcuts and lets them pick other keys.
+ */
+export type GlobalShortcutsMode = 'passive' | 'grab' | 'portal';
+
+export interface GlobalShortcutsInfo {
+  mode: GlobalShortcutsMode;
+  /** Whether letting go is reported too, which push-to-talk needs. */
+  release: boolean;
+}
+
+export interface GlobalShortcut {
+  id: string;
+  /** In the stores/keybinds format ("Ctrl+Shift+M"). */
+  combo: string;
+  /** What it does, for the desktop's own dialog (`portal`). */
+  description: string;
+}
+
+export interface GlobalShortcutsResult {
+  /** The shortcuts that could not be set: another app has them, or the key has no equivalent. */
+  failed: string[];
+  /** The person said no in the desktop's dialog. */
+  denied: boolean;
+}
+
+/** Null in a browser, a popup, a shell from before this, or a desktop that cannot do it. */
+export async function globalShortcutsInfo(): Promise<GlobalShortcutsInfo | null> {
+  try {
+    if (electron) return electron.isPopup ? null : ((await electron.shortcuts?.info()) ?? null);
+    if (!('__TAURI_INTERNALS__' in window) || desktopWindow.isPopup()) return null;
+    return await invoke<GlobalShortcutsInfo | null>('shortcuts_info');
+  } catch {
+    return null;
+  }
+}
+
+/** Replaces the whole set. Call only after globalShortcutsInfo() gave an answer. */
+export async function setShellShortcuts(shortcuts: GlobalShortcut[]): Promise<GlobalShortcutsResult> {
+  if (electron) return (await electron.shortcuts?.set(shortcuts)) ?? { failed: [], denied: false };
+  return invoke<GlobalShortcutsResult>('shortcuts_set', { shortcuts });
+}
+
+/** A shortcut went down or was let go. Returns the unsubscribe. */
+export async function onShellShortcut(cb: (id: string, down: boolean) => void): Promise<() => void> {
+  if (electron) return electron.shortcuts?.onTrigger(cb) ?? (() => undefined);
+  return getCurrentWebviewWindow().listen<{ id: string; down: boolean }>('global-shortcut', (e) => cb(e.payload.id, e.payload.down === true));
+}
+
 // ---- single sign-on ---------------------------------------------------------------------------
 
 /**

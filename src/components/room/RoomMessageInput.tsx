@@ -43,6 +43,10 @@ export interface ReplyTarget {
   colorHex?: string;
   /** One-line preview of that message ('' when unavailable). */
   preview: string;
+  /** Whether sending notifies the author, with its switch. Null when there is nobody to
+   * notify (your own message, a webhook's) or a reply notifies them anyway (a one-to-one PM). */
+  mention: boolean | null;
+  onToggleMention: () => void;
   onJump?: () => void;
   onCancel: () => void;
 }
@@ -501,14 +505,17 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     // it: the Enter that commits a candidate must not also send the half-written message or
     // pick a completion. Safari reports that Enter as keyCode 229 rather than isComposing.
     if (e.isComposing || e.keyCode === 229) return;
+    // An arrow with a modifier is not the composer's: Alt+Up and Alt+Down change rooms, and
+    // taking them here left those shortcuts dead whenever the empty box had focus.
+    const chord = e.altKey || e.ctrlKey || e.metaKey;
     const state = completion();
     if (state) {
-      if (e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown' && !chord) {
         e.preventDefault();
         setSelectedIndex((i) => Math.min(i + 1, maxIndex()));
         return;
       }
-      if (e.key === 'ArrowUp') {
+      if (e.key === 'ArrowUp' && !chord) {
         e.preventDefault();
         setSelectedIndex((i) => Math.max(i - 1, 0));
         return;
@@ -528,17 +535,17 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     }
     // ↑ in an empty composer edits your last message (Discord). Only when empty, so it never
     // steals the arrow key from someone moving the caret in a draft.
-    if (e.key === 'ArrowUp' && props.draft === '' && !props.replyTo && !props.editMode) {
+    if (e.key === 'ArrowUp' && !chord && !e.shiftKey && props.draft === '' && !props.replyTo && !props.editMode) {
       e.preventDefault();
       requestEditLastMessage();
       return;
     }
-    if (e.key === 'Escape' && props.editMode) {
+    if (e.key === 'Escape' && !e.shiftKey && props.editMode) {
       e.preventDefault();
       props.editMode.onCancel();
       return;
     }
-    if (e.key === 'Escape' && props.replyTo) {
+    if (e.key === 'Escape' && !e.shiftKey && props.replyTo) {
       e.preventDefault();
       props.replyTo.onCancel();
       return;
@@ -805,6 +812,23 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                       {reply().name}
                     </span>
                     <span class="min-w-0 flex-1 truncate text-muted-foreground">{reply().preview}</span>
+                    <Show when={reply().mention !== null}>
+                      <button
+                        type="button"
+                        aria-pressed={reply().mention === true}
+                        aria-label={t('composer.replyMention', { name: reply().name })}
+                        data-tooltip={t(reply().mention ? 'composer.replyMentionOnHint' : 'composer.replyMentionOffHint', { name: reply().name })}
+                        class={`inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold transition-colors hover:bg-accent max-md:min-h-9 max-md:px-2.5 ${
+                          reply().mention ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                        // Keeps the caret (and a phone's keyboard) in the message box.
+                        onPointerDown={(e) => e.preventDefault()}
+                        onClick={() => reply().onToggleMention()}
+                      >
+                        <Icon class="fa-solid fa-at text-[11px]" aria-hidden="true" />
+                        {t(reply().mention ? 'composer.replyMentionOn' : 'composer.replyMentionOff')}
+                      </button>
+                    </Show>
                     <Show when={reply().onJump}>
                       <button
                         type="button"

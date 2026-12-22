@@ -11,7 +11,7 @@
  * the same release: bump `version` when a member's meaning changes.
  */
 
-import type { DesktopPrefs, DiscordPresence, GameActivity, GameRow, GamesState, ListeningTrack, MusicState, RunningProgram } from './native';
+import type { DesktopPrefs, DiscordPresence, GameActivity, GameRow, GamesState, GlobalShortcut, GlobalShortcutsInfo, GlobalShortcutsResult, ListeningTrack, MusicState, RunningProgram } from './native';
 
 export interface ScreenSource {
   /** Opaque id to hand back to `screen.choose`. */
@@ -149,6 +149,19 @@ export interface ElectronDesktopBridge {
     setShare(on: boolean, account: string): Promise<void>;
     /** strafe:music:listening, pushed to the main window on change; returns the unsubscribe. */
     onListeningChanged(cb: (track: ListeningTrack | null) => void): () => void;
+  };
+
+  /**
+   * Voice shortcuts that work while another window has focus, over `strafe:shortcuts:*`.
+   * Optional like `games`; main window only. Additive, so `version` stays 1.
+   */
+  shortcuts?: {
+    /** strafe:shortcuts:info - null when this desktop offers no way to do it. */
+    info(): Promise<GlobalShortcutsInfo | null>;
+    /** strafe:shortcuts:set - replaces the whole set; [] listens for nothing. */
+    set(shortcuts: GlobalShortcut[]): Promise<GlobalShortcutsResult>;
+    /** strafe:shortcuts:trigger, pushed to the main window; returns the unsubscribe. */
+    onTrigger(cb: (id: string, down: boolean) => void): () => void;
   };
 
   /**

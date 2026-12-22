@@ -13,10 +13,11 @@ import {
   setKeybind,
   type KeybindAction,
 } from '../../stores/keybinds';
-import { settings, setAutomaticIdle, setRestoreLastVisited, setSpellcheck } from '../../stores/settings';
+import { settings, setAutomaticIdle, setReplyMention, setRestoreLastVisited, setSpellcheck } from '../../stores/settings';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { Toggle } from '../ui/Toggle';
+import { GlobalShortcutsRow } from './GlobalShortcutsRow';
 import { settingsRowIcon, settingsRowShell, settingsSectionTitle } from './settingsChrome';
 import { t } from '../../i18n';
 
@@ -108,6 +109,12 @@ export const KeybindsSettingsPage: Component = () => {
             description={t('settings.keybinds.spellcheckHint')}
             control={<Toggle label={t('settings.keybinds.spellcheck')} checked={settings.spellcheck} onChange={setSpellcheck} />}
           />
+          <Row
+            icon="fa-at"
+            title={t('settings.keybinds.replyMention')}
+            description={t('settings.keybinds.replyMentionHint')}
+            control={<Toggle label={t('settings.keybinds.replyMention')} checked={settings.replyMention} onChange={setReplyMention} />}
+          />
         </div>
       </section>
 
@@ -119,6 +126,7 @@ export const KeybindsSettingsPage: Component = () => {
           </Button>
         </div>
         <p class="text-xs text-muted-foreground">{t('settings.keybinds.hint')}</p>
+        <GlobalShortcutsRow />
         <div class="divide-y divide-border/50 rounded-xl border border-border/70 bg-card/10">
           <For each={KEYBIND_ACTIONS}>
             {(action) => {

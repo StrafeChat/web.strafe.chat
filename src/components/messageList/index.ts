@@ -7,6 +7,7 @@ export {
   augmentParticipants,
   type SenderDisplay,
   isSystemMessage,
+  replyCanMention,
   formatSystemMessageText,
   messagePreviewText,
   decryptErrorPlaceholder,

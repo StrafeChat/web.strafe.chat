@@ -143,11 +143,15 @@ function mentionsMe(
   content: string,
   /** The server's verdict, used instead of the text for a webhook message: its @everyone and
    * role pings notify only when the webhook was allowed them (the text stays either way). */
-  serverFlags?: { mention_everyone?: boolean; mentions?: string[]; mention_roles?: string[] }
+  serverFlags?: { mention_everyone?: boolean; mentions?: string[]; mention_roles?: string[] },
+  /** The people the message mentions, as the server lists them: a reply mentions the author it
+   * answers without naming them in its text. */
+  mentioned?: string[]
 ): boolean {
   const me = auth.user?.id;
   if (!me) return false;
   if (serverFlags ? serverFlags.mention_everyone === true : mentionsEveryone(content)) return true;
+  if (mentioned?.some((uid) => String(uid) === me)) return true;
   if ((serverFlags ? (serverFlags.mentions ?? []) : extractMentionedUserIds(content)).includes(me)) return true;
   const roleIds = serverFlags ? (serverFlags.mention_roles ?? []) : extractMentionedRoleIds(content);
   if (roleIds.length === 0) return false;
@@ -196,7 +200,7 @@ export function maybeNotifyMessage(roomId: string, messageId: string): void {
     mode = prefs.pmMode;
   }
   if (mode === 'none') return;
-  if (mode === 'mentions' && !mentionsMe(roomId, body, msg.webhook_id ? msg : undefined)) return;
+  if (mode === 'mentions' && !mentionsMe(roomId, body, msg.webhook_id ? msg : undefined, msg.mentions)) return;
 
   if (prefs.sounds) playNotificationSound(prefs.volume);
   if (prefs.desktop) {

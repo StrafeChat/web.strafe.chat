@@ -11,6 +11,11 @@ export type SettingsData = {
   restoreLastVisited: boolean;
   /** Browser spellcheck in the message composer. */
   spellcheck: boolean;
+  /** Whether a new reply starts out mentioning the person it answers; each reply can differ. */
+  replyMention: boolean;
+  /** Desktop app: the voice shortcuts work during a call while another window has focus. Off
+   * by default, since those keys then act wherever they are pressed (stores/globalShortcuts). */
+  globalShortcuts: boolean;
   /** Show link previews in end-to-end encrypted rooms (PMs, groups, E2EE channels). Off by
    * default: generating a preview means sending the link to the server to fetch, which the
    * server would otherwise never see in an encrypted room. Non-encrypted channels always
@@ -27,6 +32,8 @@ const DEFAULTS: SettingsData = {
   membersPanelOpen: false,
   restoreLastVisited: false,
   spellcheck: true,
+  replyMention: true,
+  globalShortcuts: false,
   linkPreviewsInEncrypted: false,
   botEmbeds: true,
 };
@@ -42,6 +49,8 @@ function loadSettings(): SettingsData {
         membersPanelOpen: parsed.membersPanelOpen ?? DEFAULTS.membersPanelOpen,
         restoreLastVisited: parsed.restoreLastVisited ?? DEFAULTS.restoreLastVisited,
         spellcheck: parsed.spellcheck ?? DEFAULTS.spellcheck,
+        replyMention: parsed.replyMention ?? DEFAULTS.replyMention,
+        globalShortcuts: parsed.globalShortcuts ?? DEFAULTS.globalShortcuts,
         linkPreviewsInEncrypted: parsed.linkPreviewsInEncrypted ?? DEFAULTS.linkPreviewsInEncrypted,
         botEmbeds: parsed.botEmbeds ?? DEFAULTS.botEmbeds,
       };
@@ -83,6 +92,16 @@ export function setRestoreLastVisited(on: boolean) {
 export function setSpellcheck(on: boolean) {
   setSettings('spellcheck', on);
   persistSettings({ spellcheck: on });
+}
+
+export function setReplyMention(on: boolean) {
+  setSettings('replyMention', on);
+  persistSettings({ replyMention: on });
+}
+
+export function setGlobalShortcuts(on: boolean) {
+  setSettings('globalShortcuts', on);
+  persistSettings({ globalShortcuts: on });
 }
 
 export function setLinkPreviewsInEncrypted(on: boolean) {

@@ -267,6 +267,12 @@ export interface SenderDisplay {
   colour?: string;
 }
 
+/** Whether a reply to this message can mention its author: a person or bot other than the
+ * viewer. A webhook, a bridged person and the system have no account here to notify. */
+export function replyCanMention(msg: DecryptedMessage, viewerId: string | undefined): boolean {
+  return !msg.webhook_id && !isSystemMessage(msg) && !!msg.sender_id && msg.sender_id !== viewerId;
+}
+
 /**
  * Who a message shows as: getSenderDisplay for a person, or the message's own snapshotted
  * identity when a webhook posted it (never looked up by id - one webhook posts under many

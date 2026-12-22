@@ -138,9 +138,38 @@ export function comboParts(combo: string): string[] {
   });
 }
 
-function inTextField(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target.isContentEditable;
+/** Keys a text field uses besides single characters: the ones that edit it (a dead key
+ * composes a character) and the ones that move the caret. F-keys, Insert, Pause and Escape do
+ * nothing there. */
+const TEXT_FIELD_KEYS = new Set([
+  'Space',
+  'Enter',
+  'Backspace',
+  'Delete',
+  'Tab',
+  'Dead',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
+
+/** The combo's key without its modifiers. */
+export function comboMainKey(combo: string): string {
+  // "Ctrl++" is Ctrl and the plus key.
+  return combo.endsWith('++') || combo === '+' ? '+' : (combo.split('+').pop() ?? '');
+}
+
+/** Whether pressing the combo in a text field types, edits or moves the caret there, so a
+ * shortcut on it has to leave text fields alone. */
+export function comboTypesText(combo: string): boolean {
+  if (!combo || hasStrongModifier(combo)) return false;
+  const main = comboMainKey(combo);
+  return main.length === 1 || TEXT_FIELD_KEYS.has(main);
 }
 
 /** Input types that take typed text - not a slider, checkbox or button. */
@@ -153,9 +182,12 @@ export function isTextEntry(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && TEXT_INPUT_TYPES.has(target.type);
 }
 
+/** Useful whatever is open: a call goes on behind a dialog. */
+const VOICE_ACTIONS: ReadonlySet<KeybindAction> = new Set<KeybindAction>(['toggleMute', 'toggleDeafen', 'disconnectVoice']);
+
 /**
- * Global dispatcher. Ignores repeats, events already handled, and combos without a
- * strong modifier while typing. Returns a disposer.
+ * Global dispatcher. Ignores repeats, events already handled, and combos that belong to the
+ * text field being typed in. Returns a disposer.
  */
 export function initKeybinds(handlers: Partial<Record<KeybindAction, () => void>>): () => void {
   const onKey = (e: KeyboardEvent) => {
@@ -164,9 +196,11 @@ export function initKeybinds(handlers: Partial<Record<KeybindAction, () => void>
     if (!combo) return;
     const action = KEYBIND_ACTIONS.find((a) => keybinds[a] && keybinds[a] === combo);
     if (!action) return;
-    if (inTextField(e.target) && !hasStrongModifier(combo) && !combo.endsWith('Escape')) return;
-    // Only the settings shortcut makes sense while a dialog is open.
-    if (action !== 'openSettings' && document.querySelector('[role="dialog"]')) return;
+    // The message box holds focus most of the time, so only a key it uses itself is left to it:
+    // refusing every plain key there left an F-key shortcut dead in any room.
+    if (isTextEntry(e.target) && comboTypesText(combo)) return;
+    // Of the rest, only the settings shortcut makes sense while a dialog is open.
+    if (action !== 'openSettings' && !VOICE_ACTIONS.has(action) && document.querySelector('[role="dialog"]')) return;
     const fn = handlers[action];
     if (!fn) return;
     e.preventDefault();

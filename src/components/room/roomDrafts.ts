@@ -6,6 +6,7 @@ interface StashedDraft {
   text: string;
   files: PendingAttachment[];
   replyTo: string | null;
+  replyMention: boolean | null;
   error: string;
 }
 
@@ -18,6 +19,9 @@ export interface RoomDraftsOptions {
   attachments: AttachmentDraft;
   replyTo: Accessor<string | null>;
   setReplyTo: (id: string | null) => void;
+  /** Whether that reply mentions its author; null when there is nobody to mention. */
+  replyMention: Accessor<boolean | null>;
+  setReplyMention: (on: boolean | null) => void;
 }
 
 /**
@@ -44,6 +48,7 @@ export function createRoomDrafts(opts: RoomDraftsOptions) {
     if (saved?.files.length) opts.attachments.restore(saved.files);
     opts.attachments.setError(saved?.error ?? '');
     opts.setReplyTo(saved?.replyTo ?? null);
+    opts.setReplyMention(saved?.replyMention ?? null);
   }
 
   // Compared by hand rather than with on(..., { defer: true }): a deferred `on` never records
@@ -59,7 +64,7 @@ export function createRoomDrafts(opts: RoomDraftsOptions) {
         const files = opts.attachments.take();
         const text = opts.draft();
         const replyTo = opts.replyTo();
-        if (text || files.length || replyTo) stash.set(left, { text, files, replyTo, error });
+        if (text || files.length || replyTo) stash.set(left, { text, files, replyTo, replyMention: opts.replyMention(), error });
         else stash.delete(left);
       }
       const saved = id ? stash.get(id) : undefined;
@@ -95,6 +100,7 @@ export function createRoomDrafts(opts: RoomDraftsOptions) {
       text: [text, saved?.text].filter(Boolean).join('\n'),
       files: [...files, ...(saved?.files ?? [])],
       replyTo: saved?.replyTo ?? null,
+      replyMention: saved?.replyMention ?? null,
       error,
     });
   }
@@ -139,6 +145,7 @@ export function createRoomDrafts(opts: RoomDraftsOptions) {
       text: saved?.text ?? '',
       files: [...(saved?.files ?? []), ...strays],
       replyTo: saved?.replyTo ?? null,
+      replyMention: saved?.replyMention ?? null,
       error: problem || saved?.error || '',
     });
   }

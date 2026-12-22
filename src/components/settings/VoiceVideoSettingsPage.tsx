@@ -13,6 +13,8 @@ import {
   type ScreenShareResolution,
 } from '../../stores/voiceSettings';
 import { comboFromEvent, comboParts } from '../../stores/keybinds';
+import { globalPttLimit, globalShortcutsSupport } from '../../stores/globalShortcuts';
+import { settings } from '../../stores/settings';
 import { onInputModeChanged } from '../../stores/voice';
 import { createMicPipeline, type MicPipeline } from '../../lib/voice/micPipeline';
 import { playVoiceSound } from '../../lib/voice/sounds';
@@ -21,6 +23,7 @@ import { RangeField } from '../ui/RangeField';
 import { MenuSelect } from '../ui/MenuSelect';
 import { Toggle } from '../ui/Toggle';
 import { Tabs } from '../ui/Tabs';
+import { GlobalShortcutsRow } from './GlobalShortcutsRow';
 import { settingsGroupFrame, settingsRowIcon, settingsRowShell, settingsSectionTitle } from './settingsChrome';
 import { isDesktop } from '../../desktop/env';
 import { t } from '../../i18n';
@@ -208,6 +211,8 @@ export const VoiceVideoSettingsPage: Component = () => {
   const thresholdPct = () => Math.max(0, Math.min(100, ((voiceSettings.sensitivityDb + 60) / 60) * 100));
   const speaking = () => micTesting() && (voiceSettings.autoSensitivity ? micLevel() > 25 : micLevel() > thresholdPct());
 
+  /** Whether push-to-talk also works from behind another window. */
+  const globalPtt = () => !!globalShortcutsSupport() && settings.globalShortcuts && !globalPttLimit();
   const [recordingPtt, setRecordingPtt] = createSignal(false);
   function onRecordPtt(e: KeyboardEvent) {
     e.preventDefault();
@@ -356,8 +361,9 @@ export const VoiceVideoSettingsPage: Component = () => {
                   </span>
                 </Show>
               </button>
-              <span class="text-xs text-muted-foreground">{t('settings.voice.pttKeyHint')}</span>
+              <span class="text-xs text-muted-foreground">{t(globalPtt() ? 'settings.voice.pttKeyHintGlobal' : 'settings.voice.pttKeyHint')}</span>
             </div>
+            <GlobalShortcutsRow />
             <RangeField
               label={t('settings.voice.pttRelease')}
               min={0}

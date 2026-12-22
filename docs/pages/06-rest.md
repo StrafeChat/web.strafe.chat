@@ -670,6 +670,8 @@ In a space hosted on another instance, that instance answers this, `GET /rooms/:
 
 See [Bots › Sending messages](/docs/bots/#sending-messages). `201` with the message. `embeds` (bots only, plain rooms only) also needs **Embed Links** in a space room; the object and its errors are on the [Embeds](/docs/embeds/) page. In a PM whose other account was deleted: `403` `this account no longer exists` (`code: "recipient_deleted"`).
 
+With `reply_to_id`, `"reply_mention": true` also mentions the author of the message replied to, without a `<@id>` in the text: their id is in `mentions`, and they are notified as for any mention. Left out, a reply mentions nobody. It works in encrypted rooms too, and does nothing when the author is you, a webhook or a bridged user.
+
 ### Forwarding messages
 
 `POST /rooms/:id/messages` with `{"message_reference": {"type": 1, "room_id": "…", "message_id": "…"}}` (Discord's `channel_id` is accepted) and nothing else: no text, files, embeds or `reply_to_id` (`400` `forward_with_content` - send a comment as its own message). The server reads the source as you (**View Room** and **Read Message History** there) and copies it into `message_snapshots`: its text with mentions written out as names (`@alice`, `@moderators`, `#news`), so nothing in the copy pings or resolves anyone, its files and embeds, and when it was written and last edited - never who wrote it. Forwarding a forward copies its snapshot and keeps pointing at the original. The target needs **Send Messages**, plus **Attach Files** for files and **Embed Links** for embeds. A forward cannot be edited (`400` `forward_edit`), and is not updated when the source changes. Files are not copied: deleting the source deletes them.

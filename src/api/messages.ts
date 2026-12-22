@@ -215,6 +215,8 @@ export interface CreateMessageInput {
   plaintext?: string;
   /** Snowflake as a string - as a JS number it exceeds 2^53 and gets rounded in transit. */
   reply_to_id?: string;
+  /** Also mention the author of the message `reply_to_id` names (any room, encrypted or not). */
+  reply_mention?: boolean;
   /** E2EE rooms only - the server can't read ciphertext, so the client declares who it's pinging. Ignored for non-E2EE rooms (server derives from plaintext instead). */
   mentions?: string[];
   mention_everyone?: boolean;

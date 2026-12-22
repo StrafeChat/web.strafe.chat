@@ -929,7 +929,9 @@ export async function sendMessage(
   roomId: string,
   plaintext: string,
   replyToId?: string,
-  pendingAttachments: PendingAttachment[] = []
+  pendingAttachments: PendingAttachment[] = [],
+  /** Notify the author of the message being replied to. */
+  replyMention = false
 ): Promise<Message | null> {
   const currentUserId = auth.user?.id;
   if (!currentUserId) return null;
@@ -1004,7 +1006,7 @@ export async function sendMessage(
     // doesn't exist, and every message recorded a sender device that doesn't either).
     const input: CreateMessageInput = {
       sender_device_id: deviceId,
-      ...(replyToId ? { reply_to_id: replyToId } : {}),
+      ...(replyToId ? { reply_to_id: replyToId, ...(replyMention ? { reply_mention: true } : {}) } : {}),
     };
 
     // Uploads go first so the message can reference them by id. Plaintext rooms upload

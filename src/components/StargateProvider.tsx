@@ -26,6 +26,7 @@ import { initRoomNotifySettingsHandler } from '../lib/roomNotify';
 import { resyncDevice } from '../lib/e2ee/service';
 import { applyVoiceSettingsToSession, initPushToTalk, initVoiceHandlers, voice } from '../stores/voice';
 import { voiceSettings } from '../stores/voiceSettings';
+import { initGlobalShortcuts } from '../stores/globalShortcuts';
 import { initInstanceHandlers, instance, loadInstanceCapabilities, loadInstanceInfo } from '../stores/instance';
 import { initSpaceLayoutSync, loadSpaceLayout } from '../stores/spaceLayoutSync';
 import { on } from 'solid-js';
@@ -58,6 +59,7 @@ export const StargateProvider: Component<{ children?: import('solid-js').JSX.Ele
     onCleanup(initVoiceHandlers());
     onCleanup(initInstanceHandlers());
     onCleanup(initPushToTalk());
+    onCleanup(initGlobalShortcuts());
     onCleanup(initSpaceLayoutSync());
     // Whether this instance has voice (and a captcha, federation...) - decides which
     // call controls exist at all.

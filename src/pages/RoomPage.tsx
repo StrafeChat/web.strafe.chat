@@ -40,7 +40,7 @@ import { createDismissOnOutside } from '../lib/dismissOnOutside';
 import { messageIdGt, readState, ackRoomOptimistic, getUnreadBannerInfo } from '../stores/readState';
 import { createViewportAck } from '../lib/viewportAck';
 import { dismissNewHeader, clearNewHeaderDismissed, newHeaderDismissed } from '../stores/newHeaderDismissed';
-import { getMessagePreviewSource, getMessageSenderDisplay, getSenderDisplay, messagePreviewText } from '../components/messageList';
+import { getMessagePreviewSource, getMessageSenderDisplay, getSenderDisplay, messagePreviewText, replyCanMention } from '../components/messageList';
 import { buildMentionCatalog, serializeDraft } from '../lib/utils/mentions';
 import type { ReplyTarget, TypingPerson } from '../components/room';
 import { createRoomDrafts } from '../components/room/roomDrafts';
@@ -108,6 +108,8 @@ const RoomPage: Component = () => {
   const [composerHeight, setComposerHeight] = createSignal(0);
   const [renameModalOpen, setRenameModalOpen] = createSignal(false);
   const [replyToMessageId, setReplyToMessageId] = createSignal<string | null>(null);
+  /** Whether that reply notifies its author; null when there is nobody to notify. */
+  const [replyMention, setReplyMention] = createSignal<boolean | null>(null);
   // This page stays mounted from one PM to the next, so each room's unsent text, files and
   // reply are swapped out on the way out and back in on return.
   const roomDrafts = createRoomDrafts({
@@ -118,6 +120,8 @@ const RoomPage: Component = () => {
     attachments: attachmentDraft,
     replyTo: replyToMessageId,
     setReplyTo: setReplyToMessageId,
+    replyMention,
+    setReplyMention,
   });
   const viewportAck = createViewportAck(() => params.roomId);
   let lastTypingSent = 0;
@@ -201,6 +205,8 @@ const RoomPage: Component = () => {
       name: sender?.name ?? t('room.replyFallback'),
       preview: target ? messagePreviewText(getMessagePreviewSource(target), room()?.participants, auth.user?.id, 120) : '',
       onJump: target ? () => scrollToMessage(id) : undefined,
+      mention: replyMention(),
+      onToggleMention: () => setReplyMention((on) => !on),
       onCancel: () => setReplyToMessageId(null),
     };
   });
@@ -376,6 +382,7 @@ const RoomPage: Component = () => {
     lastTypingSent = 0;
     const files = attachmentDraft.take();
     const replyTo = replyToMessageId() ?? undefined;
+    const mentionAuthor = replyMention() === true;
     setDraft('');
     setReplyToMessageId(null);
     // Refocus synchronously, inside the send gesture, so the mobile on-screen keyboard doesn't
@@ -384,7 +391,7 @@ const RoomPage: Component = () => {
     // the keyboard. Kept for the Enter-key path; the send button also preventDefaults pointerdown.
     inputRef()?.focus();
     try {
-      await sendMessage(roomId, text, replyTo, files);
+      await sendMessage(roomId, text, replyTo, files, mentionAuthor);
       dismissNewHeader(roomId);
     } catch (err) {
       console.error('Send failed:', err);
@@ -444,6 +451,8 @@ const RoomPage: Component = () => {
 
   function handleReplyToMessage(msg: DecryptedMessage) {
     setReplyToMessageId(msg.id);
+    // A one-to-one PM notifies the other person of every message as it is.
+    setReplyMention(isGroupRoom() && replyCanMention(msg, auth.user?.id) ? settings.replyMention : null);
     queueMicrotask(() => inputRef()?.focus());
   }
 
