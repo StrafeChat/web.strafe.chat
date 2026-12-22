@@ -7,10 +7,6 @@ import devtools from 'solid-devtools/vite';
 import wasm from 'vite-plugin-wasm';
 import { strafeDocsPlugin } from './scripts/docs-plugin.mjs';
 
-// A unique id per build. Exposed to the bundle as __BUILD_ID__ and also written to
-// /version.json (emitted below), so a running client can poll that file and tell when a
-// newer build has been deployed - then prompt the user to refresh.
-const buildId = String(Date.now());
 function sourceRevision(): string {
  if (process.env.STRAFE_BUILD_REVISION) return process.env.STRAFE_BUILD_REVISION;
  try {
@@ -20,6 +16,14 @@ function sourceRevision(): string {
  } catch { return 'unknown'; }
 }
 const revision = sourceRevision();
+
+// Identifies the build. Exposed to the bundle as __BUILD_ID__ and also written to
+// /version.json (emitted below), so a running client can poll that file and tell when a
+// newer build has been deployed - then prompt the user to refresh. It comes from the source
+// revision, so servers that each build the same commit agree: no false update prompt, and the
+// same hashed file names, for someone whose requests move between them. Uncommitted or
+// unknown source has no such name and falls back to the time of the build.
+const buildId = /^[0-9a-f]{40}$/.test(revision) ? revision : String(Date.now());
 
 // The app's semantic version, taken straight from package.json so there is one source of
 // truth - exposed as __APP_VERSION__ and shown in the user-settings footer. Bump package.json
