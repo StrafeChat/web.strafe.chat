@@ -180,6 +180,12 @@ export async function encryptMessage(
   return encryptForRoom(machine, roomId, plaintext, extra);
 }
 
+/** Get a room's key to its members ahead of a message, so the send itself has little to wait for. */
+export async function prepareRoomKey(userId: string, roomId: string, memberUserIds: string[]): Promise<void> {
+  const machine = await getMachine(userId);
+  await ensureRoomKeyShared(machine, roomId, memberUserIds);
+}
+
 export interface DecryptedResult {
   plaintext: string;
   /** True if this used the old (pre-ratchet) scheme - never produced going forward, kept only for reading history. */

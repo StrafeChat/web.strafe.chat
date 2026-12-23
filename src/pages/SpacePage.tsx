@@ -41,6 +41,7 @@ import {
   jumpToPresent,
   jumpToMessage,
   hasPendingJump,
+  prepareToSend,
   sendMessage,
   type DecryptedMessage,
 } from '../stores/messages';
@@ -506,6 +507,7 @@ const SpacePage: Component = () => {
       if (now - lastTypingSent >= TYPING_PING_MS) {
         lastTypingSent = now;
         sendTyping(id).catch(() => {});
+        void prepareToSend(id);
       }
     }
   }
