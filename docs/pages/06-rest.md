@@ -33,6 +33,12 @@ What this instance is and what it has switched on. Clients read it before anyone
 
 ## Users
 
+### Registration and sign-in
+
+`POST /auth/register` requires `email`, `username`, `password` and `date_of_birth`. Send the date as an RFC 3339 timestamp such as `2000-02-29T00:00:00Z`. Password and SSO registration both require a birth year of 1900 or later and a minimum age of 13 on the current UTC date. An invalid or missing date returns `400`. Instance captcha and invite requirements still apply.
+
+A pending sign-in can create only one session across all second factors. A passkey retry needs a fresh `POST /auth/2fa/webauthn/begin` before `POST /auth/2fa/webauthn/finish`. If the account was banned during sign-in, completing the second factor returns `403 banned`.
+
 ### `GET` /users/@me — *scope: identify or email*
 
 The authenticated account. `email` is present for sessions and bots (a bot's is synthetic) and for OAuth2 tokens with `email`.
@@ -263,7 +269,7 @@ For first-party clients: an instance with `features.sso.mode` other than `off` s
 | --- | --- | --- |
 | 400 | `sso_state_invalid` | Unknown, expired or used `state`, or the wrong `client_binding` |
 | 400 | `sso_ticket_invalid` | The registration or link ticket expired (15 minutes) or was used |
-| 400 | `invalid_date_of_birth` | Missing, in the future, or under 13 |
+| 400 | `invalid_date_of_birth` | Missing, before 1900, in the future, or under 13 |
 | 403 | `sso_required` | The instance signs in with SSO only |
 | 403 | `sso_email_unverified` / `sso_email_domain` | The provider shared no verified email, or one outside `SSO_ALLOWED_EMAIL_DOMAINS` |
 | 403 | `sso_no_account` | Nobody here has this identity and the instance creates no accounts through SSO |
@@ -1286,7 +1292,7 @@ The end-to-end encryption key backup (`m.megolm_backup.v1.curve25519-aes-sha2`, 
 | `GET` /devices/backup/version | The current version's public parameters: `{"exists", "version", "algorithm", "auth_data", "etag", "count", "created_at"}`, plus `"previous": {"version", "created_at"}` while a superseded version is still retained (absent otherwise) |
 | `GET` /devices/backup/recovery`[?version=N]` | The wrapped private key and salt for a restore. Without `version`, the current one; with it, the current or the retained previous version only - anything else is `404` |
 | `DELETE` /devices/backup/version?version=N `{"password"}` | Discard a version and every key in it, immediately; takes the password the same way as `POST`. Deleting the current version makes the retained previous one current again. Fires `KEY_BACKUP_UPDATE` |
-| `PUT` /devices/backup/keys?version=N | Upload room keys to the **current** version; a superseded one answers `404`, which is how a device that missed `KEY_BACKUP_UPDATE` learns the version moved |
+| `PUT` /devices/backup/keys?version=N | Upload room keys to the **current** version. Only new sessions count toward the 50,000-session limit. Retries and improved copies of existing sessions still work at capacity. A superseded version answers `404`, which is how a device that missed `KEY_BACKUP_UPDATE` learns the version moved |
 | `GET` /devices/backup/keys?version=N`[&after=<cursor>]` | One page of a version's keys - the current or the retained previous one |
 
 ## Errors
