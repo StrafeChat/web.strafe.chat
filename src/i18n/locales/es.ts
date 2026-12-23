@@ -2185,6 +2185,7 @@ export default {
     open: 'Abrir enlace',
   },
   discover: {
+    runsOn: 'Funciona en {{domain}}',
     hostedOn: 'Alojado en {{domain}}',
     scope: {
       all: 'Todas las instancias',
@@ -2255,7 +2256,7 @@ export default {
     },
     listing: {
       federate: 'Mostrar también en otras instancias',
-      federateHint: 'Las instancias federadas con esta pueden mostrar este espacio en su propia página de Discover. Desactívalo para que solo se encuentre aquí.',
+      federateHint: 'Las instancias federadas con esta pueden mostrar esta publicación en su propia página de Discover. Desactívalo para que solo se encuentre aquí.',
       title: 'Descubrir',
       intro: 'Pide aparecer en la página Descubrir de esta instancia, donde cualquiera puede encontrarte y unirse. Un administrador revisa cada publicación.',
       statusNone: 'No publicado',
@@ -2716,6 +2717,8 @@ export default {
     botTitle: 'Añadir {{bot}} a un espacio',
     authorizeBot: 'Añadir al espacio',
     addToSpace: 'Añadir al espacio',
+    botHome: 'Este bot funciona en {{domain}}',
+    botHomeHint: 'Esa instancia recibirá las salas y la lista de miembros del espacio, y los mensajes de cada sala que el bot pueda ver. Añádelo solo si confías en quien la administra. No podrá leer los mensajes cifrados de extremo a extremo.',
     requiresManage: 'Puedes añadir bots a los espacios donde tienes «Gestionar espacio».',
     noSpaces: 'No administras ningún espacio al que se pueda añadir este bot. Se requiere «Gestionar espacio».',
     noSpaceSelected: 'Elige un espacio primero.',

@@ -2162,6 +2162,7 @@ export default {
     open: 'Open link',
   },
   discover: {
+    runsOn: 'Runs on {{domain}}',
     hostedOn: 'Hosted on {{domain}}',
     scope: {
       all: 'All instances',
@@ -2230,7 +2231,7 @@ export default {
     },
     listing: {
       federate: 'Show on other instances too',
-      federateHint: 'Instances that federate with this one can show this space on their own Discover page. Turn it off to be found here only.',
+      federateHint: 'Instances that federate with this one can show this listing on their own Discover page. Turn it off to be found here only.',
       title: 'Discover',
       intro: 'Ask to be shown on this instance\'s Discover page, where anyone here can find and join. An administrator reviews every listing.',
       statusNone: 'Not listed',
@@ -2674,6 +2675,8 @@ export default {
     botTitle: 'Add {{bot}} to a space',
     authorizeBot: 'Add to space',
     addToSpace: 'Add to space',
+    botHome: 'This bot runs on {{domain}}',
+    botHomeHint: 'That instance will receive the space\'s rooms and member list, and the messages in every room the bot can see. Add it only if you trust who runs it. End-to-end encrypted messages stay unreadable to it.',
     requiresManage: 'You can add bots to spaces where you have Manage Space.',
     noSpaces: "You don't manage any spaces this bot could be added to. Manage Space is required.",
     noSpaceSelected: 'Choose a space first.',

@@ -49,6 +49,9 @@ export interface DiscoverSpaceCard {
 }
 
 export interface DiscoverBotCard {
+  /** Set when another instance lists this bot; the ids are then that instance's, and it is
+   * added as `application_id@origin_domain`. */
+  origin_domain?: string;
   application_id: string;
   name: string;
   description?: string;

@@ -2160,6 +2160,7 @@ export default {
     open: 'Link öffnen',
   },
   discover: {
+    runsOn: 'Läuft auf {{domain}}',
     hostedOn: 'Auf {{domain}} zu Hause',
     scope: {
       all: 'Alle Instanzen',
@@ -2228,7 +2229,7 @@ export default {
     },
     listing: {
       federate: 'Auch auf anderen Instanzen zeigen',
-      federateHint: 'Instanzen, die mit dieser föderieren, können diesen Space auf ihrer eigenen Discover-Seite zeigen. Schalte es aus, um nur hier gefunden zu werden.',
+      federateHint: 'Instanzen, die mit dieser föderieren, können diesen Eintrag auf ihrer eigenen Discover-Seite zeigen. Schalte es aus, um nur hier gefunden zu werden.',
       title: 'Entdecken',
       intro: 'Bitte darum, auf der Entdecken-Seite dieser Instanz zu erscheinen, wo dich jeder hier finden und beitreten kann. Ein Administrator prüft jeden Eintrag.',
       statusNone: 'Nicht eingetragen',
@@ -2672,6 +2673,8 @@ export default {
     botTitle: '{{bot}} zu einem Space hinzufügen',
     authorizeBot: 'Zum Space hinzufügen',
     addToSpace: 'Zum Space hinzufügen',
+    botHome: 'Dieser Bot läuft auf {{domain}}',
+    botHomeHint: 'Diese Instanz erhält die Räume und die Mitgliederliste des Space sowie die Nachrichten in jedem Raum, den der Bot sehen kann. Füge ihn nur hinzu, wenn du den Betreibern vertraust. Ende-zu-Ende-verschlüsselte Nachrichten kann sie nicht lesen.',
     requiresManage: 'Du kannst Bots zu Spaces hinzufügen, in denen du „Space verwalten“ hast.',
     noSpaces: 'Du verwaltest keinen Space, zu dem dieser Bot hinzugefügt werden könnte. „Space verwalten“ ist erforderlich.',
     noSpaceSelected: 'Wähle zuerst einen Space.',

@@ -3,6 +3,8 @@ import { authorizeUrl, type AuthorizeUrlOptions } from '../api/developers';
 import { openAppWindow } from '../lib/openWindow';
 import { isThisInstanceUrl } from '../lib/roomLinks';
 import { toWire } from '../lib/permBits';
+import { homeUserId } from './federationIds';
+import { isRemoteUser } from './instance';
 
 /**
  * Adding a bot to a space, inside the app (Discord's in-client "Add App"): a dialog over
@@ -13,7 +15,8 @@ import { toWire } from '../lib/permBits';
  * scopes), which have to leave for the application's own site anyway.
  */
 export interface BotInstallRequest {
-  /** The application's client id (also its bot's user id). */
+  /** The application's client id (also its bot's user id), `id@domain` for one that lives on
+   * another instance. */
   clientId: string;
   /** The permissions the link asks for, as the wire's decimal string. */
   permissions?: string;
@@ -21,6 +24,16 @@ export interface BotInstallRequest {
   spaceId?: string;
   /** The link pins that space (`disable_space_select=true`). */
   lockSpace?: boolean;
+}
+
+/**
+ * The client id to add a bot by, from its account as this client shows it. A bot's user id is
+ * its application's client id on its own instance; here a bot from elsewhere has a local id,
+ * so it is named by the id its home knows and that home.
+ */
+export function botClientId(bot: { userId: string; originId?: string; homeDomain?: string }): string {
+  if (!isRemoteUser({ home_domain: bot.homeDomain })) return bot.userId;
+  return `${bot.originId || homeUserId(bot.userId) || bot.userId}@${bot.homeDomain}`;
 }
 
 const [request, setRequest] = createSignal<BotInstallRequest | null>(null);
@@ -66,7 +79,7 @@ export function botInstallFromUrl(href: string): BotInstallRequest | null {
   if (u.pathname.replace(/\/+$/, '') !== '/oauth2/authorize' || !isThisInstanceUrl(u)) return null;
   const q = u.searchParams;
   const clientId = q.get('client_id')?.trim() ?? '';
-  if (!/^\d{1,20}$/.test(clientId)) return null;
+  if (!/^\d{1,20}(@[A-Za-z0-9.-]+(:\d{1,5})?)?$/.test(clientId)) return null;
   const scopes = (q.get('scope') ?? '').split(/[\s+]+/).filter(Boolean);
   if (!isPlainInstall(scopes, q.get('redirect_uri'))) return null;
   const permissions = q.get('permissions')?.trim();

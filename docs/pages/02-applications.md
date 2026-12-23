@@ -63,7 +63,7 @@ https://your-instance.example/oauth2/authorize
 
 | Parameter | Meaning |
 | --- | --- |
-| `client_id` | The application's client ID (= the bot's user id) |
+| `client_id` | The application's client ID (= the bot's user id). `id@domain` for a bot registered on another instance |
 | `scope` | `bot`, optionally with other [scopes](/docs/oauth2/#scopes) (`bot identify` also signs the person in to your app) |
 | `permissions` | The [permission bits](/docs/permissions/) the bot asks for, as one integer. Omit or `0` to join with no extra permissions |
 | `space_id` | Optional: preselect a space in the picker |
@@ -82,7 +82,7 @@ The **Add to a space** button on the application page is the same thing with the
 
 ## Listing a bot on Discover
 
-Every instance has a Discover page where people browse the spaces and bots listed there. To put your bot on it, open the application in **Settings → Developers**, scroll to **Discover**, write a one-line tagline and up to five tags, and apply. An instance administrator reviews the application; until they approve it the bot is not shown, and if they decline it their note appears in the same place so you can adjust and apply again. Only a **public** bot can be listed (see above), and the listing is per instance - a bot registered on another instance is listed there, not here. A listed bot's card opens its install page, so the permissions in your install link are what people will grant.
+Every instance has a Discover page where people browse the spaces and bots listed there. To put your bot on it, open the application in **Settings → Developers**, scroll to **Discover**, write a one-line tagline and up to five tags, and apply. An instance administrator reviews the application; until they approve it the bot is not shown, and if they decline it their note appears in the same place so you can adjust and apply again. Only a **public** bot can be listed (see above), and you apply on the instance the bot is registered on. Instances that federate with it show the listing on their own Discover page too, where people add the bot without leaving their instance ([Bots on a federated network](/docs/bots/#bot-etiquette-on-a-federated-network)); turn off **Show on other instances too** to be found here only. A listed bot's card opens its install page, so the permissions in your install link are what people will grant.
 
 ## Deleting an application
 

@@ -53,12 +53,13 @@ const DiscoverPage: Component = () => {
   const [error, setError] = createSignal('');
 
   const q = createMemo(() => query().trim().toLowerCase());
-  /** Spaces from the instances we federate with share the page; this narrows it to ours. */
+  /** Spaces and bots from the instances we federate with share the page; this narrows it to ours. */
+  const originOf = (e: DiscoverEntry) => e.space?.origin_domain ?? e.bot?.origin_domain;
   const [scope, setScope] = createSignal<'all' | 'local'>('all');
-  const anyRemote = createMemo(() => (spacesLoaded() ?? []).some((e) => e.space?.origin_domain));
+  const anyRemote = createMemo(() => (tab() === 'themes' ? [] : (listFor(tab()) ?? [])).some(originOf));
   const visible = createMemo(() => {
     const list = listFor(tab()) ?? [];
-    const scoped = tab() === 'spaces' && scope() === 'local' ? list.filter((e) => !e.space?.origin_domain) : list;
+    const scoped = tab() !== 'themes' && scope() === 'local' ? list.filter((e) => !originOf(e)) : list;
     return scoped.filter((e) => matches(e, q()));
   });
   const loading = () => (tab() === 'spaces' ? spaceList.loading : tab() === 'bots' ? botList.loading : themeList.loading && !themeList.latest);
@@ -89,7 +90,7 @@ const DiscoverPage: Component = () => {
 
   function addBot(e: DiscoverEntry) {
     if (!e.bot) return;
-    openBotInstall({ clientId: e.bot.application_id });
+    openBotInstall({ clientId: e.bot.origin_domain ? `${e.bot.application_id}@${e.bot.origin_domain}` : e.bot.application_id });
   }
 
   return (
@@ -128,7 +129,7 @@ const DiscoverPage: Component = () => {
       <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <div class="w-full space-y-4 p-4">
           <p class="text-sm text-muted-foreground">{tab() === 'themes' ? t('discover.themes.subtitle') : t('discover.subtitle')}</p>
-          <Show when={tab() === 'spaces' && anyRemote()}>
+          <Show when={anyRemote()}>
             <Tabs<'all' | 'local'>
               size="sm"
               value={scope()}
@@ -231,6 +232,13 @@ const BotCard: Component<{ entry: DiscoverEntry; onAdd: () => void }> = (props) 
         <div class="min-w-0">
           <h2 class="truncate text-sm font-semibold text-foreground">{bot().bot?.display_name || bot().name}</h2>
           <Show when={bot().bot}>{(u) => <p class="truncate text-xs text-muted-foreground">@{u().username}</p>}</Show>
+          <Show when={bot().origin_domain}>
+            {(domain) => (
+              <p class="truncate text-[11px] text-primary" title={t('discover.runsOn', { domain: domain() })}>
+                <Icon class="fa-solid fa-globe text-[10px]" aria-hidden="true" /> {domain()}
+              </p>
+            )}
+          </Show>
         </div>
       </div>
       <p class="line-clamp-3 text-sm text-muted-foreground">{props.entry.tagline || bot().description}</p>

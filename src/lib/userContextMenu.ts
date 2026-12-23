@@ -2,7 +2,7 @@ import { formatHandle } from '../stores/instance';
 import type { ContextMenuItem } from '../stores/contextMenu';
 import { RelType, relationshipType, removeRelationshipLocally } from '../stores/relationships';
 import { putRelationship, removeRelationship, blockUser, unblockUser } from '../api/relationships';
-import { openBotInstall } from '../stores/botInstall';
+import { botClientId, openBotInstall } from '../stores/botInstall';
 import { openReportDialog } from '../components/ReportDialog';
 import { confirmDialog } from '../stores/confirmDialog';
 import { t } from '../i18n';
@@ -70,7 +70,7 @@ export function buildUserMenuItems(ctx: UserMenuContext): ContextMenuItem[] {
     items.push({
       label: t('profile.addToSpace'),
       icon: 'fa-robot',
-      onClick: () => openBotInstall({ clientId: ctx.userId }),
+      onClick: () => openBotInstall({ clientId: botClientId(ctx) }),
     });
   } else if (!isSelf && rel !== RelType.Friend && rel !== RelType.OutgoingRequest && rel !== RelType.Blocked) {
     items.push({

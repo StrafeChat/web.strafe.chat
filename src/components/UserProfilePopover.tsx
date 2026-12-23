@@ -15,7 +15,8 @@ import { ProfileActivity } from './ActivityStatus';
 import { activityOf, listeningOf } from '../stores/presence';
 import { createPM } from '../api/rooms';
 import { getPublicApplication } from '../api/developers';
-import { openBotInstall } from '../stores/botInstall';
+import { botClientId, openBotInstall } from '../stores/botInstall';
+import { isRemoteUser } from '../stores/instance';
 import { sendMessage } from '../stores/messages';
 import { addOrUpdateRoom } from '../stores/rooms';
 import {
@@ -79,8 +80,11 @@ export const UserProfilePopover: Component = () => {
   // A bot's user id is its application's client id, so its install link needs only the
   // id - but only offer the button once the application resolves (a bot from before ids
   // were shared, or whose application was deleted, has no consent page to open).
+  // A bot from another instance has no application here to look up; its home answers when the
+  // dialog opens.
+  const remoteBot = () => !!subject()?.bot && !subject()?.deleted && isRemoteUser({ home_domain: subject()?.homeDomain });
   const [botApp] = createResource(
-    () => (userProfilePopover.open && subject()?.bot ? subject()!.userId : null),
+    () => (userProfilePopover.open && subject()?.bot && !remoteBot() ? subject()!.userId : null),
     (id) => getPublicApplication(id).catch(() => null),
   );
   // Gate on state === 'ready' so reading botApp never triggers the router's root Suspense
@@ -89,7 +93,7 @@ export const UserProfilePopover: Component = () => {
   function addBotToSpace() {
     const s = subject();
     if (!s) return;
-    openBotInstall({ clientId: s.userId });
+    openBotInstall({ clientId: botClientId(s) });
     closeUserProfilePopover();
   }
   const [rootRef, setRootRef] = createSignal<HTMLDivElement>();
@@ -428,7 +432,7 @@ export const UserProfilePopover: Component = () => {
               </div>
             </Show>
 
-            <Show when={subject()?.bot && readyBotApp()?.has_bot && readyBotApp()?.bot_public}>
+            <Show when={remoteBot() || (subject()?.bot && readyBotApp()?.has_bot && readyBotApp()?.bot_public)}>
               <div class="px-4 pb-3">
                 <button
                   type="button"

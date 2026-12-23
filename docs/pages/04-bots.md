@@ -283,4 +283,17 @@ Otherwise `POST /rooms` answers `403` with the reason: `you can only message fri
 
 ## Bot etiquette on a federated network
 
-Instances federate: a space on this instance may have members from other instances, and their messages reach your bot like any other. Your bot can also be added to a space hosted on another instance - by a member of that space whose account is on *this* instance, through the normal consent screen (the space shows up with where it is hosted). The bot then sees that space in `READY` and gets its messages from this instance's gateway, and posts into it through this instance's REST API; the hosting instance applies the permissions the installer could grant. The bot's token only works on this instance, so someone whose account is elsewhere cannot add it: if you run a bot for communities whose managers live on several instances, register it on each.
+Instances federate: a space on this instance may have members from other instances, and their messages reach your bot like any other. Your bot can also be in spaces hosted on other instances. It sees them in `READY` and gets their messages from this instance's gateway, and posts into them through this instance's REST API; one token and one connection cover them all. The hosting instance applies the permissions the installer could grant.
+
+Anyone who manages a space can add a **public** bot, wherever their account is. On this instance that is your normal install link. People on another instance add it from there: on their Discover page when your listing is shared, from the bot's profile, or with a link to their own instance that names the bot by its home:
+
+```text
+https://their-instance.example/oauth2/authorize?client_id=CLIENT_ID@<this instance's federation domain>&scope=bot&permissions=…
+```
+
+Their consent screen says which instance the bot runs on and what it will receive. A few things to know:
+
+- `scope` must be exactly `bot`, with no `redirect_uri`: signing in with an application works only on the instance it is registered on.
+- All the instances involved need a version that supports this; an older one is named in the error.
+- In a space hosted elsewhere the bot cannot join voice rooms, and it cannot PM people whose account is on another instance.
+- Turning **Public bot** off stops new installs everywhere; it does not remove the bot from spaces it is in.

@@ -233,5 +233,5 @@ The join behaves exactly like redeeming an invite: the join notice is posted, `S
 
 The consent page is an ordinary page in the web client. If you are building a *client* (not a third-party app) and want your own consent UI, the two endpoints it uses are session-authenticated:
 
-- `GET /oauth2/authorize/info?response_type=code&client_id=…&redirect_uri=…&scope=…&permissions=…` returns the application, the parsed scopes and, for `bot`, the bot plus the spaces the signed-in person could add it to (each with the permissions they may grant there).
+- `GET /oauth2/authorize/info?response_type=code&client_id=…&redirect_uri=…&scope=…&permissions=…` returns the application, the parsed scopes and, for `bot`, the bot plus the spaces the signed-in person could add it to (each with the permissions they may grant there). With a `client_id` of the form `id@domain` it describes a bot of another instance, adds `home_domain`, and accepts only `scope=bot` without a `redirect_uri`.
 - `POST /oauth2/authorize` with the same fields as JSON (plus `space_id` and `permissions` for a bot install) records the approval and returns `{"location": "<redirect with code>", "space_id"?, "permissions"?}`; `location` is `""` for a bare bot install.

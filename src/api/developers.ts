@@ -19,6 +19,9 @@ export interface BotProfile {
   accent_color?: string;
   public_flags?: number;
   bot: true;
+  /** A bot of another instance: where it lives, and its id there. */
+  home_domain?: string;
+  origin_id?: string;
 }
 
 export interface Application {
@@ -181,6 +184,9 @@ export interface InstallTarget {
 
 export interface AuthorizeInfo {
   application: PublicApplication;
+  /** The instance the application lives on when it is not this one (`client_id` was
+   * `id@domain`). Only its bot can be added. */
+  home_domain?: string;
   scopes: OAuthScope[];
   /** Present when `bot` is among the scopes. */
   bot?: BotProfile;

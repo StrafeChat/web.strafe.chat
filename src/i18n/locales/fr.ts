@@ -2185,6 +2185,7 @@ export default {
     open: 'Ouvrir le lien',
   },
   discover: {
+    runsOn: 'Fonctionne sur {{domain}}',
     hostedOn: 'Hébergé sur {{domain}}',
     scope: {
       all: 'Toutes les instances',
@@ -2255,7 +2256,7 @@ export default {
     },
     listing: {
       federate: 'Afficher aussi sur les autres instances',
-      federateHint: "Les instances fédérées avec celle-ci peuvent montrer cet espace sur leur propre page Discover. Désactivez pour n'être trouvé qu'ici.",
+      federateHint: 'Les instances fédérées avec celle-ci peuvent montrer cette fiche sur leur propre page Discover. Désactivez pour n\'être trouvé qu\'ici.',
       title: 'Découvrir',
       intro: 'Demandez à figurer sur la page Découvrir de cette instance, où n\'importe qui peut vous trouver et vous rejoindre. Un administrateur examine chaque demande.',
       statusNone: 'Non référencé',
@@ -2716,6 +2717,8 @@ export default {
     botTitle: 'Ajouter {{bot}} à un espace',
     authorizeBot: 'Ajouter à l\'espace',
     addToSpace: 'Ajouter à l\'espace',
+    botHome: 'Ce bot fonctionne sur {{domain}}',
+    botHomeHint: 'Cette instance recevra les salons et la liste des membres de l\'espace, ainsi que les messages de chaque salon que le bot peut voir. Ne l\'ajoutez que si vous faites confiance à la personne qui la gère. Elle ne pourra pas lire les messages chiffrés de bout en bout.',
     requiresManage: 'Vous pouvez ajouter des bots aux espaces où vous avez « Gérer l\'espace ».',
     noSpaces: 'Vous ne gérez aucun espace auquel ce bot pourrait être ajouté. « Gérer l\'espace » est requis.',
     noSpaceSelected: 'Choisissez d\'abord un espace.',

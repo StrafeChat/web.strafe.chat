@@ -8,7 +8,7 @@ import { ProfileBio } from './ProfileBio';
 import { IconButton } from './ui/IconButton';
 import { Button } from './ui/Button';
 import { getPublicApplication } from '../api/developers';
-import { openBotInstall } from '../stores/botInstall';
+import { botClientId, openBotInstall } from '../stores/botInstall';
 import { getUserMutuals } from '../api/users';
 import { ProfileBanner } from './ProfileBanner';
 import { ProfileIdentity } from './ProfileIdentity';
@@ -24,7 +24,7 @@ import { getMyRecentActivity, getRecentActivity } from '../api/games';
 import { normalizeRecentGames } from '../lib/gameDetails';
 import { primeGameDetails } from '../stores/gameDetails';
 import { activityOf } from '../stores/presence';
-import { formatHandle, instance } from '../stores/instance';
+import { formatHandle, instance, isRemoteUser } from '../stores/instance';
 import { openUserSettings } from '../stores/userSettingsModal';
 import { EmptyState } from './ui/EmptyState';
 import { ResponsiveDialog } from './ui/ResponsiveDialog';
@@ -221,16 +221,19 @@ export const UserProfileFullModal: Component = () => {
   const subject = () => userProfileFullModal.subject;
   const isSelf = () => subject()?.userId === userProfileFullModal.currentUserId;
   const roleEditCtx = () => userProfileFullModal.spaceRoleContext;
+  // As on the popover: only a bot of this instance has an application to look up here.
+  const remoteBot = () => !!subject()?.bot && !subject()?.deleted && isRemoteUser({ home_domain: subject()?.homeDomain });
+  const canAddBot = () => remoteBot() || !!(readyBotApp()?.has_bot && readyBotApp()?.bot_public);
   const [botApp] = createResource(
-    () => userProfileFullModal.open && subject()?.bot && !subject()?.deleted ? subject()!.userId : null,
+    () => userProfileFullModal.open && subject()?.bot && !subject()?.deleted && !remoteBot() ? subject()!.userId : null,
     (id) => getPublicApplication(id).catch(() => null),
   );
   // Read only once ready, so the lookup never suspends the whole app.
   const readyBotApp = () => subject()?.bot && !subject()?.deleted && botApp.state === 'ready' ? botApp() : null;
   function addBotToSpace() {
     const current = subject();
-    if (!current || !readyBotApp()?.has_bot || !readyBotApp()?.bot_public) return;
-    openBotInstall({ clientId: current.userId });
+    if (!current || !canAddBot()) return;
+    openBotInstall({ clientId: botClientId(current) });
     closeUserProfileFullModal();
   }
   const [tab, setTab] = createSignal<ProfileTab>('profile');
@@ -479,7 +482,7 @@ export const UserProfileFullModal: Component = () => {
               <PresenceBadge userId={subject()!.userId} />
             </div>
             <div class="mb-1 flex flex-wrap justify-end gap-2">
-              <Show when={readyBotApp()?.has_bot && readyBotApp()?.bot_public}>
+              <Show when={canAddBot()}>
                 <Button onClick={addBotToSpace} class="gap-2"><Icon class="fa-solid fa-plus size-4" aria-hidden="true" />{t('profile.addToSpace')}</Button>
               </Show>
               <Show when={!isSelf() && !subject()?.deleted && userProfileFullModal.onMessageUser}>

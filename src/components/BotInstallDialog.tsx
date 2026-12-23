@@ -4,6 +4,7 @@ import { createEffect, createMemo, createResource, createSignal, For, on, Show }
 import { authorize, getAuthorizeInfo, type AuthorizeInfo, type InstallTarget } from '../api/developers';
 import { auth } from '../stores/auth';
 import { botInstallRequest, closeBotInstall, type BotInstallRequest } from '../stores/botInstall';
+import { BotHomeNotice } from './BotHomeNotice';
 import { MessageAvatar } from './messageList/MessageAvatar';
 import { Button } from './ui/Button';
 import { Checkbox } from './ui/Checkbox';
@@ -196,6 +197,7 @@ export const BotInstallDialog: Component = () => {
             {(d) => (
               <>
                 {header(d())}
+                <Show when={step() !== 'done' && d().home_domain}>{(domain) => <BotHomeNotice domain={domain()} class="mb-4" />}</Show>
 
                 {/* 1. Where. */}
                 <Show when={step() === 'space'}>

@@ -3,6 +3,7 @@ import type { Component } from 'solid-js';
 import { createEffect, createMemo, createResource, createSignal, ErrorBoundary, For, Show } from 'solid-js';
 import { useSearchParams } from '@solidjs/router';
 import { getAuthorizeInfo, authorize, scopeKey, type AuthorizeInfo, type OAuthScope } from '../api/developers';
+import { BotHomeNotice } from '../components/BotHomeNotice';
 import { describeAuthorizeError } from '../lib/oauthErrors';
 import { auth } from '../stores/auth';
 import { MessageAvatar } from '../components/messageList/MessageAvatar';
@@ -297,6 +298,7 @@ const OAuthAuthorizePage: Component = () => {
                       </Show>
                     </CardHeader>
                     <CardContent class={`${authCardContentClass} space-y-4`}>
+                      <Show when={d().home_domain}>{(domain) => <BotHomeNotice domain={domain()} />}</Show>
                       {/* Bot install: where, then with what. */}
                       <Show when={wantsBot()}>
                         <div class="space-y-3">
