@@ -56,6 +56,11 @@ export const ForumView: Component<{
   const [composing, setComposing] = createSignal(false);
   const [guidelinesOpen, setGuidelinesOpen] = createSignal(true);
 
+  let seq = 0;
+  let archivedSeq = 0;
+  let nextBefore: string | undefined;
+  let archivedBefore: string | undefined;
+
   // A different forum (switching rooms reuses the component) starts from its own defaults.
   createEffect(
     on(
@@ -66,17 +71,17 @@ export const ForumView: Component<{
         setQuery('');
         setTagFilter([]);
         setShowArchived(false);
+        archivedSeq++;
         setArchived(null);
       }
     )
   );
 
-  let seq = 0;
   async function load(more = false) {
     const mine = ++seq;
     if (!more) setLoading(true);
     try {
-      const before = more ? posts().at(-1)?.id : undefined;
+      const before = more ? nextBefore ?? posts().at(-1)?.id : undefined;
       const res = await listPosts(props.forum.id, {
         sort: sort(),
         tags: tagFilter(),
@@ -85,6 +90,7 @@ export const ForumView: Component<{
         limit: PAGE,
       });
       if (mine !== seq) return;
+      nextBefore = res.next_before;
       setPosts((prev) => (more ? [...prev, ...res.posts] : res.posts));
       setHasMore(res.has_more);
       setError(false);
@@ -98,8 +104,9 @@ export const ForumView: Component<{
   }
 
   async function loadArchived(more = false) {
+    const mine = ++archivedSeq;
     try {
-      const before = more ? archived()?.at(-1)?.id : undefined;
+      const before = more ? archivedBefore ?? archived()?.at(-1)?.id : undefined;
       const res = await listPosts(props.forum.id, {
         archived: true,
         tags: tagFilter(),
@@ -107,9 +114,12 @@ export const ForumView: Component<{
         before: before ? String(before) : undefined,
         limit: PAGE,
       });
+      if (mine !== archivedSeq) return;
+      archivedBefore = res.next_before;
       setArchived((prev) => (more ? [...(prev ?? []), ...res.posts] : res.posts));
       setArchivedMore(res.has_more);
     } catch (err) {
+      if (mine !== archivedSeq) return;
       console.error('Loading archived posts failed:', err);
       setArchived([]);
     }

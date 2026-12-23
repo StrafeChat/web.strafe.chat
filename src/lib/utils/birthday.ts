@@ -50,6 +50,10 @@ export function isBirthdayToday(value: string | undefined | null): boolean {
   const md = parseMonthDay(value);
   if (!md) return false;
   const now = new Date();
+  // Match the birthday worker on the last day of February in a non-leap year.
+  if (md.month === 2 && md.day === 29) {
+    return now.getUTCMonth() === 1 && now.getUTCDate() === new Date(Date.UTC(now.getUTCFullYear(), 2, 0)).getUTCDate();
+  }
   return md.month === now.getUTCMonth() + 1 && md.day === now.getUTCDate();
 }
 

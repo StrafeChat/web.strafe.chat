@@ -70,7 +70,9 @@ An account can be deleted for good by the person it belongs to ([below](#deletin
 
 ### `PATCH` /users/@me
 
-Update the account's profile: `display_name` (max 32 characters), `bio` (max 8000), `about_me` (max 190), `pronouns` (free text, max 40 characters; `""` clears it), `birthday_opt_in` (`true` lets spaces celebrate the account's birthday - the server keeps the announcement index itself), `block_bot_pms` (`true` stops bots from starting PMs with the account - Settings > Privacy > Allow PMs from bots; private, returned only to the owner by `GET /users/@me` and in `READY`), `accent_color` (hex), `presence` (`{"status": "online" | "idle" | "dnd" | "invisible", "custom_status": "…"}` - `activities` is not set here but over the gateway). Avatar and banner are uploaded with `POST /users/@me/avatar` and `/users/@me/banner` (multipart `file`); `PATCH` only clears them (`"avatar": ""`, `"banner": ""`), after which the account shows its [default avatar](#default-avatars). The date of birth itself cannot be changed over the API. The email address is not changed here; see [Email address](#email-address-session-only).
+Each account can make 20 profile update requests per minute. Repeating the same status and custom status does not send another `PRESENCE_UPDATE`.
+
+Update the account's profile: `display_name` (max 32 characters), `bio` (max 8000), `about_me` (max 190), `pronouns` (free text, max 40 characters; `""` clears it), `birthday_opt_in` (`true` lets spaces celebrate the account's birthday - the server keeps the announcement index itself), `block_bot_pms` (`true` stops bots from starting PMs with the account - Settings > Privacy > Allow PMs from bots; private, returned only to the owner by `GET /users/@me` and in `READY`), `accent_color` (hex), `presence` (`{"status": "online" | "idle" | "dnd" | "invisible", "custom_status": "…"}` - `activities` is not set here but over the gateway). Avatar and banner are uploaded with `POST /users/@me/avatar` and `/users/@me/banner` (multipart `file`); `PATCH` only clears them (`"avatar": ""`, `"banner": ""`), after which the account shows its [default avatar](#default-avatars). In non-leap years, spaces celebrate February 29 birthdays on February 28 (UTC). The date of birth itself cannot be changed over the API. The email address is not changed here; see [Email address](#email-address-session-only).
 
 ### Bio formatting
 
@@ -703,7 +705,7 @@ At most 20 tags, names up to 50 characters and unique; an emoji is `{"id"}` (an 
 
 ### `GET` /rooms/:id/posts
 
-The forum's posts the caller can see, pinned post first: `?sort=activity|creation`, `?tags=<id>,<id>` (a post with any of them), `?q=` (title search), `?archived=true`, `?before=<post id>` (the last post of the previous page), `?limit=` (max 50). Answers `{"posts": [...], "has_more"}`; each post carries `message`, its first message with reactions, or `null`.
+The forum's posts the caller can see, pinned post first: `?sort=activity|creation`, `?tags=<id>,<id>` (a post with any of them), `?q=` (title search), `?archived=true`, `?limit=` (max 50). When `has_more` is true, pass the response’s `next_before` as `?before=<cursor>` with the same sort and filters. URL-encode the cursor. It keeps the page boundary even if the last post disappears. Older clients can still pass the last post ID. Each entry in `posts` carries `message`, its first message with reactions, or `null`.
 
 ### Editing a post
 
@@ -792,7 +794,7 @@ A bridge's arrival and removal leave a system notice in the room: `system_type` 
 
 ### `GET` /rooms/:id/messages
 
-`?limit=` (default 50, ≤100) `&before=<message id>` for older history. Newest first. Needs **View Room** and **Read Message History** in the room.
+`?limit=` (default 50, ≤100) `&before=<message id>` for older history. Newest first. Use `after=<message id>` for newer history or `around=<message id>` for a window centred on that message. Both return the oldest message first. The target counts towards the limit when present. Needs **View Room** and **Read Message History** in the room.
 
 In a space hosted on another instance, that instance answers this, `GET /rooms/:id/messages/:msg_id` and search. Its refusal reaches you with its status and fields, and this instance's own copy is served only when it cannot be reached; with no copy to serve, the answer is `502`.
 

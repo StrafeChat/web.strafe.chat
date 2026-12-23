@@ -113,7 +113,7 @@ export function createPost(forumId: string, input: { name: string; applied_tags?
 export interface ListPostsOptions {
   archived?: boolean;
   sort?: 'activity' | 'creation';
-  /** The last post id of the previous page. */
+  /** The previous page’s next_before cursor, or its last post ID on older instances. */
   before?: string;
   tags?: string[];
   q?: string;
@@ -130,7 +130,7 @@ export function listPosts(forumId: string, opts: ListPostsOptions = {}) {
   if (opts.q) q.set('q', opts.q);
   if (opts.limit) q.set('limit', String(opts.limit));
   const qs = q.toString();
-  return api<{ posts: ForumPost[]; has_more: boolean }>(`/rooms/${forumId}/posts${qs ? `?${qs}` : ''}`);
+  return api<{ posts: ForumPost[]; has_more: boolean; next_before?: string }>(`/rooms/${forumId}/posts${qs ? `?${qs}` : ''}`);
 }
 
 /** A channel's archived threads the viewer can see, most recently archived first. */
