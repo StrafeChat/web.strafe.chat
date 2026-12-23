@@ -23,6 +23,7 @@
     "check:profile-chrome": "node scripts/check-profile-chrome.mjs",
     "check:auth-redirect": "node scripts/check-auth-redirect.mjs",
     "check:read-state": "node scripts/check-read-state.mjs",
+    "check:message-search": "node scripts/check-message-search.mjs",
     "check:event-merge": "node scripts/check-event-merge.mjs",
     "check:ui-polish": "node scripts/check-ui-polish.mjs",
     "check:automatic-idle": "node scripts/check-automatic-idle.mjs"

@@ -8,6 +8,7 @@ import {
   HAS_VALUES,
   activeFilterToken,
   applyFilterToken,
+  roomFilterValue,
   type ActiveFilterToken,
   type SearchChannel,
   type SearchFilterKey,
@@ -123,6 +124,12 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
     return hits.slice(0, SUGGESTION_LIMIT);
   }
 
+  function roomSuggestion(room: SearchChannel): Row {
+    const value = roomFilterValue(room, props.channels ?? []);
+    const hint = value === room.id ? [room.parentName, room.id].filter(Boolean).join(' · ') : undefined;
+    return { kind: 'value', key: 'in', value, label: room.name || room.id, hint };
+  }
+
   /** The dropdown as a flat, keyboard-navigable list; section labels are derived from it. */
   const rows = createMemo<Row[]>(() => {
     const active = token();
@@ -137,12 +144,7 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
         }));
       }
       if (active.key === 'in') {
-        return matchChannels(active.value).map((c) => ({
-          kind: 'value' as const,
-          key: 'in' as const,
-          value: c.name || c.id,
-          label: c.name || c.id,
-        }));
+        return matchChannels(active.value).map(roomSuggestion);
       }
       return matchPeople(active.value).map((p) => ({
         kind: 'value' as const,
@@ -167,7 +169,7 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
     }
     if (props.channels) {
       for (const c of matchChannels(q)) {
-        out.push({ kind: 'value', key: 'in', value: c.name || c.id, label: c.name || c.id, hint: `in: ${c.name || c.id}` });
+        out.push(roomSuggestion(c));
       }
     }
     for (const p of matchPeople(q)) {

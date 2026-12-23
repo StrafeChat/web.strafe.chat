@@ -57,7 +57,7 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
   const [localOnly, setLocalOnly] = createSignal(false);
   const [encryptedRooms, setEncryptedRooms] = createSignal(0);
   const [searched, setSearched] = createSignal(false);
-  const [failed, setFailed] = createSignal(false);
+  const [problem, setProblem] = createSignal<'failed' | 'ambiguousRoom'>();
   let nextBefore: string | undefined;
   let requestId = 0;
 
@@ -68,17 +68,20 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
   async function runSearch(before?: string) {
     const text = props.query.trim();
     const query = parseSearchQuery(text, { people: props.participants ?? [], channels: props.channels });
-    if (!text || isEmptyQuery(query)) {
+    if (!text || isEmptyQuery(query) || query.ambiguousRoom) {
       requestId++;
       setResults([]);
       setHasMore(false);
-      setSearched(false);
-      setFailed(false);
+      setSearched(!!query.ambiguousRoom);
+      setLoading(false);
+      setLocalOnly(false);
+      setEncryptedRooms(0);
+      setProblem(query.ambiguousRoom ? 'ambiguousRoom' : undefined);
       return;
     }
     const myRequest = ++requestId;
     setLoading(true);
-    setFailed(false);
+    setProblem(undefined);
     try {
       const outcome = props.spaceId
         ? await searchSpaceMessages(props.spaceId, query, before, props.roomE2EE ? props.roomId : undefined)
@@ -93,7 +96,7 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
     } catch (err) {
       console.error('Search failed:', err);
       if (myRequest === requestId) {
-        setFailed(true);
+        setProblem('failed');
         setSearched(true);
         if (!before) setResults([]);
       }
@@ -180,10 +183,10 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
               {t('room.search.encryptedRooms', { count: encryptedRooms() })}
             </p>
           </Show>
-          <Show when={failed()}>
-            <p class="mb-2 text-xs text-destructive">{t('room.search.failed')}</p>
+          <Show when={problem()}>
+            <p class="mb-2 text-xs text-destructive">{problem() === 'ambiguousRoom' ? t('room.search.ambiguousRoom') : t('room.search.failed')}</p>
           </Show>
-          <Show when={results().length === 0 && !loading() && !failed()}>
+          <Show when={results().length === 0 && !loading() && !problem()}>
             <p class="px-1 text-xs text-muted-foreground">{t('room.search.none')}</p>
           </Show>
 

@@ -519,6 +519,7 @@ export default {
       close: 'إغلاق البحث',
       placeholder: 'بحث',
       hint: 'ابحث عن الرسائل ثم اضغط Enter.',
+      ambiguousRoom: 'هناك عدة غرف بهذا الاسم. اختر إحداها من اقتراحات البحث.',
       operatorHint: 'جرّب from:مستخدم in:غرفة has:link has:image has:video has:audio has:file mentions:مستخدم',
       searchFor: 'البحث عن {{query}}',
       addFilters: 'إضافة مرشّحات بحث',

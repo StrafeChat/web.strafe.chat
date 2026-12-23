@@ -474,6 +474,7 @@ export default {
       close: 'Cerrar búsqueda',
       placeholder: 'Buscar',
       hint: 'Busca mensajes y pulsa Intro.',
+      ambiguousRoom: 'Hay varias salas con este nombre. Elige una de las sugerencias de búsqueda.',
       operatorHint: 'Prueba from:usuario in:sala has:link has:image has:video has:audio has:file mentions:usuario',
       searchFor: 'Buscar {{query}}',
       addFilters: 'Añadir filtros de búsqueda',

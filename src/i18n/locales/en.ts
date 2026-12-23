@@ -467,6 +467,7 @@ export default {
       close: 'Close search',
       placeholder: 'Search',
       hint: 'Search for messages, then press Enter.',
+      ambiguousRoom: 'Several rooms have this name. Choose one from the search suggestions.',
       operatorHint: 'Try from:user in:room has:link has:image has:video has:audio has:file mentions:user',
       searchFor: 'Search for {{query}}',
       addFilters: 'Add search filters',

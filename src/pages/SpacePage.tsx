@@ -1130,13 +1130,14 @@ const SpacePage: Component = () => {
     return space()?.name || t('space.fallbackName', { id: spaceId() });
   });
 
-  /** Text channels of this space, for the search box's `in:` filter and for labelling
-   * which channel a result came from. */
-  const searchChannels = createMemo(() =>
-    spaceRooms()
-      .filter((r) => r.type === ROOM_TYPE_TEXT)
-      .map((r) => ({ id: r.id, name: r.name }))
-  );
+  /** The same message-bearing rooms searched by Equinox, including threads. */
+  const searchChannels = createMemo(() => {
+    const rooms = spaceRooms();
+    const names = new Map(rooms.map((r) => [r.id, r.name]));
+    return rooms
+      .filter((r) => isTextLike(r.type) || r.type === ROOM_TYPE_VOICE)
+      .map((r) => ({ id: r.id, name: r.name, parentName: r.parent_id ? names.get(r.parent_id) : undefined }));
+  });
 
   function handleSearchSubmit(raw: string) {
     setSearchQuery(raw);

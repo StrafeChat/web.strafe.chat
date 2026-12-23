@@ -474,6 +474,7 @@ export default {
       close: 'Fermer la recherche',
       placeholder: 'Rechercher',
       hint: 'Recherchez des messages, puis appuyez sur Entrée.',
+      ambiguousRoom: 'Plusieurs salons portent ce nom. Choisissez-en un dans les suggestions de recherche.',
       operatorHint: 'Essayez from:utilisateur in:salon has:link has:image has:video has:audio has:file mentions:utilisateur',
       searchFor: 'Rechercher {{query}}',
       addFilters: 'Ajouter des filtres de recherche',

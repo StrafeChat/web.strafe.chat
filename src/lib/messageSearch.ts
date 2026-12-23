@@ -16,7 +16,7 @@ import {
   type Message,
 } from '../api/messages';
 import { messages, loadOlderMessages, viewFromServerAttachment, type DecryptedMessage } from '../stores/messages';
-import { compareMessageIds } from '../stores/readState';
+import { compareMessageIds, isSnowflake } from '../stores/readState';
 import { getMessageBodyText } from '../components/messageList/utils';
 
 export type SearchHasFilter = 'link' | 'image' | 'video' | 'audio' | 'file';
@@ -32,6 +32,7 @@ export interface ParsedSearchQuery {
   has?: SearchHasFilter;
   /** Resolved room id for `in:` (space search only). */
   in?: string;
+  ambiguousRoom?: boolean;
 }
 
 export interface SearchIdentity {
@@ -44,6 +45,7 @@ export interface SearchIdentity {
 export interface SearchChannel {
   id: string;
   name?: string;
+  parentName?: string;
 }
 
 /** Everything the operators can resolve names against. */
@@ -52,7 +54,7 @@ export interface SearchCatalog {
   channels?: SearchChannel[];
 }
 
-const TOKEN_RE = /(?:^|\s)(from|in|has|mentions):(\S+)/gi;
+const TOKEN_RE = /(?:^|\s)(from|in|has|mentions):("[^"]+"|\S+)/gi;
 
 function resolveUser(token: string, people: SearchIdentity[]): string {
   const clean = token.replace(/^@/, '');
@@ -60,10 +62,19 @@ function resolveUser(token: string, people: SearchIdentity[]): string {
   return hit?.id ?? clean;
 }
 
-function resolveChannel(token: string, channels: SearchChannel[]): string {
-  const clean = token.replace(/^#/, '');
-  const hit = channels.find((c) => c.id === clean || (c.name ?? '').toLowerCase() === clean.toLowerCase());
-  return hit?.id ?? clean;
+function roomsNamed(name: string, rooms: SearchChannel[]) {
+  const key = name.toLowerCase();
+  return rooms.filter((room) => room.name?.toLowerCase() === key);
+}
+
+/** Keep unique names readable. When a name is ambiguous or looks like an id,
+ * the suggestion must carry the selected room's own id through submission. */
+export function roomFilterValue(room: SearchChannel, rooms: SearchChannel[]): string {
+  const name = room.name;
+  if (!name || name.includes('"') || name.startsWith('#') || isSnowflake(name) || roomsNamed(name, rooms).length > 1) {
+    return room.id;
+  }
+  return /\s/.test(name) ? `"${name}"` : name;
 }
 
 /** Pulls the operator tokens out of the raw search box text. Unknown `has:` values are
@@ -86,8 +97,24 @@ export function parseSearchQuery(raw: string, catalog: SearchCatalog = {}): Pars
       continue;
     }
     if (key === 'in') {
-      out.in = resolveChannel(value, channels);
-      text = text.replace(m[0], ' ');
+      const token = value.replace(/^#/, '');
+      let name = token.replace(/^"([^"]+)"$/, '$1');
+      // Also accept typed multi-word names without quotes. Stop before the
+      // next search term, and never expand a selected id into a name.
+      if (!isSnowflake(name) && !token.startsWith('"') && !roomsNamed(name, channels).length) {
+        const tail = raw.slice(TOKEN_RE.lastIndex - name.length);
+        for (const room of channels) {
+          const candidate = room.name;
+          if (!candidate || candidate.length <= name.length) continue;
+          if (tail.slice(0, candidate.length).toLowerCase() !== candidate.toLowerCase()) continue;
+          if (!tail[candidate.length] || /\s/.test(tail[candidate.length])) name = candidate;
+        }
+        TOKEN_RE.lastIndex += name.length - token.length;
+      }
+      const hits = isSnowflake(name) ? [] : roomsNamed(name, channels);
+      out.ambiguousRoom = hits.length > 1;
+      out.in = hits.length === 1 ? hits[0].id : name;
+      text = text.replace(raw.slice(m.index, TOKEN_RE.lastIndex), ' ');
       continue;
     }
     const resolved = resolveUser(value, people);
@@ -197,42 +224,40 @@ function localPredicate(query: ParsedSearchQuery, q: string) {
   };
 }
 
-async function searchLocalHistory(roomId: string, query: ParsedSearchQuery, q: string): Promise<SearchOutcome> {
-  const predicate = localPredicate(query, q);
+async function searchLocalHistory(roomId: string, query: ParsedSearchQuery, before?: string): Promise<SearchOutcome> {
+  const predicate = localPredicate(query, query.text.toLowerCase());
+  const eligible = (m: DecryptedMessage) =>
+    isSnowflake(m.id) && (!before || compareMessageIds(m.id, before) < 0);
   let list = messages.byRoom[roomId] ?? [];
-  let match = list.filter(predicate);
-  let rounds = 0;
-  while (
-    match.length < SEARCH_PAGE_SIZE &&
-    messages.hasMoreOlder[roomId] !== false &&
-    rounds < LOCAL_SEARCH_MAX_ROUNDS
-  ) {
-    const got = await loadOlderMessages(roomId);
-    if (!got) break;
+  let match = list.filter((m) => eligible(m) && predicate(m));
+  for (let round = 0; round < LOCAL_SEARCH_MAX_ROUNDS && match.length < SEARCH_PAGE_SIZE; round++) {
+    if (messages.hasMoreOlder[roomId] === false || !(await loadOlderMessages(roomId))) break;
     list = messages.byRoom[roomId] ?? [];
-    match = list.filter(predicate);
-    rounds++;
+    match = list.filter((m) => eligible(m) && predicate(m));
+  }
+  match.sort((a, b) => compareMessageIds(b.id, a.id));
+  const page = match.slice(0, SEARCH_PAGE_SIZE);
+  // An empty scan can still have older pages. Only advance over rows we examined.
+  let nextBefore: string | undefined;
+  if (match.length > SEARCH_PAGE_SIZE) {
+    nextBefore = page.at(-1)?.id;
+  } else if (messages.hasMoreOlder[roomId] !== false) {
+    nextBefore = list.find(eligible)?.id;
   }
   return {
-    matches: match
-      .slice()
-      .reverse()
-      .slice(0, SEARCH_PAGE_SIZE)
-      .map((m) => ({ roomId, message: m })),
-    hasMore: false,
+    matches: page.map((m) => ({ roomId, message: m })),
+    hasMore: !!nextBefore,
+    nextBefore,
     localOnly: true,
   };
 }
 
-/** Searches one conversation (PM, group PM, or a single space channel). `before` continues
- * a previous server-backed page - local (E2EE) search always returns everything it found in
- * one pass, so `before` is ignored for it. */
+/** Both the local and remote searches resume strictly before the supplied message id. */
 export async function searchRoomMessages(
   roomId: string,
   query: ParsedSearchQuery,
   before?: string
 ): Promise<SearchOutcome> {
-  const q = query.text.toLowerCase();
   try {
     const res = await searchMessagesApi(roomId, {
       q: query.text || undefined,
@@ -253,7 +278,7 @@ export async function searchRoomMessages(
   } catch (err) {
     console.warn('[search] server search failed, falling back to local history:', err);
   }
-  return searchLocalHistory(roomId, query, q);
+  return searchLocalHistory(roomId, query, before);
 }
 
 /**
@@ -262,7 +287,7 @@ export async function searchRoomMessages(
  * `localRoomId` is the channel the user is currently looking at when that channel is
  * E2EE: the server skipped it, so its locally decrypted history is searched here and
  * merged in, rather than the user getting zero hits for the very channel they are reading.
- * Only done for the first page, since local search isn't paginated.
+ * Both sources use the same cursor so the next page can recover displaced matches.
  */
 export async function searchSpaceMessages(
   spaceId: string,
@@ -279,29 +304,32 @@ export async function searchSpaceMessages(
     before,
     limit: SEARCH_PAGE_SIZE,
   });
-  let matches = toMatches(res.messages, query.in ?? '');
-  let localOnly = false;
-  let encryptedRooms = res.encrypted_rooms;
-  if (localRoomId && !before && (!query.in || query.in === localRoomId)) {
-    const local = await searchLocalHistory(localRoomId, query, query.text.toLowerCase());
-    // Flagged even when it found nothing: the caveat is about coverage, not about hits.
-    localOnly = true;
-    // This channel wasn't really skipped - it was searched here instead, so don't count
-    // it among the ones the reader is told were left out.
-    if (encryptedRooms > 0) encryptedRooms -= 1;
-    if (local.matches.length > 0) {
-      const seen = new Set(matches.map((m) => m.message.id));
-      matches = matches
-        .concat(local.matches.filter((m) => !seen.has(m.message.id)))
-        .sort((a, b) => compareMessageIds(b.message.id, a.message.id))
-        .slice(0, SEARCH_PAGE_SIZE);
-    }
+  const remote = toMatches(res.messages, query.in ?? '');
+  let nextBefore = res.next_before_id;
+  if (!localRoomId || (query.in && query.in !== localRoomId)) {
+    return { matches: remote, hasMore: !!nextBefore, nextBefore, localOnly: false, encryptedRooms: res.encrypted_rooms };
+  }
+
+  const local = await searchLocalHistory(localRoomId, query, before);
+  // Below the newer scan boundary either source may still have unseen hits.
+  // This matters even when a bounded scan found no matches at all.
+  if (local.nextBefore && (!nextBefore || compareMessageIds(local.nextBefore, nextBefore) > 0)) {
+    nextBefore = local.nextBefore;
+  }
+  const seen = new Set(remote.map((m) => m.message.id));
+  const matches = remote
+    .concat(local.matches.filter((m) => !seen.has(m.message.id)))
+    .filter((m) => !nextBefore || compareMessageIds(m.message.id, nextBefore) >= 0)
+    .sort((a, b) => compareMessageIds(b.message.id, a.message.id));
+  if (matches.length > SEARCH_PAGE_SIZE) {
+    matches.length = SEARCH_PAGE_SIZE;
+    nextBefore = matches.at(-1)!.message.id;
   }
   return {
     matches,
-    hasMore: !!res.next_before_id,
-    nextBefore: res.next_before_id,
-    localOnly,
-    encryptedRooms,
+    hasMore: !!nextBefore,
+    nextBefore,
+    localOnly: true,
+    encryptedRooms: Math.max(0, res.encrypted_rooms - 1),
   };
 }

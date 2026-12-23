@@ -467,6 +467,7 @@ export default {
       close: 'Suche schließen',
       placeholder: 'Suchen',
       hint: 'Nach Nachrichten suchen und Enter drücken.',
+      ambiguousRoom: 'Mehrere Räume haben diesen Namen. Wähle einen aus den Suchvorschlägen aus.',
       operatorHint: 'Probiere from:nutzer in:raum has:link has:image has:video has:audio has:file mentions:nutzer',
       searchFor: 'Nach {{query}} suchen',
       addFilters: 'Suchfilter hinzufügen',
