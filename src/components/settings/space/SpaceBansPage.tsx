@@ -1,6 +1,7 @@
 import type { Component } from 'solid-js';
-import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { listSpaceBans, unbanSpaceMember, type SpaceBan } from '../../../api/spaces';
+import { denyBanAppeal } from '../../../api/banAppeals';
 import { confirmDialog } from '../../../stores/confirmDialog';
 import { Button } from '../../ui/Button';
 import { SearchInput } from '../../ui/SearchInput';
@@ -13,9 +14,12 @@ interface Props {
   spaceId: string;
   canBan: boolean;
   onError: (msg: string) => void;
+  /** Told how many appeals are waiting, whenever that changes. */
+  onOpenAppeals?: (n: number) => void;
 }
 
-/** Space settings → Bans: who is banned, why, by whom, with a revoke action. */
+/** Space settings → Bans: who is banned, why, by whom, with a revoke action, and the
+ * appeals waiting for an answer above the list. */
 export const SpaceBansPage: Component<Props> = (props) => {
   const [bans, setBans] = createSignal<SpaceBan[]>([]);
   const [loading, setLoading] = createSignal(true);
@@ -35,6 +39,16 @@ export const SpaceBansPage: Component<Props> = (props) => {
     }
   }
   onMount(() => void refresh());
+
+  const appeals = createMemo(() =>
+    bans()
+      .filter((b) => b.appeal?.status === 'open')
+      .sort((a, b) => a.appeal!.created_at.localeCompare(b.appeal!.created_at)),
+  );
+  createEffect(() => {
+    const n = appeals().length;
+    if (!loading()) props.onOpenAppeals?.(n);
+  });
 
   const nameOf = (b: SpaceBan) => b.user?.display_name || b.user?.username || b.user_id;
 
@@ -66,8 +80,57 @@ export const SpaceBansPage: Component<Props> = (props) => {
     }
   }
 
+  async function deny(b: SpaceBan) {
+    const ok = await confirmDialog({
+      title: t('spaceSettings.bans.denyTitle'),
+      body: t('spaceSettings.bans.denyBody', { name: nameOf(b) }),
+      confirmLabel: t('spaceSettings.bans.deny'),
+      tone: 'danger',
+    });
+    if (!ok) return;
+    setBusyId(b.user_id);
+    props.onError('');
+    try {
+      await denyBanAppeal(props.spaceId, b.user_id);
+      setBans((prev) => prev.map((x) => (x.user_id === b.user_id && x.appeal ? { ...x, appeal: { ...x.appeal, status: 'denied' as const } } : x)));
+    } catch (e) {
+      props.onError(e instanceof Error ? e.message : t('spaceSettings.bans.denyFailed'));
+    } finally {
+      setBusyId('');
+    }
+  }
+
   return (
     <div class="space-y-4">
+      <Show when={appeals().length > 0}>
+        <section class="space-y-2" data-ban-appeals>
+          <h3 class="text-sm font-semibold text-foreground">{t('spaceSettings.bans.appealsTitle')}</h3>
+          <For each={appeals()}>
+            {(b) => (
+              <div class="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <UserCell name={nameOf(b)} bot={b.user?.bot} username={b.user?.username} avatar={b.user?.avatar} user={b.user ?? b.user_id} />
+                  <span class="text-xs text-muted-foreground">{formatDate(b.appeal!.created_at, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                </div>
+                <p class="whitespace-pre-wrap break-words text-sm text-foreground" dir="auto">{b.appeal!.text}</p>
+                <p class="break-words text-xs text-muted-foreground">
+                  {t('spaceSettings.bans.bannedFor', { reason: b.reason || t('spaceSettings.bans.noReason') })}
+                </p>
+                <Show when={props.canBan}>
+                  <div class="flex justify-end gap-2">
+                    <Button size="sm" variant="outline" disabled={busyId() === b.user_id} onClick={() => void deny(b)}>
+                      {t('spaceSettings.bans.deny')}
+                    </Button>
+                    <Button size="sm" loading={busyId() === b.user_id} onClick={() => void revoke(b)}>
+                      {t('spaceSettings.bans.revoke')}
+                    </Button>
+                  </div>
+                </Show>
+              </div>
+            )}
+          </For>
+        </section>
+      </Show>
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
         <SearchInput
           size="md"
@@ -105,6 +168,12 @@ export const SpaceBansPage: Component<Props> = (props) => {
                       </td>
                       <td class={`${appTableCell} max-w-xs`}>
                         <span class={b.reason ? 'text-foreground' : 'text-muted-foreground'}>{b.reason || t('spaceSettings.bans.noReason')}</span>
+                        <Show when={b.appeal?.status === 'denied'}>
+                          <details class="mt-1 text-xs text-muted-foreground">
+                            <summary class="cursor-pointer">{t('spaceSettings.bans.appealDenied')}</summary>
+                            <p class="mt-1 whitespace-pre-wrap break-words" dir="auto">{b.appeal!.text}</p>
+                          </details>
+                        </Show>
                       </td>
                       <td class={appTableCell}>
                         <UserCell
@@ -120,7 +189,7 @@ export const SpaceBansPage: Component<Props> = (props) => {
                       </td>
                       <Show when={props.canBan}>
                         <td class={`${appTableCell} text-end`}>
-                          <Button size="sm" variant="outline" loading={busyId() === b.user_id} onClick={() => void revoke(b)}>
+                          <Button size="sm" variant="outline" class="whitespace-nowrap" loading={busyId() === b.user_id} onClick={() => void revoke(b)}>
                             {t('spaceSettings.bans.revoke')}
                           </Button>
                         </td>

@@ -4,7 +4,9 @@ import { createSignal, createResource, Show } from 'solid-js';
 import { useParams, useNavigate, A } from '@solidjs/router';
 import { getInvitePreview, joinSpaceByInvite, parseInviteCode } from '../api/spaces';
 import type { InvitePreview } from '../api/spaces';
+import { spaceRef } from '../api/banAppeals';
 import { auth } from '../stores/auth';
+import { explainBannedJoin } from '../stores/banAppeal';
 import { instance } from '../stores/instance';
 import { spaces, addOrUpdateSpace } from '../stores/spaces';
 import { instanceBaseUrl } from '../lib/utils/spaceInviteLink';
@@ -101,6 +103,8 @@ const InvitePage: Component = () => {
       addOrUpdateSpace(space);
       navigate(`/spaces/${space.id}`);
     } catch (err) {
+      const space = preview()?.space;
+      if (space && (await explainBannedJoin(err, spaceRef(space), space.name))) return;
       setError(err instanceof Error ? err.message : t('invite.joinFailed'));
     } finally {
       setJoining(false);

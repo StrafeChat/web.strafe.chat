@@ -37,6 +37,7 @@ import { userSettingsOpen } from '../stores/userSettingsModal';
 import { themeEditorSession } from '../stores/themeEditor';
 import { SafetyNumberModal } from '../components/SafetyNumberModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { BanAppealDialog } from '../components/BanAppealDialog';
 import { PasswordPromptHost } from '../components/PasswordPromptHost';
 import { auth, hydrateAuth } from '../stores/auth';
 import { AppBackground } from '../components/auth/AppBackground';
@@ -103,6 +104,7 @@ function RootLayout(props: { children?: import('solid-js').JSX.Element }) {
         <UserSettingsModal />
         <SafetyNumberModal />
         <ConfirmDialog />
+        <BanAppealDialog />
         <PasswordPromptHost />
         <Show when={auth.token}>
           <ThemeEditor />

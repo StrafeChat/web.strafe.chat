@@ -399,6 +399,16 @@ Add a user who authorized your application with `spaces.join`: `{"access_token":
 
 `POST /spaces/:id/bans/:userId` `{"reason"?}` bans (and removes) the user - someone who has already left or been kicked can be banned too, so a live invite does not let them back in; `DELETE /spaces/:id/bans/:userId` lifts it; `GET /spaces/:id/bans` lists the bans (`user_id`, `reason`, `banned_by`, `created_at`) together with the profiles of the users involved. The owner cannot be kicked or banned, and you cannot act on someone whose highest role is at or above yours.
 
+A ban that has been appealed also carries `appeal`: `{"status": "open" | "denied", "text", "created_at", "decided_by"?, "decided_by_user"?, "decided_at"?}`. Accept an appeal by lifting the ban; `POST /spaces/:id/bans/:userId/appeal/deny` turns it down (`204`, or `409` `this ban has no open appeal`).
+
+### Your own ban
+
+`GET /spaces/:ref/bans/@me` returns `{"banned": false}`, or `{"banned": true, "since", "appeal"?: "open" | "denied", "appeal_at"?}`. It never includes the moderators' reason. `POST /spaces/:ref/bans/@me/appeal` `{"text"}` (1 to 1000 characters) sends your appeal and returns the same object with `201`. A ban can be appealed once; the appeal goes away with the ban. 5 requests an hour.
+
+`:ref` is the space's id, or `id@domain` (URL-encoded; the id it has on that instance, `federation.origin_id`) for a space another instance hosts.
+
+Errors: `400` `an appeal needs between 1 and 1000 characters`, `400` `the instance hosting this space does not take ban appeals` (it runs an older version), `409` `you are not banned from this space`, `409` `you have already appealed this ban`.
+
 ## Roles
 
 ### The role object

@@ -541,6 +541,7 @@ export type AuditActionType =
   | 'member_kick'
   | 'member_ban_add'
   | 'member_ban_remove'
+  | 'member_ban_appeal_deny'
   | 'member_roles_update'
   | 'member_nick_update'
   | 'member_profile_reset'
@@ -579,6 +580,7 @@ export const AUDIT_ACTION_TYPES: AuditActionType[] = [
   'member_kick',
   'member_ban_add',
   'member_ban_remove',
+  'member_ban_appeal_deny',
   'member_roles_update',
   'member_nick_update',
   'member_profile_reset',
@@ -672,6 +674,15 @@ export interface SpaceBan {
   banned_by: string;
   banned_by_user?: UserSummary;
   created_at: string;
+  /** The banned person's one appeal, if they sent it. */
+  appeal?: {
+    status: 'open' | 'denied';
+    text: string;
+    created_at: string;
+    decided_by?: string;
+    decided_by_user?: UserSummary;
+    decided_at?: string;
+  };
 }
 
 /** Remove a member and block them from rejoining until unbanned. Requires Ban Members (or owner). */

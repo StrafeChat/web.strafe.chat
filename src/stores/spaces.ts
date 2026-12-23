@@ -1,6 +1,7 @@
 import { forumFromPayload, postFromPayload } from '../lib/forum';
 import { bridgeSummaryFromPayload, type BridgeSummary } from '../api/bridges';
 import { auth } from './auth';
+import { setBanNotice } from './banAppeal';
 import { createStore, produce } from 'solid-js/store';
 import {
   getSpaceRooms,
@@ -584,6 +585,9 @@ export function initSpaceHandlers(): () => void {
       // everyone. Either way the space leaves local state; whoever is looking at it is
       // sent home by SpacePage's own "space disappeared" effect.
       if (spaceID) removeSpace(spaceID);
+      if (d.reason === 'banned' && typeof d.space_ref === 'string') {
+        setBanNotice({ ref: d.space_ref, name: typeof d.name === 'string' ? d.name : '', ban: { banned: true } });
+      }
       return;
     }
     if (!spaceID) return;

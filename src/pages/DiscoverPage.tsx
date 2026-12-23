@@ -7,6 +7,7 @@ import { joinDiscoverSpace, listDiscoverBots, listDiscoverSpaces, listDiscoverTh
 import { DiscoverThemeDetails, MyThemesPanel, ThemeCard } from '../components/themes/DiscoverThemes';
 import { openBotInstall } from '../stores/botInstall';
 import { getSpace } from '../api/spaces';
+import { explainBannedJoin } from '../stores/banAppeal';
 import { spaces, addOrUpdateSpace } from '../stores/spaces';
 import { translateCaughtApiError } from '../lib/formatApiError';
 import { MessageAvatar } from '../components/messageList/MessageAvatar';
@@ -82,6 +83,8 @@ const DiscoverPage: Component = () => {
       addOrUpdateSpace(await getSpace(joined.id));
       navigate(`/spaces/${joined.id}`);
     } catch (err) {
+      const ref = card.origin_domain ? `${card.id}@${card.origin_domain}` : card.id;
+      if (await explainBannedJoin(err, ref, card.name)) return;
       setError(translateCaughtApiError(err, t)[0] ?? t('discover.joinFailed'));
     } finally {
       setJoining('');

@@ -105,6 +105,8 @@ export interface SettingsNavItemDef<T extends string = string> {
   label: string;
   icon: string;
   disabled?: boolean;
+  /** Things waiting to be dealt with there; nothing is shown for 0. */
+  count?: number;
 }
 
 export interface SettingsNavGroup<T extends string = string> {
@@ -198,7 +200,12 @@ export function SettingsNav<T extends string = string>(props: SettingsNavProps<T
                       aria-hidden="true"
                     />
                     <span class="truncate">{item.label}</span>
-                    <Icon class={`fa-solid fa-chevron-right ${appMenuIndicator} ms-auto text-muted-foreground/70 md:hidden`} aria-hidden="true" />
+                    <Show when={item.count}>
+                      <span class="ms-auto shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums text-primary-foreground">
+                        {item.count}
+                      </span>
+                    </Show>
+                    <Icon class={`fa-solid fa-chevron-right ${appMenuIndicator} text-muted-foreground/70 md:hidden ${item.count ? 'ms-0' : 'ms-auto'}`} aria-hidden="true" />
                   </button>
                 )}
               </For>

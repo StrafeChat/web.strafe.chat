@@ -2,7 +2,7 @@ import { Icon } from './ui/Icon';
 import type { Component } from 'solid-js';
 import { userOptionLabel } from '../stores/instance';
 import { resolveProfile } from '../lib/spaceProfile';
-import { batch, createSignal, createEffect, createMemo, For, Show, untrack } from 'solid-js';
+import { batch, createSignal, createEffect, createMemo, For, on, onCleanup, Show, untrack } from 'solid-js';
 import {
   createSpaceRole,
   deleteSpaceRole,
@@ -14,6 +14,7 @@ import {
   type Space,
   type SpaceMember,
   type SpaceRole,
+  listSpaceBans,
 } from '../api/spaces';
 import {
   canChangeMemberRole,
@@ -236,6 +237,24 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
     }
   };
 
+  // How many ban appeals are waiting, for the count beside Bans. Asked once per opening; the
+  // Bans page keeps it current from there.
+  const [openAppeals, setOpenAppeals] = createSignal(0);
+  createEffect(
+    on(
+      () => props.open && canBan() && props.spaceId,
+      (spaceId) => {
+        setOpenAppeals(0);
+        if (!spaceId) return;
+        let live = true;
+        onCleanup(() => (live = false));
+        void listSpaceBans(spaceId)
+          .then((bans) => live && setOpenAppeals(bans.filter((b) => b.appeal?.status === 'open').length))
+          .catch(() => undefined);
+      },
+    ),
+  );
+
   const navGroups = createMemo((): SettingsNavGroup<SpaceSettingsSection>[] => {
     const general: SettingsNavItemDef<SpaceSettingsSection>[] = [];
     if (allowed('general')) general.push({ id: 'general', label: t('spaceSettings.pages.general.title'), icon: 'fa-sliders' });
@@ -247,7 +266,7 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
     if (allowed('moderation')) moderation.push({ id: 'moderation', label: t('spaceSettings.pages.moderation.title'), icon: 'fa-shield' });
     if (allowed('members')) moderation.push({ id: 'members', label: t('spaceSettings.pages.members.title'), icon: 'fa-user-group' });
     if (allowed('invites')) moderation.push({ id: 'invites', label: t('spaceSettings.pages.invites.title'), icon: 'fa-link' });
-    if (allowed('bans')) moderation.push({ id: 'bans', label: t('spaceSettings.pages.bans.title'), icon: 'fa-ban' });
+    if (allowed('bans')) moderation.push({ id: 'bans', label: t('spaceSettings.pages.bans.title'), icon: 'fa-ban', count: openAppeals() });
     if (allowed('audit')) moderation.push({ id: 'audit', label: t('spaceSettings.pages.audit.title'), icon: 'fa-clipboard-list' });
     const groups: SettingsNavGroup<SpaceSettingsSection>[] = [];
     if (general.length) groups.push({ label: props.space?.name || t('emoji.picker.space'), items: general });
@@ -711,7 +730,7 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
         </Show>
 
         <Show when={nav() === 'bans' && canBan()}>
-          <SpaceBansPage spaceId={props.spaceId} canBan={canBan()} onError={setErr} />
+          <SpaceBansPage spaceId={props.spaceId} canBan={canBan()} onError={setErr} onOpenAppeals={setOpenAppeals} />
         </Show>
 
         <Show when={nav() === 'audit' && canManageSpace()}>

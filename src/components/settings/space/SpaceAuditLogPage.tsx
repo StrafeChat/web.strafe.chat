@@ -37,6 +37,7 @@ const ACTION_ICON: Record<string, string> = {
   member_kick: 'fa-user-minus',
   member_ban_add: 'fa-ban',
   member_ban_remove: 'fa-user-check',
+  member_ban_appeal_deny: 'fa-gavel',
   member_roles_update: 'fa-user-tag',
   member_nick_update: 'fa-signature',
   member_profile_reset: 'fa-eraser',
@@ -141,6 +142,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
       case 'member_kick':
       case 'member_ban_add':
       case 'member_ban_remove':
+      case 'member_ban_appeal_deny':
       case 'member_roles_update':
       case 'member_nick_update':
       case 'member_profile_reset':
@@ -216,6 +218,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
     if ((key === 'system_room_id' || key === 'afk_room_id' || key === 'widget_room_id') && typeof v === 'string' && v) {
       return `#${roomsById().get(v)?.name ?? v}`;
     }
+    if (key === 'appeal' && (v === 'open' || v === 'accepted')) return t(`spaceSettings.bans.appealState.${v}`);
     if (key === 'default_message_notifications') return v === 1 ? t('spaceSettings.system.notifMentions') : t('spaceSettings.system.notifAll');
     if (key === 'afk_timeout' && typeof v === 'number') return t('spaceSettings.system.minutes', { count: v / 60 });
     return fmtValue(v);

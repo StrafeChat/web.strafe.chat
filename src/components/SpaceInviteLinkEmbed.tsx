@@ -2,7 +2,9 @@ import type { Component } from 'solid-js';
 import { createEffect, createSignal, on, onCleanup, Show, untrack } from 'solid-js';
 import { A, useNavigate } from '@solidjs/router';
 import { getInvitePreview, joinSpaceByInvite, type InvitePreview } from '../api/spaces';
+import { spaceRef } from '../api/banAppeals';
 import { auth } from '../stores/auth';
+import { explainBannedJoin } from '../stores/banAppeal';
 import { spaces, addOrUpdateSpace } from '../stores/spaces';
 import { Button } from './ui/Button';
 import { t } from '../i18n';
@@ -81,6 +83,8 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
       addOrUpdateSpace(space);
       navigate(`/spaces/${space.id}`);
     } catch (err) {
+      const space = preview().data?.space;
+      if (space && (await explainBannedJoin(err, spaceRef(space), space.name))) return;
       setJoinError(err instanceof Error ? err.message : t('invite.joinFailed'));
     } finally {
       setJoining(false);
