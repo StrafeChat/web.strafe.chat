@@ -220,6 +220,10 @@ export default {
     thinking: 'In Arbeit…',
     onlyYou: 'Nur du kannst das sehen',
     dismiss: 'Ausblenden',
+    components: {
+      choose: 'Auswählen…',
+      nothing: 'Nichts gefunden',
+    },
     form: {
       close: 'Befehl verlassen',
       required: 'Das wird benötigt',
@@ -234,6 +238,9 @@ export default {
       minLength_other: 'Mindestens {{count}} Zeichen',
       maxLength_one: 'Höchstens {{count}} Zeichen',
       maxLength_other: 'Höchstens {{count}} Zeichen',
+      goesTo: 'Was du schreibst, geht an {{bot}}. Gib hier nie ein Passwort ein.',
+      optional: '{{label}} (optional)',
+      discard: 'Schließen, ohne das Geschriebene zu senden?',
     },
     errors: {
       gone: 'Diesen Befehl gibt es nicht mehr.',
@@ -246,6 +253,8 @@ export default {
       failed: 'Der Befehl ist nicht angekommen. Versuche es erneut.',
       noAnswer: 'Der Bot hat nicht geantwortet.',
       needsMore: 'Um einer Rolle diesen Befehl zu erlauben, brauchst du selbst die Berechtigungen, die er verlangt.',
+      pressGone: 'Diese Schaltfläche oder dieses Menü gibt es nicht mehr.',
+      formOver: 'Dieses Formular ist nicht mehr offen. Kopiere, was du geschrieben hast, und fang noch einmal an.',
     },
   },
   events: {

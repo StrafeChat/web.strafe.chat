@@ -121,6 +121,10 @@ export interface Message {
   attachments?: Attachment[];
   /** A bot's rich embeds (plain rooms only; always an array, empty when there are none). */
   embeds?: Embed[];
+  /** What a bot lets people press on it: rows of buttons or menus. Always an array too. */
+  components?: MessageComponent[];
+  /** On a bot's answer only its reader sees: names it when something on it is pressed. */
+  component_token?: string;
   /** Only present when non-empty - omitted (not populated on MESSAGE_CREATE/UPDATE events,
    * which can't yet/don't change reactions) rather than sent as an empty array. */
   reactions?: MessageReaction[];
@@ -171,6 +175,51 @@ export interface MessageReference {
   room_id?: string;
   message_id?: string;
   domain?: string;
+}
+
+export const COMPONENT_TYPE = {
+  row: 1,
+  button: 2,
+  stringSelect: 3,
+  textInput: 4,
+  userSelect: 5,
+  roleSelect: 6,
+  mentionableSelect: 7,
+  roomSelect: 8,
+} as const;
+
+export interface SelectOption {
+  label: string;
+  value: string;
+  description?: string;
+  emoji?: string;
+  default?: boolean;
+}
+
+/** A row, or something in one; which fields it has depends on its type (COMPONENT_TYPE).
+ * See /docs/commands/. */
+export interface MessageComponent {
+  type: number;
+  /** A row's. */
+  components?: MessageComponent[];
+  custom_id?: string;
+  disabled?: boolean;
+  /** A button's: 1 primary, 2 secondary, 3 success, 4 danger, 5 link. A text input's: 1 for one
+   * line, 2 for several. */
+  style?: number;
+  label?: string;
+  /** As in a reaction: the emoji, or `custom:<id>`. */
+  emoji?: string;
+  url?: string;
+  placeholder?: string;
+  min_values?: number;
+  max_values?: number;
+  options?: SelectOption[];
+  room_types?: number[];
+  min_length?: number;
+  max_length?: number;
+  required?: boolean;
+  value?: string;
 }
 
 /** A forward's snapshot of its source. */

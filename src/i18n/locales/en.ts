@@ -220,6 +220,10 @@ export default {
     thinking: 'Working on it…',
     onlyYou: 'Only you can see this',
     dismiss: 'Dismiss',
+    components: {
+      choose: 'Choose…',
+      nothing: 'Nothing found',
+    },
     form: {
       close: 'Leave the command',
       required: 'This is needed',
@@ -234,6 +238,9 @@ export default {
       minLength_other: 'At least {{count}} characters',
       maxLength_one: 'At most {{count}} character',
       maxLength_other: 'At most {{count}} characters',
+      goesTo: 'What you write goes to {{bot}}. Never put a password in it.',
+      optional: '{{label}} (optional)',
+      discard: 'Close without sending what you wrote?',
     },
     errors: {
       gone: 'That command no longer exists.',
@@ -246,6 +253,8 @@ export default {
       failed: 'The command didn\'t go through. Try again.',
       noAnswer: 'The bot didn\'t answer.',
       needsMore: 'To let a role use this command, you need the permissions it asks for yourself.',
+      pressGone: 'That button or menu is no longer there.',
+      formOver: 'That form is no longer open. Copy what you wrote and start again.',
     },
   },
   events: {

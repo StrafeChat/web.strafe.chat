@@ -1,8 +1,9 @@
 import { Icon } from './Icon';
 import type { Component } from 'solid-js';
-import { createEffect, createSignal, createUniqueId, For, onCleanup, Show } from 'solid-js';
+import { createSignal, createUniqueId, For, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { appMenuIndicator, appMenuItemDefault, appMenuPanel, zLayer } from '../../theme/appChrome';
+import { createAnchoredPanel } from './anchoredPanel';
 import { fieldLabelClass, inputBaseClass } from './Input';
 
 export interface MenuSelectOption {
@@ -21,48 +22,17 @@ interface MenuSelectProps {
   class?: string;
 }
 
-const PANEL_MARGIN = 8;
-const PANEL_GAP = 6;
-
 export const MenuSelect: Component<MenuSelectProps> = (props) => {
   const labelId = `menu-select-label-${createUniqueId()}`;
   const [open, setOpen] = createSignal(false);
   const [activeIndex, setActiveIndex] = createSignal(-1);
-  const [panelPos, setPanelPos] = createSignal<{
-    left: number;
-    width: number;
-    maxHeight: number;
-    top?: number;
-    bottom?: number;
-  } | null>(null);
 
-  let rootEl: HTMLDivElement | undefined;
   let triggerEl: HTMLButtonElement | undefined;
   let panelEl: HTMLDivElement | undefined;
   const optionEls: HTMLButtonElement[] = [];
 
   const selectedIndex = () => props.options.findIndex((option) => option.value === props.value);
   const selectedLabel = () => props.options.find((option) => option.value === props.value)?.label ?? '';
-
-  function positionPanel() {
-    const trigger = triggerEl;
-    if (!trigger) return;
-    const rect = trigger.getBoundingClientRect();
-    const width = Math.min(rect.width, window.innerWidth - PANEL_MARGIN * 2);
-    const left = Math.min(
-      Math.max(PANEL_MARGIN, rect.left),
-      Math.max(PANEL_MARGIN, window.innerWidth - width - PANEL_MARGIN)
-    );
-    const spaceBelow = window.innerHeight - rect.bottom - PANEL_GAP - PANEL_MARGIN;
-    const spaceAbove = rect.top - PANEL_GAP - PANEL_MARGIN;
-    const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
-    const maxHeight = Math.max(160, openUp ? spaceAbove : spaceBelow);
-    setPanelPos(
-      openUp
-        ? { left, width, maxHeight, bottom: window.innerHeight - rect.top + PANEL_GAP }
-        : { left, width, maxHeight, top: rect.bottom + PANEL_GAP }
-    );
-  }
 
   function focusActive() {
     const el = optionEls[activeIndex()];
@@ -74,7 +44,6 @@ export const MenuSelect: Component<MenuSelectProps> = (props) => {
   function openPanel() {
     if (props.disabled || open()) return;
     setActiveIndex(Math.max(0, selectedIndex()));
-    positionPanel();
     setOpen(true);
   }
 
@@ -88,44 +57,12 @@ export const MenuSelect: Component<MenuSelectProps> = (props) => {
     closePanel(true);
   }
 
-  createEffect(() => {
-    if (!open()) {
-      setPanelPos(null);
-      return;
-    }
-    const raf = requestAnimationFrame(() => {
-      positionPanel();
-      focusActive();
-    });
-    const onOutside = (e: MouseEvent) => {
-      const target = e.target as Node | null;
-      if (target && (rootEl?.contains(target) || panelEl?.contains(target))) return;
-      closePanel(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      e.preventDefault();
-      e.stopPropagation();
-      closePanel(true);
-    };
-    const onReflow = (e: Event) => {
-      if (e.type === 'scroll') {
-        const target = e.target as Node | null;
-        if (target && panelEl?.contains(target)) return;
-      }
-      positionPanel();
-    };
-    document.addEventListener('mousedown', onOutside, true);
-    document.addEventListener('keydown', onKey, true);
-    document.addEventListener('scroll', onReflow, true);
-    window.addEventListener('resize', onReflow);
-    onCleanup(() => {
-      cancelAnimationFrame(raf);
-      document.removeEventListener('mousedown', onOutside, true);
-      document.removeEventListener('keydown', onKey, true);
-      document.removeEventListener('scroll', onReflow, true);
-      window.removeEventListener('resize', onReflow);
-    });
+  const panelStyle = createAnchoredPanel({
+    open,
+    trigger: () => triggerEl,
+    panel: () => panelEl,
+    onClose: closePanel,
+    onPlaced: focusActive,
   });
 
   function onTriggerKeyDown(e: KeyboardEvent) {
@@ -164,7 +101,7 @@ export const MenuSelect: Component<MenuSelectProps> = (props) => {
   }
 
   return (
-    <div ref={(el) => (rootEl = el)} class="w-full space-y-1.5">
+    <div class="w-full space-y-1.5">
       <Show when={props.label}>
         <span id={labelId} class={fieldLabelClass}>
           {props.label}
@@ -196,14 +133,7 @@ export const MenuSelect: Component<MenuSelectProps> = (props) => {
             aria-label={props.label ? undefined : props.ariaLabel}
             aria-labelledby={props.label ? labelId : undefined}
             class={`fixed ${zLayer.popover} ${appMenuPanel} overflow-y-auto overscroll-contain`}
-            style={{
-              left: `${panelPos()?.left ?? 0}px`,
-              top: panelPos()?.top !== undefined ? `${panelPos()!.top}px` : undefined,
-              bottom: panelPos()?.bottom !== undefined ? `${panelPos()!.bottom}px` : undefined,
-              width: `${panelPos()?.width ?? 0}px`,
-              'max-height': `${panelPos()?.maxHeight ?? 0}px`,
-              visibility: panelPos() ? 'visible' : 'hidden',
-            }}
+            style={panelStyle()}
             onKeyDown={onPanelKeyDown}
           >
             <For each={props.options}>

@@ -68,6 +68,7 @@ import {
   ReplyReference,
   CommandReference,
   CommandReplyRow,
+  MessageComponents,
   MessageReactions,
   MessageEditBox,
 } from './messageList';
@@ -419,6 +420,10 @@ export const MessageList: Component<MessageListProps> = (props) => {
   // shows none whatever arrives), and only while the reader keeps "Show embeds from bots" on.
   const showEmbeds = () => props.e2eeEnabled !== true && settings.botEmbeds !== false;
   const embedsOf = (msg: DecryptedMessage) => (showEmbeds() ? (msg.embeds ?? []) : []);
+  // Its buttons and menus are what it is for, so they show whatever that setting says.
+  const componentsOf = (msg: DecryptedMessage) => (props.e2eeEnabled !== true && props.roomId ? (msg.components ?? []) : []);
+  const pressedBot = (msg: DecryptedMessage): RoomParticipant =>
+    participantsById().get(msg.sender_id) ?? msg.author ?? { id: msg.sender_id, username: '', display_name: '' };
   // The pictures a shown embed already carries (a bot's attachment:// images) are not repeated in
   // the file grid. With embeds hidden, every attachment shows.
   const visibleAttachments = (msg: DecryptedMessage) => attachmentsBesideEmbeds(msg.attachments ?? [], embedsOf(msg));
@@ -741,6 +746,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
       {(r) => (
         <CommandReplyRow
           reply={r}
+          spaceId={props.spaceId}
           participants={resolvedParticipants()}
           spaceRoles={props.spaceRoles}
           currentUserId={currentUserId()}
@@ -1811,6 +1817,15 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         <ForwardedMessage forward={f()} participants={resolvedParticipants()} spaceRoles={props.spaceRoles} onMentionClick={openProfileForUser} />
                       )}
                     </Show>
+                    <Show when={componentsOf(msg).length}>
+                      <MessageComponents
+                        rows={componentsOf(msg)}
+                        message={{ id: msg.id, roomId: props.roomId!, bot: pressedBot(msg) }}
+                        spaceId={props.spaceId}
+                        participants={resolvedParticipants()}
+                        spaceRoles={props.spaceRoles}
+                      />
+                    </Show>
                     <Show when={msg.thread_id}>
                       {(tid) => <MessageThreadFooter threadId={tid()} spaceId={props.spaceId} />}
                     </Show>
@@ -1900,6 +1915,15 @@ export const MessageList: Component<MessageListProps> = (props) => {
                       {(f) => (
                         <ForwardedMessage forward={f()} participants={resolvedParticipants()} spaceRoles={props.spaceRoles} onMentionClick={openProfileForUser} />
                       )}
+                    </Show>
+                    <Show when={componentsOf(msg).length}>
+                      <MessageComponents
+                        rows={componentsOf(msg)}
+                        message={{ id: msg.id, roomId: props.roomId!, bot: pressedBot(msg) }}
+                        spaceId={props.spaceId}
+                        participants={resolvedParticipants()}
+                        spaceRoles={props.spaceRoles}
+                      />
                     </Show>
                     <Show when={msg.thread_id}>
                       {(tid) => <MessageThreadFooter threadId={tid()} spaceId={props.spaceId} />}

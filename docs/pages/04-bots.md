@@ -127,6 +127,7 @@ Both examples do the three things every bot must: authenticate with the `Bot` he
 | `reply_to_id` | The message it replies to, if any |
 | `attachments` | Uploaded files, each with `id`, `filename`, `url`, `content_type`, `size` and image dimensions |
 | `embeds` | A bot's rich embeds, always an array (empty when there are none) - see [Embeds](/docs/embeds/#receiving-embeds) |
+| `components` | A bot's [buttons and menus](/docs/commands/#buttons-and-menus), always an array too |
 
 `MESSAGE_UPDATE` carries the edited message and `MESSAGE_DELETE` just `{room_id, space_id, message_id}`. Reactions arrive as `MESSAGE_REACTION_ADD` / `MESSAGE_REACTION_REMOVE` with `{room_id, space_id, message_id, user_id, emoji}` (`space_id`, as everywhere, only for a room in a space).
 
@@ -154,6 +155,7 @@ To know *which space* a message belongs to, read `space_id` - on the payload (`f
 | `mention_everyone` | `true` to ping everyone - needs the **Mention @everyone** permission, otherwise it is silently ignored |
 | `attachments` | Ids returned by the upload endpoint (below), at most a handful per message |
 | `embeds` | Up to 10 rich embeds - cards with a title, description, fields, images and a footer. Bots only, plain rooms only; see [Embeds](/docs/embeds/) |
+| `components` | Up to 5 rows of buttons or menus. Bots only, plain rooms only; see [Buttons and menus](/docs/commands/#buttons-and-menus) |
 
 The response is the created message (`201`). In a room with **slowmode**, sending too soon returns `429` with `{"error": "slowmode is on in this channel", "retry_after": 12}`.
 
@@ -200,7 +202,7 @@ The object, its limits, how images are served and examples are on the [Embeds](/
 
 ### Editing and deleting
 
-`PATCH /rooms/:id/messages/:msg_id` with `{"plaintext": "…"}` edits one of the bot's own messages; `"embeds"` in the same body replaces its embeds (`[]` removes them, leaving the key out keeps them), and either may be sent alone. `DELETE /rooms/:id/messages/:msg_id` deletes it; with **Manage Messages** the bot can delete anyone's.
+`PATCH /rooms/:id/messages/:msg_id` with `{"plaintext": "…"}` edits one of the bot's own messages; `"embeds"` in the same body replaces its embeds (`[]` removes them, leaving the key out keeps them), `"components"` its buttons and menus likewise, and any of them may be sent alone. `DELETE /rooms/:id/messages/:msg_id` deletes it; with **Manage Messages** the bot can delete anyone's.
 
 ### Reactions and typing
 

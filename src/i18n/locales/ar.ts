@@ -240,6 +240,10 @@ export default {
     thinking: 'جارٍ العمل على ذلك…',
     onlyYou: 'أنت وحدك من يرى هذا',
     dismiss: 'إخفاء',
+    components: {
+      choose: 'اختر…',
+      nothing: 'لم يُعثر على شيء',
+    },
     form: {
       close: 'الخروج من الأمر',
       required: 'هذا الحقل مطلوب',
@@ -262,6 +266,9 @@ export default {
       maxLength_few: '{{count}} أحرف على الأكثر',
       maxLength_many: '{{count}} حرفًا على الأكثر',
       maxLength_other: '{{count}} حرف على الأكثر',
+      goesTo: 'ما تكتبه يصل إلى {{bot}}. لا تضع فيه كلمة مرور أبدًا.',
+      optional: '{{label}} (اختياري)',
+      discard: 'الإغلاق دون إرسال ما كتبته؟',
     },
     errors: {
       gone: 'لم يعد هذا الأمر موجودًا.',
@@ -274,6 +281,8 @@ export default {
       failed: 'لم يُرسل الأمر. حاول مجددًا.',
       noAnswer: 'لم يُجب البوت.',
       needsMore: 'لتسمح لدور باستخدام هذا الأمر، يجب أن تملك أنت الصلاحيات التي يطلبها.',
+      pressGone: 'لم يعد هذا الزر أو هذه القائمة موجودًا.',
+      formOver: 'لم يعد هذا النموذج مفتوحًا. انسخ ما كتبته وابدأ من جديد.',
     },
   },
   events: {

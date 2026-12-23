@@ -1,9 +1,10 @@
 /**
- * Bots' commands: which ones can be used in a room, using them, and the answers only the person
- * who used one gets. Those answers are stored nowhere: they stay on this page until dismissed.
+ * Bots' commands: which ones can be used in a room, using them, pressing the buttons and menus on
+ * a bot's messages, filling in its forms, and the answers only the person who did any of that
+ * gets. Those answers are stored nowhere: they stay on this page until dismissed.
  */
 import { createEffect, createRoot, createSignal, on } from 'solid-js';
-import { createStore, produce, reconcile } from 'solid-js/store';
+import { createStore, produce, reconcile, unwrap } from 'solid-js/store';
 import {
   COMMAND_TYPE,
   listRoomCommands,
@@ -11,12 +12,16 @@ import {
   postInteraction,
   type BotCommand,
   type BotCommands,
+  type BotForm,
   type CommandChoice,
   type CommandOption,
   type GivenOption,
   type InteractionResponse,
+  type PressInput,
+  type SendFormInput,
   type UseCommandInput,
 } from '../api/commands';
+import type { MessageComponent } from '../api/messages';
 import type { RoomParticipant } from '../api/rooms';
 import { isApiError } from '../api/ApiError';
 import { t } from '../i18n';
@@ -45,6 +50,7 @@ export interface CommandReply {
   roomId: string;
   bot: RoomParticipant;
   type: number;
+  /** '' when it answers something pressed rather than a command. */
   name: string;
   /** `waiting` for a first answer, `thinking` once the bot said it is working on it. */
   state: 'waiting' | 'thinking' | 'failed' | 'message';
@@ -57,12 +63,21 @@ export interface CommandReply {
   at: string;
 }
 
+/** Something pressed on a message, until the bot reacts to it. */
+export interface PressState {
+  customId: string;
+  busy: boolean;
+  error?: string;
+}
+
 interface State {
   rooms: Record<string, BotCommands[]>;
   replies: Record<string, CommandReply[]>;
+  /** By message id: one press at a time on each. */
+  presses: Record<string, PressState | undefined>;
 }
 
-const [state, setState] = createStore<State>({ rooms: {}, replies: {} });
+const [state, setState] = createStore<State>({ rooms: {}, replies: {}, presses: {} });
 
 /** A list is asked for again after this long: roles change without a word about commands. */
 const FRESH_MS = 60_000;
@@ -151,6 +166,8 @@ const ERRORS: Record<string, string> = {
   instance_unreachable: 'unreachable',
   instance_too_old: 'tooOld',
   command_needs_more: 'needsMore',
+  unknown_component: 'pressGone',
+  form_expired: 'formOver',
 };
 
 export function commandErrorText(err: unknown): string {
@@ -165,6 +182,8 @@ interface Mine {
   bot: RoomParticipant;
   type: number;
   name: string;
+  /** What was pressed, when it was not a command. */
+  press?: { messageId: string; customId: string };
 }
 /** What was used from this page. Every device of the account hears the answers; the one that
  * asked shows them. */
@@ -176,7 +195,7 @@ let early: InteractionResponse[] = [];
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 /** Sends a use and hands `started` its id before any answer to it is handled. */
-async function ask(roomId: string, input: UseCommandInput, started: (id: string) => void): Promise<void> {
+async function ask(roomId: string, input: UseCommandInput | PressInput | SendFormInput, started: (id: string) => void): Promise<void> {
   asking++;
   try {
     const { id } = await postInteraction(roomId, input);
@@ -201,6 +220,8 @@ function newestId(roomId: string): string {
 
 function addReply(reply: CommandReply) {
   setState('replies', reply.roomId, (prev) => [...(prev ?? []), reply].slice(-MAX_REPLIES));
+  // Someone at the end of the room sees it; someone further up is left where they are.
+  setMessages('scrollToBottomTick', reply.roomId, (n) => (n ?? 0) + 1);
 }
 
 export function dismissReply(roomId: string, key: string): void {
@@ -220,23 +241,98 @@ function failAfter(roomId: string, key: string, ms: number) {
   );
 }
 
-function begin(id: string, m: Mine) {
-  mine.set(id, m);
-  addReply({
+function row(id: string, m: Mine, over: Partial<CommandReply> & Pick<CommandReply, 'state'>): CommandReply {
+  return {
     key: id,
     interactionId: id,
     roomId: m.roomId,
     bot: m.bot,
     type: m.type,
     name: m.name,
-    state: 'waiting',
     ephemeral: true,
     after: newestId(m.roomId),
     at: new Date().toISOString(),
-  });
+    ...over,
+  };
+}
+
+function begin(id: string, m: Mine) {
+  mine.set(id, m);
+  addReply(row(id, m, { state: 'waiting' }));
   failAfter(m.roomId, id, ANSWER_MS);
   if (messages.hasMoreNewer[m.roomId]) void jumpToPresent(m.roomId);
   else setMessages('scrollToBottomForce', m.roomId, (n) => (n ?? 0) + 1);
+}
+
+// ---- buttons, menus and forms --------------------------------------------------------------------
+
+export const pressState = (messageId: string): PressState | undefined => state.presses[messageId];
+
+const pressTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+function setPress(messageId: string, press: PressState | undefined) {
+  clearTimeout(pressTimers.get(messageId));
+  pressTimers.delete(messageId);
+  setState('presses', messageId, press);
+  if (press?.busy) {
+    pressTimers.set(
+      messageId,
+      setTimeout(() => setPress(messageId, { ...press, busy: false, error: t('commands.errors.noAnswer') }), ANSWER_MS)
+    );
+  }
+}
+
+export interface PressedMessage {
+  id: string;
+  roomId: string;
+  bot: RoomParticipant;
+  /** Of one only this person sees. */
+  token?: string;
+}
+
+/** Press a button, or send what was picked in a menu. What went wrong is said by the message. */
+export async function pressComponent(m: PressedMessage, c: MessageComponent, values?: string[]): Promise<void> {
+  if (state.presses[m.id]?.busy) return;
+  const customId = c.custom_id ?? '';
+  setPress(m.id, { customId, busy: true });
+  try {
+    await ask(
+      m.roomId,
+      {
+        type: 3,
+        bot_id: m.bot.id,
+        ...(m.token ? { token: m.token } : { message_id: m.id }),
+        custom_id: customId,
+        component_type: c.type,
+        ...(values ? { values } : {}),
+      },
+      (id) => mine.set(id, { roomId: m.roomId, bot: m.bot, type: 0, name: '', press: { messageId: m.id, customId } })
+    );
+  } catch (err) {
+    setPress(m.id, { customId, busy: false, error: commandErrorText(err) });
+  }
+}
+
+export interface OpenForm {
+  form: BotForm;
+  bot: RoomParticipant;
+  interactionId: string;
+}
+
+/** The form a bot asked for, until it is sent or closed. */
+const [openForm, setOpenForm] = createSignal<OpenForm | null>(null);
+export { openForm };
+export const closeForm = () => setOpenForm(null);
+
+/** Send a form. Throws the refusal, for the form to show with what was written still in it. */
+export async function sendForm(open: OpenForm, fields: Record<string, string>): Promise<void> {
+  const from = mine.get(open.interactionId);
+  if (!from) throw new Error('unknown form');
+  await ask(from.roomId, { type: 5, bot_id: open.bot.id, token: open.form.token, interaction_id: open.interactionId, fields }, (id) => {
+    if (!from.press) return begin(id, from);
+    mine.set(id, from);
+    setPress(from.press.messageId, { customId: from.press.customId, busy: true });
+  });
 }
 
 /** Use a command. Throws the refusal, for the form to show beside what was typed. */
@@ -275,16 +371,7 @@ async function runMenuCommand(roomId: string, bot: RoomParticipant, command: Bot
       await use(again);
     }
   } catch (err) {
-    addReply({
-      key: `refused-${Date.now()}`,
-      interactionId: '',
-      ...m,
-      state: 'failed',
-      ephemeral: true,
-      error: commandErrorText(err),
-      after: newestId(roomId),
-      at: new Date().toISOString(),
-    });
+    addReply({ ...row(`refused-${Date.now()}`, m, { state: 'failed', error: commandErrorText(err) }), interactionId: '' });
   }
 }
 
@@ -310,13 +397,16 @@ function answer(e: InteractionResponse): void {
   }
   const m = mine.get(e.interaction_id);
   if (!m) return;
+  // Whatever it is, the bot has reacted to what was pressed.
+  if (m.press && state.presses[m.press.messageId]?.customId === m.press.customId) setPress(m.press.messageId, undefined);
   const open = (state.replies[m.roomId] ?? []).find((r) => r.key === e.interaction_id && r.state !== 'message');
   const message = e.message && ({ ...e.message, notEncrypted: true, attachments: [] } as DecryptedMessage);
   switch (e.kind) {
     case 'deferred':
-      if (!open) return;
-      patchReply(m.roomId, open.key, { state: 'thinking', ephemeral: !!e.ephemeral, error: undefined });
-      failAfter(m.roomId, open.key, THINKING_MS);
+      if (open) patchReply(m.roomId, open.key, { state: 'thinking', ephemeral: !!e.ephemeral, error: undefined });
+      else if (m.press) addReply(row(e.interaction_id, m, { state: 'thinking', ephemeral: !!e.ephemeral }));
+      else return;
+      failAfter(m.roomId, e.interaction_id, THINKING_MS);
       return;
     case 'message':
       if (!message) return;
@@ -324,11 +414,16 @@ function answer(e: InteractionResponse): void {
         clearTimeout(timers.get(open.key));
         patchReply(m.roomId, open.key, { state: 'message', ephemeral: true, message, error: undefined, after: newestId(m.roomId) });
       } else {
-        addReply({ ...m, key: message.id, interactionId: e.interaction_id, state: 'message', ephemeral: true, message, after: newestId(m.roomId), at: message.created_at });
+        addReply({ ...row(e.interaction_id, m, { state: 'message', message, at: message.created_at }), key: message.id });
       }
       return;
     case 'update':
-      if (message) setState('replies', m.roomId, (r) => r.message?.id === message.id, 'message', reconcile(message));
+      if (message) setState('replies', m.roomId, (r) => r.message?.id === message.id, 'message', (was) => reconcile(updated(message, was, e.keep))(was));
+      return;
+    case 'form':
+      if (open) dismissReply(m.roomId, open.key);
+      // One that comes late does not take what is being written in another.
+      if (e.form && !openForm()) setOpenForm({ form: e.form, bot: m.bot, interactionId: e.interaction_id });
       return;
     case 'done': // it is in the room, for everyone
     case 'delete': {
@@ -336,6 +431,20 @@ function answer(e: InteractionResponse): void {
       if (gone) dismissReply(m.roomId, gone.key);
     }
   }
+}
+
+/** A private answer after a change to it, with the parts the bot left alone as they were. */
+function updated(next: DecryptedMessage, was: DecryptedMessage | undefined, keep: InteractionResponse['keep']): DecryptedMessage {
+  if (!was || !keep?.length) return next;
+  const old = unwrap(was);
+  const out = { ...next };
+  if (keep.includes('plaintext')) out.plaintext = old.plaintext;
+  if (keep.includes('embeds')) out.embeds = old.embeds;
+  if (keep.includes('components')) {
+    out.components = old.components;
+    out.component_token = old.component_token;
+  }
+  return out;
 }
 
 export const commandReplies = (roomId: string): CommandReply[] => state.replies[roomId] ?? [];
@@ -346,8 +455,11 @@ function markStale() {
 }
 
 function clear() {
-  timers.forEach(clearTimeout);
+  timers.forEach((timer) => clearTimeout(timer));
   timers.clear();
+  pressTimers.forEach((timer) => clearTimeout(timer));
+  pressTimers.clear();
+  setOpenForm(null);
   mine.clear();
   waitingChoices.clear();
   early = [];
@@ -356,6 +468,7 @@ function clear() {
     produce((s) => {
       s.rooms = {};
       s.replies = {};
+      s.presses = {};
     })
   );
 }

@@ -224,6 +224,10 @@ export default {
     thinking: 'Trabalhando nisso…',
     onlyYou: 'Só você pode ver isto',
     dismiss: 'Dispensar',
+    components: {
+      choose: 'Escolha…',
+      nothing: 'Nada encontrado',
+    },
     form: {
       close: 'Sair do comando',
       required: 'Isto é necessário',
@@ -240,6 +244,9 @@ export default {
       maxLength_one: 'No máximo {{count}} caractere',
       maxLength_many: 'No máximo {{count}} caracteres',
       maxLength_other: 'No máximo {{count}} caracteres',
+      goesTo: 'O que você escrever vai para {{bot}}. Nunca coloque uma senha.',
+      optional: '{{label}} (opcional)',
+      discard: 'Fechar sem enviar o que você escreveu?',
     },
     errors: {
       gone: 'Esse comando não existe mais.',
@@ -252,6 +259,8 @@ export default {
       failed: 'O comando não foi enviado. Tente de novo.',
       noAnswer: 'O bot não respondeu.',
       needsMore: 'Para permitir este comando a um cargo, você mesmo precisa ter as permissões que ele pede.',
+      pressGone: 'Esse botão ou menu não está mais lá.',
+      formOver: 'Esse formulário não está mais aberto. Copie o que você escreveu e comece de novo.',
     },
   },
   events: {

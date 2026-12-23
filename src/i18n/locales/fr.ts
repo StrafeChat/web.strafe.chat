@@ -224,6 +224,10 @@ export default {
     thinking: 'Traitement en cours…',
     onlyYou: 'Vous seul pouvez voir ceci',
     dismiss: 'Ignorer',
+    components: {
+      choose: 'Choisir…',
+      nothing: 'Aucun résultat',
+    },
     form: {
       close: 'Quitter la commande',
       required: 'Ce champ est requis',
@@ -240,6 +244,9 @@ export default {
       maxLength_one: 'Au plus {{count}} caractère',
       maxLength_many: 'Au plus {{count}} caractères',
       maxLength_other: 'Au plus {{count}} caractères',
+      goesTo: 'Ce que vous écrivez est envoyé à {{bot}}. N\'y mettez jamais de mot de passe.',
+      optional: '{{label}} (facultatif)',
+      discard: 'Fermer sans envoyer ce que vous avez écrit ?',
     },
     errors: {
       gone: 'Cette commande n\'existe plus.',
@@ -252,6 +259,8 @@ export default {
       failed: 'La commande n\'est pas passée. Réessayez.',
       noAnswer: 'Le bot n\'a pas répondu.',
       needsMore: 'Pour autoriser un rôle à utiliser cette commande, vous devez avoir vous-même les permissions qu\'elle demande.',
+      pressGone: 'Ce bouton ou ce menu n\'est plus là.',
+      formOver: 'Ce formulaire n\'est plus ouvert. Copiez ce que vous avez écrit et recommencez.',
     },
   },
   events: {

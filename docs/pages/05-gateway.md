@@ -214,8 +214,8 @@ Room events reach every subscriber of the room; space events reach every subscri
 
 | `t` | `d` |
 | --- | --- |
-| `MESSAGE_CREATE` | The [message](/docs/rest/#the-message-object), plus `space_id` when the room is in a space. System notices (joins, leaves) have `sender_id: "0"` and a `system_type`. `embeds` is always there, an array (empty when the message has none). A message a [webhook](/docs/rest/#webhooks) posted has `webhook_id` and `masquerade` - most bots skip those to avoid loops |
-| `MESSAGE_UPDATE` | The edited message, with `space_id` likewise. It carries the message's whole `embeds` list as it now stands - an edit that removed them sends `[]`. Publishing an announcement room's message sends one too, with `flags` now including `1` |
+| `MESSAGE_CREATE` | The [message](/docs/rest/#the-message-object), plus `space_id` when the room is in a space. System notices (joins, leaves) have `sender_id: "0"` and a `system_type`. `embeds` and `components` are always there, arrays (empty when the message has none). A message a [webhook](/docs/rest/#webhooks) posted has `webhook_id` and `masquerade` - most bots skip those to avoid loops |
+| `MESSAGE_UPDATE` | The edited message, with `space_id` likewise. It carries the message's whole `embeds` and `components` lists as they now stand - an edit that removed them sends `[]`. Publishing an announcement room's message sends one too, with `flags` now including `1` |
 | `MESSAGE_DELETE` | `{"room_id", "space_id"?, "message_id"}` |
 | `MESSAGE_REACTION_ADD` | `{"room_id", "space_id"?, "message_id", "user_id", "emoji"}` - `emoji` is a unicode string or `"custom:<id>"`. A bridged user's reaction adds `puppet: {"bridge_id", "puppet_id", "platform", "platform_name", "name", "avatar"}` - `platform_name` is the label to show on their tag ("Discord", "Mastodon"), `name` and `avatar` (`null` when they have none) who reacted - and `user_id` is then their `puppet_id`, not an account |
 | `MESSAGE_REACTION_REMOVE` | same |
@@ -226,8 +226,8 @@ Room events reach every subscriber of the room; space events reach every subscri
 
 | `t` | Channel | `d` |
 | --- | --- | --- |
-| `INTERACTION_CREATE` | account (bots) | Someone used one of your [commands](/docs/commands/#receiving-an-interaction), or is typing an option with autocomplete |
-| `INTERACTION_RESPONSE` | account (people) | What came of a command you used: `{"interaction_id", "room_id", "bot_id", "kind"}`. `kind` is `deferred` (the bot is working on it; `ephemeral` when the answer will be for you alone), `message` and `update` (`message`: an answer for you alone, or its new form), `delete` (`message_id`, or none when a deferral ended without an answer), `choices` (`choices`: suggestions) or `done` (`message_id`: the bot answered in the room). It can arrive before the request that used the command returns |
+| `INTERACTION_CREATE` | account (bots) | Someone used one of your [commands](/docs/commands/#receiving-an-interaction), is typing an option with autocomplete, pressed a [button or menu](/docs/commands/#buttons-and-menus) of yours or sent a [form](/docs/commands/#forms) |
+| `INTERACTION_RESPONSE` | account (people) | What came of a command you used, something you pressed or a form you sent: `{"interaction_id", "room_id", "bot_id", "kind"}`. `kind` is `deferred` (the bot is working on it; `ephemeral` when the answer will be for you alone), `message` and `update` (`message`: an answer for you alone, or its new state; `keep` lists the parts of `plaintext`, `embeds` and `components` that an update leaves as you have them; `message.component_token` is what [pressing its buttons](/docs/commands/#for-clients) takes), `form` (`form`: `{"custom_id", "title", "components", "token"}`, to be filled in), `delete` (`message_id`, or none when a deferral ended without an answer), `choices` (`choices`: suggestions) or `done` (`message_id`: the bot answered in the room). It can arrive before the request that used the command returns |
 | `SPACE_COMMANDS_UPDATE` | space | `{"space_id", "bot_id"}` - a bot's commands, or who may use them, changed. It says only that: refetch `GET /rooms/:id/commands` if you show them |
 
 ### Rooms

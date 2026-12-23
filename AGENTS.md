@@ -71,6 +71,12 @@ new i18n keys.
   command is picked. An answer for one person is a `CommandReplyRow` held in memory only: never
   put it in the message store or a cache. Pages pass `commandRoomId` only for a plain room the
   person can post in. Where a remote bot runs is always shown.
+- **Buttons, menus and forms of bots** (`messageList/MessageComponents`, `BotFormDialog`,
+  `pressComponent` / `sendForm` in `stores/botCommands.ts`): drawn with `Index`, and a
+  `MESSAGE_UPDATE` goes into the row that is there, so a bot counting presses never closes a menu
+  someone has open or eats a click. Like embeds, `components` are taken only from a message read
+  in the clear. A `component_token` and a form's `token` go back as they came. A form always says
+  which bot gets what is written.
 - **Bridged messages** (`masquerade.kind === 'bridge'`) are people on another platform posted by
   a bot: always render the platform tag (`WebhookTag`) and open `WebhookCard`, which names the
   bot one click away; never a person's profile, menu or PM. Their default avatar comes from

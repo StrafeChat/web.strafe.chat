@@ -13,6 +13,7 @@ import {
   removeReaction as removeReactionApi,
   type Attachment,
   type Embed,
+  type MessageComponent,
   type Message,
   type CreateMessageInput,
   type MessageReaction,
@@ -193,6 +194,7 @@ function patchRow(row: DecryptedMessage, fresh: DecryptedMessage, live: LiveChan
     row.notEncrypted = fresh.notEncrypted;
     row.attachments = fresh.attachments;
     row.embeds = fresh.embeds;
+    row.components = fresh.components;
     row.forward = fresh.forward;
     row.mentions = fresh.mentions;
     row.mention_roles = fresh.mention_roles;
@@ -1323,6 +1325,7 @@ export async function addMessageFromEvent(payload: {
   system_payload?: string;
   attachments?: Attachment[];
   embeds?: Embed[];
+  components?: MessageComponent[];
   created_at: string;
   updated_at: string;
 }) {
@@ -1365,7 +1368,7 @@ export async function addMessageFromEvent(payload: {
   }
   const resolved: ResolvedFields = currentUserId
     ? await resolvePlaintext(currentUserId, payload)
-    : { plaintext: '', decryptError: true, attachments: [], embeds: [], forward: undefined };
+    : { plaintext: '', decryptError: true, attachments: [], embeds: [], components: [], forward: undefined };
   if (isMessageDeleted(roomId, payload.id)) return;
 
   const msg: DecryptedMessage = { ...payload, ...resolved };
@@ -1427,6 +1430,7 @@ export async function updateMessageFromEvent(payload: {
   reply_to_id?: string;
   attachments?: Attachment[];
   embeds?: Embed[];
+  components?: MessageComponent[];
   created_at: string;
   updated_at: string;
 }) {
@@ -1437,15 +1441,13 @@ export async function updateMessageFromEvent(payload: {
   const resolved = await resolvePlaintext(currentUserId, payload);
   if (isMessageDeleted(roomId, payload.id)) return;
 
-  setMessages('byRoom', roomId, (prev) => {
-    const list = prev ?? [];
-    const idx = list.findIndex((m) => m.id === payload.id);
-    if (idx < 0) return prev;
-    const existing = list[idx]!;
-    if (isStaleMessageUpdate(existing.updated_at, payload.updated_at)) return prev;
-    const updated: DecryptedMessage = { ...existing, ...payload, ...resolved };
-    return list.map((m, i) => (i === idx ? updated : m));
-  });
+  // Into the row that is there: a new one would take a menu open on it, or a click halfway
+  // through, with it each time a bot counts a press.
+  const list = messages.byRoom[roomId] ?? [];
+  const idx = list.findIndex((m) => m.id === payload.id);
+  if (idx >= 0 && !isStaleMessageUpdate(list[idx]!.updated_at, payload.updated_at)) {
+    setMessages('byRoom', roomId, idx, { ...payload, ...resolved });
+  }
   releaseSentPreviews(roomId);
 }
 

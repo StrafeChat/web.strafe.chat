@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Message } from './messages';
+import type { Message, MessageComponent } from './messages';
 import type { RoomParticipant } from './rooms';
 
 /** Commands bots declare, and using them. See /docs/commands/. */
@@ -68,6 +68,36 @@ export interface GivenOption {
   focused?: boolean;
 }
 
+/** A button pressed, or a menu used, on a message everyone sees (`message_id`) or on one only
+ * this person does (`token`). */
+export interface PressInput {
+  type: 3;
+  bot_id: string;
+  message_id?: string;
+  token?: string;
+  custom_id: string;
+  component_type: number;
+  values?: string[];
+}
+
+/** A form as filled in: what was written, by input. */
+export interface SendFormInput {
+  type: 5;
+  bot_id: string;
+  token: string;
+  /** The interaction the form was the answer to. */
+  interaction_id: string;
+  fields: Record<string, string>;
+}
+
+/** A window a bot asks this person to fill in: rows of one text input each. */
+export interface BotForm {
+  custom_id: string;
+  title: string;
+  components: MessageComponent[];
+  token: string;
+}
+
 export interface UseCommandInput {
   /** 2 uses the command, 4 asks for completions. */
   type: 2 | 4;
@@ -84,8 +114,8 @@ export function listRoomCommands(roomId: string) {
   return api<{ bots: BotCommands[] }>(`/rooms/${roomId}/commands`);
 }
 
-/** Use a command. What the bot answers comes over the gateway, as INTERACTION_RESPONSE. */
-export function postInteraction(roomId: string, input: UseCommandInput) {
+/** Use a command, press a button or send a form. What the bot answers comes over the gateway, as INTERACTION_RESPONSE. */
+export function postInteraction(roomId: string, input: UseCommandInput | PressInput | SendFormInput) {
   return api<{ id: string }>(`/rooms/${roomId}/interactions`, { method: 'POST', json: input });
 }
 
@@ -94,12 +124,15 @@ export interface InteractionResponse {
   interaction_id: string;
   room_id: string;
   bot_id: string;
-  kind: 'deferred' | 'message' | 'update' | 'delete' | 'choices' | 'done';
+  kind: 'deferred' | 'message' | 'update' | 'delete' | 'choices' | 'done' | 'form';
   ephemeral?: boolean;
   /** Only this person gets it; it is stored nowhere. */
   message?: Message;
   message_id?: string;
   choices?: CommandChoice[];
+  /** The parts of the message an `update` leaves as they are. */
+  keep?: ('plaintext' | 'embeds' | 'components')[];
+  form?: BotForm;
 }
 
 /** Who may use a bot's commands, or one of them, and in which rooms. */

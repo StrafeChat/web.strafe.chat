@@ -5,12 +5,12 @@ import { OPTION_TYPE, type CommandChoice, type CommandOption, type GivenOption }
 import type { RoomParticipant } from '../../api/rooms';
 import type { SpaceRole, SpaceRoom } from '../../api/spaces';
 import { t } from '../../i18n';
-import { spaceRoleColorHex } from '../../lib/spacePermissions';
-import { resolveProfile } from '../../lib/spaceProfile';
+import { pickPeople, pickRoles, pickRooms, type Pickable } from '../../lib/pickables';
 import { askChoices, commandErrorText, useSlashCommand as sendCommand, type SlashEntry } from '../../stores/botCommands';
 import { isRemoteUser } from '../../stores/instance';
 import { appComposerStrip, appMenuItem, appMenuPanel } from '../../theme/appChrome';
 import { MessageAvatar } from '../messageList/MessageAvatar';
+import { PickableMark } from '../messageList/PickableMark';
 import { Icon } from '../ui/Icon';
 import { IconButton } from '../ui/IconButton';
 
@@ -30,19 +30,10 @@ interface Field {
   picked?: string | number | boolean;
 }
 
-interface Suggestion {
-  label: string;
-  sub?: string;
-  value: string | number | boolean;
-  person?: RoomParticipant;
-  avatar?: string;
-  color?: string;
-  icon?: string;
-}
+type Suggestion = Pickable<string | number | boolean>;
 
 const T = OPTION_TYPE;
 const MAX_SUGGESTIONS = 25;
-const ROOM_ICONS: Record<number, string> = { 4: 'fa-volume-high', 5: 'fa-folder', 6: 'fa-comments', 7: 'fa-comments', 8: 'fa-link' };
 
 const mustPick = (o: CommandOption) => !!o.choices?.length || (o.type >= T.boolean && o.type <= T.mentionable);
 
@@ -122,17 +113,6 @@ export const CommandForm: Component<Props> = (props) => {
     })
   );
 
-  const people = (q: string): Suggestion[] =>
-    (props.participants ?? []).flatMap((p) => {
-      const prof = resolveProfile(p, p);
-      if (p.deleted || !p.username || (q && ![prof.name, p.display_name, p.username].some((n) => n?.toLowerCase().includes(q)))) return [];
-      return [{ label: prof.name, sub: `@${p.username}`, value: p.id, person: p, avatar: prof.avatar }];
-    });
-  const roles = (q: string): Suggestion[] =>
-    (props.spaceRoles ?? [])
-      .filter((r) => r.name.toLowerCase().includes(q))
-      .map((r) => ({ label: r.name, sub: t('composer.role'), value: r.id, color: spaceRoleColorHex(r.color) }));
-
   const suggestions = createMemo((): Suggestion[] => {
     const o = current();
     const f = o && fields[o.name];
@@ -146,14 +126,10 @@ export const CommandForm: Component<Props> = (props) => {
         { label: t('commands.form.yes'), value: true },
         { label: t('commands.form.no'), value: false },
       ].filter((c) => c.label.toLowerCase().includes(q));
-    } else if (o.type === T.user) list = people(q);
-    else if (o.type === T.role) list = roles(q);
-    else if (o.type === T.mentionable) list = [...people(q).slice(0, MAX_SUGGESTIONS - 5), ...roles(q)];
-    else if (o.type === T.room) {
-      list = (props.spaceRooms ?? [])
-        .filter((r) => r.name?.toLowerCase().includes(q) && (!o.room_types?.length || o.room_types.includes(r.type)))
-        .map((r) => ({ label: r.name!, value: r.id, icon: ROOM_ICONS[r.type] ?? 'fa-hashtag' }));
-    }
+    } else if (o.type === T.user) list = pickPeople(props.participants, q);
+    else if (o.type === T.role) list = pickRoles(props.spaceRoles, q);
+    else if (o.type === T.mentionable) list = [...pickPeople(props.participants, q).slice(0, MAX_SUGGESTIONS - 5), ...pickRoles(props.spaceRoles, q)];
+    else if (o.type === T.room) list = pickRooms(props.spaceRooms, q, o.room_types);
     return list.slice(0, MAX_SUGGESTIONS);
   });
   const selected = () => Math.min(index(), suggestions().length - 1);
@@ -265,15 +241,7 @@ export const CommandForm: Component<Props> = (props) => {
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(current()!, s)}
               >
-                <Show when={s.person}>
-                  <MessageAvatar name={s.label} avatar={s.avatar} user={s.person} class="size-6 text-[11px]" />
-                </Show>
-                <Show when={s.color}>
-                  <span class="mx-[7px] size-2.5 shrink-0 rounded-full ring-1 ring-border/40" style={{ 'background-color': s.color }} />
-                </Show>
-                <Show when={s.icon}>
-                  <Icon class={`fa-solid ${s.icon} w-6 shrink-0 text-xs text-muted-foreground`} aria-hidden="true" />
-                </Show>
+                <PickableMark of={s} />
                 <span class="truncate" dir="auto">{s.label}</span>
                 <span class="truncate text-xs text-muted-foreground">{s.sub}</span>
               </button>

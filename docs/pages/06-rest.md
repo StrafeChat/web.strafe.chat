@@ -798,7 +798,7 @@ A [forward](#forwarding-messages) has no text of its own: `flags: 16384`, `messa
 
 A bridge's arrival and removal leave a system notice in the room: `system_type` `bridge_created` or `bridge_deleted`, `system_payload` `{"bridge_id", "bridge_name", "platform", "platform_name"?, "remote_name"?, "driver_id", "driver_name", "actor_id"}`. `actor_id` is present whenever someone acted, the driving bot included: when it equals `driver_id` the bot did it itself ("Strife bridged this room"), otherwise a person did it through the bot. `driver_name` is left out once the bot's account is deleted.
 
-`plaintext` is present in plain rooms; encrypted rooms carry `ciphertext` instead. `embeds` is always an array - a bot's rich embeds, empty when there are none and in every encrypted room; load their pictures from `proxy_url` / `proxy_icon_url` ([Embeds](/docs/embeds/#receiving-embeds)). `reactions` is included when fetching messages, not in gateway events; gateway events add `space_id` for a room in a space. `pinned`, `pinned_at` and `pinned_by` are present while the message is pinned in its room. Deleted messages keep their id with a `deleted_at`. System notices have `sender_id: "0"`, a `system_type` (`space_member_join`, `space_member_leave`, `space_birthday`, …) and a `system_payload`. `space_birthday` is posted once a day in the space's `birthday_channel_id` for each opted-in member whose birthday is that day (UTC); its payload is `{"user_id": "…", "message": "…"}`, with `message` being the space's `birthday_message` (possibly empty, meaning use the default greeting).
+`plaintext` is present in plain rooms; encrypted rooms carry `ciphertext` instead. `embeds` is always an array - a bot's rich embeds, empty when there are none and in every encrypted room; load their pictures from `proxy_url` / `proxy_icon_url` ([Embeds](/docs/embeds/#receiving-embeds)). `components` is likewise always an array: the [buttons and menus](/docs/commands/#buttons-and-menus) a bot put on it. `reactions` is included when fetching messages, not in gateway events; gateway events add `space_id` for a room in a space. `pinned`, `pinned_at` and `pinned_by` are present while the message is pinned in its room. Deleted messages keep their id with a `deleted_at`. System notices have `sender_id: "0"`, a `system_type` (`space_member_join`, `space_member_leave`, `space_birthday`, …) and a `system_payload`. `space_birthday` is posted once a day in the space's `birthday_channel_id` for each opted-in member whose birthday is that day (UTC); its payload is `{"user_id": "…", "message": "…"}`, with `message` being the space's `birthday_message` (possibly empty, meaning use the default greeting).
 
 ### `GET` /rooms/:id/messages
 
@@ -810,7 +810,7 @@ In a space hosted on another instance, that instance answers this, `GET /rooms/:
 
 ### `POST` /rooms/:id/messages — *Send Messages*
 
-See [Bots › Sending messages](/docs/bots/#sending-messages). `201` with the message. `embeds` (bots only, plain rooms only) also needs **Embed Links** in a space room; the object and its errors are on the [Embeds](/docs/embeds/) page. In a PM whose other account was deleted: `403` `this account no longer exists` (`code: "recipient_deleted"`).
+See [Bots › Sending messages](/docs/bots/#sending-messages). `201` with the message. `embeds` (bots only, plain rooms only) also needs **Embed Links** in a space room; the object and its errors are on the [Embeds](/docs/embeds/) page. `components` (bots only, plain rooms only) are [buttons and menus](/docs/commands/#buttons-and-menus), beside a text, embed or file. In a PM whose other account was deleted: `403` `this account no longer exists` (`code: "recipient_deleted"`).
 
 With `reply_to_id`, `"reply_mention": true` also mentions the author of the message replied to, without a `<@id>` in the text: their id is in `mentions`, and they are notified as for any mention. Left out, a reply mentions nobody. It works in encrypted rooms too, and does nothing when the author is you, a webhook or a bridged user.
 
@@ -822,7 +822,7 @@ End-to-end encryption: a source in an encrypted room can only be forwarded into 
 
 ### `PATCH` /rooms/:id/messages/:msg_id
 
-`{"plaintext": "…"}` - own messages only. A bot may also send `"embeds"`: a list replaces its embeds, `[]` or `null` removes them, and leaving the key out keeps them; `{"embeds": […]}` alone leaves the text as it is ([Embeds › Editing](/docs/embeds/#editing)).
+`{"plaintext": "…"}` - own messages only. A bot may also send `"embeds"`: a list replaces its embeds, `[]` or `null` removes them, and leaving the key out keeps them; `{"embeds": […]}` alone leaves the text as it is ([Embeds › Editing](/docs/embeds/#editing)). `"components"` works the same way.
 
 ### `DELETE` /rooms/:id/messages/:msg_id — *own, or Manage Messages*
 
@@ -1309,7 +1309,7 @@ The end-to-end encryption key backup (`m.megolm_backup.v1.curve25519-aes-sha2`, 
 
 | Status | When |
 | --- | --- |
-| `400` | Invalid JSON, a missing or invalid field, an id that is not a snowflake; OAuth2 `invalid_*` errors. A refused embed adds `"code": "invalid_embed"` and the `path` of the field, e.g. `"embeds[0].fields[3].value"` ([Embeds › Errors](/docs/embeds/#errors)). A permission written as a string with a bit the instance does not know: `unknown_permission_bits` |
+| `400` | Invalid JSON, a missing or invalid field, an id that is not a snowflake; OAuth2 `invalid_*` errors. A refused embed adds `"code": "invalid_embed"` and the `path` of the field, e.g. `"embeds[0].fields[3].value"` ([Embeds › Errors](/docs/embeds/#errors)); a refused button or menu `invalid_component`, likewise. A permission written as a string with a bit the instance does not know: `unknown_permission_bits` |
 | `401` | No credential, or an invalid / expired / reset one |
 | `403` | Not a member, missing permission, role hierarchy, banned, an OAuth2 token without the needed scope (`insufficient_scope`), or a PM whose other account was deleted (`recipient_deleted`) |
 | `404` | No such space / room / message / role, or one you cannot see |
