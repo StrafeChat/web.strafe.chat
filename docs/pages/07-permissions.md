@@ -7,7 +7,7 @@ description: Every permission bit, how a member's permissions resolve from roles
 
 Permissions are a bitmask: each permission is one bit, a role's `permissions` is the OR of the bits it grants, and a member's permissions are the OR of their roles'. The same numbers appear in role objects, room overrides, the `permissions` parameter of install links, and `GET /users/@me/spaces`.
 
-Add the values of the bits you need to build a mask. Masks now go past 32 bits (Manage Webhooks is bit 31, Masquerade bit 32), so never use JavaScript's `&`, `|`, `~` or `<<` on them - those are 32-bit operators: bit 31 comes out negative and bit 32 and up disappear (`1 << 32` is `1`, View Room). Test a bit with BigInt, `(BigInt(mask) & (1n << 31n)) !== 0n`, or with 64-bit integers in other languages.
+Add the values of the bits you need to build a mask. Masks now go past 32 bits (Manage Webhooks is bit 31, Masquerade bit 32, Manage Events bit 33), so never use JavaScript's `&`, `|`, `~` or `<<` on them - those are 32-bit operators: bit 31 comes out negative and bit 32 and up disappear (`1 << 32` is `1`, View Room). Test a bit with BigInt, `(BigInt(mask) & (1n << 31n)) !== 0n`, or with 64-bit integers in other languages.
 
 ## The bits
 
@@ -46,6 +46,7 @@ Add the values of the bits you need to build a mask. Masks now go past 32 bits (
 | 30 | `1073741824` | Embed Links | room | Post a message with rich [embeds](/docs/embeds/) (bots), on top of Send Messages. On for `@everyone` by default; spaces created before it existed have it wherever Send Messages was granted |
 | 31 | `2147483648` | Manage Webhooks | room | Create, edit, reset and delete the room's [webhooks](/docs/rest/#webhooks), and allow one to ping `@everyone` (with Mention @everyone too); change, pause and remove the room's [bridges](/docs/rest/#bridges). Executing a webhook needs only its token. Off by default |
 | 32 | `4294967296` | Masquerade | room | Run [bridges](/docs/rest/#bridges) that post as people from other platforms: a bot needs it, with Manage Webhooks, to create a bridge, and keeps needing it (with View Room and Send Messages) to post through one. Off by default; cleared without Send Messages |
+| 33 | `8589934592` | Manage Events | space | Create, change and delete the space's [events](/docs/rest/#events). Answering an event needs only seeing it. Off by default |
 
 New permissions are only ever appended; existing values never change meaning.
 
@@ -56,7 +57,7 @@ Every value is below 2^53, so a JSON number reads exactly in every language, and
 - a **decimal string** (`"6442450944"`) is the full value. It must be a whole number below 2^53 made of known bits, or the request fails with `400 unknown_permission_bits`;
 - a **JSON number** is the legacy form: the server keeps its low 31 bits (which also repairs a negative number an old client produced) and **keeps whatever bits 31 and up were already stored** (none on a create).
 
-So send permissions as strings, and keep them in a 64-bit integer, a BigInt, or a JavaScript number you never apply bitwise operators to. A client that still sends numbers keeps working, but cannot set or clear Manage Webhooks or Masquerade.
+So send permissions as strings, and keep them in a 64-bit integer, a BigInt, or a JavaScript number you never apply bitwise operators to. A client that still sends numbers keeps working, but cannot set or clear Manage Webhooks, Masquerade or Manage Events.
 
 ### Useful masks
 
@@ -65,7 +66,7 @@ So send permissions as strings, and keep them in a 64-bit integer, a BigInt, or 
 | Read and post (View Room + Send Messages + Read Message History) | `7` |
 | `@everyone` in a new space (read, post, attach files, embed links, react, external emoji, invite, start public threads and talk in threads, join and talk in voice, change their nickname) | `1436786719` |
 | Every room-scoped bit | `7784595583` |
-| Every bit | `8589934591` |
+| Every bit | `17179869183` |
 
 ## How permissions resolve
 

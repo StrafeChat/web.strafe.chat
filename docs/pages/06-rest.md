@@ -377,7 +377,7 @@ The space's rooms with overrides and, for the caller, read state. Same shape as 
 
 ### `GET` /spaces/:id/audit-log — *Manage Space*
 
-`?limit=` (≤100) `&before=<entry id>` `&action=<type>`. Returns `{"entries": [{id, action_type, user_id, target_id, changes, reason, created_at}], "users": {…}}`. Bot installs are `action_type: "bot_add"` with the bot as target. Webhooks and bridges log `webhook_create`, `webhook_update`, `webhook_delete`, `webhook_token_reset`, `bridge_create`, `bridge_update`, `bridge_delete`, `bridge_puppet_block`, `bridge_puppet_unblock` (target: the webhook, bridge or bridged user) and `bridge_consent_update` (the space's [bridge mode](#bridges-and-privacy)); a change made with a webhook's own token has actor `0` and `changes.via = "token"`.
+`?limit=` (≤100) `&before=<entry id>` `&action=<type>`. Returns `{"entries": [{id, action_type, user_id, target_id, changes, reason, created_at}], "users": {…}}`. Bot installs are `action_type: "bot_add"` with the bot as target. Webhooks and bridges log `webhook_create`, `webhook_update`, `webhook_delete`, `webhook_token_reset`, `bridge_create`, `bridge_update`, `bridge_delete`, `bridge_puppet_block`, `bridge_puppet_unblock` (target: the webhook, bridge or bridged user) and `bridge_consent_update` (the space's [bridge mode](#bridges-and-privacy)); a change made with a webhook's own token has actor `0` and `changes.via = "token"`. [Events](#events) log `event_create`, `event_update` and `event_delete`, with the title in `changes`.
 
 ### `POST` /spaces/:id/leave
 
@@ -477,7 +477,7 @@ Errors: `400` `an appeal needs between 1 and 1000 characters`, `400` `the instan
 { "id": "2105144670576185344", "name": "Docs Bot", "permissions": 8768, "position": 1, "color": 0, "hoist": false, "mentionable": false, "bot_id": "2105141069376131072", "created_at": "…", "updated_at": "…" }
 ```
 
-`permissions` comes back as a JSON number (exact: every bit is below 2^53). **Send it as a decimal string** when you write it (`"permissions": "2147483648"`): a JSON number is read as the legacy 31-bit form and cannot set or clear Manage Webhooks (bit 31) or Masquerade (bit 32) - see [Permissions › Writing permissions](/docs/permissions/#writing-permissions-send-a-string). The same goes for override `allow` / `deny`.
+`permissions` comes back as a JSON number (exact: every bit is below 2^53). **Send it as a decimal string** when you write it (`"permissions": "2147483648"`): a JSON number is read as the legacy 31-bit form and cannot set or clear Manage Webhooks (bit 31), Masquerade (bit 32) or Manage Events (bit 33) - see [Permissions › Writing permissions](/docs/permissions/#writing-permissions-send-a-string). The same goes for override `allow` / `deny`.
 
 `position` orders roles: `@everyone` is always `0`, custom roles hold unique positions from `1` up, and higher outranks lower (see [Permissions › Hierarchy](/docs/permissions/#hierarchy)). `bot_id` is present on a **managed role** created by a bot install: the bot's user id.
 
@@ -579,6 +579,57 @@ Items past the space's free slots, and names already in the space or earlier in 
 ### `PATCH` /spaces/:id/emojis/:emojiId, `DELETE` /spaces/:id/emojis/:emojiId — *Manage Emojis*
 
 `PATCH` takes `{"name"}`. Messages that used a deleted emoji show its `:name:` instead.
+
+## Events
+
+What a space has planned, and who is coming. An event in a room is visible to the people who can view that room, one at a link or a place to every member. It stays for 14 days after it ends, then it is deleted with its answers.
+
+### The event object
+
+```json
+{ "id": "2135…", "space_id": "2105…", "creator_id": "2101…", "title": "Planting workshop", "description": "Bring **gloves**.", "start_at": "2027-01-14T19:00:00Z", "end_at": "2027-01-14T20:00:00Z", "timezone": "Europe/Paris", "recurrence": "weekly", "room_id": "2106…", "location": null, "cover": null, "capacity": 20, "on_discover": false, "going_count": 3, "interested_count": 1, "declined_count": 0, "created_at": "…", "updated_at": "…", "rsvp": { "status": "going", "remind_minutes": 60 } }
+```
+
+`recurrence` is `"weekly"` or `null`. `start_at` and `end_at` of a weekly event are its current occurrence, or the next one; it keeps its hour in `timezone` when the clocks change. An answer, and `capacity`, are for the whole series. Exactly one of `room_id` and `location` is set. `description` is formatted like a message. `rsvp` is your own answer, or `null`.
+
+### `GET` /spaces/:id/events
+
+The events you can see: those coming up and those of the last 14 days. 60 per minute.
+
+### `POST` /spaces/:id/events — *Manage Events*
+
+| Field | |
+| --- | --- |
+| `title` | Required, up to 100 characters |
+| `start_at`, `end_at` | Required, RFC 3339. The end is in the future and after the start, which is at most two years ahead. An event lasts up to 31 days, a weekly one up to 7 |
+| `room_id` or `location` | Required: a text, voice or forum room, or a link or place of up to 300 characters |
+| `description` | Up to 2000 characters |
+| `timezone` | An IANA name such as `Europe/Paris`; `UTC` when left out |
+| `recurrence` | `"weekly"`, or `""` for once |
+| `capacity` | How many can be going, 1 to 100000; `0` for no limit |
+| `on_discover` | `true` shows the title and time on the space's Discover card, when the space is listed there and everyone can view the event's room. A card has up to three |
+
+`201` with the event. A space can have 100 that are not over. 10 per minute.
+
+### `PATCH` /spaces/:id/events/:eventId, `DELETE` /spaces/:id/events/:eventId — *Manage Events*
+
+`PATCH` takes the fields to change and returns the event. Times given for a weekly event are its current occurrence, and the series goes on from there. Setting a `location` takes the event out of its room, and the other way round. `DELETE` answers `204`. Deleting a room deletes its events. 30 per minute.
+
+`POST /spaces/:id/events/:eventId/cover` (multipart `file`: jpg, png, gif or webp) sets the picture and `DELETE` on the same path removes it; both return the event. 10 per minute.
+
+### `PUT` /spaces/:id/events/:eventId/rsvp
+
+`{"status": "going" | "interested" | "declined", "remind_minutes": null | 0 | 10 | 60 | 1440}` answers for you, `DELETE` takes the answer back; both return the event. The reminder is a private message from your instance's official account, that many minutes before each start. Nobody else sees that you asked for one, and for a space on another instance it stays on yours. Bots cannot answer (`403`). 30 per minute.
+
+### `GET` /spaces/:id/events/:eventId/people
+
+`?status=going|interested|declined`: `{"people": [<user>…], "next"}`. Pass `next` as `after` for the next page; it is `null` on the last. 60 per minute.
+
+### `GET` /users/@me/events
+
+The events you are going to or interested in, across your spaces, soonest first. 60 per minute.
+
+Errors: `400` with what is wrong with a field, `400` `this space already has the maximum of 100 upcoming events`, `400` `the instance hosting this space does not support this operation` (it runs an older version), `404` `event not found`, `409` `this event is full`, `409` `this event is over`.
 
 ## Rooms
 

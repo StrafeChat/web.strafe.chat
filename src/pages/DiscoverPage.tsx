@@ -16,7 +16,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Input } from '../components/ui/Input';
 import { Tabs } from '../components/ui/Tabs';
 import { appContentBand, appPageHeader, appPageTitle } from '../theme/appChrome';
-import { t } from '../i18n';
+import { formatDate, t } from '../i18n';
 
 type TabId = 'spaces' | 'bots' | 'themes';
 
@@ -200,6 +200,19 @@ const DiscoverPage: Component = () => {
                                 </p>
                               </div>
                               <p class="line-clamp-2 text-sm text-muted-foreground">{e.tagline || card().description}</p>
+                              <Show when={card().events?.length}>
+                                <ul class="space-y-0.5 text-xs text-muted-foreground" data-discover-events>
+                                  <For each={card().events}>
+                                    {(ev) => (
+                                      <li class="flex min-w-0 items-center gap-1.5">
+                                        <Icon class="fa-solid fa-calendar-days shrink-0 text-[10px]" aria-hidden="true" />
+                                        <span class="truncate text-foreground/90">{ev.title}</span>
+                                        <time class="ms-auto shrink-0" dateTime={ev.start_at}>{formatDate(ev.start_at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</time>
+                                      </li>
+                                    )}
+                                  </For>
+                                </ul>
+                              </Show>
                               <Show when={e.tags.length > 0}>
                                 <div class="flex flex-wrap gap-1"><For each={e.tags}>{(tg) => <Tag label={tg} />}</For></div>
                               </Show>

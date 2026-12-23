@@ -16,7 +16,7 @@ import { confirmDialog } from '../stores/confirmDialog';
 import { jumpToMessage, loadMessages, messages } from '../stores/messages';
 import { requestNavigate } from './notifications';
 import { botInstallFromUrl, openBotInstall } from '../stores/botInstall';
-import { resolveRoomLink, roomLinkFromUrl, roomLinkPath, type RoomLink, type RoomLinkTarget } from './roomLinks';
+import { isThisInstanceUrl, resolveRoomLink, roomLinkFromUrl, roomLinkPath, type RoomLink, type RoomLinkTarget } from './roomLinks';
 import { t } from '../i18n';
 
 /** The path a resolved link opens. */
@@ -69,6 +69,16 @@ export async function openRoomLink(link: RoomLink, go: (path: string) => void = 
   return true;
 }
 
+/** The path of a space's events page, for a link to one here (event reminders carry it). */
+function eventsPathFromUrl(href: string): string | null {
+  try {
+    const u = new URL(href);
+    return isThisInstanceUrl(u) && /^\/spaces\/\d{1,20}\/events$/.test(u.pathname) ? u.pathname : null;
+  } catch {
+    return null;
+  }
+}
+
 function anchorOf(e: MouseEvent): HTMLAnchorElement | null {
   for (const el of e.composedPath()) {
     if (el instanceof HTMLAnchorElement) return el;
@@ -98,6 +108,12 @@ export function installRoomLinkInterceptor(): () => void {
     if (install) {
       e.preventDefault();
       openBotInstall(install);
+      return;
+    }
+    const events = eventsPathFromUrl(a.href);
+    if (events) {
+      e.preventDefault();
+      requestNavigate(events);
       return;
     }
     const link = roomLinkFromUrl(a.href);

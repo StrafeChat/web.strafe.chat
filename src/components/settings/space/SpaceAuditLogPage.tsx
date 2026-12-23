@@ -40,6 +40,9 @@ const ACTION_ICON: Record<string, string> = {
   member_ban_appeal_deny: 'fa-gavel',
   member_note_add: 'fa-note-sticky',
   member_note_delete: 'fa-note-sticky',
+  event_create: 'fa-calendar-days',
+  event_update: 'fa-calendar-days',
+  event_delete: 'fa-calendar-days',
   member_roles_update: 'fa-user-tag',
   member_nick_update: 'fa-signature',
   member_profile_reset: 'fa-eraser',
@@ -70,6 +73,7 @@ const ACTION_ICON: Record<string, string> = {
 
 const DESTRUCTIVE = new Set([
   'room_delete',
+  'event_delete',
   'role_delete',
   'member_kick',
   'member_ban_add',
@@ -191,6 +195,13 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
       case 'bridge_update':
       case 'bridge_delete':
         return nameFromChanges() ?? e.target_id;
+      // An event's title is always in the change set.
+      case 'event_create':
+      case 'event_update':
+      case 'event_delete': {
+        const title = e.changes?.title;
+        return ((title?.new ?? title?.old) as string | undefined) ?? e.target_id;
+      }
       // The bridged person, by the name the block recorded (never their id on the platform).
       case 'bridge_puppet_block':
       case 'bridge_puppet_unblock':
@@ -222,6 +233,8 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
     if ((key === 'system_room_id' || key === 'afk_room_id' || key === 'widget_room_id') && typeof v === 'string' && v) {
       return `#${roomsById().get(v)?.name ?? v}`;
     }
+    if ((key === 'start_at' || key === 'end_at') && typeof v === 'string' && v) return formatDate(v, { dateStyle: 'medium', timeStyle: 'short' });
+    if (key === 'recurrence') return t(v ? 'events.weekly' : 'events.once');
     if (key === 'appeal' && (v === 'open' || v === 'accepted')) return t(`spaceSettings.bans.appealState.${v}`);
     if (key === 'default_message_notifications') return v === 1 ? t('spaceSettings.system.notifMentions') : t('spaceSettings.system.notifAll');
     if (key === 'afk_timeout' && typeof v === 'number') return t('spaceSettings.system.minutes', { count: v / 60 });

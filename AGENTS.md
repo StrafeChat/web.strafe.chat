@@ -58,7 +58,7 @@ new i18n keys.
 - **Permissions**: `src/lib/spacePermissions.ts` mirrors the backend's permission
   bitmask bit-for-bit. If a permission bit is added or renamed on the backend, update
   this file in the same change so the two don't drift. Masks go past bit 31 (Manage Webhooks
-  31, Masquerade 32), so every operation on one goes through `src/lib/permBits.ts` (BigInt
+  31, Masquerade 32, Manage Events 33), so every operation on one goes through `src/lib/permBits.ts` (BigInt
   underneath): never `&`, `|`, `~` or `<<` on a permission, constants are `permBit(n)`, reads
   go through `parsePerm` (the server may send a string) and writes send `toWire(mask)` strings
   (a JSON number is the server's legacy 31-bit form). `npm run check:perm-bits` enforces it.

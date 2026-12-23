@@ -4,7 +4,7 @@ import { RoomsBarResizeHandle } from './RoomsBarResizeHandle';
 import type { Component } from 'solid-js';
 import { createSignal, createResource, createMemo, createEffect, For, Show, onMount, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import { useParams, useMatch, useNavigate } from '@solidjs/router';
+import { A, useLocation, useParams, useMatch, useNavigate } from '@solidjs/router';
 import { deleteSpaceRoom, getSpaceRooms, leaveSpace, type SpaceRoom } from '../../api/spaces';
 import { openReportDialog } from '../ReportDialog';
 import { spaces, setSpaceRooms, removeSpace, spaceRoles, ensureSpaceRoles, refreshSpaceRooms } from '../../stores/spaces';
@@ -15,12 +15,17 @@ import { UserArea } from './UserArea';
 import { VoiceDock } from '../voice/VoiceDock';
 import {
   appChannelRail,
+  appCompactRow,
+  appCompactRowActive,
+  appCompactRowIdle,
   appHeaderBar,
   appSectionLabel,
   zLayer,
 } from '../../theme/appChrome';
 import { confirmDialog } from '../../stores/confirmDialog';
-import { isMdViewport } from '../../stores/mobileShellLayout';
+import { loadSpaceEvents, upcomingEvents } from '../../stores/events';
+import { isMdViewport, openMobileContent } from '../../stores/mobileShellLayout';
+import { Icon } from '../ui/Icon';
 import { IconButton } from '../ui/IconButton';
 import { isMenuOpenFor, showContextMenu, showMenuAt, type ContextMenuItem } from '../../stores/contextMenu';
 import { isRoomMuted, muteRoom, unmuteRoom } from '../../lib/roomNotify';
@@ -29,6 +34,7 @@ import { consumeSpaceAction } from '../../stores/spaceQuickActions';
 import { openUserSettings } from '../../stores/userSettingsModal';
 import {
   memberCanCreateInvite,
+  memberCanManageEvents,
   memberCanManageRooms,
   memberCanManageRoles,
   memberCanManageSpace,
@@ -72,6 +78,7 @@ const ROOM_TYPE_THREAD = 6;
 export const SpaceRoomsBar: Component = () => {
   const params = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const spaceId = () => params.spaceId;
   const roomMatch = useMatch(() => '/spaces/:spaceId/rooms/:roomId');
   const activeRoomId = () => roomMatch()?.params?.roomId;
@@ -206,6 +213,13 @@ export const SpaceRoomsBar: Component = () => {
   const canManageRoles = createMemo(() =>
     memberCanManageRoles(space(), rolesRes(), currentMember(), auth.user?.id)
   );
+  const canManageEvents = createMemo(() => memberCanManageEvents(space(), rolesRes(), currentMember(), auth.user?.id));
+  createEffect(() => {
+    const sid = spaceId();
+    if (sid) void loadSpaceEvents(sid);
+  });
+  const upcoming = createMemo(() => upcomingEvents(spaceId() ?? ''));
+  const onEventsPage = () => /^\/spaces\/\d+\/events$/.test(location.pathname);
   // Manage Nicknames opens Space Settings too: its Members page is where that moderator
   // changes nicknames and resets space profiles, and the modal shows only the pages allowed.
   const canManageNicknames = createMemo(() =>
@@ -671,6 +685,22 @@ export const SpaceRoomsBar: Component = () => {
           }}
           class="flex-1 flex flex-col min-h-0 overflow-y-auto py-2 px-3"
         >
+          <Show when={canManageEvents() || upcoming().length > 0 || onEventsPage()}>
+            <A
+              href={`/spaces/${spaceId()}/events`}
+              class={`mb-2 ${appCompactRow} ${onEventsPage() ? appCompactRowActive : appCompactRowIdle}`}
+              onClick={() => {
+                if (!isMdViewport()) openMobileContent();
+              }}
+              data-space-events
+            >
+              <Icon class="fa-solid fa-calendar-days size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span class="min-w-0 flex-1 truncate">{t('events.title')}</span>
+              <Show when={upcoming().length > 0}>
+                <span class="shrink-0 text-xs tabular-nums text-muted-foreground">{upcoming().length}</span>
+              </Show>
+            </A>
+          </Show>
           <Show when={roomsRes.loading}>
             <div class="px-2 py-1.5 text-xs text-muted-foreground">{t('common.loading')}</div>
           </Show>

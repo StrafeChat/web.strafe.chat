@@ -1,4 +1,5 @@
 import { failedScheduledCount, scheduledList } from '../../stores/scheduledMessages';
+import { myEvents } from '../../stores/events';
 import { dueReminderCount } from '../../stores/savedMessages';
 import { windowFocused } from '../../lib/media/windowFocus';
 import { Icon } from '../ui/Icon';
@@ -254,6 +255,9 @@ export const RoomsBar: Component = () => {
             <PaneButton href="/friends" active={pathname() === '/friends'} icon="fa-user-group" label={t('nav.friends')} badge={incomingFriendRequests().length} />
             <PaneButton href="/notes" active={isNotesActive()} icon="fa-note-sticky" label={t('nav.notes')} />
             <PaneButton href="/saved" active={pathname() === '/saved'} icon="fa-bookmark" label={t('nav.saved')} badge={dueReminderCount()} />
+            <Show when={myEvents().length > 0 || pathname() === '/events'}>
+              <PaneButton href="/events" active={pathname() === '/events'} icon="fa-calendar-days" label={t('nav.events')} />
+            </Show>
             {/* Only while there is something in it: the composer is where one is made. */}
             <Show when={scheduledList().length > 0 || pathname() === '/scheduled'}>
               <PaneButton href="/scheduled" active={pathname() === '/scheduled'} icon="fa-clock" label={t('nav.scheduled')} badge={failedScheduledCount()} />

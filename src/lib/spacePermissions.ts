@@ -78,6 +78,8 @@ export const PermManageWebhooks = permBit(31);
  * platforms. Only through a bridge, never on an ordinary message; creating a bridge needs it on
  * top of Manage Webhooks. Cleared with Send Messages. */
 export const PermMasquerade = permBit(32);
+/** Manage Events (space-scoped, off by default): create, change and delete the space's events. */
+export const PermManageEvents = permBit(33);
 
 export const AllVoicePermMask = orPerms(
   PermConnect,
@@ -129,6 +131,7 @@ export const SPACE_ROLE_PERM_GROUPS: { category: string; rows: PermRow[] }[] = [
     row(PermManageRoles, 'manageRoles'),
     row(PermManageRooms, 'manageRooms'),
     row(PermManageEmojis, 'manageEmojis'),
+    row(PermManageEvents, 'manageEvents'),
     row(PermManageWebhooks, 'manageWebhooks'),
     row(PermCreateInvite, 'createInvite'),
   ]),
@@ -571,6 +574,20 @@ export function memberCanManageEmojis(
   const base = memberEffectivePermBase(space, roles, member, userId);
   if (base === null) return false;
   return hasPerm(base, PermManageEmojis) || hasPerm(base, PermManageSpace) || hasPerm(base, PermAdministrator);
+}
+
+/** Owner or Manage events / Administrator — create, change and delete events. */
+export function memberCanManageEvents(
+  space: { owner_id: string; everyone_role_id?: string } | undefined,
+  roles: SpaceRole[] | undefined,
+  member: { id: string; roles?: string[] } | undefined,
+  userId: string | undefined
+): boolean {
+  if (!space || !userId || !roles?.length) return false;
+  if (space.owner_id === userId) return true;
+  const base = memberEffectivePermBase(space, roles, member, userId);
+  if (base === null) return false;
+  return hasPerm(base, PermManageEvents) || hasPerm(base, PermAdministrator);
 }
 
 /** Owner or Manage rooms / Administrator — create, rename, reorder and delete rooms. */

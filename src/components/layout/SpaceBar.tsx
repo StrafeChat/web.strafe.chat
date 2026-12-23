@@ -909,7 +909,7 @@ export const SpaceBar: Component = () => {
 
   const isHomeAppActive = () => {
     const p = pathname();
-    return p === '/' || p === '/friends' || p === '/notes' || p === '/saved' || p === '/scheduled' || p.startsWith('/rooms/');
+    return p === '/' || p === '/friends' || p === '/notes' || p === '/saved' || p === '/scheduled' || p === '/events' || p.startsWith('/rooms/');
   };
 
   // Always rendered: below md this is the left half of the swipe pager's nav panel, so it

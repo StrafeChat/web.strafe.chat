@@ -286,6 +286,9 @@ Sent space-wide when everyone can view the parent channel, otherwise only to the
 | `SPACE_ROLE_DELETE` | space | `{"space_id", "role_id"}` |
 | `SPACE_EMOJI_CREATE` / `SPACE_EMOJI_UPDATE` | space | The [emoji](/docs/rest/#the-emoji-object). A bulk upload sends one `SPACE_EMOJI_CREATE` per emoji |
 | `SPACE_EMOJI_DELETE` | space | `{"space_id", "emoji_id"}` |
+| `SPACE_EVENT_CREATE` / `SPACE_EVENT_UPDATE` | space or account | `{"space_id", "event_id", "room_id"?, "event"}` - the [event](/docs/rest/#events) without `rsvp`, which is nobody's business but yours. An event in a room not everyone can see goes to that room's viewers on their own channels. Handle both as an upsert. Changed counts arrive as an update a couple of seconds after the answers, several at once |
+| `SPACE_EVENT_DELETE` | space or account | `{"space_id", "event_id"}` - the event was deleted, or you can no longer see it |
+| `SPACE_EVENT_RSVP` | account | `{"space_id", "event_id", "rsvp"}` - you answered an event, or took your answer back (`null`), from another session |
 
 ### Account
 

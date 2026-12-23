@@ -544,6 +544,9 @@ export type AuditActionType =
   | 'member_ban_appeal_deny'
   | 'member_note_add'
   | 'member_note_delete'
+  | 'event_create'
+  | 'event_update'
+  | 'event_delete'
   | 'member_roles_update'
   | 'member_nick_update'
   | 'member_profile_reset'
@@ -585,6 +588,9 @@ export const AUDIT_ACTION_TYPES: AuditActionType[] = [
   'member_ban_appeal_deny',
   'member_note_add',
   'member_note_delete',
+  'event_create',
+  'event_update',
+  'event_delete',
   'member_roles_update',
   'member_nick_update',
   'member_profile_reset',
@@ -781,7 +787,7 @@ export function joinSpaceByInvite(code: string) {
   return api<Space>(`/spaces/invites/${encodeURIComponent(code)}/join`, { method: 'POST' });
 }
 
-function getSessionToken(): string | null {
+export function getSessionToken(): string | null {
   return localStorage.getItem('session_token');
 }
 

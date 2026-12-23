@@ -13,6 +13,8 @@ import RoomPage from '../pages/RoomPage';
 const DiscoverPage = lazy(() => import('../pages/DiscoverPage'));
 const SavedPage = lazy(() => import('../pages/SavedPage'));
 const ScheduledPage = lazy(() => import('../pages/ScheduledPage'));
+const MyEventsPage = lazy(() => import('../pages/MyEventsPage'));
+const SpaceEventsPage = lazy(() => import('../pages/SpaceEventsPage'));
 const MessageLinkPage = lazy(() => import('../pages/MessageLinkPage'));
 const InvitePage = lazy(() => import('../pages/InvitePage'));
 const AdminPage = lazy(() => import('../pages/AdminPage'));
@@ -175,10 +177,12 @@ export function AppRouter() {
         <Route path="/notes" component={NotesPage} />
         <Route path="/saved" component={SavedPage} />
         <Route path="/scheduled" component={ScheduledPage} />
+        <Route path="/events" component={MyEventsPage} />
         <Route path="/discover" component={DiscoverPage} />
         <Route path="/settings/connections" component={ConnectionsLanding} />
         <Route path="/rooms/:roomId" component={RoomPage} />
         <Route path="/spaces/:spaceId" component={SpacePage} />
+        <Route path="/spaces/:spaceId/events" component={SpaceEventsPage} />
         <Route path="/spaces/:spaceId/rooms/:roomId" component={SpacePage} />
         {/* A message link (lib/roomLinks.ts) opened in a tab of its own: opens the room and
             jumps to the message, then replaces itself with the room's address. */}

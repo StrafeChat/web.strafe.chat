@@ -46,6 +46,8 @@ export interface DiscoverSpaceCard {
   description?: string;
   member_count: number;
   online_count: number;
+  /** What the space has coming up, soonest first. */
+  events?: { title: string; start_at: string; end_at: string; recurrence?: string }[];
 }
 
 export interface DiscoverBotCard {
