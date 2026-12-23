@@ -937,20 +937,8 @@ export async function sendMessage(
   const currentUserId = auth.user?.id;
   if (!currentUserId) return null;
   if (!plaintext && pendingAttachments.length === 0) return null;
-  const room = roomForMessage(roomId);
-
-  const participants = room.participants ?? [];
-  const otherParticipant = participants.find((p) => p.id !== currentUserId);
-  // Type and recipients too, so a PM whose partner's placeholder went missing can never be
-  // mistaken for the notes room (see isNotesRoom in stores/rooms).
-  const isNotesRoom = room.type === 1 && !otherParticipant && participants.length === 1 && (room.recipients?.length ?? 0) <= 1;
-  const isGroupRoom = room.type === 2 && participants.length >= 2;
-  // Threads (6) take their channel's E2EE setting and are plaintext rooms otherwise; a
-  // voice room's (4) own chat is a space room's like any other.
-  const isSpaceTextRoom = room.type === 3 || room.type === 4 || room.type === 6;
-  if (!otherParticipant && !isNotesRoom && !isGroupRoom && !isSpaceTextRoom) throw new Error(t('messages.roomUnavailable'));
-  // The other account was deleted: the server refuses too (403 recipient_deleted).
-  if (room.type === 1 && otherParticipant?.deleted) throw new Error(t('room.recipientDeleted'));
+  const target = sendTarget(roomId, currentUserId);
+  const { e2eeOff } = target;
 
   // Sending while reading older history jumps back to the live tail first (Discord's behaviour),
   // so the optimistic message lands at the present and its server echo - gated on hasMoreNewer -
@@ -995,7 +983,6 @@ export async function sendMessage(
 
   setMessages('sending', roomId, true);
   try {
-    const e2eeOff = roomE2EEOff(room, isGroupRoom, isSpaceTextRoom);
     // A plain room only needs this device's id; waiting on the engine's pending key traffic
     // (a keys query across every member's devices) held every plain send back by it.
     if (!e2eeOff || !getCurrentDeviceId()) await ensureDevice(currentUserId);
@@ -1010,62 +997,10 @@ export async function sendMessage(
       ...(replyToId ? { reply_to_id: replyToId, ...(replyMention ? { reply_mention: true } : {}) } : {}),
     };
 
-    // Uploads go first so the message can reference them by id. Plaintext rooms upload
-    // the file as-is and the server records name/type/dimensions. E2EE rooms upload an
-    // AES-GCM ciphertext blob the server can't interpret; the metadata and key travel
-    // inside the Megolm-encrypted body below, so only people who can read the message can
-    // open the file.
-    const sentAttachments: AttachmentView[] = [];
-    const encryptedMetas: EncryptedAttachmentMeta[] = [];
-    if (pendingAttachments.length > 0) {
-      input.attachments = [];
-      for (const p of pendingAttachments) {
-        const onProgress = (fraction: number) => setTempAttachmentProgress(roomId, nonce, p.localId, fraction);
-        if (e2eeOff) {
-          const a = await uploadAttachment(roomId, p.file, {
-            filename: p.file.name,
-            width: p.width,
-            height: p.height,
-            onProgress,
-          });
-          sentAttachments.push({ ...viewFromServerAttachment(a), previewUrl: p.previewUrl });
-          input.attachments.push(a.id);
-        } else {
-          const { blob, material } = await encryptAttachment(p.file);
-          const a = await uploadAttachment(roomId, blob, { encrypted: true, onProgress });
-          const meta: EncryptedAttachmentMeta = {
-            id: a.id,
-            url: a.url,
-            filename: p.file.name || 'file',
-            content_type: p.file.type || 'application/octet-stream',
-            size: p.file.size,
-            width: p.width,
-            height: p.height,
-            key: material.key,
-            iv: material.iv,
-          };
-          encryptedMetas.push(meta);
-          sentAttachments.push({ ...viewFromEncryptedMeta(meta), previewUrl: p.previewUrl });
-          input.attachments.push(a.id);
-        }
-      }
-    }
-
-    if (e2eeOff) {
-      if (plaintext) input.plaintext = plaintext;
-    } else {
-      const memberUserIds = await resolveMemberUserIds(currentUserId, room, participants, isSpaceTextRoom);
-      input.ciphertext = await encryptMessage(
-        currentUserId,
-        roomId,
-        memberUserIds,
-        plaintext,
-        encryptedMetas.length > 0 ? { attachments: encryptedMetas } : undefined
-      );
-      input.mentions = extractMentionedUserIds(plaintext);
-      input.mention_roles = extractMentionedRoleIds(plaintext);
-      input.mention_everyone = mentionsEveryone(plaintext);
-    }
+    const files = await uploadFiles(roomId, pendingAttachments, e2eeOff, (localId, fraction) => setTempAttachmentProgress(roomId, nonce, localId, fraction));
+    if (files.ids.length > 0) input.attachments = files.ids;
+    if (!e2eeOff) Object.assign(input, await sealMessage(currentUserId, target, plaintext, files.metas));
+    else if (plaintext) input.plaintext = plaintext;
 
     const msg = await createMessage(roomId, input);
 
@@ -1079,7 +1014,7 @@ export async function sendMessage(
       decryptPending: false,
       sentBeforeJoin: false,
       legacyUndecryptable: false,
-      attachments: sentAttachments,
+      attachments: files.views,
       // People never send embeds, so the answer has none to show; an encrypted room never does.
       embeds: e2eeOff ? (msg.embeds ?? []) : [],
     };
@@ -1106,7 +1041,7 @@ export async function sendMessage(
       }
       return sortWithPendingLast([...list, confirmed]);
     });
-    holdSentPreviews(roomId, msg.id, sentAttachments);
+    holdSentPreviews(roomId, msg.id, files.views);
     if (!didReplaceInPlace) {
       setMessages('scrollToBottomForce', roomId, (t) => (t ?? 0) + 1);
       trimHead(roomId);
@@ -1118,6 +1053,109 @@ export async function sendMessage(
   } finally {
     setMessages('sending', roomId, false);
   }
+}
+
+/** What writing into a room depends on. */
+interface SendTarget {
+  room: Room;
+  participants: RoomParticipant[];
+  isSpaceTextRoom: boolean;
+  /** Plaintext room: the server reads the message. */
+  e2eeOff: boolean;
+}
+
+/** The room to write into and how, or an error when it cannot be written to. */
+export function sendTarget(roomId: string, currentUserId: string): SendTarget {
+  const room = roomForMessage(roomId);
+  const participants = room.participants ?? [];
+  const otherParticipant = participants.find((p) => p.id !== currentUserId);
+  // Type and recipients too, so a PM whose partner's placeholder went missing can never be
+  // mistaken for the notes room (see isNotesRoom in stores/rooms).
+  const isNotesRoom = room.type === 1 && !otherParticipant && participants.length === 1 && (room.recipients?.length ?? 0) <= 1;
+  const isGroupRoom = room.type === 2 && participants.length >= 2;
+  // Threads (6) take their channel's E2EE setting and are plaintext rooms otherwise; a
+  // voice room's (4) own chat is a space room's like any other.
+  const isSpaceTextRoom = room.type === 3 || room.type === 4 || room.type === 6;
+  if (!otherParticipant && !isNotesRoom && !isGroupRoom && !isSpaceTextRoom) throw new Error(t('messages.roomUnavailable'));
+  // The other account was deleted: the server refuses too (403 recipient_deleted).
+  if (room.type === 1 && otherParticipant?.deleted) throw new Error(t('room.recipientDeleted'));
+  return { room, participants, isSpaceTextRoom, e2eeOff: roomE2EEOff(room, isGroupRoom, isSpaceTextRoom) };
+}
+
+/** Files uploaded for a message: their ids for the server, how to show them, and what an
+ * encrypted body has to carry so its readers can open them. */
+export interface UploadedFiles {
+  ids: string[];
+  views: AttachmentView[];
+  metas: EncryptedAttachmentMeta[];
+}
+
+/**
+ * Uploads go first so a message can reference them by id. Plaintext rooms upload the file
+ * as-is and the server records name/type/dimensions. E2EE rooms upload an AES-GCM ciphertext
+ * blob the server can't interpret; the metadata and key travel inside the Megolm-encrypted
+ * body, so only people who can read the message can open the file.
+ */
+export async function uploadFiles(
+  roomId: string,
+  files: PendingAttachment[],
+  e2eeOff: boolean,
+  onFileProgress?: (localId: string, fraction: number) => void
+): Promise<UploadedFiles> {
+  const out: UploadedFiles = { ids: [], views: [], metas: [] };
+  for (const p of files) {
+    const onProgress = (fraction: number) => onFileProgress?.(p.localId, fraction);
+    if (e2eeOff) {
+      const a = await uploadAttachment(roomId, p.file, {
+        filename: p.file.name,
+        width: p.width,
+        height: p.height,
+        onProgress,
+      });
+      out.views.push({ ...viewFromServerAttachment(a), previewUrl: p.previewUrl });
+      out.ids.push(a.id);
+    } else {
+      const { blob, material } = await encryptAttachment(p.file);
+      const a = await uploadAttachment(roomId, blob, { encrypted: true, onProgress });
+      const meta: EncryptedAttachmentMeta = {
+        id: a.id,
+        url: a.url,
+        filename: p.file.name || 'file',
+        content_type: p.file.type || 'application/octet-stream',
+        size: p.file.size,
+        width: p.width,
+        height: p.height,
+        key: material.key,
+        iv: material.iv,
+      };
+      out.metas.push(meta);
+      out.views.push({ ...viewFromEncryptedMeta(meta), previewUrl: p.previewUrl });
+      out.ids.push(a.id);
+    }
+  }
+  return out;
+}
+
+/** A message encrypted for the people in a room now, with the mentions the server cannot read. */
+export async function sealMessage(
+  currentUserId: string,
+  target: SendTarget,
+  plaintext: string,
+  metas: EncryptedAttachmentMeta[]
+): Promise<Pick<CreateMessageInput, 'ciphertext' | 'mentions' | 'mention_roles' | 'mention_everyone'>> {
+  const { room, participants, isSpaceTextRoom } = target;
+  return {
+    ciphertext: await encryptMessage(
+      currentUserId,
+      room.id,
+      await resolveMemberUserIds(currentUserId, room, participants, isSpaceTextRoom),
+      plaintext,
+      metas.length > 0 ? { attachments: metas } : undefined
+    ),
+    mentions: extractMentionedUserIds(plaintext),
+    mention_roles: extractMentionedRoleIds(plaintext),
+    mention_everyone: mentionsEveryone(plaintext),
+  };
 }
 
 /** Who and what a forwarded message's mentions name, for writing them out as names. */
@@ -1580,23 +1618,9 @@ export async function editMessage(
 ): Promise<Message | null> {
   const currentUserId = auth.user?.id;
   if (!currentUserId) return null;
-  const room = roomForMessage(roomId);
-
-  const participants = room.participants ?? [];
-  const otherParticipant = participants.find((p) => p.id !== currentUserId);
-  // Type and recipients too, so a PM whose partner's placeholder went missing can never be
-  // mistaken for the notes room (see isNotesRoom in stores/rooms).
-  const isNotesRoom = room.type === 1 && !otherParticipant && participants.length === 1 && (room.recipients?.length ?? 0) <= 1;
-  const isGroupRoom = room.type === 2 && participants.length >= 2;
-  // Threads (6) take their channel's E2EE setting and are plaintext rooms otherwise; a
-  // voice room's (4) own chat is a space room's like any other.
-  const isSpaceTextRoom = room.type === 3 || room.type === 4 || room.type === 6;
-  if (!otherParticipant && !isNotesRoom && !isGroupRoom && !isSpaceTextRoom) throw new Error(t('messages.roomUnavailable'));
-  // The other account was deleted: the server refuses too (403 recipient_deleted).
-  if (room.type === 1 && otherParticipant?.deleted) throw new Error(t('room.recipientDeleted'));
+  const { room, participants, isSpaceTextRoom, e2eeOff } = sendTarget(roomId, currentUserId);
 
   try {
-    const e2eeOff = roomE2EEOff(room, isGroupRoom, isSpaceTextRoom);
     if (!e2eeOff) await ensureDevice(currentUserId);
     const existing = messages.byRoom[roomId]?.find((m) => m.id === msgId);
     // An E2EE edit re-encrypts the whole body, so the attachment metadata/keys that live

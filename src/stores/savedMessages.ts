@@ -9,9 +9,10 @@ import { getMessage } from '../api/messages';
 import type { RoomParticipant } from '../api/rooms';
 import { deleteSavedMessage, listSavedMessages, putSavedMessage, type SavedMessage } from '../api/savedMessages';
 import { getMessagePreviewSource, getMessageSenderDisplay, messagePreviewText } from '../components/messageList/utils';
-import { formatDate, t } from '../i18n';
+import { t } from '../i18n';
 import { translateCaughtApiError } from '../lib/formatApiError';
 import { requestNavigate } from '../lib/notifications';
+import { quickTimeItems } from '../lib/quickTimes';
 import { roomLinkPath, spaceIdOfRoomInStore } from '../lib/roomLinks';
 import { absoluteUrl, userAvatarUrl } from '../lib/userAvatar';
 import { onStargateEvent } from '../services/stargate/client';
@@ -100,49 +101,29 @@ export async function fetchSavedMessage(it: SavedMessage): Promise<DecryptedMess
   }
 }
 
-/** The people a saved message names: the room's space, if its members are loaded (nicknames),
- * then those the server embeds in the message, as its room may never have been opened. */
+/** The people of a room as far as they are loaded: its space's members (nicknames), or a PM's. */
+export function peopleIn(roomId: string): RoomParticipant[] {
+  const spaceId = spaceIdOfRoomInStore(roomId);
+  return [...((spaceId && spaceMembers.bySpaceId[spaceId]) || []), ...(rooms.rooms.find((r) => r.id === roomId)?.participants ?? [])];
+}
+
+/** The people a saved message names: its room's, then those the server embeds in the message,
+ * as its room may never have been opened. */
 export function peopleOf(msg: DecryptedMessage): RoomParticipant[] {
-  const spaceId = spaceIdOfRoomInStore(msg.room_id);
-  return [
-    ...((spaceId && spaceMembers.bySpaceId[spaceId]) || []),
-    ...(rooms.rooms.find((r) => r.id === msg.room_id)?.participants ?? []),
-    ...(msg.author ? [msg.author] : []),
-    ...(msg.mention_users ?? []),
-  ];
+  return [...peopleIn(msg.room_id), ...(msg.author ? [msg.author] : []), ...(msg.mention_users ?? [])];
 }
 
 /** The message the "pick a time" dialog (mounted in AppShell) is for. */
 export const [reminderRequest, setReminderRequest] = createSignal<{ roomId: string; messageId: string } | null>(null);
 
-/** Nine in the morning, `days` from today. */
-function morning(days: number): Date {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  d.setHours(9, 0, 0, 0);
-  return d;
-}
-
 /** The times offered for a reminder, as menu items. */
 export function reminderMenuItems(roomId: string, messageId: string): ContextMenuItem[] {
-  const minutes = (n: number) => new Date(Date.now() + n * 60_000);
-  const at = (d: Date) => formatDate(d, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-  const pick = (label: string, when: () => Date): ContextMenuItem => ({
-    label,
-    icon: 'fa-clock',
-    onClick: () => void saveMessage(roomId, messageId, when()),
-  });
-  // Days until next Monday, never today.
-  const monday = (8 - new Date().getDay()) % 7 || 7;
   const current = saved.byId[messageId];
   return [
-    pick(t('saved.in20Minutes'), () => minutes(20)),
-    pick(t('saved.in1Hour'), () => minutes(60)),
-    pick(t('saved.in3Hours'), () => minutes(180)),
-    pick(t('saved.tomorrow', { time: at(morning(1)) }), () => morning(1)),
-    // On a Sunday that is tomorrow, already offered.
-    ...(monday > 1 ? [pick(t('saved.nextWeek', { time: at(morning(monday)) }), () => morning(monday))] : []),
-    { label: t('saved.pickTime'), icon: 'fa-calendar', onClick: () => setReminderRequest({ roomId, messageId }) },
+    ...quickTimeItems(
+      (at) => void saveMessage(roomId, messageId, at),
+      () => setReminderRequest({ roomId, messageId })
+    ),
     ...(current?.remind_at
       ? [{ label: t('saved.clearReminder'), icon: 'fa-bell-slash', onClick: () => void saveMessage(roomId, messageId, null) }]
       : []),

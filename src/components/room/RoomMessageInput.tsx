@@ -1,3 +1,6 @@
+import { quickTimeItems } from '../../lib/quickTimes';
+import { showContextMenu, type ContextMenuItem } from '../../stores/contextMenu';
+import { setScheduleRequest } from '../../stores/scheduledMessages';
 import { Icon } from '../ui/Icon';
 import { isTouchKeyboard, returnSends } from '../../lib/touchInput';
 import { recordMediaDimensions } from '../../lib/mediaDimensions';
@@ -107,6 +110,10 @@ export interface RoomMessageInputProps {
   /** Seconds left on this channel's slowmode cooldown (0 = may send). While it counts down
    * the composer shows the number and refuses to submit, as Discord does. */
   slowmodeRemaining?: number;
+  /** Send what the composer holds later instead. Left out where that is not offered. */
+  onSchedule?: (at: Date) => void;
+  /** The room is end-to-end encrypted, which changes who sends a scheduled message. */
+  encrypted?: boolean;
 }
 
 type Candidate =
@@ -134,12 +141,20 @@ const COMPOSER_MAX_HEIGHT_PX = 200;
 const phoneRoundButton =
   'inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-card/80 text-muted-foreground shadow-sm backdrop-blur-md transition-colors active:bg-accent disabled:opacity-50';
 
-const composerTextClass = (slowmode: boolean) =>
+const composerTextClass = (slowmode: boolean, schedule: boolean) =>
   // 51px: with the form's 16px gutter and the 1px border, typed text starts on the same line
   // as message text (list padding 16 + avatar 40 + gap 12 = 68px), as Discord lines them up.
   // On a phone only the emoji button sits inside the field (attach and send/record are
   // outside it, as in the native app), and the text is 16px so iOS never zooms in on focus.
-  `pl-[51px] ${slowmode ? 'pr-[10.5rem] max-md:pr-[5.25rem]' : 'pr-[8rem] max-md:pr-11'} py-[13px] text-sm leading-5 max-md:py-[9px] max-md:pl-4 max-md:text-base max-md:leading-6`;
+  `pl-[51px] ${
+    slowmode
+      ? schedule
+        ? 'pr-[12.875rem] max-md:pr-[7.625rem]'
+        : 'pr-[10.5rem] max-md:pr-[5.25rem]'
+      : schedule
+        ? 'pr-[10.375rem] max-md:pr-[5rem]'
+        : 'pr-[8rem] max-md:pr-11'
+  } py-[13px] text-sm leading-5 max-md:py-[9px] max-md:pl-4 max-md:text-base max-md:leading-6`;
 
 function isWordChar(c: string | undefined): boolean {
   return c != null && /[\p{L}\p{N}_]/u.test(c);
@@ -255,6 +270,14 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     !props.sending &&
     !recording() &&
     slowmodeLeft() === 0;
+  /** A slowmode wait does not stop anyone scheduling. */
+  const canSchedule = () =>
+    !!props.onSchedule && !props.editMode && (props.draft.trim().length > 0 || hasAttachments()) && !props.disabled && !recording();
+  const scheduleItems = (): ContextMenuItem[] =>
+    quickTimeItems(
+      (at) => props.onSchedule?.(at),
+      () => setScheduleRequest({ kind: 'pick', encrypted: !!props.encrypted, onPick: (at) => props.onSchedule?.(at) })
+    ).map((item) => ({ ...item, section: t(props.encrypted ? 'scheduled.menuEncrypted' : 'scheduled.schedule') }));
   /** The wide layout's send button, for a touch keyboard: once there is something to send, or
    * always where there is no voice message to offer instead. */
   const tabletSend = () => !mobile() && isTouchKeyboard() && !recording() && (canSend() || !!props.sending || !props.onAddFiles);
@@ -868,7 +891,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                     mirrorEl = el;
                   }}
                   aria-hidden="true"
-                  class={`pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-lg border border-transparent text-foreground ${composerTextClass(slowmodeLeft() > 0)} ${
+                  class={`pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-lg border border-transparent text-foreground ${composerTextClass(slowmodeLeft() > 0, canSchedule())} ${
                     hasTopStrip() ? 'rounded-t-none max-md:rounded-b-3xl' : 'max-md:rounded-3xl'
                   }`}
                 >
@@ -907,7 +930,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                   rows={1}
                   enterkeyhint={isTouchKeyboard() ? 'enter' : 'send'}
                   spellcheck={settings.spellcheck}
-                  class={`relative box-border block min-h-12 w-full resize-none overflow-hidden rounded-lg border border-transparent bg-transparent text-transparent caret-foreground placeholder:truncate placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed max-md:min-h-11 ${composerTextClass(slowmodeLeft() > 0)} ${
+                  class={`relative box-border block min-h-12 w-full resize-none overflow-hidden rounded-lg border border-transparent bg-transparent text-transparent caret-foreground placeholder:truncate placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed max-md:min-h-11 ${composerTextClass(slowmodeLeft() > 0, canSchedule())} ${
                     hasTopStrip() ? 'rounded-t-none max-md:rounded-b-3xl' : 'max-md:rounded-3xl'
                   }`}
                   disabled={props.disabled}
@@ -948,6 +971,15 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                     >
                       {slowmodeLeft()}
                     </span>
+                  </Show>
+                  <Show when={canSchedule()}>
+                    <IconButton
+                      size="lg"
+                      tone="subtle"
+                      icon="fa-solid fa-clock"
+                      label={t('scheduled.schedule')}
+                      onClick={(e) => showContextMenu(e, scheduleItems(), { title: t('scheduled.schedule') })}
+                    />
                   </Show>
                   {/* Same order as the picker's tabs (Emoji, then GIF), so the tab that
                       lights up sits above the button that was pressed. */}

@@ -14,6 +14,7 @@ import { SpaceBridgeConsentDialog } from '../SpaceBridgeConsentDialog';
 import { NicknameDialog } from '../NicknameDialog';
 import { ModNotesDialog } from '../ModNotesDialog';
 import { ReminderDialog } from '../ReminderDialog';
+import { ScheduleDialog } from '../ScheduleDialog';
 import { ReportDialog } from '../ReportDialog';
 import { ForwardMessageDialog } from '../ForwardMessageDialog';
 import { FollowAnnouncementDialog } from '../FollowAnnouncementDialog';
@@ -305,6 +306,7 @@ export const AppShell: Component<AppShellProps> = (props) => {
       <NicknameDialog />
       <ModNotesDialog />
       <ReminderDialog />
+      <ScheduleDialog />
       <UserProfileFullModal />
       <IncomingCallModal />
       <ReportDialog />

@@ -1,3 +1,4 @@
+import { failedScheduledCount, scheduledList } from '../../stores/scheduledMessages';
 import { dueReminderCount } from '../../stores/savedMessages';
 import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
@@ -134,6 +135,17 @@ export const MobileYouPanel: Component = () => {
               </span>
             </Show>
           </button>
+          <Show when={scheduledList().length > 0}>
+            <button type="button" class={`${appListRow} ${appListRowIdle}`} onClick={() => go('/scheduled')}>
+              <Icon class="fa-solid fa-clock w-5 text-center text-sm text-muted-foreground" aria-hidden="true" />
+              <span class="flex-1">{t('nav.scheduled')}</span>
+              <Show when={failedScheduledCount() > 0}>
+                <span class="rounded-full bg-destructive px-1.5 text-[11px] font-bold leading-5 text-destructive-foreground">
+                  {failedScheduledCount()}
+                </span>
+              </Show>
+            </button>
+          </Show>
           <button type="button" class={`${appListRow} ${appListRowIdle}`} onClick={() => openUserSettings()}>
             <Icon class="fa-solid fa-gear w-5 text-center text-sm text-muted-foreground" aria-hidden="true" />
             <span class="flex-1">{t('common.settings')}</span>

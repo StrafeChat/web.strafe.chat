@@ -1,6 +1,7 @@
 import { createAutomaticIdle } from '../lib/automaticIdle';
 import { initPinHandlers } from '../stores/pinnedMessages';
 import { initSavedMessagesHandler, loadSavedMessages } from '../stores/savedMessages';
+import { initScheduledMessagesHandler, loadScheduledMessages } from '../stores/scheduledMessages';
 import { initWebhooksHandler } from '../stores/webhooks';
 import { initBridgesHandler } from '../stores/bridges';
 import type { Component } from 'solid-js';
@@ -46,6 +47,7 @@ export const StargateProvider: Component<{ children?: import('solid-js').JSX.Ele
     onCleanup(initReadStateHandler());
     onCleanup(initPinHandlers());
     onCleanup(initSavedMessagesHandler());
+    onCleanup(initScheduledMessagesHandler());
     onCleanup(initWebhooksHandler());
     onCleanup(initBridgesHandler());
     onCleanup(initTypingHandler());
@@ -86,6 +88,8 @@ export const StargateProvider: Component<{ children?: import('solid-js').JSX.Ele
       // The spaces list's arrangement is per account, shared by every client (folders, order).
       void loadSpaceLayout();
       void loadSavedMessages();
+      // Also sends, from this device, what fell due in an encrypted room while none was online.
+      void loadScheduledMessages();
       // Member lists are cached per connection: whatever changed while the socket was
       // down was never seen, so the next visit to each space re-fetches its list.
       markSpaceMembersStale();

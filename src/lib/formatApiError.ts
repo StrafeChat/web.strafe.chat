@@ -23,6 +23,7 @@ const SERVER_MESSAGE_TO_KEY: Record<string, string> = {
   'username already taken': 'errors.api.usernameTaken',
   'this room already has the maximum of 50 pinned messages': 'errors.api.tooManyPins',
   'missing permission to pin messages in this channel': 'errors.api.pinForbidden',
+  'missing permission to send messages in this channel': 'space.noSendPermission',
   'this thread is locked': 'errors.api.threadLocked',
   'this thread is archived': 'errors.api.threadArchived',
   'this space already has the maximum number of active threads': 'errors.api.tooManyThreads',
@@ -250,6 +251,11 @@ const CODE_TO_KEY: Record<string, string> = {
   session_required: 'errors.api.sessionRequired',
   // A 1:1 PM whose other account was deleted refuses sends and calls.
   recipient_deleted: 'errors.api.recipientDeleted',
+  // Scheduled messages (scheduled/handler.go).
+  scheduled_messages_full: 'scheduled.full',
+  scheduled_message_busy: 'scheduled.busy',
+  invalid_send_at: 'saved.badTime',
+  encryption_changed: 'scheduled.encryptionChanged',
   confirm_mismatch: 'errors.api.deleteConfirmMismatch',
   // Webhooks (spec section 12) and the string permission rule.
   invalid_avatar: 'errors.api.invalidAvatar',

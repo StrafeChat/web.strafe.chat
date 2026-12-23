@@ -4,6 +4,7 @@ import { useParams, useNavigate } from '@solidjs/router';
 import { roomDisplayName, addOrUpdateRoom, removeRoom } from '../stores/rooms';
 import { rooms, isNotesRoom } from '../stores/rooms';
 import { auth } from '../stores/auth';
+import { scheduleMessage } from '../stores/scheduledMessages';
 import {
   messages,
   setMessages,
@@ -370,8 +371,13 @@ const RoomPage: Component = () => {
     clearNewHeaderDismissed(params.roomId);
   });
 
-  async function handleSubmit(e: Event) {
+  function handleSubmit(e: Event) {
     e.preventDefault();
+    void submitWith(sendMessage);
+  }
+
+  /** Hand what the composer holds to `send`: sendMessage, or scheduleMessage with a time. */
+  async function submitWith(send: (...message: Parameters<typeof sendMessage>) => Promise<unknown>) {
     // Captured: by the time the send settles you may be in another room.
     const roomId = params.roomId;
     const raw = draft().trim();
@@ -392,7 +398,7 @@ const RoomPage: Component = () => {
     // the keyboard. Kept for the Enter-key path; the send button also preventDefaults pointerdown.
     inputRef()?.focus();
     try {
-      await sendMessage(roomId, text, replyTo, files, mentionAuthor);
+      await send(roomId, text, replyTo, files, mentionAuthor);
       dismissNewHeader(roomId);
     } catch (err) {
       console.error('Send failed:', err);
@@ -607,6 +613,8 @@ const RoomPage: Component = () => {
               draft={draft()}
               onInput={onInput}
               onSubmit={handleSubmit}
+              onSchedule={(at) => void submitWith((...message) => scheduleMessage(at, ...message))}
+              encrypted={(room()?.type === 1 && !plainBotPM()) || (room()?.type === 2 && room()?.e2ee_enabled !== false)}
               placeholder={
                 isDeletedPartnerPM() ? t('room.recipientDeleted') : isOfficialDM() ? t('room.officialReadOnly') : inputPlaceholder()
               }

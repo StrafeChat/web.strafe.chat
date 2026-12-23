@@ -1,3 +1,4 @@
+import { failedScheduledCount, scheduledList } from '../../stores/scheduledMessages';
 import { dueReminderCount } from '../../stores/savedMessages';
 import { windowFocused } from '../../lib/media/windowFocus';
 import { Icon } from '../ui/Icon';
@@ -253,6 +254,10 @@ export const RoomsBar: Component = () => {
             <PaneButton href="/friends" active={pathname() === '/friends'} icon="fa-user-group" label={t('nav.friends')} badge={incomingFriendRequests().length} />
             <PaneButton href="/notes" active={isNotesActive()} icon="fa-note-sticky" label={t('nav.notes')} />
             <PaneButton href="/saved" active={pathname() === '/saved'} icon="fa-bookmark" label={t('nav.saved')} badge={dueReminderCount()} />
+            {/* Only while there is something in it: the composer is where one is made. */}
+            <Show when={scheduledList().length > 0 || pathname() === '/scheduled'}>
+              <PaneButton href="/scheduled" active={pathname() === '/scheduled'} icon="fa-clock" label={t('nav.scheduled')} badge={failedScheduledCount()} />
+            </Show>
           </div>
           <div class="pt-3">
             <div class="mb-1 flex items-center justify-between ps-2">

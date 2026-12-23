@@ -3,6 +3,7 @@ import { onCleanup, onMount, Show } from 'solid-js';
 import { mobileMessageEdit, closeMobileMessageEdit } from '../../stores/mobileMessageEdit';
 import { isMdViewport } from '../../stores/mobileShellLayout';
 import { MobileMessageEditor } from './MobileMessageEditor';
+import { ScheduledHint } from './ScheduledHint';
 import { appComposerDock } from '../../theme/appChrome';
 
 export interface RoomComposerDockProps {
@@ -55,6 +56,7 @@ export const RoomComposerDock: Component<RoomComposerDockProps> = (props) => {
 
   return (
     <div class={appComposerDock} ref={(node) => (el = node)}>
+      <ScheduledHint roomId={props.roomId} />
       <Show when={editTarget()} keyed fallback={props.children}>
         {(target) => <MobileMessageEditor target={target} />}
       </Show>

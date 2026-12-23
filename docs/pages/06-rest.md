@@ -167,6 +167,29 @@ An item is `{ "message_id", "room_id", "saved_at", "remind_at", "reminded_at" }`
 
 A reminder arrives within about 15 seconds of its time, as `SAVED_MESSAGE_REMINDER` on the gateway and a push to the account's devices.
 
+### Scheduled messages (session only)
+
+Messages you wrote to be sent later: up to 50 waiting, up to a year ahead. For people, not bots or OAuth2 tokens.
+
+In a plaintext room the server sends the message, with the same checks as `POST /rooms/:id/messages` at that moment. In an end-to-end encrypted room it cannot: `content` is encrypted to your own devices, and one of them sends the message.
+
+An item is `{ "id", "room_id", "encrypted", "content", "reply_to_id", "reply_mention", "attachments", "send_at", "created_at", "status", "error" }`. `status` is:
+
+| Status | Meaning |
+|---|---|
+| `scheduled` | Waiting for its time |
+| `due` | Encrypted only: its time has come and one of your devices has to send it |
+| `sending` | Being sent |
+| `failed` | Not sent. `error` is the refusal, `{ "status", "error", "code"? }`. `interrupted` means the attempt was cut short and the message may have gone out; `encryption_changed` that the room's encryption was turned on or off since it was written. Nothing is retried by itself |
+
+- `GET /users/@me/scheduled-messages` answers `{ "items" }`, soonest first. 60 per minute.
+- `POST /users/@me/scheduled-messages` with `room_id`, `send_at` (RFC 3339) and `plaintext`, or `ciphertext` for an encrypted room; optionally `reply_to_id`, `reply_mention` and `attachments` (ids of your uploads to that room, kept until 30 days after `send_at`). `400 invalid_send_at`, `400 empty_message`, `409 encryption_changed`, `409 scheduled_messages_full`, or the refusal sending now would get. 20 per minute.
+- `PATCH /users/@me/scheduled-messages/:id` with `content`, `send_at` or both. The resulting time must be in the future; a failed one is scheduled again. `409 scheduled_message_busy` while it is being sent. 60 per minute.
+- `DELETE /users/@me/scheduled-messages/:id` cancels it. `204`, also when it was already gone. 60 per minute.
+- `POST /users/@me/scheduled-messages/:id/send` sends it now. For an encrypted room the body is the message encrypted for its members, as `POST /rooms/:id/messages` takes it (`ciphertext`, `sender_device_id`, the mentions); the reply and files are the item's. `204`, or the refusal. Of several devices, one gets `204`; the others get `409 scheduled_message_busy` or `404`. 15 per 10 seconds.
+
+A message goes out within about 15 seconds of its time. One refused by slowmode is put off until it ends.
+
 ### Ignoring someone (session only)
 
 An ignore is private and one-way: the person is never told, nothing they do is refused, and a friendship stays as it is. Clients collapse their messages in shared rooms, and the server neither pushes their messages and calls to you nor counts their mentions towards your badges. It works for people on other instances too; their instance does not learn of it.

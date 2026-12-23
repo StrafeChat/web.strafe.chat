@@ -1,5 +1,6 @@
 import type { Component } from 'solid-js';
 import { createSignal, Show } from 'solid-js';
+import { fieldTime, fieldValue, YEAR_MS } from '../lib/quickTimes';
 import { reminderRequest, saveMessage, savedMessages, setReminderRequest } from '../stores/savedMessages';
 import { appDialogActions, zLayer } from '../theme/appChrome';
 import { t } from '../i18n';
@@ -14,13 +15,6 @@ export const ReminderDialog: Component = () => (
   </Show>
 );
 
-const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
-
-/** A date as a datetime-local field writes it: local time, to the minute. */
-function fieldValue(d: Date): string {
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
-
 const ReminderBody: Component<{ roomId: string; messageId: string }> = (props) => {
   const current = Date.parse(savedMessages.byId[props.messageId]?.remind_at ?? '');
   const [value, setValue] = createSignal(fieldValue(new Date(current > Date.now() ? current : Date.now() + 60 * 60_000)));
@@ -29,9 +23,8 @@ const ReminderBody: Component<{ roomId: string; messageId: string }> = (props) =
 
   function submit(e: Event) {
     e.preventDefault();
-    const at = new Date(value());
-    const ahead = at.getTime() - Date.now();
-    if (!(ahead > 0 && ahead <= YEAR_MS)) {
+    const at = fieldTime(value());
+    if (!at) {
       setError(t('saved.badTime'));
       return;
     }

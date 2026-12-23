@@ -50,6 +50,7 @@ import { subscribe, unsubscribe } from '../services/stargate/client';
 import { sendTyping } from '../api/rooms';
 import { getTypingUserIds, removeTyping } from '../stores/typing';
 import { auth } from '../stores/auth';
+import { scheduleMessage } from '../stores/scheduledMessages';
 import { stargate } from '../stores/stargate';
 import { createDismissOnOutside } from '../lib/dismissOnOutside';
 import { readState, ackRoomOptimistic, messageIdGt, getUnreadBannerInfo, hasUnread } from '../stores/readState';
@@ -431,6 +432,15 @@ const SpacePage: Component = () => {
 
   function handleSubmit(e: Event) {
     e.preventDefault();
+    submitWith(sendMessage, (id) => {
+      dismissNewHeader(id);
+      startSlowmode(id, slowmodeSeconds());
+      markBridgeHintSeen(spaceId(), id);
+    });
+  }
+
+  /** Hand what the composer holds to `send`: sendMessage, or scheduleMessage with a time. */
+  function submitWith(send: (...message: Parameters<typeof sendMessage>) => Promise<unknown>, sent?: (roomId: string) => void) {
     const id = roomId();
     const raw = draft().trim();
     if (!id || (!raw && attachmentDraft.items().length === 0) || isSending()) return;
@@ -450,12 +460,8 @@ const SpacePage: Component = () => {
     // close and pop back (a focus() after the send promise resolves lands outside the gesture,
     // which some mobile browsers answer by flashing the keyboard).
     inputRef()?.focus();
-    sendMessage(id, text, replyTo, files, mentionAuthor)
-      .then(() => {
-        dismissNewHeader(id);
-        startSlowmode(id, slowmodeSeconds());
-        markBridgeHintSeen(spaceId(), id);
-      })
+    send(id, text, replyTo, files, mentionAuthor)
+      .then(() => sent?.(id))
       .catch((err) => {
         console.error('Send failed:', err);
         // A refused send carries the authoritative wait (slowmode answers 429 + retry_after),
@@ -1258,6 +1264,8 @@ const SpacePage: Component = () => {
         draft={draft()}
         onInput={onInput}
         onSubmit={handleSubmit}
+        onSchedule={(at) => submitWith((...message) => scheduleMessage(at, ...message))}
+        encrypted={currentRoom()?.e2ee_enabled === true}
         placeholder={t('room.messageSpaceRoom', { name: currentRoom()!.name || t('space.defaultRoom') })}
         topNotice={<RoomBridgeHint spaceId={spaceId()} roomId={roomId()} />}
         hasTopNotice={!isThread() && canSendMessages() && bridgeHintShown(spaceId(), roomId())}
