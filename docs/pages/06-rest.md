@@ -1065,13 +1065,13 @@ Server mute and deafen (`{"mute"?, "deaf"?}`, **Mute Members** / **Deafen Member
 
 ### Bots in voice
 
-A bot joins a **space voice room on its own instance** with its bot token, like a person: Connect to join, Speak to be heard, and it counts toward the room's user limit. A PM call, or a voice room of a space hosted on another instance, answers `403` with code `bot_voice_room`. Clients show it with its bot tag.
+A bot joins a **space voice room** with its bot token, like a person: Connect to join, Speak to be heard, and it counts toward the room's user limit. The space may be hosted on another instance: the bot still joins through its own, and the `url` in the answer is the hosting instance's media server. A PM call answers `403` with code `bot_voice_room`. Clients show it with its bot tag.
 
 A bot's media is end-to-end encrypted like everyone's, so it does what a client does:
 
 1. Register an encryption device (`POST /devices`) and upload its Olm identity and one-time keys (`POST /devices/:id/keys/upload`), in the Matrix client-server shapes (`device_keys`, `one_time_keys`, `fallback_keys`). The bot's user id there is `@<bot id>:<domain>`, with `domain` the instance's federation domain, or `strafe.internal` when it does not federate.
 2. Join the room, connect to the media server with frame encryption on: a key per participant (no shared key), HKDF over the raw key with salt `LKFrameEncryptionKey`, a 16-slot key ring, AES-GCM.
-3. Make a random 32-byte media key and send it to every device of everyone else in the room, Olm-encrypted (`POST /devices/keys/query`, `POST /devices/keys/claim`, then `PUT /devices/send_to_device/m.room.encrypted/:txn_id?sender_device_id=`), as an inner event of type `chat.strafe.call_key` with content `{"room": "!<room id>:<domain>", "room_id", "identity", "key_index", "key"}` (`key` in base64).
+3. Make a random 32-byte media key and send it to every device of everyone else in the room, Olm-encrypted (`POST /devices/keys/query`, `POST /devices/keys/claim`, then `PUT /devices/send_to_device/m.room.encrypted/:txn_id?sender_device_id=`), as an inner event of type `chat.strafe.call_key` with content `{"room": "!<room id>:<domain>", "room_id", "identity", "key_index", "key"}` (`key` in base64). For a room with a `federation` object (hosted on another instance), `room` is `!<origin_id>:<origin_domain>` from it, and people from other instances are `@<origin_id>:<home_domain>`; a key naming the room any other way is dropped.
 4. Read its to-device messages (the gateway's `TO_DEVICE` event says one arrived; `GET /devices/:id/to_device`, then `POST /devices/:id/to_device/ack`), and install each `chat.strafe.call_key` for its `identity` - only if the identity belongs to the user the Olm decryption names as the sender.
 5. Whenever someone joins or leaves (`VOICE_STATE_UPDATE`), make a new key on the next slot, send it, and switch to it once it went out.
 

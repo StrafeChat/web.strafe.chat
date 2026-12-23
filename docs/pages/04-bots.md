@@ -270,9 +270,11 @@ A bot may **start** a PM only with someone who:
 
 - shares a space with it (on an instance with open PMs too - a bot never reaches strangers),
 - has not turned off **Allow PMs from bots** in Settings > Privacy, and
-- has no block between them, and is on the bot's own instance.
+- has no block between them.
 
-Otherwise `POST /rooms` answers `403` with the reason: `you can only message friends and people you share a space with`, `this user does not accept messages from bots`, `bots can only message people on their own instance`, or `bots cannot message other bots`. Anyone can open a PM with a bot by the usual rules, and the bot can always answer in a PM that already exists. Bots are never in group PMs: creating one with a bot, or adding a bot, is `403` `bots cannot be in group PMs`. Opening PMs is limited to 10 a minute.
+Otherwise `POST /rooms` answers `403` with the reason: `you can only message friends and people you share a space with`, `you cannot message this user`, `this user does not accept messages from bots`, or `bots cannot message other bots`. Anyone can open a PM with a bot by the usual rules, and the bot can always answer in a PM that already exists. Bots are never in group PMs: creating one with a bot, or adding a bot, is `403` `bots cannot be in group PMs`. Opening PMs is limited to 10 a minute.
+
+The person may live on another instance: use the user id your bot knows them by, as anywhere else. Their instance is asked before the PM opens, because it holds their setting and their blocks, so the request can take a little longer and can answer `502`: `the other instance could not be reached - try again later`, or `the other instance does not support PMs with bots from other instances yet` when it runs an older version. Nothing was opened in either case. What is said in that PM is readable by both instances.
 
 ## Presence and rate limits
 
@@ -295,5 +297,6 @@ Their consent screen says which instance the bot runs on and what it will receiv
 
 - `scope` must be exactly `bot`, with no `redirect_uri`: signing in with an application works only on the instance it is registered on.
 - All the instances involved need a version that supports this; an older one is named in the error.
-- In a space hosted elsewhere the bot cannot join voice rooms, and it cannot PM people whose account is on another instance.
+- The bot can join voice rooms in a space hosted elsewhere, still end-to-end encrypted; the call runs on the hosting instance's media server, so the bot must be able to reach that one ([Bots in voice](/docs/rest/#bots-in-voice)).
+- It can PM people it shares a space with, whichever instance they are on ([Private messages](#private-messages)).
 - Turning **Public bot** off stops new installs everywhere; it does not remove the bot from spaces it is in.
