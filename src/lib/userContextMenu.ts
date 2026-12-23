@@ -5,6 +5,7 @@ import { putRelationship, removeRelationship, blockUser, unblockUser, ignoreUser
 import { botClientId, openBotInstall } from '../stores/botInstall';
 import { openReportDialog } from '../components/ReportDialog';
 import { confirmDialog } from '../stores/confirmDialog';
+import { setModNotesRequest } from '../stores/modNotes';
 import { t } from '../i18n';
 import { canEditNicknameOf, memberHighestRolePosition } from './spacePermissions';
 import { patchSpaceMember, type SpaceRole } from '../api/spaces';
@@ -203,7 +204,7 @@ export interface SpaceModerationContext {
  * only a member whose highest role sits below yours.
  *
  * Your own entry gets the space-profile actions only (Edit Space Profile, and Change Nickname
- * when the space lets you). For others: Change Nickname and Reset Space Profile (Manage
+ * when the space lets you). For others: Moderator notes (Kick or Ban Members), Change Nickname and Reset Space Profile (Manage
  * Nicknames), then kick and ban.
  */
 export function buildSpaceModerationItems(ctx: SpaceModerationContext): ContextMenuItem[] {
@@ -245,6 +246,10 @@ export function buildSpaceModerationItems(ctx: SpaceModerationContext): ContextM
   if (ctx.spaceOwnerId != null && ctx.targetUserId === ctx.spaceOwnerId) return items;
   if (targetHighest >= (ctx.viewerHighestRolePosition ?? -1)) return items;
 
+  // For whoever can kick or ban, on someone they outrank - also when that person has left.
+  if (ctx.canKickMembers || ctx.canBanMembers) {
+    items.push({ label: t('modNotes.title'), icon: 'fa-note-sticky', onClick: () => setModNotesRequest({ spaceId, userId: ctx.targetUserId }) });
+  }
   if (ctx.canManageNicknames && ctx.onEditNickname) {
     items.push({ label: t('spaceProfile.changeNickname'), icon: 'fa-pen', onClick: () => ctx.onEditNickname!(ctx.targetUserId) });
   }

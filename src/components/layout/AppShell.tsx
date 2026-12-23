@@ -12,6 +12,7 @@ import { UserProfilePopover } from '../UserProfilePopover';
 import { WebhookCard } from '../WebhookCard';
 import { SpaceBridgeConsentDialog } from '../SpaceBridgeConsentDialog';
 import { NicknameDialog } from '../NicknameDialog';
+import { ModNotesDialog } from '../ModNotesDialog';
 import { ReportDialog } from '../ReportDialog';
 import { ForwardMessageDialog } from '../ForwardMessageDialog';
 import { FollowAnnouncementDialog } from '../FollowAnnouncementDialog';
@@ -301,6 +302,7 @@ export const AppShell: Component<AppShellProps> = (props) => {
       <WebhookCard />
       <SpaceBridgeConsentDialog />
       <NicknameDialog />
+      <ModNotesDialog />
       <UserProfileFullModal />
       <IncomingCallModal />
       <ReportDialog />

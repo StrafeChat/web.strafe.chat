@@ -38,6 +38,8 @@ const ACTION_ICON: Record<string, string> = {
   member_ban_add: 'fa-ban',
   member_ban_remove: 'fa-user-check',
   member_ban_appeal_deny: 'fa-gavel',
+  member_note_add: 'fa-note-sticky',
+  member_note_delete: 'fa-note-sticky',
   member_roles_update: 'fa-user-tag',
   member_nick_update: 'fa-signature',
   member_profile_reset: 'fa-eraser',
@@ -143,6 +145,8 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
       case 'member_ban_add':
       case 'member_ban_remove':
       case 'member_ban_appeal_deny':
+      case 'member_note_add':
+      case 'member_note_delete':
       case 'member_roles_update':
       case 'member_nick_update':
       case 'member_profile_reset':

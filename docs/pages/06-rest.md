@@ -401,6 +401,17 @@ Add a user who authorized your application with `spaces.join`: `{"access_token":
 
 A ban that has been appealed also carries `appeal`: `{"status": "open" | "denied", "text", "created_at", "decided_by"?, "decided_by_user"?, "decided_at"?}`. Accept an appeal by lifting the ban; `POST /spaces/:id/bans/:userId/appeal/deny` turns it down (`204`, or `409` `this ban has no open appeal`).
 
+### Moderator notes — *Kick Members* or *Ban Members*
+
+Private notes on a person, shared by the space's moderators. You can only read and write them on someone who ranks below you (or who is no longer a member), never on yourself or the owner. They stay when the person leaves or is banned, and are deleted with their account or the space. No gateway event announces them, and the audit log records `member_note_add` and `member_note_delete` without the text.
+
+- `GET /spaces/:id/members/:userId/notes` lists them, oldest first: `[{"id", "text", "author_id", "author", "created_at", "deletable"}]`.
+- `POST /spaces/:id/members/:userId/notes` `{"text"}` (1 to 1000 characters) adds one and returns it with `201`. A person can have 100 in a space.
+- `DELETE /spaces/:id/members/:userId/notes/:noteId` deletes your own, or anyone's with *Manage Space*. `204`.
+- `GET /spaces/:id/notes` returns how many each person has, `{"<user id>": 2}`, for the people whose notes you may read.
+
+Errors: `400` `a note needs between 1 and 1000 characters`, `400` `this person already has the maximum of 100 notes`, `400` `the instance hosting this space does not support this operation` (it runs an older version), `403` `cannot manage a role or member at or above your own highest role`, `403` `only the note's author or someone with Manage Space can delete it`, `404` `note not found`.
+
 ### Your own ban
 
 `GET /spaces/:ref/bans/@me` returns `{"banned": false}`, or `{"banned": true, "since", "appeal"?: "open" | "denied", "appeal_at"?}`. It never includes the moderators' reason. `POST /spaces/:ref/bans/@me/appeal` `{"text"}` (1 to 1000 characters) sends your appeal and returns the same object with `201`. A ban can be appealed once; the appeal goes away with the ban. 5 requests an hour.

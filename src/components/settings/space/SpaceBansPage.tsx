@@ -3,6 +3,8 @@ import { createEffect, createMemo, createSignal, For, onMount, Show } from 'soli
 import { listSpaceBans, unbanSpaceMember, type SpaceBan } from '../../../api/spaces';
 import { denyBanAppeal } from '../../../api/banAppeals';
 import { confirmDialog } from '../../../stores/confirmDialog';
+import { loadModNoteCounts } from '../../../stores/modNotes';
+import { ModNotesButton } from '../../ModNotesDialog';
 import { Button } from '../../ui/Button';
 import { SearchInput } from '../../ui/SearchInput';
 import { UserCell } from '../../ui/UserCell';
@@ -38,7 +40,10 @@ export const SpaceBansPage: Component<Props> = (props) => {
       setLoading(false);
     }
   }
-  onMount(() => void refresh());
+  onMount(() => {
+    void refresh();
+    loadModNoteCounts(props.spaceId);
+  });
 
   const appeals = createMemo(() =>
     bans()
@@ -110,7 +115,10 @@ export const SpaceBansPage: Component<Props> = (props) => {
               <div class="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <UserCell name={nameOf(b)} bot={b.user?.bot} username={b.user?.username} avatar={b.user?.avatar} user={b.user ?? b.user_id} />
-                  <span class="text-xs text-muted-foreground">{formatDate(b.appeal!.created_at, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                  <div class="flex items-center gap-1">
+                    <ModNotesButton spaceId={props.spaceId} userId={b.user_id} name={nameOf(b)} />
+                    <span class="text-xs text-muted-foreground">{formatDate(b.appeal!.created_at, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                  </div>
                 </div>
                 <p class="whitespace-pre-wrap break-words text-sm text-foreground" dir="auto">{b.appeal!.text}</p>
                 <p class="break-words text-xs text-muted-foreground">
@@ -164,7 +172,10 @@ export const SpaceBansPage: Component<Props> = (props) => {
                   {(b) => (
                     <tr class={appTableRow}>
                       <td class={appTableCell}>
-                        <UserCell name={nameOf(b)} bot={b.user?.bot} username={b.user?.username} avatar={b.user?.avatar} user={b.user ?? b.user_id} />
+                        <div class="flex items-center gap-1">
+                          <UserCell size="sm" name={nameOf(b)} bot={b.user?.bot} username={b.user?.username} avatar={b.user?.avatar} user={b.user ?? b.user_id} />
+                          <ModNotesButton spaceId={props.spaceId} userId={b.user_id} name={nameOf(b)} />
+                        </div>
                       </td>
                       <td class={`${appTableCell} max-w-xs`}>
                         <span class={b.reason ? 'text-foreground' : 'text-muted-foreground'}>{b.reason || t('spaceSettings.bans.noReason')}</span>
@@ -184,8 +195,8 @@ export const SpaceBansPage: Component<Props> = (props) => {
                           user={b.banned_by_user ?? b.banned_by}
                         />
                       </td>
-                      <td class={`${appTableCell} whitespace-nowrap text-muted-foreground`}>
-                        {formatDate(b.created_at, { dateStyle: 'medium', timeStyle: 'short' })}
+                      <td class={`${appTableCell} whitespace-nowrap text-muted-foreground`} title={formatDate(b.created_at, { dateStyle: 'medium', timeStyle: 'short' })}>
+                        {formatDate(b.created_at, { dateStyle: 'medium' })}
                       </td>
                       <Show when={props.canBan}>
                         <td class={`${appTableCell} text-end`}>
