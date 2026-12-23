@@ -526,7 +526,7 @@ Errors for the role endpoints: `400` `role name must be 1-100 characters and not
 - `GET /spaces/:id/rooms/:roomId/overrides` → `[{role_id, allow, deny}]`; `PUT …/overrides/:roleId` `{"allow", "deny"}`; `DELETE …/overrides/:roleId`.
 - `GET /spaces/:id/rooms/:roomId/overrides/users` → `[{user_id, allow, deny}]`; `PUT …/overrides/users/:userId`; `DELETE …/overrides/users/:userId`.
 
-Only room-scoped bits are accepted (see [Permissions › Room overrides](/docs/permissions/#room-overrides)). Listing needs View on the room. Except for the space owner, callers may only change overrides for `@everyone`, roles below their highest role, and members who rank below them. This also applies when syncing to a Section would clear overrides. Deleting an override is bound by the same rule as writing one - removing a deny grants what the matching allow would - so you can only delete overrides whose bits you hold in that room (`403` otherwise).
+Threads inherit overrides from their parent room. Setting a role or member override on a thread returns `400`. Only room-scoped bits are accepted (see [Permissions › Room overrides](/docs/permissions/#room-overrides)). Listing needs View on the room. Except for the space owner, callers may only change overrides for `@everyone`, roles below their highest role, and members who rank below them. This also applies when syncing to a Section would clear overrides. Deleting an override is bound by the same rule as writing one - removing a deny grants what the matching allow would - so you can only delete overrides whose bits you hold in that room (`403` otherwise).
 
 ## Invites
 
@@ -1102,7 +1102,7 @@ The answer is the [message](#the-message-object) plus `{"puppet_id", "duplicate"
 | Method + path | Notes |
 | --- | --- |
 | `GET /bridges/:id/puppets/:external_user_id` | The bridged user: `puppet_id`, name, avatar, `blocked` |
-| `PATCH /bridges/:id/puppets/:external_user_id` | Update the name or avatar for future messages |
+| `PATCH /bridges/:id/puppets/:external_user_id` | Update the name, avatar, profile URL or `bot` flag for future messages. Omit `bot` to keep its current value |
 | `DELETE /bridges/:id/puppets/:external_user_id` | Forget them now (a privacy request on the other platform): the record and its id-map entries go; their messages stay with the name they were sent under |
 
 ### External message ids
@@ -1147,7 +1147,9 @@ Moderators delete bridged messages with the ordinary [delete](#delete-rooms-id-m
 
 Every message a bridge posts has `webhook_id` and `masquerade.kind: "bridge"`; every webhook message has `webhook_id`. A bot that is not a bridge should skip messages with `webhook_id` (strafe.js: `message.webhookId`, `message.isBridged`).
 
-A bridge's bot also still receives the ordinary `MESSAGE_CREATE` events of a room it is in, but a bridge must copy only what its [feed](/docs/gateway/#bridge-feed) gives it: the feed is already filtered (people who said no, the bridge's own messages, other bridges and bots unless the settings say so, system notices, threads, anything from before the bridge existed). After downtime, catch up with `GET /bridges/:id/messages?after=<message id>&limit=100`: the same filtered `BRIDGE_MESSAGE_CREATE` payloads, oldest first (Read Message History applies).
+A bridge's bot also still receives the ordinary `MESSAGE_CREATE` events of a room it is in, but a bridge must copy only what its [feed](/docs/gateway/#bridge-feed) gives it: the feed is already filtered (people who said no, the bridge's own messages, other bridges and bots unless the settings say so, system notices, threads, anything from before the bridge existed).
+
+After downtime, use `GET /bridges/:id/messages?after=<message id>&limit=100&with_cursor=true` (requires Read Message History). The response is `{"messages": [...], "next_after": "…"}`. Each entry is a filtered `BRIDGE_MESSAGE_CREATE` payload, oldest first. Pass `next_after` as the next request’s `after` even if `messages` is empty. It advances past the last message checked, including messages excluded by consent. Stop when `next_after` is null. Omitting `with_cursor` returns the original array without a cursor.
 
 ### Bridges and privacy
 
