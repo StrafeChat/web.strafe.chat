@@ -12,6 +12,8 @@ import type { MobilePanel } from '../stores/mobileShellLayout';
 export interface SwipeNavOptions {
   /** Pager off entirely (desktop widths). */
   enabled: () => boolean;
+  /** Right-to-left: the panels are laid out, and swiped, the other way round. */
+  rtl: () => boolean;
   /** How far one panel step moves, in px - one viewport width. */
   width: () => number;
   panel: () => MobilePanel;
@@ -58,10 +60,12 @@ function ownsHorizontalGesture(target: EventTarget | null, dx: number): boolean 
     if (isHorizontalWidget(el)) return true;
     const max = el.scrollWidth - el.clientWidth;
     if (max > SCROLL_SLACK) {
-      const overflowX = getComputedStyle(el).overflowX;
+      const { overflowX, direction } = getComputedStyle(el);
       if (overflowX === 'auto' || overflowX === 'scroll') {
-        if (dx < 0 && el.scrollLeft < max - 1) return true;
-        if (dx > 0 && el.scrollLeft > 1) return true;
+        // Right-to-left scrollers count from 0 at the right edge down to -max.
+        const fromLeft = direction === 'rtl' ? el.scrollLeft + max : el.scrollLeft;
+        if (dx < 0 && fromLeft < max - 1) return true;
+        if (dx > 0 && fromLeft > 1) return true;
       }
     }
     el = el.parentElement;
@@ -77,6 +81,9 @@ export function attachSwipeNavigation(el: HTMLElement, o: SwipeNavOptions): () =
   let lastTime = 0;
   let decided: 'swipe' | 'ignore' | null = null;
   let origin: EventTarget | null = null;
+
+  /** Finger travel as if the layout were left-to-right: negative is towards the content. */
+  const travel = (e: PointerEvent) => (o.rtl() ? startX - e.clientX : e.clientX - startX);
 
   function reset() {
     pointerId = null;
@@ -99,7 +106,7 @@ export function attachSwipeNavigation(el: HTMLElement, o: SwipeNavOptions): () =
 
   function onPointerMove(e: PointerEvent) {
     if (pointerId !== e.pointerId || !o.enabled()) return;
-    const dx = e.clientX - startX;
+    const dx = travel(e);
     const dy = e.clientY - startY;
     if (decided === null) {
       if (Math.abs(dy) > DECIDE_PX && Math.abs(dy) >= Math.abs(dx)) {
@@ -109,7 +116,7 @@ export function attachSwipeNavigation(el: HTMLElement, o: SwipeNavOptions): () =
       if (Math.abs(dx) > DECIDE_PX && Math.abs(dx) > Math.abs(dy)) {
         // Now that the direction is known, see whether something under the finger wants
         // this drag for itself.
-        if (ownsHorizontalGesture(origin, dx)) {
+        if (ownsHorizontalGesture(origin, e.clientX - startX)) {
           decided = 'ignore';
           return;
         }
@@ -136,9 +143,9 @@ export function attachSwipeNavigation(el: HTMLElement, o: SwipeNavOptions): () =
       reset();
       return;
     }
-    const dx = e.clientX - startX;
+    const dx = travel(e);
     const elapsed = Math.max(1, (e.timeStamp || lastTime) - startTime);
-    const velocity = (e.clientX - startX) / elapsed;
+    const velocity = dx / elapsed;
     const threshold = Math.min(o.width() * COMMIT_FRACTION, COMMIT_MAX_PX);
     const forward = dx <= -threshold || velocity <= -FLICK_VELOCITY;
     const back = dx >= threshold || velocity >= FLICK_VELOCITY;

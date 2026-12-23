@@ -34,6 +34,7 @@ import { ackAllSpaceRooms } from '../../api/spaces';
 import { orderedViewableTextRooms } from '../../lib/spaceRoomsNav';
 import { onNavigateRequest } from '../../lib/notifications';
 import { installRoomLinkInterceptor } from '../../lib/openRoomLink';
+import { isRtl } from '../../i18n';
 import { attachSwipeNavigation } from '../../lib/mobileSwipe';
 import {
   isMdViewport,
@@ -193,7 +194,7 @@ export const AppShell: Component<AppShellProps> = (props) => {
 
   const mobile = () => !isMdViewport();
 
-  /** How far the track is pushed left, in px: 0 = nav panel, one viewport = conversation.
+  /** How far the track is pushed left (right in a right-to-left language), in px: 0 = nav panel, one viewport = conversation.
    * `swipeOffset` is the live finger delta, so a drag moves this 1:1. */
   const shift = createMemo(() => {
     if (!mobile()) return 0;
@@ -228,6 +229,7 @@ export const AppShell: Component<AppShellProps> = (props) => {
     onCleanup(
       attachSwipeNavigation(trackEl, {
         enabled: mobile,
+        rtl: isRtl,
         width: viewportWidth,
         panel: mobilePanel,
         setPanel: setMobilePanel,
@@ -264,7 +266,7 @@ export const AppShell: Component<AppShellProps> = (props) => {
         class={`flex h-full ${mobile() ? 'w-[200vw] will-change-transform' : 'w-full'} ${
           mobile() && !swiping() ? 'transition-transform duration-[280ms] ease-out' : ''
         }`}
-        style={mobile() ? { transform: `translate3d(${-shift()}px, 0, 0)` } : undefined}
+        style={mobile() ? { transform: `translate3d(${isRtl() ? shift() : -shift()}px, 0, 0)` } : undefined}
       >
         {/* Nav panel: one viewport wide on mobile, the usual two rails on desktop. The
             Notifications / You tabs take over the whole panel, as they do on Discord. */}
