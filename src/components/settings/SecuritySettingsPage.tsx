@@ -32,6 +32,7 @@ import { ResponsiveDialog } from '../ui/ResponsiveDialog';
 import { PasswordPromptDialog } from './PasswordPromptDialog';
 import { SsoSettingsSection } from './SsoSettingsSection';
 import { ChangeEmailDialog } from './ChangeEmailDialog';
+import { DataExportSection } from './DataExportSection';
 import { DeleteOwnAccountDialog } from './DeleteOwnAccountDialog';
 import { settingsRowShell, settingsRowIcon, settingsSectionTitle } from './settingsChrome';
 import { formatDate, t } from '../../i18n';
@@ -624,6 +625,8 @@ export const SecuritySettingsPage: Component = () => {
           </>
         )}
       </Show>
+
+      <DataExportSection />
 
       <section class="space-y-2" data-delete-account-section>
         <h3 class={settingsSectionTitle}>{t('settings.security.deleteAccount.sectionTitle')}</h3>

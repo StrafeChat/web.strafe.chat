@@ -190,6 +190,20 @@ An item is `{ "id", "room_id", "encrypted", "content", "reply_to_id", "reply_men
 
 A message goes out within about 15 seconds of its time. One refused by slowmode is put off until it ends.
 
+### Exporting your account (session only)
+
+Everything the instance holds about your account, as a zip of JSON files with an `index.html` that explains them. For people, not bots or OAuth2 tokens.
+
+- `POST /users/@me/export` with `password`, a `code` or `recovery_code` when the account has a second factor, and `files` (`true` to put your avatar, banner and uploads in the archive; otherwise only their addresses are in it). `201 { "download", "expires_at" }`: `download` is a path on the API that works once, within 5 minutes, and only while the session that asked is signed in. The refusals are those of [deleting your account](#deleting-your-account-session-only). The official account sends you a message about it. 10 per hour.
+- `GET /exports/:ticket` is that path. It needs no `Authorization`, since the ticket is one. The archive is made while it downloads and nothing is kept, so an interrupted download cannot be resumed: ask again. `410` once used or expired, `503` with `Retry-After` when the server is making as many as it takes on at once (the link stays good).
+
+`export.json` describes the archive: `format` (`strafechat.account-export`), `version`, `contents` and `incomplete`, which names anything that could not be read. The messages are yours only, from every room this instance can still connect you with; a room you can no longer see has no name. Secrets, tokens and keys are never included.
+
+The server cannot read end-to-end encrypted messages, so the archive only counts them. A device exports those itself, with its own keys:
+
+- `GET /users/@me/export/rooms` answers `{ "rooms" }`, every room you may have written in. 10 per minute.
+- `GET /users/@me/export/encrypted?rooms=<ids>&before=<id>` answers `{ "items", "next" }`: up to 100 of your own encrypted messages (`id`, `room_id`, `sender_id`, `sender_device_id`, `ciphertext`, `reply_to_id`, `created_at`, `updated_at`) in up to 50 rooms, room by room, newest first. `next` is `{ "room_id", "before" }`: ask again with the rooms from that one on, or `null` at the end. 120 per minute.
+
 ### Ignoring someone (session only)
 
 An ignore is private and one-way: the person is never told, nothing they do is refused, and a friendship stays as it is. Clients collapse their messages in shared rooms, and the server neither pushes their messages and calls to you nor counts their mentions towards your badges. It works for people on other instances too; their instance does not learn of it.
