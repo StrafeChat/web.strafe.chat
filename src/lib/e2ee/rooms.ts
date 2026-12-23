@@ -43,7 +43,21 @@ function encryptionSettings(): EncryptionSettings {
 const DEVICE_LIST_REFRESH_MS = 30_000;
 let lastDeviceListRefresh = 0;
 
-export async function ensureRoomKeyShared(machine: OlmMachine, roomId: string, memberUserIds: string[]): Promise<void> {
+/** The share under way, if any; see ensureRoomKeyShared. */
+let lastShare: Promise<unknown> = Promise.resolve();
+
+/**
+ * One share at a time. A send that follows a share started while typing waits for that one
+ * and then finds almost nothing left to do; run side by side they would claim keys for the
+ * same devices twice and send the room key twice.
+ */
+export function ensureRoomKeyShared(machine: OlmMachine, roomId: string, memberUserIds: string[]): Promise<void> {
+  const share = lastShare.then(() => shareRoomKeyWith(machine, roomId, memberUserIds));
+  lastShare = share.catch(() => {}); // the next one starts fresh; whoever asked sees the error
+  return share;
+}
+
+async function shareRoomKeyWith(machine: OlmMachine, roomId: string, memberUserIds: string[]): Promise<void> {
   const matrixRoomId = new RoomId(toMatrixRoomId(roomId));
   const matrixUserIds = memberUserIds.map((u) => new UserId(toMatrixUserId(u)));
 
@@ -66,13 +80,16 @@ export async function ensureRoomKeyShared(machine: OlmMachine, roomId: string, m
 
   const toDeviceReqs = await machine.shareRoomKey(matrixRoomId, matrixUserIds, encryptionSettings());
   const deviceId = getCurrentDeviceId();
-  for (const req of toDeviceReqs) {
-    const body = JSON.parse(req.body);
-    if (deviceId) {
-      await sendToDevice(req.event_type, req.txn_id, deviceId, body.messages ?? {});
-    }
-    await machine.markRequestAsSent(req.id, RequestType.ToDevice, JSON.stringify({}));
-  }
+  // The engine splits a large room into requests of 250 devices; they don't depend on each other.
+  await Promise.all(
+    toDeviceReqs.map(async (req) => {
+      const body = JSON.parse(req.body);
+      if (deviceId) {
+        await sendToDevice(req.event_type, req.txn_id, deviceId, body.messages ?? {});
+      }
+      await machine.markRequestAsSent(req.id, RequestType.ToDevice, JSON.stringify({}));
+    })
+  );
 }
 
 /** Encrypt plaintext for a room via Megolm. Caller must have called

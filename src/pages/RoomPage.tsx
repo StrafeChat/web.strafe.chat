@@ -13,6 +13,7 @@ import {
   jumpToPresent,
   jumpToMessage,
   hasPendingJump,
+  prepareToSend,
   sendMessage,
   type DecryptedMessage,
 } from '../stores/messages';
@@ -257,6 +258,7 @@ const RoomPage: Component = () => {
     if (now - lastTypingSent >= TYPING_PING_MS) {
       lastTypingSent = now;
       sendTyping(params.roomId).catch(() => {});
+      void prepareToSend(params.roomId);
     }
   }
 

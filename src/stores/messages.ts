@@ -18,7 +18,7 @@ import {
   type MessageReaction,
 } from '../api/messages';
 import type { Room, RoomParticipant } from '../api/rooms';
-import { ensureDevice, encryptMessage } from '../lib/e2ee';
+import { ensureDevice, encryptMessage, prepareRoomKey } from '../lib/e2ee';
 import { getCurrentDeviceId } from '../lib/e2ee/machine';
 import { encryptAttachment } from '../lib/attachments/crypto';
 import {
@@ -923,6 +923,29 @@ function roomForMessage(roomId: string): Room {
   const room = resolveMessageRoom(roomId);
   if (!room) throw new Error(t('messages.roomUnavailable'));
   return room;
+}
+
+/**
+ * Called while someone types: shares an encrypted room's key with its members' devices now
+ * rather than when they press send. In a large room a fresh key goes to hundreds of devices,
+ * which takes seconds. Only the key moves, never the draft. Failing here costs nothing, since
+ * the send does the same work and reports what goes wrong.
+ */
+export async function prepareToSend(roomId: string): Promise<void> {
+  const currentUserId = auth.user?.id;
+  const room = resolveMessageRoom(roomId);
+  if (!currentUserId || !room) return;
+  const participants = room.participants ?? [];
+  const isSpaceTextRoom = room.type === 3 || room.type === 4 || room.type === 6;
+  if (roomE2EEOff(room, room.type === 2, isSpaceTextRoom)) return;
+  // A PM or group whose people have not loaded yet has nobody to share with.
+  if (!isSpaceTextRoom && participants.length === 0) return;
+  try {
+    await ensureDevice(currentUserId);
+    await prepareRoomKey(currentUserId, roomId, await resolveMemberUserIds(currentUserId, room, participants, isSpaceTextRoom));
+  } catch (err) {
+    console.warn('[e2ee] could not share the room key ahead of sending', err);
+  }
 }
 
 export async function sendMessage(
