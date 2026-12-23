@@ -65,17 +65,17 @@ https://your-instance.example/oauth2/authorize
 | --- | --- |
 | `client_id` | The application's client ID (= the bot's user id). `id@domain` for a bot registered on another instance |
 | `scope` | `bot`, optionally with other [scopes](/docs/oauth2/#scopes) (`bot identify` also signs the person in to your app) |
-| `permissions` | The [permission bits](/docs/permissions/) the bot asks for, as one integer. Omit or `0` to join with no extra permissions |
+| `permissions` | The [permission bits](/docs/permissions/) the bot asks for, as one integer. Omit to suggest the application's defaults. Use `0` to request no extra permissions |
 | `space_id` | Optional: preselect a space in the picker |
 | `disable_space_select=true` | With `space_id`: lock the picker to that space (it must be one the person can add bots to) |
 | `redirect_uri`, `state` | Optional for a bare `bot` install; required as soon as another scope is present (the person is sent back with a `code`, plus `space_id` and `permissions` describing where the bot went) |
 
 What happens on approval:
 
-- The bot joins the space with the `@everyone` role and a **managed role** named after it, holding the granted permissions. Managed roles show a bot badge in the roles editor; they can be edited like any role but not deleted or given to anyone else, and they are removed when the bot leaves.
+- The bot joins with the `@everyone` role. If granted extra permissions, it also receives a **managed role** named after it with those permissions. Managed roles show a bot badge in the roles editor; they can be edited like any role but not deleted or given to anyone else, and they are removed when the bot leaves.
 - The managed role goes in at the **bottom** of the role list (position 1, just above `@everyone`), below every existing role, so whoever installed the bot outranks it. A bot can only give out roles below its own, so if yours hands out roles, have the space's admins drag its role above those roles - see [Bots › Giving people roles](/docs/bots/#giving-people-roles).
 - The person may **uncheck** permissions they would rather not grant, and can never grant more than they hold themselves: the server intersects the request with what they may hand out (everything for the owner and Administrators).
-- If the bot is already in the space, approving again re-applies the requested permissions to its managed role instead of adding it twice.
+- If the bot is already in the space, approving again re-applies the requested permissions to its managed role instead of adding it twice. Unchecking every permission clears the managed role’s permissions. The bot keeps what it gets from other roles, including `@everyone`.
 - The install is written to the space's **audit log** (`bot_add`).
 
 The **Add to a space** button on the application page is the same thing with the permissions currently selected in the URL generator, for adding your own bot to a space you manage.

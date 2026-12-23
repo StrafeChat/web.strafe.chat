@@ -258,7 +258,7 @@ export interface AuthorizeUrlOptions {
 function authorizeQuery(opts: AuthorizeUrlOptions): string {
   const params = new URLSearchParams({ response_type: 'code', client_id: opts.clientId, scope: opts.scopes.join(' ') });
   if (opts.redirectUri) params.set('redirect_uri', opts.redirectUri);
-  if (opts.permissions) params.set('permissions', toWire(opts.permissions));
+  if (opts.permissions !== undefined) params.set('permissions', toWire(opts.permissions));
   if (opts.spaceId) params.set('space_id', opts.spaceId);
   if (opts.state) params.set('state', opts.state);
   return params.toString();

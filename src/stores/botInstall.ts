@@ -58,7 +58,7 @@ function isPlainInstall(scopes: string[], redirectUri: string | null | undefined
  * consent page (a tab, or the desktop app's popup) for anything that signs the person in. */
 export function openAuthorize(opts: AuthorizeUrlOptions): void {
   if (isPlainInstall(opts.scopes, opts.redirectUri)) {
-    openBotInstall({ clientId: opts.clientId, permissions: opts.permissions ? toWire(opts.permissions) : undefined, spaceId: opts.spaceId });
+    openBotInstall({ clientId: opts.clientId, permissions: opts.permissions !== undefined ? toWire(opts.permissions) : undefined, spaceId: opts.spaceId });
     return;
   }
   openAppWindow(authorizeUrl(opts));
