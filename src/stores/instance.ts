@@ -58,6 +58,8 @@ export interface InstanceState {
   /** A space can start from a Discord server template, which the instance fetches from
    * Discord (the browser never contacts Discord). Operators can turn it off. */
   discordTemplates: boolean;
+  /** Days an encryption device may go unused before the instance removes it; 0 when it never does. */
+  deviceIdleDays: number;
   /** Places the instance runs in that a person may pick from (Settings -> Region). Empty when
    * it runs in one, or its operator offers no choice. */
   regions: InstanceRegion[];
@@ -94,6 +96,7 @@ export const [instance, setInstance] = createStore<InstanceState>({
   recentActivity: false,
   sso: { mode: 'off', buttonLabel: '' },
   discordTemplates: false,
+  deviceIdleDays: 0,
   regions: [],
 });
 
@@ -114,6 +117,7 @@ interface IndexResponse {
     listening?: { enabled?: boolean };
     sso?: { mode?: string; button_label?: string };
     discord_templates?: { enabled?: boolean };
+    device_idle_days?: number;
   };
 }
 
@@ -220,6 +224,7 @@ export function resetInstanceInfo(): void {
     recentActivity: false,
     sso: { mode: 'off', buttonLabel: '' },
     discordTemplates: false,
+    deviceIdleDays: 0,
     regions: [],
   });
 }
@@ -274,6 +279,7 @@ export function loadInstanceInfo(): Promise<void> {
           listeningEnabled: res.features?.listening?.enabled === true,
           sso: parseSso(res.features?.sso),
           discordTemplates: res.features?.discord_templates?.enabled === true,
+          deviceIdleDays: Number(res.features?.device_idle_days) || 0,
           regions: parseRegions(res.strafe?.regions),
         });
         refreshSavedRegion(instance.regions);

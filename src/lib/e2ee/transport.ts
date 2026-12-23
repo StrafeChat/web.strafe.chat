@@ -91,11 +91,6 @@ function dispatchDecrypted(processed: unknown[]): void {
  */
 let lastKnownOtpCounts: Map<string, number> = new Map();
 
-/** Record one-time-key counts learned from a key upload made outside the request loop. */
-export function noteOneTimeKeyCounts(counts: Record<string, number>): void {
-  lastKnownOtpCounts = new Map(Object.entries(counts));
-}
-
 /**
  * Drain OlmMachine.outgoingRequests() and relay each one over our own transport (the
  * machine is a "no network IO" state machine by design - it tells the app what it wants

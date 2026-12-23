@@ -1,6 +1,6 @@
 import type { OlmMachine } from '@matrix-org/matrix-sdk-crypto-wasm';
 import { getMachine, getCurrentDeviceId, getCurrentUserId, replaceDeviceIdentity } from './machine';
-import { processOutgoingRequests, receiveToDeviceMessages, drainPendingToDevice, noteOneTimeKeyCounts, noteServerOneTimeKeyCount, onStaleDeviceIdentity } from './transport';
+import { processOutgoingRequests, receiveToDeviceMessages, drainPendingToDevice, noteServerOneTimeKeyCount, onStaleDeviceIdentity } from './transport';
 import { ensureRoomKeyShared, encryptForRoom, decryptForRoom, invalidateRoomSession, type RoomEventMeta, SenderMismatchError } from './rooms';
 import { listOwnDevices, uploadKeys, type DeviceInfo } from '../../api/devices';
 import {
@@ -113,9 +113,10 @@ async function buildDeviceKeys(machine: OlmMachine, userId: string, deviceId: st
 export async function republishDeviceKeys(machine: OlmMachine, userId: string, deviceId: string): Promise<void> {
   const keys = await buildDeviceKeys(machine, userId, deviceId);
   const res = await uploadKeys(deviceId, { device_keys: keys });
-  noteOneTimeKeyCounts(res.one_time_key_counts ?? {});
-  // The pool of one-time keys may be gone too; let the engine top it up on its next turn.
-  await processOutgoingRequests(machine);
+  // The pool of one-time keys may be gone too (the server removes a long-unused device with
+  // everything it held). The engine still counts the ones it uploaded back then, so tell it
+  // what is left: without any, no peer can send this device a key.
+  await noteServerOneTimeKeyCount(machine, res.one_time_key_counts?.signed_curve25519 ?? 0);
 }
 
 /**

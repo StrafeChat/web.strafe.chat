@@ -3489,6 +3489,7 @@ export default {
       backupSetup: 'Set up backup',
       backupFailed: 'Could not set up the backup. Try again.',
       devicesTitle: 'Devices',
+      idleHint: 'Devices nobody has used for {{n}} days are removed automatically. Your most recently used one always stays. If a removed device comes back, it sets itself up again, but needs your backup to read the messages it missed.',
       loadFailed: 'Could not load your devices.',
       revokeConfirm: 'Revoke this device? It will need to sign in again and re-verify with your contacts.',
       revokeFailed: 'Could not revoke that device. Try again.',

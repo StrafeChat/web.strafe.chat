@@ -3532,6 +3532,7 @@ export default {
       backupSetup: 'Configurar copia',
       backupFailed: 'No se pudo configurar la copia. Inténtalo de nuevo.',
       devicesTitle: 'Dispositivos',
+      idleHint: 'Los dispositivos que nadie ha usado durante {{n}} días se eliminan automáticamente. El último que usaste siempre se conserva. Si un dispositivo eliminado vuelve, se configura de nuevo solo, pero necesita tu copia de seguridad para leer los mensajes que se perdió.',
       loadFailed: 'No se pudieron cargar tus dispositivos.',
       revokeConfirm: '¿Revocar este dispositivo? Tendrá que iniciar sesión de nuevo y volver a verificarse con tus contactos.',
       revokeFailed: 'No se pudo revocar ese dispositivo. Inténtalo de nuevo.',
