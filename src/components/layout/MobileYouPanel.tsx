@@ -1,3 +1,4 @@
+import { dueReminderCount } from '../../stores/savedMessages';
 import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { For, Show, createSignal } from 'solid-js';
@@ -123,6 +124,15 @@ export const MobileYouPanel: Component = () => {
           <button type="button" class={`${appListRow} ${appListRowIdle}`} onClick={() => go('/notes')}>
             <Icon class="fa-solid fa-note-sticky w-5 text-center text-sm text-muted-foreground" aria-hidden="true" />
             <span class="flex-1">{t('nav.notes')}</span>
+          </button>
+          <button type="button" class={`${appListRow} ${appListRowIdle}`} onClick={() => go('/saved')}>
+            <Icon class="fa-solid fa-bookmark w-5 text-center text-sm text-muted-foreground" aria-hidden="true" />
+            <span class="flex-1">{t('nav.saved')}</span>
+            <Show when={dueReminderCount() > 0}>
+              <span class="rounded-full bg-destructive px-1.5 text-[11px] font-bold leading-5 text-destructive-foreground">
+                {dueReminderCount()}
+              </span>
+            </Show>
           </button>
           <button type="button" class={`${appListRow} ${appListRowIdle}`} onClick={() => openUserSettings()}>
             <Icon class="fa-solid fa-gear w-5 text-center text-sm text-muted-foreground" aria-hidden="true" />

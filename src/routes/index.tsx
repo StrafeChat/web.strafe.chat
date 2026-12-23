@@ -11,6 +11,7 @@ import SpacePage from '../pages/SpacePage';
 import RoomPage from '../pages/RoomPage';
 
 const DiscoverPage = lazy(() => import('../pages/DiscoverPage'));
+const SavedPage = lazy(() => import('../pages/SavedPage'));
 const MessageLinkPage = lazy(() => import('../pages/MessageLinkPage'));
 const InvitePage = lazy(() => import('../pages/InvitePage'));
 const AdminPage = lazy(() => import('../pages/AdminPage'));
@@ -171,6 +172,7 @@ export function AppRouter() {
         <Route path="/" component={HomePage} />
         <Route path="/friends" component={FriendsPage} />
         <Route path="/notes" component={NotesPage} />
+        <Route path="/saved" component={SavedPage} />
         <Route path="/discover" component={DiscoverPage} />
         <Route path="/settings/connections" component={ConnectionsLanding} />
         <Route path="/rooms/:roomId" component={RoomPage} />

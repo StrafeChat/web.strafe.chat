@@ -155,6 +155,18 @@ How the person has arranged their spaces list, shared by all their clients: `rai
 
 Whether a folder is collapsed is left to each device and is not part of the layout. Ids of spaces the person has left are kept as sent; clients skip them.
 
+### Saved messages (session only)
+
+A private list of up to 500 messages to come back to, each with an optional reminder. It holds only which messages: read each one at `GET /rooms/:id/messages/:msg_id`, which answers `403` or `404` once the account may no longer see it or it was deleted. Nobody else is told. Bots get `403`.
+
+An item is `{ "message_id", "room_id", "saved_at", "remind_at", "reminded_at" }`. `reminded_at` is when the reminder went off, and stays set until the reminder is changed or cleared.
+
+- `GET /users/@me/saved-messages` answers `{ "items" }`, newest first. 60 per minute.
+- `PUT /users/@me/saved-messages/:room_id/:message_id` saves a message you can read and answers the item. `{ "remind_at": "<RFC 3339 time>" }` sets a reminder, up to a year ahead (`400 invalid_remind_at`); `null` clears it; left out, an existing one stays. `409 saved_messages_full` at the limit. 60 per minute.
+- `DELETE /users/@me/saved-messages/:message_id` removes it, with its reminder. `204`, also when it was not there. 120 per minute.
+
+A reminder arrives within about 15 seconds of its time, as `SAVED_MESSAGE_REMINDER` on the gateway and a push to the account's devices.
+
 ### Ignoring someone (session only)
 
 An ignore is private and one-way: the person is never told, nothing they do is refused, and a friendship stays as it is. Clients collapse their messages in shared rooms, and the server neither pushes their messages and calls to you nor counts their mentions towards your badges. It works for people on other instances too; their instance does not learn of it.

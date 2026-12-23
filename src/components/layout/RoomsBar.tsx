@@ -1,3 +1,4 @@
+import { dueReminderCount } from '../../stores/savedMessages';
 import { windowFocused } from '../../lib/media/windowFocus';
 import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
@@ -251,6 +252,7 @@ export const RoomsBar: Component = () => {
             <PaneButton href="/" active={pathname() === '/'} icon="fa-house" label={t('nav.home')} />
             <PaneButton href="/friends" active={pathname() === '/friends'} icon="fa-user-group" label={t('nav.friends')} badge={incomingFriendRequests().length} />
             <PaneButton href="/notes" active={isNotesActive()} icon="fa-note-sticky" label={t('nav.notes')} />
+            <PaneButton href="/saved" active={pathname() === '/saved'} icon="fa-bookmark" label={t('nav.saved')} badge={dueReminderCount()} />
           </div>
           <div class="pt-3">
             <div class="mb-1 flex items-center justify-between ps-2">

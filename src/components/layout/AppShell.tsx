@@ -13,6 +13,7 @@ import { WebhookCard } from '../WebhookCard';
 import { SpaceBridgeConsentDialog } from '../SpaceBridgeConsentDialog';
 import { NicknameDialog } from '../NicknameDialog';
 import { ModNotesDialog } from '../ModNotesDialog';
+import { ReminderDialog } from '../ReminderDialog';
 import { ReportDialog } from '../ReportDialog';
 import { ForwardMessageDialog } from '../ForwardMessageDialog';
 import { FollowAnnouncementDialog } from '../FollowAnnouncementDialog';
@@ -303,6 +304,7 @@ export const AppShell: Component<AppShellProps> = (props) => {
       <SpaceBridgeConsentDialog />
       <NicknameDialog />
       <ModNotesDialog />
+      <ReminderDialog />
       <UserProfileFullModal />
       <IncomingCallModal />
       <ReportDialog />

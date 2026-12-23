@@ -3,7 +3,7 @@ import { createSignal } from 'solid-js';
 const KEY = 'strafe-last-visited';
 
 function qualifies(path: string): boolean {
-  if (path === '/' || path === '/friends' || path === '/notes') return true;
+  if (path === '/' || path === '/friends' || path === '/notes' || path === '/saved') return true;
   return path.startsWith('/rooms/');
 }
 

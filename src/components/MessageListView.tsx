@@ -80,6 +80,7 @@ import { shiftHeld } from '../lib/shiftHeld';
 import { messageMentionsUser } from '../lib/mentionsUser';
 import { spaceMembers } from '../stores/spaceMembers';
 import { pinMessage, unpinMessage } from '../stores/pinnedMessages';
+import { savedMenuItems } from '../stores/savedMessages';
 import { openUserProfilePopover } from '../stores/userProfilePopover';
 import { popoverSubjectFromSender } from '../lib/userProfilePopoverHelpers';
 import { canEditNicknameOf, memberHighestRolePosition, memberNameColorHex, viewerRoleCeiling } from '../lib/spacePermissions';
@@ -1467,6 +1468,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                       },
                     ]
                   : []),
+                ...(roomId && /^\d+$/.test(msg.id) ? savedMenuItems(roomId, msg.id) : []),
                 // A moderator may block a bridged person from the bridge.
                 ...(msg.webhook_id ? bridgedPersonMenuItems(msg, e).filter((x) => x.danger) : []),
                 ...(!isOwn && roomId && msg.webhook_id && props.spaceId
