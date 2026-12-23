@@ -134,6 +134,8 @@ export interface Message {
    * bot-driven bridge, the bot's), never a person: render from `masquerade`, and keep `author`
    * (a compatibility copy with `bot: true`) out of every user cache. See lib/webhookMessages. */
   webhook_id?: string;
+  /** The command this bot's message answers, and who used it (`type` as in api/commands). */
+  interaction?: { id: string; type: number; name: string; user_id: string; user?: RoomParticipant };
   /** Who the message shows as, snapshotted when it was posted (renaming the webhook later
    * does not rewrite history). */
   masquerade?: MessageMasquerade;

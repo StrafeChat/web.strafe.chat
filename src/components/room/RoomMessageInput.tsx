@@ -5,7 +5,7 @@ import { Icon } from '../ui/Icon';
 import { isTouchKeyboard, returnSends } from '../../lib/touchInput';
 import { recordMediaDimensions } from '../../lib/mediaDimensions';
 import type { Component, JSX } from 'solid-js';
-import { createEffect, createMemo, createSignal, For, Show, onCleanup, onMount } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show, onCleanup, onMount, untrack } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import type { RoomParticipant } from '../../api/rooms';
 import type { SpaceRole, SpaceRoom } from '../../api/spaces';
@@ -39,6 +39,9 @@ import { requestEditLastMessage } from '../../lib/chatShortcuts';
 import { TypingIndicator, type TypingPerson } from './TypingIndicator';
 import { t } from '../../i18n';
 import { BotTag } from '../BotTag';
+import { ensureRoomCommands, slashEntries, type SlashEntry } from '../../stores/botCommands';
+import { isRemoteUser } from '../../stores/instance';
+import { CommandForm } from './CommandForm';
 
 export interface ReplyTarget {
   /** Author of the message being replied to. */
@@ -114,6 +117,8 @@ export interface RoomMessageInputProps {
   onSchedule?: (at: Date) => void;
   /** The room is end-to-end encrypted, which changes who sends a scheduled message. */
   encrypted?: boolean;
+  /** The room, where bots' commands may be used in it. */
+  commandRoomId?: string;
 }
 
 type Candidate =
@@ -121,8 +126,10 @@ type Candidate =
   | { kind: 'role'; key: string; label: string; colorHex: string; insertText: string }
   | { kind: 'channel'; key: string; label: string; insertText: string }
   | { kind: 'special'; key: string; label: string; sublabel: string; insertText: string }
+  | { kind: 'command'; key: string; label: string; insertText: string; entry: SlashEntry }
   | { kind: 'emoji'; key: string; label: string; sublabel: string; insertText: string; unicode?: string; custom?: CustomEmoji };
 
+const MAX_COMMANDS = 50;
 const EVERYONE_ROLE_NAME = '@everyone';
 const ROOM_TYPE_TEXT = 3;
 const SPECIALS: Array<{ token: 'everyone' | 'here'; sublabelKey: string }> = [
@@ -396,6 +403,15 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     const draft = props.draft;
     const pos = props.cursorPos ?? draft.length;
     const textBefore = draft.slice(0, pos);
+    if (props.commandRoomId && draft.startsWith('/') && !draft.includes('\n')) {
+      const q = textBefore.slice(1).toLowerCase().trimEnd();
+      const all = slashEntries(props.commandRoomId);
+      const found = [...all.filter((e) => e.name.startsWith(q)), ...all.filter((e) => !e.name.startsWith(q) && e.name.includes(q))];
+      if (found.length) {
+        const list = found.slice(0, MAX_COMMANDS).map((entry): Candidate => ({ kind: 'command', key: entry.key, label: entry.name, insertText: '', entry }));
+        return { queryStart: 0, cursorEnd: draft.length, list };
+      }
+    }
     const atIndex = textBefore.lastIndexOf('@');
     const hashIndex = props.spaceRooms?.length ? textBefore.lastIndexOf('#') : -1;
     const colonIndex = textBefore.lastIndexOf(':');
@@ -500,9 +516,34 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
   function select(candidate: Candidate) {
     const state = completion();
     if (!state || !props.onInsertMention) return;
+    if (candidate.kind === 'command') return startCommand(candidate.entry);
     props.onInsertMention(state.queryStart, state.cursorEnd, candidate.insertText);
     setSelectedIndex(0);
   }
+
+  // A bot's command being filled in takes the field's place.
+  const [command, setCommand] = createSignal<SlashEntry | null>(null);
+  function startCommand(entry: SlashEntry) {
+    setSelectedIndex(0);
+    props.onInsertMention?.(0, props.draft.length, '');
+    setPickerOpen(false);
+    setCommand(entry);
+  }
+  function endCommand() {
+    setCommand(null);
+    queueMicrotask(() => textareaEl?.focus());
+  }
+  createEffect(() => {
+    const roomId = props.commandRoomId;
+    if (roomId && props.draft.startsWith('/')) ensureRoomCommands(roomId);
+  });
+  // A command typed out in full, then a space: on to its arguments.
+  createEffect(() => {
+    const typed = /^\/(\S.*\S|\S)\s$/.exec(props.draft)?.[1]?.toLowerCase();
+    if (!typed || !props.commandRoomId) return;
+    const found = slashEntries(props.commandRoomId).filter((e) => e.name === typed || e.name.startsWith(`${typed} `));
+    if (found.length === 1 && found[0]!.name === typed) untrack(() => startCommand(found[0]!));
+  });
 
   /** Insert text at the caret (used by the emoji picker). */
   function insertAtCaret(text: string) {
@@ -684,7 +725,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
       >
         <form
           onSubmit={(e) => {
-            if (props.sending || recording()) {
+            if (props.sending || recording() || command()) {
               e.preventDefault();
               return;
             }
@@ -732,7 +773,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
           </Show>
           <div class="relative flex items-end gap-2">
             {/* Phone: attach sits outside the field, at its foot (the native app's layout). */}
-            <Show when={mobile() && !recording() && !props.editMode}>
+            <Show when={mobile() && !recording() && !props.editMode && !command()}>
               <button
                 type="button"
                 class={phoneRoundButton}
@@ -877,7 +918,19 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                   onCancel={cancelRecording}
                 />
               </Show>
-              <div class={`group/field relative ${props.disabled ? 'opacity-50' : ''} ${recording() ? 'hidden' : ''}`}>
+              <Show when={command()} keyed>
+                {(entry) => (
+                  <CommandForm
+                    entry={entry}
+                    roomId={props.commandRoomId!}
+                    participants={props.participants}
+                    spaceRoles={props.spaceRoles}
+                    spaceRooms={props.spaceRooms}
+                    onClose={endCommand}
+                  />
+                )}
+              </Show>
+              <div class={`group/field relative ${props.disabled ? 'opacity-50' : ''} ${recording() || command() ? 'hidden' : ''}`}>
                 {/* Paint order is DOM order: field fill (which also draws the border and the focus
                     ring, so a theme styles the field in one place), then the styled mirror, then the
                     transparent textarea on top (it owns the caret, selection and events),
@@ -1036,6 +1089,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
             </div>
             {/* Phone: record while the field is empty, send once there is something to send
                 - one button that changes, as in the native app. */}
+            <Show when={!command()}>
             <Show
               when={mobile() && !recording() && !canSend() && props.onAddFiles && !props.sending}
               fallback={
@@ -1066,6 +1120,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                 <Icon class="fa-solid fa-microphone text-base" aria-hidden="true" />
               </button>
             </Show>
+            </Show>
             {/* Desktop: a floating card, portaled to <body> and positioned above the toggle
                 buttons so the room's overflow-hidden scroll area can't clip it. */}
             <Show when={pickerOpen() && !mobile() && exprAnchor()}>
@@ -1094,7 +1149,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
             </Show>
             <Show when={completionOpen()}>
               <div
-                class={`absolute bottom-full left-0 right-13 mb-2 max-h-60 overflow-y-auto md:right-0 ${appMenuPanel}`}
+                class={`absolute bottom-full start-0 end-13 mb-2 max-h-60 overflow-y-auto md:end-0 ${appMenuPanel}`}
                 role="listbox"
                 aria-label={t('composer.completionAria')}
               >
@@ -1110,6 +1165,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                             ? 'bg-primary/15 text-foreground ring-1 ring-inset ring-primary/20'
                             : 'text-foreground hover:bg-accent/70'
                         }`}
+                        ref={(el) => createEffect(() => c.kind === 'command' && i() === effectiveSelectedIndex() && el.scrollIntoView({ block: 'nearest' }))}
                         onMouseEnter={() => setSelectedIndex(i())}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => select(c)}
@@ -1126,6 +1182,21 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                           <span class="truncate text-xs text-muted-foreground">
                             {(c as { sublabel?: string }).sublabel}
                           </span>
+                        </Show>
+                        <Show when={c.kind === 'command' && c.entry} keyed>
+                          {(entry) => (
+                            <>
+                              <MessageAvatar name={entry.bot.display_name || entry.bot.username} avatar={entry.bot.avatar} user={entry.bot} class="size-6 text-[11px]" />
+                              <span class="flex min-w-0 flex-1 flex-col">
+                                <span class="truncate font-medium"><bdi>/{entry.name}</bdi></span>
+                                <span class="truncate text-xs text-muted-foreground"><bdi>{entry.description}</bdi></span>
+                              </span>
+                              <span class="max-w-[40%] shrink-0 truncate text-xs text-muted-foreground" dir="auto">
+                                {entry.bot.display_name || entry.bot.username}
+                                <Show when={isRemoteUser(entry.bot)}> · {entry.bot.home_domain}</Show>
+                              </span>
+                            </>
+                          )}
                         </Show>
                         <Show when={c.kind === 'role'}>
                           <span class="flex size-6 shrink-0 items-center justify-center">

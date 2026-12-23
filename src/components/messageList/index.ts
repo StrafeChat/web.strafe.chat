@@ -21,4 +21,6 @@ export { HistoryEdge } from './HistoryEdge';
 export { MessageBody } from './MessageBody';
 export { MessageEditBox } from './MessageEditBox';
 export { ReplyReference } from './ReplyReference';
+export { CommandReference } from './CommandReference';
+export { CommandReplyRow } from './CommandReplyRow';
 export { MessageReactions } from './MessageReactions';

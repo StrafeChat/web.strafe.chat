@@ -122,7 +122,7 @@ export const appMenuPanel =
 
 /** One row inside appMenuPanel. Compose with a tone below. */
 export const appMenuItem =
-  'app-menu-item flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors';
+  'app-menu-item flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-sm transition-colors';
 export const appMenuItemDefault = `${appMenuItem} text-foreground hover:bg-accent/70`;
 export const appMenuItemDanger = `${appMenuItem} text-destructive hover:bg-destructive/10`;
 export const appMenuItemDisabled = `${appMenuItem} cursor-not-allowed text-muted-foreground/50`;

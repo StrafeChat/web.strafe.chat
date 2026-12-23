@@ -1,0 +1,396 @@
+/**
+ * Bots' commands: which ones can be used in a room, using them, and the answers only the person
+ * who used one gets. Those answers are stored nowhere: they stay on this page until dismissed.
+ */
+import { createEffect, createRoot, createSignal, on } from 'solid-js';
+import { createStore, produce, reconcile } from 'solid-js/store';
+import {
+  COMMAND_TYPE,
+  listRoomCommands,
+  OPTION_TYPE,
+  postInteraction,
+  type BotCommand,
+  type BotCommands,
+  type CommandChoice,
+  type CommandOption,
+  type GivenOption,
+  type InteractionResponse,
+  type UseCommandInput,
+} from '../api/commands';
+import type { RoomParticipant } from '../api/rooms';
+import { isApiError } from '../api/ApiError';
+import { t } from '../i18n';
+import { translateCaughtApiError } from '../lib/formatApiError';
+import { onStargateEvent } from '../services/stargate/client';
+import { auth } from './auth';
+import type { ContextMenuItem } from './contextMenu';
+import { jumpToPresent, messages, setMessages, type DecryptedMessage } from './messages';
+
+/** A slash command as someone types it: with subcommands, one entry for each. */
+export interface SlashEntry {
+  key: string;
+  bot: RoomParticipant;
+  command: BotCommand;
+  /** The group and subcommand, outermost first. */
+  path: string[];
+  /** "tag add" */
+  name: string;
+  description: string;
+  options: CommandOption[];
+}
+
+export interface CommandReply {
+  key: string;
+  interactionId: string;
+  roomId: string;
+  bot: RoomParticipant;
+  type: number;
+  name: string;
+  /** `waiting` for a first answer, `thinking` once the bot said it is working on it. */
+  state: 'waiting' | 'thinking' | 'failed' | 'message';
+  /** The answer will be for this person only. */
+  ephemeral: boolean;
+  message?: DecryptedMessage;
+  error?: string;
+  /** The message it is drawn after: the newest one with an id up to this. */
+  after: string;
+  at: string;
+}
+
+interface State {
+  rooms: Record<string, BotCommands[]>;
+  replies: Record<string, CommandReply[]>;
+}
+
+const [state, setState] = createStore<State>({ rooms: {}, replies: {} });
+
+/** A list is asked for again after this long: roles change without a word about commands. */
+const FRESH_MS = 60_000;
+/** How long a bot has to say anything, and to finish what it said it is working on. */
+const ANSWER_MS = 6_000;
+const THINKING_MS = 15 * 60_000;
+const CHOICES_MS = 4_000;
+const MAX_REPLIES = 30;
+
+const loadedAt = new Map<string, number>();
+const loads = new Map<string, Promise<void>>();
+/** Moves on whenever lists went stale, so an open room asks again. */
+const [stale, setStale] = createSignal(0);
+
+function load(roomId: string): Promise<void> {
+  const running = loads.get(roomId);
+  if (running) return running;
+  const user = auth.user?.id;
+  const p = listRoomCommands(roomId)
+    .then(({ bots }) => {
+      if (auth.user?.id !== user) return;
+      loadedAt.set(roomId, Date.now());
+      setState('rooms', roomId, bots);
+    })
+    // An older server, or a room that takes no commands: nothing to offer.
+    .catch(() => void loadedAt.set(roomId, Date.now()))
+    .finally(() => loads.delete(roomId));
+  loads.set(roomId, p);
+  return p;
+}
+
+/** Have the room's commands ready. Tracks: runs again in an effect when they may have changed. */
+export function ensureRoomCommands(roomId: string): void {
+  stale();
+  if (Date.now() - (loadedAt.get(roomId) ?? 0) > FRESH_MS) void load(roomId);
+}
+
+const flatCache = new WeakMap<BotCommands[], SlashEntry[]>();
+
+export function slashEntries(roomId: string): SlashEntry[] {
+  const bots = state.rooms[roomId];
+  if (!bots) return [];
+  const cached = flatCache.get(bots);
+  if (cached) return cached;
+  const out: SlashEntry[] = [];
+  for (const { bot, commands } of bots) {
+    for (const command of commands) {
+      if (command.type !== COMMAND_TYPE.slash) continue;
+      const walk = (path: string[], description: string, options: CommandOption[]) => {
+        const nested = options.filter((o) => o.type === OPTION_TYPE.subcommand || o.type === OPTION_TYPE.group);
+        if (nested.length) {
+          for (const o of nested) walk([...path, o.name], o.description, o.options ?? []);
+          return;
+        }
+        const name = [command.name, ...path].join(' ');
+        out.push({ key: `${command.id}:${name}`, bot, command, path, name, description, options });
+      };
+      walk([], command.description, command.options ?? []);
+    }
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The "Bot commands" row of a person's or a message's menu; none when there are no commands. */
+export function commandMenuItems(roomId: string | undefined, type: number, targetId: string): ContextMenuItem[] {
+  const bots = roomId ? state.rooms[roomId] : undefined;
+  if (!roomId || !bots) return [];
+  const submenu = bots.flatMap(({ bot, commands }) =>
+    commands
+      .filter((c) => c.type === type)
+      .map((command) => ({
+        label: command.name,
+        section: bot.display_name || bot.username,
+        onClick: () => void runMenuCommand(roomId, bot, command, targetId),
+      }))
+  );
+  return submenu.length ? [{ label: t('commands.menu'), icon: 'fa-robot', submenu, onClick: () => undefined }] : [];
+}
+
+const ERRORS: Record<string, string> = {
+  unknown_command: 'gone',
+  command_changed: 'changed',
+  command_not_allowed: 'notAllowed',
+  bot_offline: 'offline',
+  room_encrypted: 'encrypted',
+  instance_unreachable: 'unreachable',
+  instance_too_old: 'tooOld',
+  command_needs_more: 'needsMore',
+};
+
+export function commandErrorText(err: unknown): string {
+  const key = isApiError(err) && err.code ? ERRORS[err.code] : undefined;
+  return key ? t(`commands.errors.${key}`) : translateCaughtApiError(err, t).join(' ') || t('commands.errors.failed');
+}
+
+// ---- interactions ------------------------------------------------------------------------------
+
+interface Mine {
+  roomId: string;
+  bot: RoomParticipant;
+  type: number;
+  name: string;
+}
+/** What was used from this page. Every device of the account hears the answers; the one that
+ * asked shows them. */
+const mine = new Map<string, Mine>();
+const waitingChoices = new Map<string, (choices: CommandChoice[]) => void>();
+/** Answers that came before the request's own reply said which interaction it is. */
+let asking = 0;
+let early: InteractionResponse[] = [];
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** Sends a use and hands `started` its id before any answer to it is handled. */
+async function ask(roomId: string, input: UseCommandInput, started: (id: string) => void): Promise<void> {
+  asking++;
+  try {
+    const { id } = await postInteraction(roomId, input);
+    started(id);
+    const now = early.filter((e) => e.interaction_id === id);
+    early = early.filter((e) => e.interaction_id !== id);
+    now.forEach(answer);
+  } finally {
+    if (--asking === 0) early = [];
+  }
+}
+
+function patchReply(roomId: string, key: string, patch: Partial<CommandReply>) {
+  setState('replies', roomId, (r) => r.key === key, patch);
+}
+
+function newestId(roomId: string): string {
+  const list = messages.byRoom[roomId] ?? [];
+  for (let i = list.length - 1; i >= 0; i--) if (/^\d+$/.test(list[i]!.id)) return list[i]!.id;
+  return '0';
+}
+
+function addReply(reply: CommandReply) {
+  setState('replies', reply.roomId, (prev) => [...(prev ?? []), reply].slice(-MAX_REPLIES));
+}
+
+export function dismissReply(roomId: string, key: string): void {
+  clearTimeout(timers.get(key));
+  timers.delete(key);
+  setState('replies', roomId, (prev) => (prev ?? []).filter((r) => r.key !== key));
+}
+
+function failAfter(roomId: string, key: string, ms: number) {
+  clearTimeout(timers.get(key));
+  timers.set(
+    key,
+    setTimeout(() => {
+      timers.delete(key);
+      patchReply(roomId, key, { state: 'failed', error: t('commands.errors.noAnswer') });
+    }, ms)
+  );
+}
+
+function begin(id: string, m: Mine) {
+  mine.set(id, m);
+  addReply({
+    key: id,
+    interactionId: id,
+    roomId: m.roomId,
+    bot: m.bot,
+    type: m.type,
+    name: m.name,
+    state: 'waiting',
+    ephemeral: true,
+    after: newestId(m.roomId),
+    at: new Date().toISOString(),
+  });
+  failAfter(m.roomId, id, ANSWER_MS);
+  if (messages.hasMoreNewer[m.roomId]) void jumpToPresent(m.roomId);
+  else setMessages('scrollToBottomForce', m.roomId, (n) => (n ?? 0) + 1);
+}
+
+/** Use a command. Throws the refusal, for the form to show beside what was typed. */
+export async function useSlashCommand(roomId: string, e: SlashEntry, options: GivenOption[]): Promise<void> {
+  try {
+    await ask(roomId, request(e, options, 2), (id) => begin(id, { roomId, bot: e.bot, type: COMMAND_TYPE.slash, name: e.name }));
+  } catch (err) {
+    if (isApiError(err) && (err.code === 'command_changed' || err.code === 'unknown_command' || err.code === 'command_not_allowed')) await reload(roomId);
+    throw err;
+  }
+}
+
+function reload(roomId: string): Promise<void> {
+  loadedAt.delete(roomId);
+  return load(roomId);
+}
+
+function request(e: SlashEntry, options: GivenOption[], type: 2 | 4): UseCommandInput {
+  const nested = e.path.reduceRight<GivenOption[]>((inner, name) => [{ name, options: inner }], options);
+  return { type, bot_id: e.bot.id, command_id: e.command.id, version: e.command.version, options: nested };
+}
+
+async function runMenuCommand(roomId: string, bot: RoomParticipant, command: BotCommand, targetId: string): Promise<void> {
+  const m: Mine = { roomId, bot, type: command.type, name: command.name };
+  const use = (c: BotCommand) =>
+    ask(roomId, { type: 2, bot_id: bot.id, command_id: c.id, version: c.version, target_id: targetId }, (id) => begin(id, m));
+  try {
+    try {
+      await use(command);
+    } catch (err) {
+      // It takes no arguments, so a newer version of it can be used just the same.
+      if (!isApiError(err) || err.code !== 'command_changed') throw err;
+      await reload(roomId);
+      const again = state.rooms[roomId]?.find((b) => b.bot.id === bot.id)?.commands.find((c) => c.id === command.id);
+      if (!again) throw err;
+      await use(again);
+    }
+  } catch (err) {
+    addReply({
+      key: `refused-${Date.now()}`,
+      interactionId: '',
+      ...m,
+      state: 'failed',
+      ephemeral: true,
+      error: commandErrorText(err),
+      after: newestId(roomId),
+      at: new Date().toISOString(),
+    });
+  }
+}
+
+/** What the bot suggests for the option being typed; none when it does not say in time. */
+export async function askChoices(roomId: string, e: SlashEntry, options: GivenOption[]): Promise<CommandChoice[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let id = '';
+  try {
+    return await new Promise<CommandChoice[]>((resolve) => {
+      timer = setTimeout(() => resolve([]), CHOICES_MS);
+      ask(roomId, request(e, options, 4), (got) => waitingChoices.set((id = got), resolve)).catch(() => resolve([]));
+    });
+  } finally {
+    clearTimeout(timer);
+    waitingChoices.delete(id);
+  }
+}
+
+function answer(e: InteractionResponse): void {
+  if (e.kind === 'choices') {
+    waitingChoices.get(e.interaction_id)?.(e.choices ?? []);
+    return;
+  }
+  const m = mine.get(e.interaction_id);
+  if (!m) return;
+  const open = (state.replies[m.roomId] ?? []).find((r) => r.key === e.interaction_id && r.state !== 'message');
+  const message = e.message && ({ ...e.message, notEncrypted: true, attachments: [] } as DecryptedMessage);
+  switch (e.kind) {
+    case 'deferred':
+      if (!open) return;
+      patchReply(m.roomId, open.key, { state: 'thinking', ephemeral: !!e.ephemeral, error: undefined });
+      failAfter(m.roomId, open.key, THINKING_MS);
+      return;
+    case 'message':
+      if (!message) return;
+      if (open) {
+        clearTimeout(timers.get(open.key));
+        patchReply(m.roomId, open.key, { state: 'message', ephemeral: true, message, error: undefined, after: newestId(m.roomId) });
+      } else {
+        addReply({ ...m, key: message.id, interactionId: e.interaction_id, state: 'message', ephemeral: true, message, after: newestId(m.roomId), at: message.created_at });
+      }
+      return;
+    case 'update':
+      if (message) setState('replies', m.roomId, (r) => r.message?.id === message.id, 'message', reconcile(message));
+      return;
+    case 'done': // it is in the room, for everyone
+    case 'delete': {
+      const gone = e.kind === 'delete' && e.message_id ? state.replies[m.roomId]?.find((r) => r.message?.id === e.message_id) : open;
+      if (gone) dismissReply(m.roomId, gone.key);
+    }
+  }
+}
+
+export const commandReplies = (roomId: string): CommandReply[] => state.replies[roomId] ?? [];
+
+function markStale() {
+  loadedAt.clear();
+  setStale((n) => n + 1);
+}
+
+function clear() {
+  timers.forEach(clearTimeout);
+  timers.clear();
+  mine.clear();
+  waitingChoices.clear();
+  early = [];
+  loadedAt.clear();
+  setState(
+    produce((s) => {
+      s.rooms = {};
+      s.replies = {};
+    })
+  );
+}
+
+/** Register the gateway handler. Call once on app init. */
+export function initBotCommandsHandler(): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const off = onStargateEvent((evt) => {
+    if (evt.t !== 'INTERACTION_RESPONSE' && evt.t !== 'SPACE_COMMANDS_UPDATE') return;
+    const d = ((evt.d as Record<string, unknown>)?.d ?? evt.d) as Record<string, unknown>;
+    if (evt.t === 'INTERACTION_RESPONSE') {
+      const e = d as unknown as InteractionResponse;
+      if (asking && !mine.has(e.interaction_id) && !waitingChoices.has(e.interaction_id)) early.push(e);
+      else answer(e);
+      return;
+    }
+    // Everyone in the space hears this at once: spread the asking out.
+    timer ??= setTimeout(() => {
+      timer = undefined;
+      markStale();
+    }, Math.random() * 3000);
+  });
+  return () => {
+    clearTimeout(timer);
+    off();
+  };
+}
+
+createRoot(() =>
+  createEffect(
+    on(
+      () => auth.user?.id,
+      (id, was) => {
+        if (was && id !== was) clear();
+      }
+    )
+  )
+);

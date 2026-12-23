@@ -65,6 +65,12 @@ new i18n keys.
 - **Webhook messages** (`webhook_id` set) are not from a person: name them through
   `getMessageSenderDisplay(msg, …)` (never `getSenderDisplay(msg.sender_id)`), group them by
   `messageAuthorKey` (lib/webhookMessages), and keep their `author` out of user caches.
+- **Bot commands** (`src/stores/botCommands.ts`): what may be used in a room comes from
+  `GET /rooms/:id/commands` and is refetched on `SPACE_COMMANDS_UPDATE`; the client never works
+  out who may use what. `RoomMessageInput` turns into `components/room/CommandForm` once a
+  command is picked. An answer for one person is a `CommandReplyRow` held in memory only: never
+  put it in the message store or a cache. Pages pass `commandRoomId` only for a plain room the
+  person can post in. Where a remote bot runs is always shown.
 - **Bridged messages** (`masquerade.kind === 'bridge'`) are people on another platform posted by
   a bot: always render the platform tag (`WebhookTag`) and open `WebhookCard`, which names the
   bot one click away; never a person's profile, menu or PM. Their default avatar comes from

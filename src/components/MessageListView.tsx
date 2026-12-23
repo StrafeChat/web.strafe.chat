@@ -42,6 +42,8 @@ import { isMdViewport } from '../stores/mobileShellLayout';
 import { onEditLastMessageRequest } from '../lib/chatShortcuts';
 import { buildUserMenuItems, buildSpaceModerationItems } from '../lib/userContextMenu';
 import type { SpaceModerationContext } from '../lib/userContextMenu';
+import { COMMAND_TYPE } from '../api/commands';
+import { commandMenuItems, commandReplies, ensureRoomCommands, type CommandReply } from '../stores/botCommands';
 import { isBlocked, isIgnored } from '../stores/relationships';
 import { openReportDialog } from './ReportDialog';
 import { openForwardDialog } from './ForwardMessageDialog';
@@ -64,6 +66,8 @@ import {
   MessageListIntro,
   HistoryEdge,
   ReplyReference,
+  CommandReference,
+  CommandReplyRow,
   MessageReactions,
   MessageEditBox,
 } from './messageList';
@@ -711,6 +715,43 @@ export const MessageList: Component<MessageListProps> = (props) => {
     return out;
   });
 
+  // Bots' commands go in the menus here, so they are read when a room with a bot opens.
+  createEffect(() => {
+    if (props.roomId && props.e2eeEnabled !== true && props.canReply !== false && props.participants?.some((p) => p.bot)) ensureRoomCommands(props.roomId);
+  });
+
+  /** Answers to the reader's own commands, by the message each is drawn after ('' at the end). */
+  const repliesByRow = createMemo(() => {
+    const out = new Map<string, CommandReply[]>();
+    const list = props.roomId ? commandReplies(props.roomId) : [];
+    if (!list.length) return out;
+    const ids = visibleMessages().flatMap((m) => (/^\d+$/.test(m.id) ? [m.id] : []));
+    for (const r of list) {
+      let i = ids.length - 1;
+      while (i >= 0 && messageIdGt(ids[i]!, r.after)) i--;
+      // It belongs to a part of the history that is not loaded.
+      if ((i < 0 && ids.length > 0 && props.hasMoreOlder) || (i === ids.length - 1 && props.hasMoreNewer)) continue;
+      const key = i < 0 || i === ids.length - 1 ? '' : ids[i]!;
+      out.set(key, [...(out.get(key) ?? []), r]);
+    }
+    return out;
+  });
+  const ReplyRows: Component<{ after: string }> = (p) => (
+    <For each={repliesByRow().get(p.after)}>
+      {(r) => (
+        <CommandReplyRow
+          reply={r}
+          participants={resolvedParticipants()}
+          spaceRoles={props.spaceRoles}
+          currentUserId={currentUserId()}
+          showEmbeds={showEmbeds()}
+          allowLinkPreviews={allowLinkPreviews()}
+          onOpenProfile={openProfileForUser}
+        />
+      )}
+    </For>
+  );
+
   /** Profile card for any user id in this room - message authors and @mention pills alike. */
   function openProfileForUser(userId: string, anchor: HTMLElement) {
     const uid = currentUserId();
@@ -1170,7 +1211,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
 
   function shouldShowHeader(msg: DecryptedMessage, prev: DecryptedMessage | undefined): boolean {
     // Replies always start a new visual block
-    if (msg.reply_to_id) return true;
+    if (msg.reply_to_id || msg.interaction) return true;
     if (!prev) return true;
     // The sender, and for a webhook message also the name and avatar it was posted under:
     // one webhook posting as "CI" and as "Deploy" is two authors (map.md, sender_id grouping).
@@ -1469,6 +1510,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                     ]
                   : []),
                 ...(roomId && /^\d+$/.test(msg.id) ? savedMenuItems(roomId, msg.id) : []),
+                ...(/^\d+$/.test(msg.id) && props.canReply !== false ? commandMenuItems(roomId, COMMAND_TYPE.message, msg.id) : []),
                 // A moderator may block a bridged person from the bridge.
                 ...(msg.webhook_id ? bridgedPersonMenuItems(msg, e).filter((x) => x.danger) : []),
                 ...(!isOwn && roomId && msg.webhook_id && props.spaceId
@@ -1630,7 +1672,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                 <Show when={!compact()}>
                   <div class="relative flex w-10 shrink-0 flex-col items-center">
                     {/* Reply spine: from the middle of the reply line, down into the avatar. */}
-                    <Show when={msg.reply_to_id}>
+                    <Show when={msg.reply_to_id || msg.interaction}>
                       <div
                         class="pointer-events-none absolute left-1/2 top-[10px] h-[14px] w-[calc(50%+12px)] rounded-tl-lg border-l-2 border-t-2 border-border/70"
                         aria-hidden="true"
@@ -1648,7 +1690,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         role="button"
                         tabIndex={0}
                         class={`cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
-                          msg.reply_to_id ? 'mt-6' : ''
+                          msg.reply_to_id || msg.interaction ? 'mt-6' : ''
                         }`}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -1680,6 +1722,17 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         spaceRoles={props.spaceRoles}
                         currentUserId={currentUserId()}
                         compact={compact()}
+                      />
+                    )}
+                  </Show>
+                  <Show when={!msg.reply_to_id && msg.interaction}>
+                    {(used) => (
+                      <CommandReference
+                        interaction={used()}
+                        participants={resolvedParticipants()}
+                        spaceRoles={props.spaceRoles}
+                        currentUserId={currentUserId()}
+                        onOpenProfile={openProfileForUser}
                       />
                     )}
                   </Show>
@@ -2150,10 +2203,12 @@ export const MessageList: Component<MessageListProps> = (props) => {
                   onContextMenu={(e) => openSystemMenu(msg, e)}
                 />
               </Show>
+              <ReplyRows after={msg.id} />
               </>
             );
           }}
         </For>
+        <ReplyRows after="" />
         {/* Past the newest loaded row while the window hasn't reconnected with the live tail:
             scrolling toward it pages newer messages in. Absent in a room sitting at the tail. */}
         <HistoryEdge

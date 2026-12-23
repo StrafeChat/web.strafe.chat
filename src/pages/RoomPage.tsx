@@ -617,6 +617,7 @@ const RoomPage: Component = () => {
               onSubmit={handleSubmit}
               onSchedule={(at) => void submitWith((...message) => scheduleMessage(at, ...message))}
               encrypted={(room()?.type === 1 && !plainBotPM()) || (room()?.type === 2 && room()?.e2ee_enabled !== false)}
+              commandRoomId={plainBotPM() ? params.roomId : undefined}
               placeholder={
                 isDeletedPartnerPM() ? t('room.recipientDeleted') : isOfficialDM() ? t('room.officialReadOnly') : inputPlaceholder()
               }

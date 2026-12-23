@@ -5,6 +5,8 @@ import { putRelationship, removeRelationship, blockUser, unblockUser, ignoreUser
 import { botClientId, openBotInstall } from '../stores/botInstall';
 import { openReportDialog } from '../components/ReportDialog';
 import { confirmDialog } from '../stores/confirmDialog';
+import { COMMAND_TYPE } from '../api/commands';
+import { commandMenuItems } from '../stores/botCommands';
 import { setModNotesRequest } from '../stores/modNotes';
 import { t } from '../i18n';
 import { canEditNicknameOf, memberHighestRolePosition } from './spacePermissions';
@@ -39,7 +41,7 @@ export interface UserMenuContext {
 /**
  * The one right-click menu for a user, shared by member rows and message authors so both
  * offer the same actions: profile, message, add/accept/decline/remove friend, copy username/id,
- * ignore or stop ignoring, block or unblock, report - plus any caller-supplied extras (space moderation). Actions the current
+ * bots' commands for people, ignore or stop ignoring, block or unblock, report - plus any caller-supplied extras (space moderation). Actions the current
  * relationship makes meaningless (add-friend when already friends/blocked) are omitted, and
  * everything but copy is hidden for your own entry.
  */
@@ -106,6 +108,8 @@ export function buildUserMenuItems(ctx: UserMenuContext): ContextMenuItem[] {
       },
     });
   }
+
+  items.push(...commandMenuItems(ctx.roomId, COMMAND_TYPE.user, ctx.userId));
 
   items.push({
     label: t('userArea.copyUsername'),

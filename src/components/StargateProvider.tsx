@@ -2,6 +2,7 @@ import { createAutomaticIdle } from '../lib/automaticIdle';
 import { initPinHandlers } from '../stores/pinnedMessages';
 import { initSavedMessagesHandler, loadSavedMessages } from '../stores/savedMessages';
 import { initScheduledMessagesHandler, loadScheduledMessages } from '../stores/scheduledMessages';
+import { initBotCommandsHandler } from '../stores/botCommands';
 import { eventsReconnected, initEventsHandler } from '../stores/events';
 import { initWebhooksHandler } from '../stores/webhooks';
 import { initBridgesHandler } from '../stores/bridges';
@@ -50,6 +51,7 @@ export const StargateProvider: Component<{ children?: import('solid-js').JSX.Ele
     onCleanup(initSavedMessagesHandler());
     onCleanup(initScheduledMessagesHandler());
     onCleanup(initEventsHandler());
+    onCleanup(initBotCommandsHandler());
     onCleanup(initWebhooksHandler());
     onCleanup(initBridgesHandler());
     onCleanup(initTypingHandler());

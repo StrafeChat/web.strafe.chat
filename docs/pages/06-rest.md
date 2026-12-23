@@ -751,6 +751,8 @@ A message a [webhook](#webhooks) posted also carries:
 
 `sender_id` is then the webhook's id, not a user: there is no account to look up, message or mention. Show the message as `masquerade.name` with `masquerade.avatar` (the name and avatar it was posted under - renaming the webhook later does not change it; with no avatar, pick the [default avatar](#default-avatars) from `webhook_id`), and keep `author` - a compatibility copy with `bot: true` - out of any cache of users keyed by id: one webhook posts under many names.
 
+A bot's message that answers a [command](/docs/commands/) carries `interaction`: `{"id", "type", "name", "user_id", "user"}`, who used which command (`name` includes the subcommand).
+
 A message a [bridge](#bridges) posted as a bridged user carries a `bridge` masquerade:
 
 ```json

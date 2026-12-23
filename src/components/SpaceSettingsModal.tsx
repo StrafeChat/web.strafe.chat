@@ -61,6 +61,7 @@ import { SpaceEmojiSettings } from './settings/SpaceEmojiSettings';
 import {
   SpaceAuditLogPage,
   SpaceBansPage,
+  SpaceBotsPage,
   SpaceDiscoverPage,
   SpaceInvitesPage,
   SpaceMembersPage,
@@ -91,7 +92,7 @@ function hexToInt(h: string): number {
   return Number.isNaN(n) ? 0 : n & 0xffffff;
 }
 
-type SpaceSettingsSection = 'general' | 'system' | 'discover' | 'roles' | 'emojis' | 'moderation' | 'members' | 'invites' | 'bans' | 'audit';
+type SpaceSettingsSection = 'general' | 'system' | 'discover' | 'roles' | 'emojis' | 'bots' | 'moderation' | 'members' | 'invites' | 'bans' | 'audit';
 type RolesSubTab = 'display' | 'permissions' | 'members' | 'channel';
 /** The parts of a role the Display/Permissions draft edits. */
 type RoleFields = Pick<SpaceRole, 'id' | 'name' | 'color' | 'hoist' | 'mentionable' | 'permissions'>;
@@ -222,6 +223,7 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
       case 'general':
       case 'system':
       case 'discover':
+      case 'bots':
       case 'moderation':
       case 'invites':
       case 'audit':
@@ -262,6 +264,7 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
     if (allowed('discover')) general.push({ id: 'discover', label: t('spaceSettings.pages.discover.title'), icon: 'fa-compass' });
     if (allowed('roles')) general.push({ id: 'roles', label: t('spaceSettings.rolesPerms'), icon: 'fa-shield-halved' });
     if (allowed('emojis')) general.push({ id: 'emojis', label: t('spaceSettings.emojis'), icon: 'fa-face-smile' });
+    if (allowed('bots')) general.push({ id: 'bots', label: t('spaceSettings.pages.bots.title'), icon: 'fa-robot' });
     const moderation: SettingsNavItemDef<SpaceSettingsSection>[] = [];
     if (allowed('moderation')) moderation.push({ id: 'moderation', label: t('spaceSettings.pages.moderation.title'), icon: 'fa-shield' });
     if (allowed('members')) moderation.push({ id: 'members', label: t('spaceSettings.pages.members.title'), icon: 'fa-user-group' });
@@ -704,6 +707,10 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
 
         <Show when={nav() === 'moderation' && canManageSpace()}>
           <SpaceModerationPage spaceId={props.spaceId} space={props.space} canManage={canManageSpace()} onError={setErr} />
+        </Show>
+
+        <Show when={nav() === 'bots' && canManageSpace()}>
+          <SpaceBotsPage spaceId={props.spaceId} members={props.members} roles={roles() ?? []} rooms={spaceRoomList()} onError={setErr} />
         </Show>
 
         <Show when={nav() === 'members' && canSeeMembers()}>

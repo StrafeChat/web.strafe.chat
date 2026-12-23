@@ -47,6 +47,7 @@ const ACTION_ICON: Record<string, string> = {
   member_nick_update: 'fa-signature',
   member_profile_reset: 'fa-eraser',
   bot_add: 'fa-robot',
+  command_settings_update: 'fa-robot',
   invite_create: 'fa-link',
   invite_delete: 'fa-link-slash',
   vanity_update: 'fa-signature',
@@ -155,6 +156,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
       case 'member_nick_update':
       case 'member_profile_reset':
       case 'bot_add':
+      case 'command_settings_update':
       case 'member_voice_mute':
       case 'member_voice_deafen':
       case 'member_voice_move':

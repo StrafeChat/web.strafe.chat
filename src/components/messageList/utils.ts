@@ -44,6 +44,7 @@ export function augmentParticipants(
     // A webhook's (or bridge's) `author` is a per-message identity under the webhook's id:
     // folded in by id, one webhook would take one name for every message it posted.
     if (!m.webhook_id) add(m.author);
+    add(m.interaction?.user);
     if (m.mention_users) for (const u of m.mention_users) add(u);
     if (!m.referenced_message?.webhook_id) add(m.referenced_message?.author);
   }

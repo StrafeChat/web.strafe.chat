@@ -3,6 +3,7 @@ export { SpaceSystemPage } from './SpaceSystemPage';
 export { SpaceModerationPage } from './SpaceModerationPage';
 export { SpaceMembersPage } from './SpaceMembersPage';
 export { SpaceInvitesPage } from './SpaceInvitesPage';
+export { SpaceBotsPage } from './SpaceBotsPage';
 export { SpaceBansPage } from './SpaceBansPage';
 export { SpaceAuditLogPage } from './SpaceAuditLogPage';
 export { SpaceDangerZone } from './SpaceDangerZone';

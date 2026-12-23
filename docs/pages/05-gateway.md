@@ -222,6 +222,14 @@ Room events reach every subscriber of the room; space events reach every subscri
 | `ROOM_PINS_UPDATE` | `{"room_id", "space_id"?, "message_id", "user_id", "pinned", "pinned_at", "last_pin_timestamp"}` - a message was pinned (`pinned: true`, with `pinned_at`) or unpinned; `last_pin_timestamp` is when the room's newest remaining pin was made, `null` when none |
 | `TYPING_START` | `{"room_id", "space_id"?, "user_id", "timestamp"}` (unix seconds) |
 
+### Commands
+
+| `t` | Channel | `d` |
+| --- | --- | --- |
+| `INTERACTION_CREATE` | account (bots) | Someone used one of your [commands](/docs/commands/#receiving-an-interaction), or is typing an option with autocomplete |
+| `INTERACTION_RESPONSE` | account (people) | What came of a command you used: `{"interaction_id", "room_id", "bot_id", "kind"}`. `kind` is `deferred` (the bot is working on it; `ephemeral` when the answer will be for you alone), `message` and `update` (`message`: an answer for you alone, or its new form), `delete` (`message_id`, or none when a deferral ended without an answer), `choices` (`choices`: suggestions) or `done` (`message_id`: the bot answered in the room). It can arrive before the request that used the command returns |
+| `SPACE_COMMANDS_UPDATE` | space | `{"space_id", "bot_id"}` - a bot's commands, or who may use them, changed. It says only that: refetch `GET /rooms/:id/commands` if you show them |
+
 ### Rooms
 
 | `t` | Channel | `d` |

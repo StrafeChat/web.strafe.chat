@@ -1268,6 +1268,7 @@ const SpacePage: Component = () => {
         onSubmit={handleSubmit}
         onSchedule={(at) => submitWith((...message) => scheduleMessage(at, ...message))}
         encrypted={currentRoom()?.e2ee_enabled === true}
+        commandRoomId={canSendMessages() && !verificationNotice() && currentRoom()?.e2ee_enabled !== true ? roomId() : undefined}
         placeholder={t('room.messageSpaceRoom', { name: currentRoom()!.name || t('space.defaultRoom') })}
         topNotice={<RoomBridgeHint spaceId={spaceId()} roomId={roomId()} />}
         hasTopNotice={!isThread() && canSendMessages() && bridgeHintShown(spaceId(), roomId())}
@@ -1572,6 +1573,7 @@ const SpacePage: Component = () => {
                     creatorId={space()?.owner_id}
                     spaceRoles={spaceRolesRes()}
                     spaceId={spaceId()!}
+                    roomId={roomId()}
                     spaceOwnerId={space()?.owner_id ?? ''}
                     canManageMemberRoles={canManageRoles()}
                     onSpaceMemberRolesUpdated={() => {

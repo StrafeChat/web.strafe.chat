@@ -13,6 +13,8 @@ The shape of every bot is the same:
 2. **Listen** for events - `MESSAGE_CREATE` when someone posts, `SPACE_CREATE` when the bot is added somewhere new, and so on. A bot is subscribed to everything it can see from the start, and to every space, room and thread it gains while connected; there is no subscription bookkeeping.
 3. **Act** through REST: post a message, add a reaction, kick a member, create an invite.
 
+For anything people ask a bot to do, declare [commands](/docs/commands/) instead of looking for `!word` in messages: people can discover them, the values arrive checked, and the bot reads nothing that was not meant for it.
+
 ## Before you start
 
 - Create an application and add a bot in **Settings → Developers** ([Applications](/docs/applications/)). Keep the token.
