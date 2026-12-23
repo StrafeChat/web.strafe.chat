@@ -3689,6 +3689,7 @@ export default {
       backupSetup: 'Configurar backup',
       backupFailed: 'Não foi possível configurar o backup. Tente de novo.',
       devicesTitle: 'Dispositivos',
+      idleHint: 'Dispositivos sem uso há {{n}} dias são removidos automaticamente. O último que você usou sempre é mantido. Se um dispositivo removido voltar, ele se configura de novo sozinho, mas precisa do seu backup para ler as mensagens que perdeu.',
       loadFailed: 'Não foi possível carregar seus dispositivos.',
       revokeConfirm: 'Revogar este dispositivo? Ele precisará entrar de novo e se verificar novamente com seus contatos.',
       revokeFailed: 'Não foi possível revogar esse dispositivo. Tente de novo.',

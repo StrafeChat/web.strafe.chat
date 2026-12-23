@@ -3644,6 +3644,7 @@ export default {
       backupSetup: 'Backup einrichten',
       backupFailed: 'Backup konnte nicht eingerichtet werden. Versuche es erneut.',
       devicesTitle: 'Geräte',
+      idleHint: 'Geräte, die {{n}} Tage lang nicht benutzt wurden, werden automatisch entfernt. Das zuletzt benutzte bleibt immer erhalten. Kommt ein entferntes Gerät zurück, richtet es sich selbst wieder ein, braucht aber dein Backup, um verpasste Nachrichten zu lesen.',
       loadFailed: 'Deine Geräte konnten nicht geladen werden.',
       revokeConfirm: 'Dieses Gerät widerrufen? Es muss sich neu anmelden und bei deinen Kontakten neu verifizieren.',
       revokeFailed: 'Dieses Gerät konnte nicht widerrufen werden. Versuche es erneut.',

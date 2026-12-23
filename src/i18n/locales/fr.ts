@@ -3689,6 +3689,7 @@ export default {
       backupSetup: 'Configurer la sauvegarde',
       backupFailed: 'Impossible de configurer la sauvegarde. Réessayez.',
       devicesTitle: 'Appareils',
+      idleHint: 'Les appareils inutilisés depuis {{n}} jours sont supprimés automatiquement. Le dernier que vous avez utilisé est toujours conservé. Si un appareil supprimé revient, il se reconfigure seul, mais il lui faut votre sauvegarde pour lire les messages manqués.',
       loadFailed: 'Impossible de charger vos appareils.',
       revokeConfirm: 'Révoquer cet appareil ? Il devra se reconnecter et se revérifier auprès de vos contacts.',
       revokeFailed: 'Impossible de révoquer cet appareil. Réessayez.',

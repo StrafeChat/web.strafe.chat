@@ -410,7 +410,7 @@ export async function getMachine(userId: string): Promise<OlmMachine> {
     await requireInstanceInfo();
     await migrateLegacyIdentity(userId);
     let deviceId = getLocalDeviceId(userId);
-    if (deviceId && (await storeIsMissing(storeNameFor(userId))) && (await hasPublishedKeys(deviceId))) {
+    if (deviceId && (await storeIsMissing(storeNameFor(userId))) && !(await neverPublishedKeys(deviceId))) {
       // The browser dropped the crypto store but kept the device id (Chrome evicts IndexedDB
       // under storage pressure and leaves localStorage alone). Opening it would mint a new
       // identity under an id whose old keys peers already trust; they refuse the change and
@@ -470,11 +470,13 @@ async function storeIsMissing(storeName: string): Promise<boolean> {
   }
 }
 
-/** Whether the server already holds an identity for this device. Throws when it can't tell:
- * guessing "no" is the case that strands the device, and the next getMachine asks again. */
-async function hasPublishedKeys(deviceId: string): Promise<boolean> {
+/** Whether this device id was registered and never had an identity, so a new one may take it.
+ * An id the server no longer lists had one: the server removes devices unused for long, and
+ * peers may still hold its old keys. Throws when it can't tell: guessing "yes" is the case
+ * that strands the device, and the next getMachine asks again. */
+async function neverPublishedKeys(deviceId: string): Promise<boolean> {
   const devices = await listOwnDevices();
-  return devices.some((d) => d.device_id === deviceId && d.has_keys);
+  return devices.some((d) => d.device_id === deviceId && !d.has_keys);
 }
 
 let replacing: Promise<void> | null = null;
