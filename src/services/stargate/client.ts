@@ -5,7 +5,8 @@
 import { batch } from 'solid-js';
 import { Op } from '../../types/stargate';
 import { setStargateStatus, setStargateReady, setStargateLastEvent } from '../../stores/stargate';
-import { stargateUrl } from '../../lib/runtimeConfig';
+import { apiUrl, requestStargateUrl } from '../../lib/runtimeConfig';
+import { activeRegion, checkRegion, onRegionChange, suspendRegion } from '../../lib/regionEndpoint';
 
 type EventHandler = (event: { t: string; space_id?: string; room_id?: string; user_id?: string; d: unknown }) => void;
 const eventHandlers = new Set<EventHandler>();
@@ -168,7 +169,7 @@ function subKey(spaceId?: string, userId?: string): string {
 }
 
 function getUrl(token: string): string {
-  const base = stargateUrl();
+  const base = requestStargateUrl();
   const url = new URL(base.replace(/^ws/, 'http'));
   if (automaticIdleSource?.()) url.searchParams.set('idle', '1');
   // A base URL with no path at all (e.g. "ws://localhost:4001") would silently hit
@@ -299,7 +300,16 @@ export function connectStargate(token: string): void {
   };
 }
 
+/** Failed attempts in a row after which a chosen region's gateway is given up on even though
+ * its API still answers. */
+const REGION_GATEWAY_TRIES = 3;
+
 function scheduleReconnect(token: string) {
+  const base = apiUrl();
+  if (activeRegion(base)) {
+    if (reconnectAttempts >= REGION_GATEWAY_TRIES) suspendRegion(base);
+    else void checkRegion(base);
+  }
   if (reconnectTimeout) clearTimeout(reconnectTimeout);
   reconnectAttempts += 1;
   const delay = Math.min(1000 * 2 ** reconnectAttempts, 30000);
@@ -313,9 +323,15 @@ function socketOpen(): boolean {
   return !!ws && ws.readyState === WebSocket.OPEN;
 }
 
+// Losing the chosen region while disconnected: go to the instance's own address now rather
+// than after the backoff. A live socket is left alone - picking a region reconnects it.
+onRegionChange(() => {
+  if (activeToken && !socketOpen() && !activeRegion(apiUrl())) reconnectNow();
+});
+
 /** Tear the current socket down and connect again immediately, bypassing the backoff.
  * Used when we come back to a dead/zombie connection - the fresh READY re-pulls state. */
-function reconnectNow(): void {
+export function reconnectNow(): void {
   const token = activeToken;
   if (!token) return;
   if (reconnectTimeout) {

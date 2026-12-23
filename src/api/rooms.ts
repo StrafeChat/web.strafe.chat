@@ -1,5 +1,5 @@
 import { api } from './client';
-import { apiUrl } from '../lib/runtimeConfig';
+import { requestApiUrl } from '../lib/runtimeConfig';
 import type { UserPresence } from '../api/relationships';
 
 export interface RoomParticipant {
@@ -153,7 +153,7 @@ export function setRoomNotifySettings(roomId: string, input: RoomNotifySettingsI
 /** Fire-and-forget ack with keepalive for page unload (refresh/close). Request survives page teardown. */
 export function ackRoomKeepalive(roomId: string, messageId: string) {
   const token = typeof localStorage !== 'undefined' ? localStorage.getItem('session_token') : null;
-  const url = `${apiUrl()}/rooms/${roomId}/ack`;
+  const url = `${requestApiUrl()}/rooms/${roomId}/ack`;
   fetch(url, {
     method: 'POST',
     headers: {

@@ -1,7 +1,7 @@
 import type { Component } from 'solid-js';
 import { onCleanup, onMount } from 'solid-js';
 import 'altcha';
-import { apiUrl } from '../../lib/runtimeConfig';
+import { requestApiUrl } from '../../lib/runtimeConfig';
 import { currentLanguage } from '../../i18n';
 import type { CaptchaWidgetProps } from './CaptchaWidget';
 
@@ -20,7 +20,7 @@ export const AltchaWidget: Component<CaptchaWidgetProps> = (props) => {
   onMount(() => {
     if (!host) return;
     const widget = document.createElement('altcha-widget');
-    widget.challenge = `${apiUrl()}/auth/captcha/challenge`;
+    widget.challenge = `${requestApiUrl()}/auth/captcha/challenge`;
     widget.language = currentLanguage().split('-')[0];
     // Solve as soon as the form gets attention; a completed puzzle is then ready by the
     // time the user reaches the submit button.

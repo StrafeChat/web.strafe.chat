@@ -3,6 +3,7 @@ import type { Component } from 'solid-js';
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { readVoiceStats, voice, voiceStatesForRoom } from '../../stores/voice';
+import { regionName } from '../../stores/instance';
 import { voiceSettings } from '../../stores/voiceSettings';
 import { voiceParticipantName } from '../../lib/voice/perms';
 import { userIdOfIdentity } from '../../lib/e2ee/callKeys';
@@ -213,7 +214,7 @@ export const VoiceStatsPopover: Component = () => {
                 <Show when={voice.session.region}>
                   <div class="flex items-center justify-between rounded-lg bg-muted/25 px-2.5 py-1 text-[11px]">
                     <span class="text-muted-foreground">{t('voice.stats.region')}</span>
-                    <span class="font-medium text-foreground">{voice.session.region}</span>
+                    <span class="font-medium text-foreground">{regionName(voice.session.region!)}</span>
                   </div>
                 </Show>
                 <Show when={s().participants.length > 0} fallback={<p class="text-muted-foreground">{t('voice.stats.alone')}</p>}>

@@ -21,6 +21,8 @@ What this instance is and what it has switched on. Clients read it before anyone
 
 `community_invite_url`, when present, is the official community invite configured by this instance (`COMMUNITY_INVITE_URL`). Clients show a join button on Home and hide it when absent. It is an absolute HTTP(S) URL; visiting it never joins automatically.
 
+`strafe.regions`, when present, lists the regions of an instance that runs in more than one place, so a client can let people choose which one to connect to: `[{ "id": "germany", "name": "Germany", "api_url": "https://…/api", "gateway_url": "wss://…/gateway/events", "lat": 51, "lon": 10.2 }]`. Every region is the same instance with the same accounts and messages; `id` is the `region` the gateway names in `READY`. It is absent on an instance with one region. Each address reaches that one region only, so go back to the instance's own address when it stops answering.
+
 `features.gifs.providers` lists the GIF providers (`giphy`, `heypster`) this instance has an API key for, and `enabled` is true when there is at least one; see [GIFs](#gifs). The keys themselves never leave the server.
 
 `features.sso` is `{"mode": "off" | "optional" | "required", "button_label"}`: whether the instance signs people in through its own identity provider; see [Single sign-on](#single-sign-on-session-only).

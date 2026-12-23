@@ -4,9 +4,9 @@ import { createSignal, createMemo, Show, createEffect } from 'solid-js';
 import { userSettingsOpen, closeUserSettings, takePendingSettingsSection, hasPendingSettingsSection } from '../stores/userSettingsModal';
 import { confirmDialog } from '../stores/confirmDialog';
 import { getInstanceCapabilities } from '../api/instance';
-import { instance } from '../stores/instance';
+import { instance, regionName } from '../stores/instance';
 import { stargate } from '../stores/stargate';
-import { ACCOUNT_ITEMS, APP_ITEMS, INSTANCE_ITEM, DEVELOPERS_ITEM, DESKTOP_ITEM, ACTIVITY_ITEM, sectionDescription, sectionTitle, type SectionId, type SettingsNavItem } from './settings/types.js';
+import { ACCOUNT_ITEMS, APP_ITEMS, INSTANCE_ITEM, DEVELOPERS_ITEM, DESKTOP_ITEM, ACTIVITY_ITEM, REGION_ITEM, sectionDescription, sectionTitle, type SectionId, type SettingsNavItem } from './settings/types.js';
 import {
   SettingsShell,
   SettingsNav,
@@ -15,6 +15,7 @@ import {
   SpaceProfilesSettingsPage,
   AppearanceSettingsPage,
   LanguageSettingsPage,
+  RegionSettingsPage,
   DevicesSettingsPage,
   SecuritySettingsPage,
   PrivacySettingsPage,
@@ -54,6 +55,7 @@ export const UserSettingsModal: Component = () => {
   const [gamesOk, setGamesOk] = createSignal(false);
   const [musicOk, setMusicOk] = createSignal(false);
   const showActivity = () => gamesOk() || musicOk() || instance.recentActivity;
+  const showRegion = () => instance.regions.length > 1;
   const [searchQuery, setSearchQuery] = createSignal('');
   // One flag per page with drafts, not a shared one: either page reporting "clean" (its load
   // finishing, a save) must not wipe the other's unsaved edits from the close guard.
@@ -98,7 +100,7 @@ export const UserSettingsModal: Component = () => {
     const q = searchQuery().trim();
     const toDef = (i: SettingsNavItem) => ({ id: i.id, label: t(i.labelKey), icon: i.icon });
     const account = ACCOUNT_ITEMS.filter((i) => navMatches(i, q)).map(toDef);
-    const app = [...APP_ITEMS, ...(isDesktop() ? [DESKTOP_ITEM] : []), ...(showActivity() ? [ACTIVITY_ITEM] : [])]
+    const app = [...APP_ITEMS, ...(showRegion() ? [REGION_ITEM] : []), ...(isDesktop() ? [DESKTOP_ITEM] : []), ...(showActivity() ? [ACTIVITY_ITEM] : [])]
       .filter((i) => navMatches(i, q))
       .map(toDef);
     const groups: SettingsNavGroup<SectionId>[] = [];
@@ -171,7 +173,7 @@ export const UserSettingsModal: Component = () => {
               </p>
               <Show when={stargate.region}>
                 <p class="mt-0.5 text-[10px] leading-relaxed text-muted-foreground/70">
-                  {t('settings.regionFooter', { region: stargate.region! })}
+                  {t('settings.regionFooter', { region: regionName(stargate.region!) })}
                 </p>
               </Show>
             </div>
@@ -216,6 +218,9 @@ export const UserSettingsModal: Component = () => {
           <div class={section() === 'language' ? 'contents' : 'hidden'} aria-hidden={section() !== 'language'}>
             <LanguageSettingsPage />
           </div>
+          <Show when={section() === 'region' && showRegion()}>
+            <RegionSettingsPage />
+          </Show>
           <div class={section() === 'devices' ? 'contents' : 'hidden'} aria-hidden={section() !== 'devices'}>
             <DevicesSettingsPage />
           </div>

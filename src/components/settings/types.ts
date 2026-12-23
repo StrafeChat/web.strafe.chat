@@ -14,6 +14,7 @@ export type SectionId =
   | 'notifications'
   | 'keybinds'
   | 'language'
+  | 'region'
   | 'developers'
   | 'instance'
   | 'desktop'
@@ -77,6 +78,16 @@ export const ACTIVITY_ITEM: SettingsNavItem = {
   id: 'activity',
   labelKey: 'settings.sections.activity.title',
   icon: 'fa-gamepad',
+};
+
+/**
+ * Shown only when the instance lists more than one region to connect to, so it is not part of
+ * APP_ITEMS - the modal appends it.
+ */
+export const REGION_ITEM: SettingsNavItem = {
+  id: 'region',
+  labelKey: 'settings.sections.region.title',
+  icon: 'fa-earth-americas',
 };
 
 export const APP_ITEMS: SettingsNavItem[] = [

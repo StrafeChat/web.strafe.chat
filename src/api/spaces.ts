@@ -1,5 +1,6 @@
 import type { BridgeConsentMode, BridgeSummary } from './bridges';
 import { api, getApiUrl } from './client';
+import { apiUrl } from '../lib/runtimeConfig';
 import { ApiError, isApiError } from './ApiError';
 import type { RoomParticipant } from './rooms';
 import type { RoleOrderPlan, RolePosition } from '../lib/roleOrder';
@@ -645,7 +646,7 @@ export interface SpaceWidget {
 }
 
 export function spaceWidgetUrl(spaceId: string): string {
-  return `${getApiUrl()}/spaces/${spaceId}/widget.json`;
+  return `${apiUrl()}/spaces/${spaceId}/widget.json`;
 }
 
 export function getSpaceWidget(spaceId: string): Promise<SpaceWidget> {

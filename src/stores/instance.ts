@@ -4,6 +4,8 @@ import { getInstanceCapabilities } from '../api/instance';
 import { disconnectStargate, onStargateEvent } from '../services/stargate/client';
 import { auth, logout, markVoluntarySignOut } from './auth';
 import { publicWebDomain } from '../lib/instanceDomain';
+import { apiUrl } from '../lib/runtimeConfig';
+import { regionSuspended, savedRegion, saveRegion } from '../lib/regionEndpoint';
 import type { GifProviderId } from '../lib/gif/providers';
 
 /**
@@ -56,6 +58,19 @@ export interface InstanceState {
   /** A space can start from a Discord server template, which the instance fetches from
    * Discord (the browser never contacts Discord). Operators can turn it off. */
   discordTemplates: boolean;
+  /** Places the instance runs in that a person may pick from (Settings -> Region). Empty when
+   * it runs in one, or its operator offers no choice. */
+  regions: InstanceRegion[];
+}
+
+export interface InstanceRegion {
+  id: string;
+  /** A place name from the operator, shown as it is. */
+  name: string;
+  apiUrl: string;
+  stargateUrl: string;
+  lat: number;
+  lon: number;
 }
 
 export type SsoMode = 'off' | 'optional' | 'required';
@@ -79,11 +94,12 @@ export const [instance, setInstance] = createStore<InstanceState>({
   recentActivity: false,
   sso: { mode: 'off', buttonLabel: '' },
   discordTemplates: false,
+  regions: [],
 });
 
 interface IndexResponse {
   community_invite_url?: string;
-  strafe?: { version?: string };
+  strafe?: { version?: string; regions?: unknown };
   federation?: { enabled?: boolean; domain?: string };
   services?: { web?: { url?: string } };
   features?: {
@@ -123,6 +139,50 @@ function parseSso(v: { mode?: string; button_label?: string } | undefined): Inst
   return { mode, buttonLabel: mode === 'off' ? '' : (v?.button_label ?? '') };
 }
 
+/** The regions GET / lists. Requests with the session token go to these addresses, so a page
+ * served over https accepts only https and wss ones. */
+function parseRegions(v: unknown): InstanceRegion[] {
+  if (!Array.isArray(v)) return [];
+  const secure = apiUrl().startsWith('https:');
+  const ok = (raw: unknown, plain: string, tls: string): raw is string => {
+    if (typeof raw !== 'string') return false;
+    try {
+      const u = new URL(raw);
+      return (u.protocol === tls || (!secure && u.protocol === plain)) && !u.username && !u.password;
+    } catch {
+      return false;
+    }
+  };
+  return (v as Record<string, unknown>[]).flatMap((r) => {
+    if (!r || typeof r.id !== 'string' || !r.id) return [];
+    if (!ok(r.api_url, 'http:', 'https:') || !ok(r.gateway_url, 'ws:', 'wss:')) return [];
+    return [{
+      id: r.id,
+      name: typeof r.name === 'string' && r.name ? r.name : r.id,
+      apiUrl: r.api_url.replace(/\/+$/, ''),
+      stargateUrl: r.gateway_url.replace(/\/+$/, ''),
+      lat: Number(r.lat) || 0,
+      lon: Number(r.lon) || 0,
+    }];
+  });
+}
+
+/** Keep a saved choice in step with what the instance offers now: a region it no longer
+ * lists is forgotten, one that moved gets its new address. */
+function refreshSavedRegion(regions: InstanceRegion[]): void {
+  const base = apiUrl();
+  const saved = savedRegion(base);
+  if (!saved || regionSuspended(base)) return;
+  const now = regions.find((r) => r.id === saved.id);
+  if (now?.apiUrl === saved.apiUrl && now.stargateUrl === saved.stargateUrl) return;
+  saveRegion(base, now ? { id: now.id, apiUrl: now.apiUrl, stargateUrl: now.stargateUrl } : null);
+}
+
+/** What to call a region: its name when the instance lists it, else the id it reported. */
+export function regionName(id: string): string {
+  return instance.regions.find((r) => r.id === id)?.name ?? id;
+}
+
 /** Reject non-navigation schemes even when connected to an older/custom instance. */
 function parseCommunityInvite(value: unknown): string {
   if (typeof value !== 'string') return '';
@@ -160,6 +220,7 @@ export function resetInstanceInfo(): void {
     recentActivity: false,
     sso: { mode: 'off', buttonLabel: '' },
     discordTemplates: false,
+    regions: [],
   });
 }
 
@@ -213,7 +274,9 @@ export function loadInstanceInfo(): Promise<void> {
           listeningEnabled: res.features?.listening?.enabled === true,
           sso: parseSso(res.features?.sso),
           discordTemplates: res.features?.discord_templates?.enabled === true,
+          regions: parseRegions(res.strafe?.regions),
         });
+        refreshSavedRegion(instance.regions);
       })
       .catch((e) => {
         console.warn('[instance] could not load instance info', e);

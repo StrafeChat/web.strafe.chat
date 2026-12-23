@@ -32,7 +32,11 @@
     "@fortawesome/fontawesome-free": "7.2.0",
     "@phosphor-icons/core": "2.1.1",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/d3-geo": "^3.1.1",
+    "@types/geojson": "^7946.0.16",
     "@types/qrcode": "^1.5.6",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
     "eslint": "^9.39.5",
     "eslint-plugin-solid": "^0.14.5",
     "playwright-core": "^1.66.0",
@@ -61,6 +65,7 @@
     "@tauri-apps/plugin-window-state": "^2.5.0",
     "@types/dompurify": "^3.0.5",
     "altcha": "^3.2.3",
+    "d3-geo": "^3.1.2",
     "dompurify": "^3.5.1",
     "emojibase-data": "^17.0.0",
     "highlight.js": "^11.12.0",
@@ -72,7 +77,9 @@
     "marked": "^18.0.2",
     "qrcode": "^1.5.4",
     "solid-js": "^1.9.16",
-    "vite-plugin-wasm": "^3.6.0"
+    "topojson-client": "^3.1.0",
+    "vite-plugin-wasm": "^3.6.0",
+    "world-atlas": "^2.0.2"
   },
   "overrides": {
     "cross-spawn": "^7.1.2",

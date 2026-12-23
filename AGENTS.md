@@ -82,6 +82,13 @@ new i18n keys.
   pages stay global on purpose. Mentions still insert and tokenize the exact `@username` -
   a nickname is not unique and must never capture one. Nickname menus decide through
   `canEditNicknameOf`, the client copy of the server's rule.
+- **Regions**: an instance with more than one region lists them (`strafe.regions`), and
+  Settings → Region pins this device to one (`src/lib/regionEndpoint.ts`,
+  `src/stores/region.ts`). Only requests and the gateway move: send them to
+  `requestApiUrl()` / `requestStargateUrl()`. `apiUrl()` stays the instance's own address, for
+  anything stored, keyed by instance or shown to people (webhook and widget links). A region that stops
+  answering is suspended and the client goes back to the instance's address; writes are never
+  retried there, since the first one may have gone through.
 - **Voice/video**: everything goes through `src/stores/voice.ts` - components never
   touch the LiveKit `Room` directly. Voice states and calls come from the server (READY,
   `VOICE_STATE_UPDATE`, `CALL_*`, the join reply, `refreshVoiceStates`); the store only adds

@@ -1,4 +1,5 @@
-import { api, getApiUrl } from './client';
+import { api } from './client';
+import { apiUrl } from '../lib/runtimeConfig';
 import type { RoomParticipant } from './rooms';
 
 /**
@@ -71,7 +72,7 @@ export interface PatchWebhookInput {
 /** The execute URL, from the server's answer or (an instance that leaves `url` out) built
  * from this instance's API root. */
 function withUrl(w: Webhook & { token: string }): WebhookWithToken {
-  const url = w.url || `${getApiUrl()}/webhooks/${encodeURIComponent(w.id)}/${encodeURIComponent(w.token)}`;
+  const url = w.url || `${apiUrl()}/webhooks/${encodeURIComponent(w.id)}/${encodeURIComponent(w.token)}`;
   return { ...w, url };
 }
 

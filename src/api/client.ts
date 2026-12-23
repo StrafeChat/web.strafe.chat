@@ -3,12 +3,39 @@
  */
 
 import { ApiError } from './ApiError';
-import { apiUrl } from '../lib/runtimeConfig';
+import { apiUrl, requestApiUrl } from '../lib/runtimeConfig';
+import { activeRegion, checkRegion, isRegionGone } from '../lib/regionEndpoint';
 
 export { ApiError } from './ApiError';
 
 function getToken(): string | null {
   return localStorage.getItem('session_token');
+}
+
+/**
+ * Send a request to the region in use. When the person picked one and it is gone, move back
+ * to the instance's own address; a read is then asked again there, a write is left to fail,
+ * since the region may have carried it out before it stopped answering.
+ */
+async function regionFetch(path: string, init: RequestInit): Promise<Response> {
+  const base = apiUrl();
+  if (!activeRegion(base)) return fetch(`${base}${path}`, init);
+  const method = (init.method ?? 'GET').toUpperCase();
+  const again = async () => (method === 'GET' || method === 'HEAD') && !init.signal?.aborted && (await checkRegion(base));
+  let res: Response;
+  try {
+    res = await fetch(`${requestApiUrl()}${path}`, init);
+  } catch (err) {
+    if (init.signal?.aborted) throw err;
+    if (await again()) return fetch(`${base}${path}`, init);
+    void checkRegion(base);
+    throw err;
+  }
+  if (isRegionGone(res.status)) {
+    if (await again()) return fetch(`${base}${path}`, init);
+    void checkRegion(base);
+  }
+  return res;
 }
 
 export async function api<T>(
@@ -29,7 +56,7 @@ export async function api<T>(
 
   // Read per request, not once at load: in the desktop app the instance can change
   // (choosing one on the sign-in page, switching accounts) without a reload.
-  const res = await fetch(`${apiUrl()}${path}`, {
+  const res = await regionFetch(path, {
     ...reqInit,
     headers,
     body: json !== undefined ? JSON.stringify(json) : reqInit.body,
@@ -45,6 +72,7 @@ export async function api<T>(
   return res.json() as Promise<T>;
 }
 
+/** For requests made without `api()` (uploads). Never for a link someone will see. */
 export function getApiUrl(): string {
-  return apiUrl();
+  return requestApiUrl();
 }

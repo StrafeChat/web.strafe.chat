@@ -11,6 +11,7 @@
 import { isDesktop } from '../desktop/env';
 import { getDesktopInstance } from '../desktop/instanceOverride';
 import { chosenInstance } from './instanceChoice';
+import { activeRegion } from './regionEndpoint';
 
 export interface RuntimeConfig {
   /** Signed-in home when the domain root serves a separate landing site. */
@@ -83,6 +84,8 @@ function defaultApiUrl(): string {
   return 'http://localhost:4000';
 }
 
+/** The instance's own API address. Requests go to `requestApiUrl()`; this one is for links,
+ * comparisons and anything another person will open. */
 export function apiUrl(): string {
   const fromRuntime = runtime().apiUrl;
   if (fromRuntime) return trimSlash(fromRuntime);
@@ -100,6 +103,17 @@ export function apiUrl(): string {
 export function instanceConfigured(): boolean {
   const deployed = typeof window !== 'undefined' ? window.__STRAFE_CONFIG__?.apiUrl : undefined;
   return !!deployed || !!import.meta.env.VITE_API_URL;
+}
+
+/** Where requests are sent: the region picked in Settings -> Region, or the instance itself. */
+export function requestApiUrl(): string {
+  const base = apiUrl();
+  return activeRegion(base)?.apiUrl ?? base;
+}
+
+/** The gateway to connect to, following the same choice as `requestApiUrl()`. */
+export function requestStargateUrl(): string {
+  return activeRegion(apiUrl())?.stargateUrl ?? stargateUrl();
 }
 
 export function stargateUrl(): string {
