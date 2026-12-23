@@ -10,7 +10,7 @@
 import { auth } from '../stores/auth';
 import { messages } from '../stores/messages';
 import { readState, getUnreadCountForDisplay } from '../stores/readState';
-import { relationships, RelType } from '../stores/relationships';
+import { isIgnored, relationships, RelType } from '../stores/relationships';
 import { rooms, roomDisplayName, isNotesRoom } from '../stores/rooms';
 import { spaces } from '../stores/spaces';
 import { isRoomMuted } from './roomNotify';
@@ -62,6 +62,7 @@ export function notificationItems(): NotificationItem[] {
     const unread = getUnreadCountForDisplay(room.id, room, messages.byRoom[room.id] ?? [], uid);
     if (mentions === 0 && unread === 0) continue;
     const other = room.participants?.find((p) => p.id !== uid);
+    if (room.type === 1 && other && isIgnored(other.id)) continue;
     out.push({
       roomId: room.id,
       href: `/rooms/${room.id}`,
@@ -110,8 +111,9 @@ export function notificationItems(): NotificationItem[] {
   });
 }
 
+/** Friend requests worth a badge. One from someone ignored waits under Friends > Pending only. */
 export function incomingFriendRequests(): Relationship[] {
-  return relationships.relationships.filter((r) => r.type === RelType.IncomingRequest);
+  return relationships.relationships.filter((r) => r.type === RelType.IncomingRequest && !r.user_ignored);
 }
 
 /** Badge on the Notifications tab: how many things are waiting. */

@@ -38,6 +38,8 @@ export interface Relationship {
   nickname?: string;
   is_spam_request?: boolean;
   stranger_request?: boolean;
+  /** You ignore them. Beside any type: a friend can be ignored, and someone you ignore with no
+   * other tie is listed with type 0. Private to you. */
   user_ignored?: boolean;
   since?: string;
 }
@@ -73,4 +75,14 @@ export function blockUser(userId: string) {
 /** Unblock a user. */
 export function unblockUser(userId: string) {
   return api<void>(`/users/@me/relationships/${userId}/block`, { method: 'DELETE' });
+}
+
+/** Ignore a user: private, one-way, and it leaves a friendship as it is. */
+export function ignoreUser(userId: string) {
+  return api<void>(`/users/@me/relationships/${userId}/ignore`, { method: 'PUT' });
+}
+
+/** Stop ignoring a user. */
+export function unignoreUser(userId: string) {
+  return api<void>(`/users/@me/relationships/${userId}/ignore`, { method: 'DELETE' });
 }

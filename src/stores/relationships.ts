@@ -52,6 +52,14 @@ export function isBlocked(userId: string): boolean {
   return relationshipType(userId) === RelType.Blocked;
 }
 
+/**
+ * Whether the current user ignores `userId`: their messages collapse in shared rooms, and they
+ * neither notify nor badge. Reactive.
+ */
+export function isIgnored(userId: string): boolean {
+  return relationships.relationships.some((r) => r.user_ignored === true && (r.id === userId || r.user.id === userId));
+}
+
 export function clearRelationships() {
   setRelationships({ relationships: [], loading: false, hydrated: false });
 }
@@ -126,8 +134,11 @@ function applyRelationshipAdd(payload: unknown): void {
   if (user.presence?.status) setUserPresence(otherUserId, user.presence, { activities: type === RelType.Friend });
   const nickname = typeof d.nickname === 'string' && d.nickname ? d.nickname : undefined;
   setRelationships('relationships', (rels: Relationship[]) => {
-    const filtered = rels.filter((r) => (normId(r.user.id) ?? r.user.id) !== otherUserId);
-    const next = [...filtered, { id: otherUserId, type, user, nickname, is_spam_request: undefined, stranger_request: undefined, user_ignored: undefined, since: undefined }];
+    const old = rels.find((r) => (normId(r.user.id) ?? r.user.id) === otherUserId);
+    const filtered = rels.filter((r) => r !== old);
+    // The event carries no `since`; an entry re-sent for something else (an ignore) keeps it.
+    const since = old?.type === type ? old.since : undefined;
+    const next = [...filtered, { id: otherUserId, type, user, nickname, is_spam_request: undefined, stranger_request: undefined, user_ignored: d.user_ignored === true, since }];
     return dedupeByUserId(next);
   });
   // No longer a friend (blocked, or back to a request): their game stays shown only if we
@@ -150,14 +161,28 @@ function applyRelationshipRemove(payload: unknown): void {
   const d = payload as Record<string, unknown>;
   const id = normId(d.id) ?? normId((d as { user_id?: unknown }).user_id);
   if (!id) return;
-  removeRelationshipLocally(id);
+  dropRelationship(id);
 }
 
-/** Remove a relationship from local state (e.g. after decline/cancel when server doesn't push to us). */
-export function removeRelationshipLocally(userId: string): void {
-  const uid = normId(userId) ?? userId;
+function dropRelationship(uid: string): void {
   setRelationships('relationships', (rels: Relationship[]) => rels.filter((r) => (normId(r.user.id) ?? r.user.id) !== uid));
   // An unfriend: their game stays shown only if we still share a space with them.
+  dropActivitiesOutsideAudience([uid]);
+}
+
+/** Remove a relationship from local state (e.g. after decline/cancel when server doesn't push to us).
+ * Someone ignored stays listed, with no relationship: the ignore is not part of the tie. */
+export function removeRelationshipLocally(userId: string): void {
+  const uid = normId(userId) ?? userId;
+  if (!isIgnored(uid)) {
+    dropRelationship(uid);
+    return;
+  }
+  setRelationships('relationships', (rels: Relationship[]) =>
+    rels.map((r) =>
+      (normId(r.user.id) ?? r.user.id) === uid ? { ...r, type: RelType.None, nickname: undefined, since: undefined } : r,
+    ),
+  );
   dropActivitiesOutsideAudience([uid]);
 }
 
@@ -171,12 +196,14 @@ function applyRelationshipRequest(payload: unknown): void {
   const created = d.created_at;
   const since = typeof created === 'string' ? created : undefined;
   setRelationships('relationships', (rels: Relationship[]) => {
-    const exists = rels.some((r) => (normId(r.user.id) ?? r.user.id) === otherUserId);
-    if (exists) return rels;
+    const existing = rels.find((r) => (normId(r.user.id) ?? r.user.id) === otherUserId);
+    if (existing && existing.type !== RelType.None) return rels;
+    const ignored = d.user_ignored === true || existing?.user_ignored === true;
     // A real, new request just arrived - the same cue a new message gets. Silenced under
-    // Do Not Disturb, like message notifications.
-    if (notificationPrefs.sounds && !notificationsSuppressedByStatus()) playNotificationSound(notificationPrefs.volume);
-    const next = [...rels, { id: otherUserId, type: RelType.IncomingRequest, user, nickname: undefined, is_spam_request: undefined, stranger_request: undefined, user_ignored: undefined, since }];
+    // Do Not Disturb, like message notifications, and from someone ignored.
+    if (!ignored && notificationPrefs.sounds && !notificationsSuppressedByStatus()) playNotificationSound(notificationPrefs.volume);
+    const others = rels.filter((r) => r !== existing);
+    const next = [...others, { id: otherUserId, type: RelType.IncomingRequest, user, nickname: undefined, is_spam_request: undefined, stranger_request: undefined, user_ignored: ignored, since }];
     return dedupeByUserId(next);
   });
 }

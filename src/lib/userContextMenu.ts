@@ -1,7 +1,7 @@
 import { formatHandle } from '../stores/instance';
 import type { ContextMenuItem } from '../stores/contextMenu';
-import { RelType, relationshipType, removeRelationshipLocally } from '../stores/relationships';
-import { putRelationship, removeRelationship, blockUser, unblockUser } from '../api/relationships';
+import { RelType, isIgnored, relationshipType, removeRelationshipLocally } from '../stores/relationships';
+import { putRelationship, removeRelationship, blockUser, unblockUser, ignoreUser, unignoreUser } from '../api/relationships';
 import { botClientId, openBotInstall } from '../stores/botInstall';
 import { openReportDialog } from '../components/ReportDialog';
 import { confirmDialog } from '../stores/confirmDialog';
@@ -38,7 +38,7 @@ export interface UserMenuContext {
 /**
  * The one right-click menu for a user, shared by member rows and message authors so both
  * offer the same actions: profile, message, add/accept/decline/remove friend, copy username/id,
- * block or unblock, report - plus any caller-supplied extras (space moderation). Actions the current
+ * ignore or stop ignoring, block or unblock, report - plus any caller-supplied extras (space moderation). Actions the current
  * relationship makes meaningless (add-friend when already friends/blocked) are omitted, and
  * everything but copy is hidden for your own entry.
  */
@@ -118,6 +118,23 @@ export function buildUserMenuItems(ctx: UserMenuContext): ContextMenuItem[] {
   });
 
   if (!isSelf) {
+    if (isIgnored(ctx.userId)) {
+      items.push({ label: t('userMenu.unignore'), icon: 'fa-eye', onClick: () => void unignoreUser(ctx.userId).catch(() => {}) });
+    } else if (rel !== RelType.Blocked) {
+      items.push({
+        label: t('userMenu.ignore'),
+        icon: 'fa-eye-slash',
+        onClick: () => {
+          void confirmDialog({
+            title: t('userMenu.ignoreTitle', { name: ctx.displayName }),
+            body: t('userMenu.ignoreBody'),
+            confirmLabel: t('userMenu.ignore'),
+          }).then((ok) => {
+            if (ok) void ignoreUser(ctx.userId).catch(() => {});
+          });
+        },
+      });
+    }
     if (rel === RelType.Blocked) {
       items.push({ label: t('userMenu.unblock'), icon: 'fa-user-check', onClick: () => void unblockUser(ctx.userId).catch(() => {}) });
     } else {

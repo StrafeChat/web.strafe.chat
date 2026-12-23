@@ -10,7 +10,9 @@ import type { DecryptedMessage } from '../stores/messages';
 
 /** A drawn row: a message, or a run of consecutive messages from blocked people collapsed
  * into one (`blockedRun`, keyed by the run's first message id). */
-type ListRow = DecryptedMessage & { blockedRun?: { key: string; messages: DecryptedMessage[] } };
+type ListRow = DecryptedMessage & { blockedRun?: { key: string; why: HiddenWhy; messages: DecryptedMessage[] } };
+/** Why a run is collapsed: its sender is blocked, or ignored. */
+type HiddenWhy = 'blocked' | 'ignored';
 import {
   messages,
   setMessages,
@@ -40,7 +42,7 @@ import { isMdViewport } from '../stores/mobileShellLayout';
 import { onEditLastMessageRequest } from '../lib/chatShortcuts';
 import { buildUserMenuItems, buildSpaceModerationItems } from '../lib/userContextMenu';
 import type { SpaceModerationContext } from '../lib/userContextMenu';
-import { isBlocked } from '../stores/relationships';
+import { isBlocked, isIgnored } from '../stores/relationships';
 import { openReportDialog } from './ReportDialog';
 import { openForwardDialog } from './ForwardMessageDialog';
 import { ForwardedMessage } from './messageList/ForwardedMessage';
@@ -660,7 +662,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
     };
   }
 
-  // Messages from blocked people collapse, Discord-style: each run of them becomes one row
+  // Messages from blocked and ignored people collapse, Discord-style: each run of them becomes one row
   // saying how many there are, which can be opened to read them. Hiding them without a trace
   // made a bot someone had blocked look as if it never answered.
   const [shownBlockedRuns, setShownBlockedRuns] = createSignal<ReadonlySet<string>>(new Set());
@@ -671,6 +673,9 @@ export const MessageList: Component<MessageListProps> = (props) => {
       else next.add(key);
       return next;
     });
+  // A 1:1 PM with someone ignored reads normally: opening it is asking to see what they wrote.
+  const hiddenWhy = (m: DecryptedMessage): HiddenWhy | null =>
+    isBlocked(m.sender_id) ? 'blocked' : props.roomType !== 1 && isIgnored(m.sender_id) ? 'ignored' : null;
   // One row object per run, reused while the run is unchanged, so <For> keeps its DOM.
   const blockedRunRows = new Map<string, ListRow>();
   const visibleMessages = createMemo<ListRow[]>(() => {
@@ -680,21 +685,22 @@ export const MessageList: Component<MessageListProps> = (props) => {
     const list = props.messages;
     for (let i = 0; i < list.length; ) {
       const m = list[i]!;
-      if (!isBlocked(m.sender_id)) {
+      const why = hiddenWhy(m);
+      if (!why) {
         out.push(m);
         i++;
         continue;
       }
       const run: DecryptedMessage[] = [];
-      while (i < list.length && isBlocked(list[i]!.sender_id)) run.push(list[i++]!);
+      while (i < list.length && hiddenWhy(list[i]!) === why) run.push(list[i++]!);
       const key = run[0]!.id;
-      const cacheKey = `${key}:${run.length}:${run[run.length - 1]!.id}`;
+      const cacheKey = `${why}:${key}:${run.length}:${run[run.length - 1]!.id}`;
       live.add(cacheKey);
       let row = blockedRunRows.get(cacheKey);
       if (!row) {
         // Takes the run's first message's time (date separators) and no author, so the
         // message after it always starts a new group.
-        row = { ...run[0]!, id: `blocked-${key}`, sender_id: '', webhook_id: undefined, reply_to_id: undefined, blockedRun: { key, messages: run } };
+        row = { ...run[0]!, id: `blocked-${key}`, sender_id: '', webhook_id: undefined, reply_to_id: undefined, blockedRun: { key, why, messages: run } };
         blockedRunRows.set(cacheKey, row);
       }
       out.push(row);
@@ -1314,8 +1320,10 @@ export const MessageList: Component<MessageListProps> = (props) => {
                     data-msg-id={shown() ? undefined : newestId}
                     class={`flex items-center gap-2 -mx-2 px-2 py-1 text-xs text-muted-foreground ${prev() ? 'mt-[var(--space-message-group)]' : ''}`}
                   >
-                    <Icon class="fa-solid fa-ban text-[11px]" aria-hidden="true" />
-                    <span>{t('messages.blockedMessages', { count: run.messages.length })}</span>
+                    <Icon class={`fa-solid ${run.why === 'blocked' ? 'fa-ban' : 'fa-eye-slash'} text-[11px]`} aria-hidden="true" />
+                    <span>
+                      {t(run.why === 'blocked' ? 'messages.blockedMessages' : 'messages.ignoredMessages', { count: run.messages.length })}
+                    </span>
                     <span aria-hidden="true">·</span>
                     <button
                       type="button"

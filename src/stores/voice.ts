@@ -41,6 +41,7 @@ import {
 } from '../api/voice';
 import { auth } from './auth';
 import { registerUserIdentity } from './federationIds';
+import { isIgnored } from './relationships';
 import { onStargateEvent } from '../services/stargate/client';
 import { audioConstraints, setVoiceSettings, voiceSettings } from './voiceSettings';
 import { playVoiceSound } from '../lib/voice/sounds';
@@ -2015,7 +2016,8 @@ function readCall(d: Record<string, unknown>): VoiceCall | null {
 function maybeRing(call: VoiceCall, rerung: boolean, since = Date.now()) {
   const me = auth.user?.id;
   if (!me) return;
-  const ringingMe = call.ringing.includes(me) && call.started_by !== me;
+  // Someone ignored may call, and it shows in the PM; it just doesn't ring.
+  const ringingMe = call.ringing.includes(me) && call.started_by !== me && !isIgnored(call.started_by);
   const alreadyIn = voice.session.roomId === call.room_id && voice.session.status !== 'idle';
   const onAnotherDevice = voice.byRoom[call.room_id]?.some((s) => s.user_id === me) ?? false;
   if (ringingMe && !alreadyIn && !onAnotherDevice) {

@@ -11,6 +11,7 @@ import { ensureSpaceMembers, spaceMembers } from '../stores/spaceMembers';
 import { messageMentionsUser } from './mentionsUser';
 import { notificationPrefs, playNotificationSound, showDesktopNotification } from '../stores/notificationPrefs';
 import { notificationsSuppressedByStatus } from '../stores/presence';
+import { isBlocked, isIgnored } from '../stores/relationships';
 import { getMessageBodyText, getMessagePreviewSource, isSystemMessage, messagePreviewText } from '../components/messageList/utils';
 import { isRoomMuted, NotifyModeAll, NotifyModeMentions, NotifyModeNone } from './roomNotify';
 import { resolveProfile, resolveSpaceUser, type ProfileBase } from './spaceProfile';
@@ -155,6 +156,8 @@ export async function maybeNotifyMessage(roomId: string, messageId: string): Pro
   const me = auth.user?.id;
   const msg = messages.byRoom[roomId]?.find((m) => m.id === messageId);
   if (!msg || !me || msg.sender_id === me || isSystemMessage(msg) || msg.pending) return;
+  // Their messages stay readable behind a collapsed row; they just never ring.
+  if (isBlocked(msg.sender_id) || isIgnored(msg.sender_id)) return;
 
   const focusedHere = document.visibilityState === 'visible' && document.hasFocus() && viewedRoomId() === roomId;
   if (focusedHere && !prefs.whileFocused) return;

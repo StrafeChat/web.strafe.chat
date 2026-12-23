@@ -155,6 +155,13 @@ How the person has arranged their spaces list, shared by all their clients: `rai
 
 Whether a folder is collapsed is left to each device and is not part of the layout. Ids of spaces the person has left are kept as sent; clients skip them.
 
+### Ignoring someone (session only)
+
+An ignore is private and one-way: the person is never told, nothing they do is refused, and a friendship stays as it is. Clients collapse their messages in shared rooms, and the server neither pushes their messages and calls to you nor counts their mentions towards your badges. It works for people on other instances too; their instance does not learn of it.
+
+- `PUT /users/@me/relationships/:user_id/ignore` ignores them, `DELETE` stops. Both answer `204`, also when nothing changed; `400` for yourself, `404` for someone who does not exist.
+- Your other sessions get a `RELATIONSHIP_ADD` with the entry's new `user_ignored`, or a `RELATIONSHIP_REMOVE` when the ignore was all there was.
+
 ### Email address (session only)
 
 Reading and changing the account's own address. Only a person's session may call these: a bot token gets `403 session_required`, an OAuth2 token `403 insufficient_scope`. Every route answers the same object, with `Cache-Control: no-store`:

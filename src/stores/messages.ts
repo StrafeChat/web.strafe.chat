@@ -43,6 +43,7 @@ import { forgetScrollPosition } from '../lib/scrollPositions';
 /** Re-exported: search builds display messages from raw server rows too. */
 export { viewFromServerAttachment };
 import { auth } from './auth';
+import { isIgnored } from './relationships';
 import { settings } from './settings';
 import { rooms, updateRoomLastMessage, setRoomLastMessageId } from './rooms';
 import { spaces, spaceRoles, updateSpaceRoomLastMessage, setSpaceRoomLastMessageId, bumpThreadMessageCount } from './spaces';
@@ -1666,13 +1667,15 @@ function mentionsHeldRole(roomId: string, roleIds: string[], currentUserId: stri
  * regardless), this just makes the sidebar react immediately without waiting for one.
  * Mirrors the server's own notify-set rule (messages.Service.resolveMentionNotifySet):
  * direct mention, a mention of a role they hold, or @everyone/@here - never for your own
- * messages.
+ * messages, nor for someone you ignore.
  */
 function applyIncomingMentionSignal(roomId: string, data: Record<string, unknown>) {
   const currentUserId = auth.user?.id;
   if (!currentUserId) return;
   const senderId = data.sender_id != null ? String(data.sender_id) : '';
   if (senderId === currentUserId) return;
+  // The server counts nothing for someone we ignore, so a local +1 would be a phantom badge.
+  if (isIgnored(senderId)) return;
   const msgId = data.id != null ? String(data.id) : '';
   if (msgId && isMessageDeleted(roomId, msgId)) return;
   const lastRead = readState.byRoom[roomId]?.lastReadMessageId;

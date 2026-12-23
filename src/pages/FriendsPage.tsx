@@ -15,7 +15,7 @@ import { presence, isPresentStatus, activityOf, customStatusOf, listeningOf } fr
 import { StatusLine } from '../components/ActivityStatus';
 import { PresenceBadge } from '../components/PresenceDot';
 import { MessageAvatar } from '../components/messageList/MessageAvatar';
-import { sendFriendRequest, putRelationship, removeRelationship } from '../api/relationships';
+import { sendFriendRequest, putRelationship, removeRelationship, unblockUser, unignoreUser } from '../api/relationships';
 import { createPM } from '../api/rooms';
 import { addOrUpdateRoom } from '../stores/rooms';
 import { instance, formatHandle } from '../stores/instance';
@@ -237,6 +237,18 @@ const FriendsPage: Component = () => {
     }
   }
 
+  /** Unblock or stop ignoring; the RELATIONSHIP_* event that follows updates the list. */
+  async function runAction(rel: Relationship, action: (userId: string) => Promise<void>) {
+    setActionLoading(rel.user.id);
+    try {
+      await action(rel.user.id);
+    } catch (err) {
+      console.error('Relationship change failed:', err);
+    } finally {
+      setActionLoading(null);
+    }
+  }
+
   async function handleMessageForUser(userId: string) {
     setMessageLoading(userId);
     try {
@@ -265,11 +277,13 @@ const FriendsPage: Component = () => {
   const incoming = () => relationships.relationships.filter((r) => r.type === RelType.IncomingRequest);
   const outgoing = () => relationships.relationships.filter((r) => r.type === RelType.OutgoingRequest);
   const blocked = () => relationships.relationships.filter((r) => r.type === RelType.Blocked);
+  // Someone both blocked and ignored is listed once, as blocked.
+  const ignored = () => relationships.relationships.filter((r) => r.user_ignored && r.type !== RelType.Blocked);
   // Anyone who is not offline: online, idle and do-not-disturb alike (Discord's Online tab).
   const onlineFriends = () => friends().filter((r) => isPresentStatus(friendStatus(r)));
 
   const hasAny = () =>
-    friends().length > 0 || incoming().length > 0 || outgoing().length > 0 || blocked().length > 0;
+    friends().length > 0 || incoming().length > 0 || outgoing().length > 0 || blocked().length > 0 || ignored().length > 0;
 
   const hasTabContent = () => {
     switch (tab()) {
@@ -280,7 +294,7 @@ const FriendsPage: Component = () => {
       case 'pending':
         return incoming().length > 0 || outgoing().length > 0;
       case 'blocked':
-        return blocked().length > 0;
+        return blocked().length > 0 || ignored().length > 0;
       default:
         return false;
     }
@@ -288,7 +302,7 @@ const FriendsPage: Component = () => {
 
   const showEmptyState = () => !relationships.loading && !hasTabContent();
 
-  const pendingCount = () => incoming().length;
+  const pendingCount = () => incoming().filter((r) => !r.user_ignored).length;
 
   const tabItems = () =>
     TAB_IDS.map((id) => ({
@@ -543,19 +557,38 @@ const FriendsPage: Component = () => {
               </div>
             </Show>
             <Show when={tab() === 'blocked'}>
-              <FriendSection title={t('friends.sections.blocked', { count: matching(blocked()).length })} empty={matching(blocked()).length === 0}>
-                <For each={matching(blocked())}>
-                  {(rel) => (
-                    <FriendRow
-                      rel={rel}
-                      muted
-                      note={t('friends.blockedNote')}
-                      actions={<RowAction icon="fa-user-check" label={t('friends.actions.unblock')} busy={actionLoading() === rel.user.id} onClick={() => void handleRemove(rel)} />}
-                      onOpenProfile={() => openProfile(rel)}
-                    />
-                  )}
-                </For>
-              </FriendSection>
+              <div class="space-y-6">
+                <Show when={blocked().length > 0}>
+                  <FriendSection title={t('friends.sections.blocked', { count: matching(blocked()).length })} empty={matching(blocked()).length === 0}>
+                    <For each={matching(blocked())}>
+                      {(rel) => (
+                        <FriendRow
+                          rel={rel}
+                          muted
+                          note={t('friends.blockedNote')}
+                          actions={<RowAction icon="fa-user-check" label={t('friends.actions.unblock')} busy={actionLoading() === rel.user.id} onClick={() => void runAction(rel, unblockUser)} />}
+                          onOpenProfile={() => openProfile(rel)}
+                        />
+                      )}
+                    </For>
+                  </FriendSection>
+                </Show>
+                <Show when={ignored().length > 0}>
+                  <FriendSection title={t('friends.sections.ignored', { count: matching(ignored()).length })} empty={matching(ignored()).length === 0}>
+                    <For each={matching(ignored())}>
+                      {(rel) => (
+                        <FriendRow
+                          rel={rel}
+                          muted
+                          note={t('friends.ignoredNote')}
+                          actions={<RowAction icon="fa-eye" label={t('userMenu.unignore')} busy={actionLoading() === rel.user.id} onClick={() => void runAction(rel, unignoreUser)} />}
+                          onOpenProfile={() => openProfile(rel)}
+                        />
+                      )}
+                    </For>
+                  </FriendSection>
+                </Show>
+              </div>
             </Show>
           </div>
         </Show>
