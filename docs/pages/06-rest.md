@@ -918,7 +918,7 @@ Query parameters:
 | Parameter | Meaning |
 | --- | --- |
 | `wait` | `false` (default): answer `204` without the message, as Discord does. `true`: answer `200` with the [message](#the-message-object) |
-| `thread_id` | Post into a thread of the webhook's room. An archived thread is unarchived; a locked one is `403 thread_locked`; a thread elsewhere is `400 thread_not_in_room` |
+| `thread_id` | Post into a public thread of the webhook's room. An archived thread is unarchived. A locked one returns `403 thread_locked`. Private threads and threads elsewhere return `400 thread_not_in_room` for all webhook message operations. |
 
 The body is JSON, or `multipart/form-data` with a `payload_json` part and `files[0]`, `files[1]`, … parts (Discord's form):
 

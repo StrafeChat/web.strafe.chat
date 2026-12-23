@@ -11,7 +11,7 @@ You manage applications in the Strafe client under **Settings → Developers**. 
 
 ## Creating an application
 
-1. Open **Settings → Developers** and click **New Application**. The name is what people see on the consent screen and, once you add a bot, the bot's display name.
+1. Open **Settings → Developers** and click **New Application**. The name is what people see on the consent screen and, when you add a bot, its initial display name.
 2. Copy the **client secret** from the banner. It is shown **once**; the server keeps only a hash. If you lose it, **Reset Secret** mints a new one (and breaks anything using the old one).
 3. Set a **description** (shown on the consent screen) and, for OAuth2 sign-in, the **redirect URIs** your app will use - one per line, absolute `http(s)` URLs, up to 10. A redirect URI must match **exactly**, character for character, when you use it.
 
@@ -22,7 +22,7 @@ The **client ID** is the application's id. It is public - it appears in install 
 Click **Add Bot** on the application. This creates the bot account and shows its **token** once. Two things are worth knowing:
 
 - **The bot's user ID is the application's client ID.** Wherever the bot appears (a member list, a message's `sender_id`), that id is also the `client_id` of its install link, so anyone can add the bot without looking anything up.
-- The bot's username is derived from the application's name (`Weather Bot` → `Weather_Bot`) and, if that username is taken, given a numeric suffix (`Weather_Bot2`); its display name is the application's name. Its avatar starts as the application's icon.
+- The bot's username is derived from the application's name (`Weather Bot` → `Weather_Bot`) and, if that username is taken, given a numeric suffix (`Weather_Bot2`); its display name starts as the application's name. Its avatar starts as the application's icon. Later changes to the application name or icon leave the bot’s profile intact.
 
 ### The bot's profile
 
@@ -36,7 +36,7 @@ The application itself has an icon too, shown on the consent screen: upload it f
 
 ### Public and private bots
 
-The **Public bot** switch decides who may add the bot to a space:
+Adding a bot preserves the application’s `bot_public` setting. The **Public bot** switch decides who may add it to a space.
 
 - **On** (the default for new bots): anyone with **Manage Space** in a space can add it through an install link.
 - **Off**: only the application's owner can. Other people opening the install link are told the bot is private.
