@@ -37,6 +37,8 @@ What this instance is and what it has switched on. Clients read it before anyone
 
 `POST /auth/register` requires `email`, `username`, `password` and `date_of_birth`. Send the date as an RFC 3339 timestamp such as `2000-02-29T00:00:00Z`. Password and SSO registration both require a birth year of 1900 or later and a minimum age of 13 on the current UTC date. An invalid or missing date returns `400`. Instance captcha and invite requirements still apply.
 
+Managing two-factor authentication under `/users/@me/2fa` requires the person’s own signed-in session. Bot credentials receive `403 session_required` on all of these settings endpoints.
+
 A pending sign-in can create only one session across all second factors. A passkey retry needs a fresh `POST /auth/2fa/webauthn/begin` before `POST /auth/2fa/webauthn/finish`. If the account was banned during sign-in, completing the second factor returns `403 banned`.
 
 ### `GET` /users/@me — *scope: identify or email*
