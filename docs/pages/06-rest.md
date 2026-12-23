@@ -1203,6 +1203,8 @@ Leave the current call; change your own `self_mute`, `self_deaf`, `self_video`, 
 
 Server mute and deafen (`{"mute"?, "deaf"?}`, **Mute Members** / **Deafen Members**), move to another voice room of the space (`{"room_id"}`, **Move Members**), and disconnect (`DELETE`, **Move Members**).
 
+Equinox checks every change in a PATCH before applying any of them. A move requires **Move Members** in both rooms. The member must be able to view and connect to the destination. The usual room limit applies, including the exemption for members who have **Move Members** there. An inaccessible destination returns `400` and a full room returns `409 room_full`.
+
 ### Bots in voice
 
 A bot joins a **space voice room** with its bot token, like a person: Connect to join, Speak to be heard, and it counts toward the room's user limit. The space may be hosted on another instance: the bot still joins through its own, and the `url` in the answer is the hosting instance's media server. A PM call answers `403` with code `bot_voice_room`. Clients show it with its bot tag.
