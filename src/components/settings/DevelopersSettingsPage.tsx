@@ -37,6 +37,7 @@ import { Toggle } from '../ui/Toggle';
 import { ResponsiveDialog } from '../ui/ResponsiveDialog';
 import { MessageAvatar } from '../messageList/MessageAvatar';
 import { settingsGroupFrame, settingsRowIcon, settingsRowShell, settingsSectionTitle } from './settingsChrome';
+import { BotDisclosureSection } from './BotDisclosureSection';
 import { BotDiscoverSection } from './BotDiscoverSection';
 import { formatDate, t } from '../../i18n';
 import { publicWebOrigin } from '../../lib/runtimeConfig';
@@ -788,6 +789,11 @@ export const DevelopersSettingsPage: Component = () => {
               </div>
             </Show>
           </div>
+
+          {/* What the bot does, for the people who decide whether to add it. */}
+          <Show when={app().has_bot}>
+            <BotDisclosureSection app={app()} onSaved={replaceApp} />
+          </Show>
 
           {/* Discover: list the bot on this instance's directory. */}
           <Show when={app().has_bot}>

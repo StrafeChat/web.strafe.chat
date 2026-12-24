@@ -24,6 +24,10 @@ export interface BotInstallRequest {
   spaceId?: string;
   /** The link pins that space (`disable_space_select=true`). */
   lockSpace?: boolean;
+  /** Space settings going over what a bot already there may do. */
+  review?: boolean;
+  /** After it was added, or its permissions were saved. */
+  onDone?: () => void;
 }
 
 /**

@@ -77,6 +77,12 @@ new i18n keys.
   someone has open or eats a click. Like embeds, `components` are taken only from a message read
   in the clear. A `component_token` and a form's `token` go back as they came. A form always says
   which bot gets what is written.
+- **Trusting bots** (`components/BotAbout`, `lib/botPermissions`, Space settings → Bots): keep what
+  the bot's instance knows apart from what its developer `says`, and never show the latter as
+  checked - there is no verified badge. The install dialog and the consent page share
+  `botPermissionPlan`: for a bot that is in the space already only what it holds starts ticked, and
+  anything more has to be ticked by a person. A message with `MESSAGE_FLAGS.WITHHELD` is one of a
+  bot this instance blocks: a placeholder, never its text. Reports of a bot name no reporter.
 - **Bridged messages** (`masquerade.kind === 'bridge'`) are people on another platform posted by
   a bot: always render the platform tag (`WebhookTag`) and open `WebhookCard`, which names the
   bot one click away; never a person's profile, menu or PM. Their default avatar comes from

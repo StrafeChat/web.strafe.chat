@@ -137,6 +137,8 @@ export const REPORT_REASONS: ReportReason[] = ['spam', 'harassment', 'hate', 'se
 export interface Report {
   id: string;
   reporter_id: string;
+  /** Sent here by another instance about a bot that lives here. It names no reporter. */
+  from_domain?: string;
   target_type: 'user' | 'space';
   target_id: string;
   space_id?: string;

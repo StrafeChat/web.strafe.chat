@@ -552,6 +552,8 @@ export type AuditActionType =
   | 'member_profile_reset'
   | 'bot_add'
   | 'command_settings_update'
+  | 'bot_reports_dismiss'
+  | 'bot_blocked'
   | 'invite_create'
   | 'invite_delete'
   | 'vanity_update'
@@ -597,6 +599,8 @@ export const AUDIT_ACTION_TYPES: AuditActionType[] = [
   'member_profile_reset',
   'bot_add',
   'command_settings_update',
+  'bot_reports_dismiss',
+  'bot_blocked',
   'invite_create',
   'invite_delete',
   'vanity_update',

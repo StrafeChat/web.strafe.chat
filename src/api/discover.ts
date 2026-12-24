@@ -1,4 +1,5 @@
 import { api } from './client';
+import type { BotAbout } from './developers';
 
 /**
  * Discover: the instance's directory of spaces and bots. A space's manager or a bot's
@@ -59,6 +60,7 @@ export interface DiscoverBotCard {
   description?: string;
   icon?: string;
   bot?: DiscoverUser;
+  about?: BotAbout;
 }
 
 /** A theme someone made. The directory leaves `css` out (only `has_css`); fetching the one

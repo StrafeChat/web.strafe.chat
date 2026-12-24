@@ -16,6 +16,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Input } from '../components/ui/Input';
 import { Tabs } from '../components/ui/Tabs';
 import { appContentBand, appPageHeader, appPageTitle } from '../theme/appChrome';
+import { botChanged, botFacts } from '../components/BotAbout';
 import { formatDate, t } from '../i18n';
 
 type TabId = 'spaces' | 'bots' | 'themes';
@@ -258,6 +259,14 @@ const BotCard: Component<{ entry: DiscoverEntry; onAdd: () => void }> = (props) 
         </div>
       </div>
       <p class="line-clamp-3 text-sm text-muted-foreground">{props.entry.tagline || bot().description}</p>
+      <Show when={bot().about}>
+        {(about) => (
+          <div class="space-y-0.5 text-xs text-muted-foreground" data-bot-facts>
+            <p>{botFacts(about())}</p>
+            <Show when={botChanged(about())}>{(changed) => <p>{changed()}</p>}</Show>
+          </div>
+        )}
+      </Show>
       <Show when={props.entry.tags.length > 0}>
         <div class="flex flex-wrap gap-1"><For each={props.entry.tags}>{(tg) => <Tag label={tg} />}</For></div>
       </Show>

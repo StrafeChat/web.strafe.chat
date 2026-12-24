@@ -1,4 +1,6 @@
 import { api } from './client';
+import type { BotAbout } from './developers';
+import type { ReportReason } from './instance';
 import type { Message, MessageComponent } from './messages';
 import type { RoomParticipant } from './rooms';
 
@@ -156,4 +158,37 @@ export function getCommandSettings(spaceId: string, botId: string) {
 
 export function putCommandSettings(spaceId: string, botId: string, settings: CommandSettings) {
   return api<void>(`/spaces/${spaceId}/bots/${botId}/commands`, { method: 'PUT', json: settings });
+}
+
+// ---- the bots of a space (Space settings → Bots) -------------------------------------------
+
+/** What someone reported about a bot. It never says who. */
+export interface BotReport {
+  reason: ReportReason;
+  details: string;
+  created_at: string;
+}
+
+/** A bot in a space, for whoever manages it. */
+export interface SpaceBot {
+  bot_id: string;
+  /** What it may do here. */
+  granted: string;
+  reports: BotReport[];
+  approved_at?: string;
+  approved_by?: RoomParticipant;
+  /** What its developer asks for now. This, `new_asks` and `about` are absent when the
+   * instance it lives on does not say. */
+  asks?: string;
+  /** What it has started asking for since it was last approved here. */
+  new_asks?: string;
+  about?: BotAbout;
+}
+
+export function listSpaceBots(spaceId: string) {
+  return api<SpaceBot[]>(`/spaces/${spaceId}/bots`);
+}
+
+export function dismissBotReports(spaceId: string, botId: string) {
+  return api<void>(`/spaces/${spaceId}/bots/${botId}/reports`, { method: 'DELETE' });
 }

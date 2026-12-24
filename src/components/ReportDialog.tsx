@@ -1,13 +1,15 @@
 import type { Component } from 'solid-js';
 import { createSignal, For, Show } from 'solid-js';
-import { createReport } from '../api/reports';
+import { createReport, type CreatedReport } from '../api/reports';
 import { REPORT_REASONS, type ReportReason } from '../api/instance';
 import { ApiError } from '../api/ApiError';
 import { Button } from './ui/Button';
+import { Checkbox } from './ui/Checkbox';
 import { Textarea } from './ui/Textarea';
 import { ResponsiveDialog } from './ui/ResponsiveDialog';
 import { appDialogActions, zLayer } from '../theme/appChrome';
 import { auth } from '../stores/auth';
+import { isRemoteUser } from '../stores/instance';
 import { rooms, roomDisplayName } from '../stores/rooms';
 import { spaces } from '../stores/spaces';
 import { t } from '../i18n';
@@ -25,6 +27,10 @@ export interface ReportSubject {
   /** The reporter's own copy of the message, offered as a starting point for details - the
    * server cannot read an encrypted room, so what they paste is the only record. */
   messageText?: string;
+  /** The person is a bot: the people who manage the space hear about it too. */
+  bot?: boolean;
+  /** Where a person or bot lives, when that is another instance. */
+  homeDomain?: string;
 }
 
 const [subject, setSubject] = createSignal<ReportSubject | null>(null);
@@ -44,7 +50,8 @@ export const ReportDialog: Component = () => {
   const [details, setDetails] = createSignal('');
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal('');
-  const [sent, setSent] = createSignal(false);
+  const [tellHome, setTellHome] = createSignal(false);
+  const [sent, setSent] = createSignal<CreatedReport | null>(null);
 
   function close() {
     if (busy()) return;
@@ -52,8 +59,15 @@ export const ReportDialog: Component = () => {
     setReason('');
     setDetails('');
     setError('');
-    setSent(false);
+    setSent(null);
+    setTellHome(false);
   }
+
+  /** The other instance a reported bot runs on. */
+  const botHome = () => {
+    const s = subject();
+    return s?.bot && isRemoteUser({ home_domain: s.homeDomain }) ? s.homeDomain! : '';
+  };
 
   async function submit(e: Event) {
     e.preventDefault();
@@ -63,7 +77,7 @@ export const ReportDialog: Component = () => {
     setBusy(true);
     setError('');
     try {
-      await createReport({
+      const report = await createReport({
         target_type: s.targetType,
         target_id: s.targetId,
         space_id: s.spaceId,
@@ -71,8 +85,9 @@ export const ReportDialog: Component = () => {
         message_id: s.messageId,
         reason: r,
         details: details().trim() || undefined,
+        tell_home: (botHome() && tellHome()) || undefined,
       });
-      setSent(true);
+      setSent(report);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) setError(t('report.duplicate'));
       else if (err instanceof ApiError && err.status === 429) setError(t('report.tooMany'));
@@ -119,6 +134,15 @@ export const ReportDialog: Component = () => {
               <div class="space-y-4">
                 <p class="text-sm text-foreground">{t('report.sent')}</p>
                 <p class="text-sm text-muted-foreground">{t('report.sentBody')}</p>
+                <Show when={sent()?.told_space}>
+                  <p class="text-sm text-muted-foreground" data-report-told-space>{t('report.toldSpace')}</p>
+                </Show>
+                <Show when={sent()?.told_home}>
+                  <p class="text-sm text-muted-foreground" data-report-told-home>{t('report.toldHome', { domain: botHome() })}</p>
+                </Show>
+                <Show when={sent() && tellHome() && !sent()!.told_home}>
+                  <p class="text-sm text-muted-foreground">{t('report.homeNotTold', { domain: botHome() })}</p>
+                </Show>
                 <div class={appDialogActions}>
                   <Button onClick={close}>{t('common.close')}</Button>
                 </div>
@@ -165,6 +189,20 @@ export const ReportDialog: Component = () => {
                 >
                   {t('report.pasteMessage')}
                 </button>
+              </Show>
+              <Show when={s().bot && s().spaceId}>
+                <p class="text-xs text-muted-foreground" data-report-bot-note>{t('report.botNote')}</p>
+              </Show>
+              <Show when={botHome()}>
+                {(domain) => (
+                  <Checkbox
+                    checked={tellHome()}
+                    onChange={setTellHome}
+                    disabled={busy()}
+                    label={t('report.tellHome', { domain: domain() })}
+                    description={t('report.tellHomeHint')}
+                  />
+                )}
               </Show>
               <Show when={error()}>
                 <p class="text-sm text-destructive">{error()}</p>

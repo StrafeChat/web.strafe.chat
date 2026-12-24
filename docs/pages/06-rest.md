@@ -385,9 +385,17 @@ The space's rooms with overrides and, for the caller, read state. Same shape as 
 
 ### `DELETE` /spaces/:id/rooms/:roomId — *Manage Rooms*
 
+### `GET` /spaces/:id/bots — *Manage Space*
+
+The space's bots, for the people who decide about them: `[{"bot_id", "granted", "approved_at", "approved_by", "asks", "new_asks", "about", "reports": [{"reason", "details", "created_at"}]}]`. `granted` is what its managed role holds, `asks` what its developer asks for now and `new_asks` what of that was not asked for when it was last approved here (all decimal strings). `asks`, `new_asks` and [`about`](#about-a-bot) are absent when the bot's instance does not say. To change what a bot may do, approve it again with `POST /oauth2/authorize`. A report never says who made it.
+
+### `DELETE` /spaces/:id/bots/:botId/reports — *Manage Space*
+
+Drops the reports about a bot. `204`; audit-logged as `bot_reports_dismiss`.
+
 ### `GET` /spaces/:id/audit-log — *Manage Space*
 
-`?limit=` (≤100) `&before=<entry id>` `&action=<type>`. Returns `{"entries": [{id, action_type, user_id, target_id, changes, reason, created_at}], "users": {…}}`. Bot installs are `action_type: "bot_add"` with the bot as target. Webhooks and bridges log `webhook_create`, `webhook_update`, `webhook_delete`, `webhook_token_reset`, `bridge_create`, `bridge_update`, `bridge_delete`, `bridge_puppet_block`, `bridge_puppet_unblock` (target: the webhook, bridge or bridged user) and `bridge_consent_update` (the space's [bridge mode](#bridges-and-privacy)); a change made with a webhook's own token has actor `0` and `changes.via = "token"`. [Events](#events) log `event_create`, `event_update` and `event_delete`, with the title in `changes`.
+`?limit=` (≤100) `&before=<entry id>` `&action=<type>`. Returns `{"entries": [{id, action_type, user_id, target_id, changes, reason, created_at}], "users": {…}}`. Bot installs are `action_type: "bot_add"` with the bot as target; `bot_blocked` (actor `0`, the reason in `reason`) is the instance's administrators blocking a bot, which removed it from the space. Webhooks and bridges log `webhook_create`, `webhook_update`, `webhook_delete`, `webhook_token_reset`, `bridge_create`, `bridge_update`, `bridge_delete`, `bridge_puppet_block`, `bridge_puppet_unblock` (target: the webhook, bridge or bridged user) and `bridge_consent_update` (the space's [bridge mode](#bridges-and-privacy)); a change made with a webhook's own token has actor `0` and `changes.via = "token"`. [Events](#events) log `event_create`, `event_update` and `event_delete`, with the title in `changes`.
 
 ### `POST` /spaces/:id/leave
 
@@ -1269,6 +1277,14 @@ A success is the image (png, jpeg, gif or webp, its type judged from the bytes) 
 | `502` | `{"error": "gif provider unavailable", "code": "gif_upstream"}` | The provider failed or answered with an error |
 | `503` | `{"error": "gif provider unavailable", "code": "gif_upstream"}` | The provider is rate limiting the instance; try again later |
 
+## Reports (session only)
+
+### `POST` /reports
+
+`{"target_type": "user" | "space", "target_id", "reason", "details"?, "space_id"?, "room_id"?, "message_id"?, "tell_home"?}`. Reports an account, a bot or a space to this instance's administrators. `reason` is `spam`, `harassment`, `hate`, `sexual`, `violence`, `illegal`, `impersonation` or `other`. `201` with the report, `409` while you have an open one about the same target.
+
+When the target is a bot and `space_id` names a space you share with it, the people who manage that space get the reason and details too, without your name (`told_space: true`). `tell_home: true` also passes them to the instance a remote bot runs on, again without your name (`told_home: true`).
+
 ## Applications (session only)
 
 Managed from the client's *Settings → Developers*; listed for completeness. Only a person's session may call them, never a bot or an OAuth2 token.
@@ -1277,9 +1293,9 @@ Managed from the client's *Settings → Developers*; listed for completeness. On
 | --- | --- |
 | `GET` /applications | Your applications |
 | `POST` /applications `{"name"}` | Create; returns the app with `client_secret` (once) |
-| `GET` /applications/:id, `PATCH` (`name`, `description`, `icon`, `redirect_uris`, `bot_public`, `install_permissions`), `DELETE` | `icon: ""` removes the icon; `install_permissions` (a decimal string) is what the bot asks for when added from inside the app |
+| `GET` /applications/:id, `PATCH` (`name`, `description`, `icon`, `redirect_uris`, `bot_public`, `install_permissions`, `disclosure`), `DELETE` | `icon: ""` removes the icon; `install_permissions` (a decimal string) is what the bot asks for when added from inside the app; `disclosure` is what you say the bot does, sent whole ([About a bot](#about-a-bot)) |
 | `POST` /applications/:id/icon (multipart `file`) | Upload the application's own icon (consent screen, lists); answers `{ "icon": url }` |
-| `GET` /applications/:id/public | Public profile of any application (id, name, description, icon, has_bot, bot_public, install_permissions, bot) - how a client shows *Add to Space* on a bot's profile |
+| `GET` /applications/:id/public | Public profile of any application (id, name, description, icon, has_bot, bot_public, install_permissions, bot, [about](#about-a-bot)) - how a client shows *Add to Space* on a bot's profile |
 | `POST` /applications/:id/secret | New client secret (once) |
 | `POST` /applications/:id/bot | Add the bot; returns it with its `token` (once) |
 | `PATCH` /applications/:id/bot (`display_name`, `about_me`, `bio`, `accent_color`), `POST` /applications/:id/bot/avatar, `POST` /applications/:id/bot/banner (multipart `file`) | The bot's profile, edited by the application's owner |
@@ -1287,6 +1303,22 @@ Managed from the client's *Settings → Developers*; listed for completeness. On
 | `GET` /oauth2/@me/grants, `DELETE` /oauth2/@me/grants/:app_id | The applications you authorized, and revoking one |
 
 OAuth2 endpoints (`/oauth2/token`, `/oauth2/token/revoke`, `/oauth2/@me`) are on the [OAuth2](/docs/oauth2/) page.
+
+### About a bot
+
+`about` comes with the public profile of an application that has a bot, with the consent page's data, with a bot's Discover card and with [`GET /spaces/:id/bots`](#get-spaces-id-bots-manage-space):
+
+```json
+{
+  "created_at": "2026-12-20T10:00:00Z",
+  "changed_at": "2026-12-23T18:00:00Z",
+  "spaces": 50,
+  "owner": "sam",
+  "says": { "reads_messages": true, "uses_voice": false, "sends_pms": false, "stores": "Warnings, for 90 days. No messages.", "privacy_url": "https://bot.example/privacy", "show_owner": true }
+}
+```
+
+`says` is the developer's `disclosure` and nobody checks it: present it as their word. The rest is what the bot's own instance knows. `spaces` is rounded down to 10, 50, 100, 500, 1000, 5000 or 10000, and `0` means fewer than 10. `changed_at` is when the disclosure or the default install permissions last changed. `owner` is there only when the developer shows it. `says` is absent while they have said nothing, and `about` itself when the bot's instance does not say (an older version, or it cannot be reached). In `disclosure`, `stores` holds at most 500 characters and `privacy_url` is an `http` or `https` address of at most 300.
 
 ## Key backup (session only)
 

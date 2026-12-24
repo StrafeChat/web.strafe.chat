@@ -1272,7 +1272,13 @@ export const MessageList: Component<MessageListProps> = (props) => {
 
   /** Body is a decrypt-state placeholder ("waiting for key", legacy scheme, failure), not
    * real content - rendered muted/italic so it reads as a status line, not a message. */
-  const isPlaceholderBody = (m: DecryptedMessage) => !!(m.decryptPending || m.decryptError || m.legacyUndecryptable);
+  const isPlaceholderBody = (m: DecryptedMessage) =>
+    !!(m.decryptPending || m.decryptError || m.legacyUndecryptable || hasMessageFlag(m, MESSAGE_FLAGS.WITHHELD));
+  /** What the report form needs to know about who it is about. */
+  const reportedAccount = (id: string) => {
+    const p = resolvedParticipants().find((x) => x.id === id);
+    return { bot: p?.bot, homeDomain: p?.home_domain };
+  };
 
   /** Indices for E2EE/plaintext section headers (single pass). */
   const e2eeHeaderIndices = createMemo(() => {
@@ -1540,6 +1546,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                               roomId,
                               messageId: msg.id,
                               messageText: bodyText,
+                              ...reportedAccount(via.id),
                             });
                             return;
                           }
@@ -1572,6 +1579,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                             roomId,
                             messageId: msg.id,
                             messageText: bodyText,
+                            ...reportedAccount(msg.sender_id),
                           });
                         },
                       },

@@ -710,7 +710,7 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
         </Show>
 
         <Show when={nav() === 'bots' && canManageSpace()}>
-          <SpaceBotsPage spaceId={props.spaceId} members={props.members} roles={roles() ?? []} rooms={spaceRoomList()} onError={setErr} />
+          <SpaceBotsPage spaceId={props.spaceId} members={props.members} roles={roles() ?? []} rooms={spaceRoomList()} canKick={canKick()} onError={setErr} onMembersUpdated={() => props.onMembersUpdated?.()} />
         </Show>
 
         <Show when={nav() === 'members' && canSeeMembers()}>

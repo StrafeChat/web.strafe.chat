@@ -164,7 +164,7 @@ export function buildUserMenuItems(ctx: UserMenuContext): ContextMenuItem[] {
       icon: 'fa-flag',
       danger: true,
       onClick: () =>
-        openReportDialog({ targetType: 'user', targetId: ctx.userId, targetName: ctx.displayName, spaceId: ctx.spaceId, roomId: ctx.roomId }),
+        openReportDialog({ targetType: 'user', targetId: ctx.userId, targetName: ctx.displayName, spaceId: ctx.spaceId, roomId: ctx.roomId, bot: ctx.bot, homeDomain: ctx.homeDomain }),
     });
   }
 

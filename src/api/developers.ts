@@ -24,6 +24,31 @@ export interface BotProfile {
   origin_id?: string;
 }
 
+/** What a bot's developer says it does. Nobody checks it. */
+export interface BotDisclosure {
+  /** Reads what people write, rather than only the commands they use. */
+  reads_messages: boolean;
+  uses_voice: boolean;
+  sends_pms: boolean;
+  /** What it stores and for how long, in the developer's words. */
+  stores?: string;
+  privacy_url?: string;
+  /** Show the developer's username. */
+  show_owner?: boolean;
+}
+
+/** What is known about a bot: facts from the instance it lives on, and what its developer
+ * `says`. Absent wherever that instance does not answer (or runs an older version). */
+export interface BotAbout {
+  created_at: string;
+  /** When what it asks for, or says it does, last changed. */
+  changed_at?: string;
+  /** At least this many spaces; 0 is fewer than 10. */
+  spaces: number;
+  owner?: string;
+  says?: BotDisclosure;
+}
+
 export interface Application {
   id: string;
   client_id: string;
@@ -39,6 +64,7 @@ export interface Application {
   bot_public: boolean;
   /** What the bot asks for when added from inside the app; read with parsePerm. */
   install_permissions?: PermWire;
+  disclosure?: BotDisclosure;
   created_at: string;
 }
 
@@ -53,6 +79,7 @@ export interface PublicApplication {
   /** The developer's default install permissions; read with parsePerm. */
   install_permissions?: PermWire;
   bot?: BotProfile;
+  about?: BotAbout;
 }
 
 export interface CreatedApplication extends Application {
@@ -89,6 +116,7 @@ export function updateApplication(
     icon?: string;
     /** A decimal string, as every permission written (bits 31 and up). */
     install_permissions?: string;
+    disclosure?: BotDisclosure;
   },
 ) {
   return api<Application>(`/applications/${encodeURIComponent(id)}`, { method: 'PATCH', json: patch });
@@ -178,6 +206,8 @@ export interface InstallTarget {
   icon: string;
   /** A permission mask: read it with parsePerm (a number today, maybe a string later). */
   grantable_permissions: PermWire;
+  /** What the bot may do there already; absent when it is not in the space. */
+  current_permissions?: PermWire;
   /** The instance hosting the space when it is not this one: the bot is added through it. */
   hosted_on?: string;
 }

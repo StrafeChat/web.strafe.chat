@@ -3,14 +3,16 @@ import type { Component } from 'solid-js';
 import { createEffect, createMemo, createResource, createSignal, ErrorBoundary, For, Show } from 'solid-js';
 import { useSearchParams } from '@solidjs/router';
 import { getAuthorizeInfo, authorize, scopeKey, type AuthorizeInfo, type OAuthScope } from '../api/developers';
+import { BotAboutCard } from '../components/BotAbout';
 import { BotHomeNotice } from '../components/BotHomeNotice';
+import { BotPermissionList } from '../components/BotPermissionList';
+import { botPermissionPlan } from '../lib/botPermissions';
 import { describeAuthorizeError } from '../lib/oauthErrors';
 import { auth } from '../stores/auth';
 import { MessageAvatar } from '../components/messageList/MessageAvatar';
 import { Button } from '../components/ui/Button';
 import { Select } from '../components/ui/Select';
-import { Checkbox } from '../components/ui/Checkbox';
-import { andPerms, hasAnyPerm, hasPerm, orPerms, parsePerm, PermAdministrator, SPACE_ROLE_PERM_ROWS, togglePerm, toWire } from '../lib/spacePermissions';
+import { toWire } from '../lib/spacePermissions';
 import {
   authCardClass,
   authCardContentClass,
@@ -90,7 +92,7 @@ const OAuthAuthorizePage: Component = () => {
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal('');
   // The bot install, once it happened without a redirect to go to.
-  const [installed, setInstalled] = createSignal<{ spaceId: string; spaceName: string } | null>(null);
+  const [installed, setInstalled] = createSignal<{ spaceId: string; spaceName: string; wasThere: boolean } | null>(null);
 
   // ---- bot install state ----
   const wantsBot = () => !!data()?.bot;
@@ -99,13 +101,9 @@ const OAuthAuthorizePage: Component = () => {
   const [granted, setGranted] = createSignal<number>(0);
   const spaceLocked = () => params.disable_space_select === 'true' && targets().some((s) => s.id === params.space_id);
   const selectedTarget = () => targets().find((s) => s.id === spaceId());
-  const grantable = () => parsePerm(selectedTarget()?.grantable_permissions);
-  /** The permission rows the application asked for, in the role editor's order. */
-  const requestedRows = createMemo(() => {
-    const bits = parsePerm(data()?.permissions);
-    return SPACE_ROLE_PERM_ROWS.filter((r) => hasPerm(bits, r.bit));
-  });
-  const canGrant = (bit: number) => hasAnyPerm(grantable(), orPerms(bit, PermAdministrator));
+  const plan = createMemo(() => botPermissionPlan(data()?.permissions, selectedTarget()));
+  /** The bot is in the space already: this changes what it may do there. */
+  const there = () => selectedTarget()?.current_permissions !== undefined;
 
   // Seed the picker (the link may name a space) and the checked permissions once the
   // request is known, and re-seed the permissions when the space changes: what can be
@@ -118,17 +116,8 @@ const OAuthAuthorizePage: Component = () => {
     setSpaceId(preferred);
   });
   createEffect(() => {
-    const d = data();
-    if (!d?.bot) return;
-    const g = grantable();
-    // An Administrator may grant everything asked for; anyone else only what they hold.
-    const asked = parsePerm(d.permissions);
-    setGranted(hasPerm(g, PermAdministrator) ? asked : andPerms(asked, g));
+    if (data()?.bot) setGranted(plan().start);
   });
-
-  function togglePermission(bit: number, on: boolean) {
-    setGranted((cur) => togglePerm(cur, bit, on));
-  }
 
   const describeError = describeAuthorizeError;
 
@@ -153,7 +142,7 @@ const OAuthAuthorizePage: Component = () => {
       }
       // A bare bot install: nowhere to redirect, so say what happened here.
       const target = selectedTarget();
-      setInstalled({ spaceId: res.space_id ?? spaceId(), spaceName: target?.name ?? '' });
+      setInstalled({ spaceId: res.space_id ?? spaceId(), spaceName: target?.name ?? '', wasThere: there() });
       setBusy(false);
     } catch (e) {
       setError(describeError(e));
@@ -243,10 +232,10 @@ const OAuthAuthorizePage: Component = () => {
                             </span>
                           </div>
                           <CardTitle class="text-center text-xl font-bold text-foreground">
-                            {t('oauth.addedTitle', { bot: botName(d()) })}
+                            {t(installed()!.wasThere ? 'botInstall.updatedTitle' : 'oauth.addedTitle', { bot: botName(d()) })}
                           </CardTitle>
                           <CardDescription class="mt-1 text-center">
-                            {t('oauth.addedBody', { bot: botName(d()), space: installed()!.spaceName })}
+                            {t(installed()!.wasThere ? 'botInstall.updatedBody' : 'oauth.addedBody', { bot: botName(d()), space: installed()!.spaceName })}
                           </CardDescription>
                         </CardHeader>
                         <CardFooter class={`${authCardFooterClass} flex-row gap-2`}>
@@ -299,6 +288,9 @@ const OAuthAuthorizePage: Component = () => {
                     </CardHeader>
                     <CardContent class={`${authCardContentClass} space-y-4`}>
                       <Show when={d().home_domain}>{(domain) => <BotHomeNotice domain={domain()} />}</Show>
+                      <Show when={wantsBot()}>
+                        <BotAboutCard about={d().application.about} />
+                      </Show>
                       {/* Bot install: where, then with what. */}
                       <Show when={wantsBot()}>
                         <div class="space-y-3">
@@ -335,29 +327,15 @@ const OAuthAuthorizePage: Component = () => {
                           </Show>
 
                           <Show
-                            when={requestedRows().length > 0}
+                            when={plan().rows.length > 0}
                             fallback={<p class="text-sm text-muted-foreground">{t('oauth.noPermissions')}</p>}
                           >
                             <div>
                               <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                                 {t('oauth.permissionsTitle', { bot: botName(d()) })}
                               </p>
-                              <p class="mt-1 text-xs text-muted-foreground">{t('oauth.permissionsHint')}</p>
-                              <ul class="mt-2 max-h-56 space-y-2 overflow-y-auto pe-1">
-                                <For each={requestedRows()}>
-                                  {(r) => (
-                                    <li>
-                                      <Checkbox
-                                        checked={hasPerm(granted(), r.bit)}
-                                        disabled={!canGrant(r.bit) || targets().length === 0}
-                                        onChange={(on) => togglePermission(r.bit, on)}
-                                        label={r.label}
-                                        description={canGrant(r.bit) ? r.description : t('oauth.cannotGrant')}
-                                      />
-                                    </li>
-                                  )}
-                                </For>
-                              </ul>
+                              <p class="mt-1 text-xs text-muted-foreground">{there() ? t('botInstall.thereHint') : t('oauth.permissionsHint')}</p>
+                              <BotPermissionList plan={plan()} value={granted()} onChange={setGranted} disabled={targets().length === 0} class="mt-2 max-h-56" />
                             </div>
                           </Show>
                         </div>
@@ -395,7 +373,7 @@ const OAuthAuthorizePage: Component = () => {
                         disabled={wantsBot() && (targets().length === 0 || !spaceId())}
                         onClick={() => void approve()}
                       >
-                        {wantsBot() ? t('oauth.authorizeBot') : t('oauth.authorize')}
+                        {!wantsBot() ? t('oauth.authorize') : there() ? t('botInstall.savePermissions') : t('oauth.authorizeBot')}
                       </Button>
                     </CardFooter>
                   </Show>

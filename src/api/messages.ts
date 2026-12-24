@@ -161,6 +161,8 @@ export const MESSAGE_FLAGS = {
   PUBLISHED: 1 << 0,
   IS_CROSSPOST: 1 << 1,
   HAS_SNAPSHOT: 1 << 14,
+  /** From a bot this instance blocks: the message keeps its place in the history, without its content. */
+  WITHHELD: 1 << 20,
 } as const;
 
 export function hasMessageFlag(msg: { flags?: number } | null | undefined, flag: number): boolean {

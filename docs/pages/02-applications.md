@@ -34,6 +34,17 @@ The application itself has an icon too, shown on the consent screen: upload it f
 
 **Reset Token** invalidates the current token immediately: any gateway connection using it receives `SESSION_REVOKED` and is closed, and REST calls with it get `401`.
 
+### What your bot does
+
+**What your bot does**, under the bot, is where you tell people what to expect. It is shown before anyone adds the bot, and to the people who manage the spaces it is in:
+
+- whether it reads what people write, rather than only the commands they use;
+- whether it joins voice rooms, and whether it sends private messages;
+- what it stores and for how long, in your own words (up to 500 characters), and a link to a privacy policy;
+- your username, if you want it shown. It is off unless you turn it on.
+
+Nobody checks these answers, and the client says so. Next to them it shows what the instance knows for itself: when the bot was made, roughly how many spaces it is in (fewer than 10, 10+, 50+, 100+ and so on, never the exact number), and when its answers or the permissions it asks for last changed. A bot whose developer has said nothing is shown as just that.
+
 ### Public and private bots
 
 Adding a bot preserves the application’s `bot_public` setting. The **Public bot** switch decides who may add it to a space.
@@ -77,6 +88,16 @@ What happens on approval:
 - The person may **uncheck** permissions they would rather not grant, and can never grant more than they hold themselves: the server intersects the request with what they may hand out (everything for the owner and Administrators).
 - If the bot is already in the space, approving again re-applies the requested permissions to its managed role instead of adding it twice. Unchecking every permission clears the managed role’s permissions. The bot keeps what it gets from other roles, including `@everyone`.
 - The install is written to the space's **audit log** (`bot_add`).
+
+### Asking for more later
+
+Changing your default install permissions never changes what the bot may do where it already is. In every space that has it, Space settings → Bots marks it as asking for more, and someone with **Manage Space** can review it: what it holds now is ticked, what is new is not. Until someone ticks it, the bot does not have it, so keep handling `403`. Reviewing without granting anything clears the mark too.
+
+### Reports and blocks
+
+People can report a bot. A report from inside a space goes to the people who manage that space, without the reporter's name, as well as to the administrators of the reporter's instance. When your bot runs on another instance than theirs, they can choose to tell its administrators too, again without their name.
+
+An instance's administrators can block one bot of another instance. It is then removed from every space they host, cannot be added there, and what it writes in spaces hosted elsewhere is not shown to people on that instance. Nothing else of your instance is affected.
 
 The **Add to a space** button on the application page is the same thing with the permissions currently selected in the URL generator, for adding your own bot to a space you manage.
 

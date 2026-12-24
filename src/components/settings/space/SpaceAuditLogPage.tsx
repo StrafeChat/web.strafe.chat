@@ -48,6 +48,8 @@ const ACTION_ICON: Record<string, string> = {
   member_profile_reset: 'fa-eraser',
   bot_add: 'fa-robot',
   command_settings_update: 'fa-robot',
+  bot_reports_dismiss: 'fa-flag',
+  bot_blocked: 'fa-ban',
   invite_create: 'fa-link',
   invite_delete: 'fa-link-slash',
   vanity_update: 'fa-signature',
@@ -78,6 +80,7 @@ const DESTRUCTIVE = new Set([
   'role_delete',
   'member_kick',
   'member_ban_add',
+  'bot_blocked',
   'member_profile_reset',
   'invite_delete',
   'emoji_delete',
@@ -132,6 +135,8 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
   const membersById = createMemo(() => new Map(props.members.map((m) => [m.id, m])));
 
   function userName(id: string): string {
+    // What the people who run the instance did names none of them.
+    if (id === '0') return t('spaceSettings.audit.instanceAdmins');
     const u = users()[id];
     if (u) return u.display_name || u.username;
     const m = membersById().get(id);
@@ -157,6 +162,8 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
       case 'member_profile_reset':
       case 'bot_add':
       case 'command_settings_update':
+      case 'bot_reports_dismiss':
+      case 'bot_blocked':
       case 'member_voice_mute':
       case 'member_voice_deafen':
       case 'member_voice_move':

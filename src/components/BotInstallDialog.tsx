@@ -4,13 +4,15 @@ import { createEffect, createMemo, createResource, createSignal, For, on, Show }
 import { authorize, getAuthorizeInfo, type AuthorizeInfo, type InstallTarget } from '../api/developers';
 import { auth } from '../stores/auth';
 import { botInstallRequest, closeBotInstall, type BotInstallRequest } from '../stores/botInstall';
+import { botPermissionPlan } from '../lib/botPermissions';
+import { BotAboutCard } from './BotAbout';
 import { BotHomeNotice } from './BotHomeNotice';
+import { BotPermissionList } from './BotPermissionList';
 import { MessageAvatar } from './messageList/MessageAvatar';
 import { Button } from './ui/Button';
-import { Checkbox } from './ui/Checkbox';
 import { SearchInput } from './ui/SearchInput';
 import { ResponsiveDialog } from './ui/ResponsiveDialog';
-import { andPerms, hasAnyPerm, hasPerm, orPerms, parsePerm, PermAdministrator, SPACE_ROLE_PERM_ROWS, togglePerm, toWire } from '../lib/spacePermissions';
+import { toWire } from '../lib/spacePermissions';
 import { describeAuthorizeError } from '../lib/oauthErrors';
 import { requestNavigate } from '../lib/notifications';
 import { closeUserSettings } from '../stores/userSettingsModal';
@@ -63,13 +65,12 @@ export const BotInstallDialog: Component = () => {
 
   const targets = () => data()?.spaces ?? [];
   const target = () => targets().find((s) => s.id === spaceId());
-  const locked = () => !!botInstallRequest()?.lockSpace && targets().some((s) => s.id === botInstallRequest()?.spaceId);
-  const grantable = () => parsePerm(target()?.grantable_permissions);
-  const requestedRows = createMemo(() => {
-    const bits = parsePerm(data()?.permissions);
-    return SPACE_ROLE_PERM_ROWS.filter((r) => hasPerm(bits, r.bit));
-  });
-  const canGrant = (bit: number) => hasAnyPerm(grantable(), orPerms(bit, PermAdministrator));
+  // Only once the space is picked: its row is drawn from target().
+  const locked = () => !!botInstallRequest()?.lockSpace && !!target() && spaceId() === botInstallRequest()?.spaceId;
+  const plan = createMemo(() => botPermissionPlan(data()?.permissions, target()));
+  /** The bot is in the space already: this changes what it may do there. */
+  const there = () => target()?.current_permissions !== undefined;
+  const reviewing = () => !!botInstallRequest()?.review && there();
   const botName = () => {
     const d = data();
     return d?.bot?.display_name || d?.bot?.username || d?.application.name || '';
@@ -96,15 +97,12 @@ export const BotInstallDialog: Component = () => {
       const list = d.spaces ?? [];
       const wanted = [botInstallRequest()?.spaceId, currentSpaceId()].find((id) => id && list.some((s) => s.id === id));
       setSpaceId(wanted ?? (list.length === 1 ? list[0].id : ''));
+      if (reviewing()) setStep('permissions');
     }),
   );
   // What can be granted differs per space: re-check the boxes whenever the space changes.
   createEffect(() => {
-    const d = data();
-    if (!d) return;
-    const g = grantable();
-    const asked = parsePerm(d.permissions);
-    setGranted(hasPerm(g, PermAdministrator) ? asked : andPerms(asked, g));
+    if (data()) setGranted(plan().start);
   });
 
   function close() {
@@ -127,7 +125,9 @@ export const BotInstallDialog: Component = () => {
         space_id: sid,
         permissions: toWire(granted()),
       });
-      setStep('done');
+      r.onDone?.();
+      if (r.review) closeBotInstall();
+      else setStep('done');
     } catch (e) {
       setError(describeAuthorizeError(e));
     } finally {
@@ -138,8 +138,7 @@ export const BotInstallDialog: Component = () => {
   function next() {
     if (!spaceId()) return;
     setError('');
-    if (requestedRows().length === 0) void install();
-    else setStep('permissions');
+    setStep('permissions');
   }
 
   function openSpace() {
@@ -158,12 +157,14 @@ export const BotInstallDialog: Component = () => {
         </span>
       </div>
       <h2 id="bot-install-title" class="text-lg font-semibold leading-snug text-foreground" data-bot-install-title>
-        {step() === 'done' ? t('oauth.addedTitle', { bot: botName() }) : t('botInstall.title', { bot: botName() })}
+        {step() === 'done'
+          ? t(there() ? 'botInstall.updatedTitle' : 'oauth.addedTitle', { bot: botName() })
+          : t(reviewing() ? 'botInstall.reviewTitle' : 'botInstall.title', { bot: botName() })}
       </h2>
       <Show when={step() !== 'done' && d.application.description}>
         <p class="mt-1 line-clamp-3 text-sm text-muted-foreground">{d.application.description}</p>
       </Show>
-      <Show when={step() !== 'done'}>
+      <Show when={step() !== 'done' && !reviewing()}>
         <p class="mt-2 text-xs text-muted-foreground">
           {t('oauth.subtitle', { name: auth.user?.display_name || auth.user?.username || '' })}
         </p>
@@ -197,7 +198,7 @@ export const BotInstallDialog: Component = () => {
             {(d) => (
               <>
                 {header(d())}
-                <Show when={step() !== 'done' && d().home_domain}>{(domain) => <BotHomeNotice domain={domain()} class="mb-4" />}</Show>
+                <Show when={step() === 'space' && d().home_domain}>{(domain) => <BotHomeNotice domain={domain()} class="mb-4" />}</Show>
 
                 {/* 1. Where. */}
                 <Show when={step() === 'space'}>
@@ -287,23 +288,12 @@ export const BotInstallDialog: Component = () => {
                       </div>
                     )}
                   </Show>
-                  <p class={appSectionLabel}>{t('oauth.permissionsTitle', { bot: botName() })}</p>
-                  <p class="mt-1 text-xs text-muted-foreground">{t('oauth.permissionsHint')}</p>
-                  <ul class="mt-3 max-h-64 space-y-2 overflow-y-auto pe-1" data-bot-install-permissions>
-                    <For each={requestedRows()}>
-                      {(r) => (
-                        <li>
-                          <Checkbox
-                            checked={hasPerm(granted(), r.bit)}
-                            disabled={!canGrant(r.bit) || busy()}
-                            onChange={(v) => setGranted((cur) => togglePerm(cur, r.bit, v))}
-                            label={r.label}
-                            description={canGrant(r.bit) ? r.description : t('oauth.cannotGrant')}
-                          />
-                        </li>
-                      )}
-                    </For>
-                  </ul>
+                  <BotAboutCard about={d().application.about} class="mb-4" />
+                  <Show when={plan().rows.length > 0} fallback={<p class="text-sm text-muted-foreground">{t('oauth.noPermissions')}</p>}>
+                    <p class={appSectionLabel}>{t('oauth.permissionsTitle', { bot: botName() })}</p>
+                    <p class="mt-1 text-xs text-muted-foreground">{there() ? t('botInstall.thereHint') : t('oauth.permissionsHint')}</p>
+                    <BotPermissionList plan={plan()} value={granted()} onChange={setGranted} disabled={busy()} class="mt-3 max-h-64" />
+                  </Show>
                 </Show>
 
                 {/* 3. Added. */}
@@ -312,7 +302,7 @@ export const BotInstallDialog: Component = () => {
                     <span class="mb-3 flex size-12 items-center justify-center rounded-full bg-success/15 text-success">
                       <Icon class="fa-solid fa-check text-xl" aria-hidden="true" />
                     </span>
-                    <p class="text-sm text-muted-foreground">{t('botInstall.addedBody', { bot: botName(), space: target()?.name ?? '' })}</p>
+                    <p class="text-sm text-muted-foreground">{t(there() ? 'botInstall.updatedBody' : 'botInstall.addedBody', { bot: botName(), space: target()?.name ?? '' })}</p>
                   </div>
                 </Show>
 
@@ -328,8 +318,8 @@ export const BotInstallDialog: Component = () => {
                       {t('common.cancel')}
                     </Button>
                     <Show when={targets().length > 0}>
-                      <Button onClick={next} disabled={!spaceId()} loading={busy()} data-bot-install-continue>
-                        {requestedRows().length === 0 ? t('oauth.authorizeBot') : t('botInstall.continue')}
+                      <Button onClick={next} disabled={!spaceId()} data-bot-install-continue>
+                        {t('botInstall.continue')}
                       </Button>
                     </Show>
                   </Show>
@@ -337,8 +327,13 @@ export const BotInstallDialog: Component = () => {
                     <Button variant="ghost" onClick={() => setStep('space')} disabled={busy() || locked()} class={locked() ? 'hidden' : ''}>
                       <Icon class="fa-solid fa-chevron-left text-xs rtl:rotate-180" aria-hidden="true" /> {t('common.back')}
                     </Button>
+                    <Show when={reviewing()}>
+                      <Button variant="ghost" onClick={close} disabled={busy()}>
+                        {t('common.cancel')}
+                      </Button>
+                    </Show>
                     <Button onClick={() => void install()} loading={busy()} data-bot-install-add>
-                      {t('oauth.authorizeBot')}
+                      {there() ? t('botInstall.savePermissions') : t('oauth.authorizeBot')}
                     </Button>
                   </Show>
                   <Show when={step() === 'done'}>
