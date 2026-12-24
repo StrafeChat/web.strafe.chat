@@ -39,6 +39,8 @@ What this instance is and what it has switched on. Clients read it before anyone
 
 Managing two-factor authentication under `/users/@me/2fa` requires the person’s own signed-in session. Bot credentials receive `403 session_required` on all of these settings endpoints.
 
+The first authenticator or passkey enrollment issues a fresh set of recovery codes. Additional factors share the remaining codes. Removing the last factor retires that set. Regenerating codes with no active factor returns `409 second_factor_required`. If another settings change is in progress, expect `409 factor_change_busy` and retry after it completes.
+
 A pending sign-in can create only one session across all second factors. A passkey retry needs a fresh `POST /auth/2fa/webauthn/begin` before `POST /auth/2fa/webauthn/finish`. If the account was banned during sign-in, completing the second factor returns `403 banned`.
 
 ### `GET` /users/@me — *scope: identify or email*
