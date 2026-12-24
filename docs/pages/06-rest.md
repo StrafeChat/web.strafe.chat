@@ -41,7 +41,16 @@ Managing two-factor authentication under `/users/@me/2fa` requires the person’
 
 The first authenticator or passkey enrollment issues a fresh set of recovery codes. Additional factors share the remaining codes. Removing the last factor retires that set. Regenerating codes with no active factor returns `409 second_factor_required`. If another settings change is in progress, expect `409 factor_change_busy` and retry after it completes.
 
-A pending sign-in can create only one session across all second factors. A passkey retry needs a fresh `POST /auth/2fa/webauthn/begin` before `POST /auth/2fa/webauthn/finish`. If the account was banned during sign-in, completing the second factor returns `403 banned`.
+A pending sign-in can create only one session across all second factors. If the account was banned during sign-in, completing the second factor returns `403 banned`.
+
+#### Passkeys
+
+The relying party ID is the hostname of `WEB_URL`. The browser origin includes the scheme, hostname and any non-default port. Paths, queries and fragments are ignored. Before moving an instance to another hostname, make sure people have another way to complete sign-in. They will need to register passkeys for the new hostname.
+
+- To register a passkey, call `POST /users/@me/2fa/webauthn/register/begin`, then `POST /users/@me/2fa/webauthn/register/finish`. Each endpoint allows 10 requests per minute per account. On `429`, wait for the time in `Retry-After`. An account with 20 or more passkeys receives `409 passkey_limit` on registration. Existing keys remain usable and can be removed.
+- To complete sign-in, call `POST /auth/2fa/webauthn/begin`, then `POST /auth/2fa/webauthn/finish`. An authenticator counter warning or a conflicting credential update returns `401 invalid_passkey_response`. If saving the credential fails, Equinox issues no session.
+
+Each challenge is single-use. Start again at the corresponding `begin` endpoint after a failed attempt.
 
 ### `GET` /users/@me — *scope: identify or email*
 
