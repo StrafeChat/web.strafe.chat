@@ -98,6 +98,8 @@ When someone uses a command the bot gets [`INTERACTION_CREATE`](/docs/gateway/#c
 - `data.resolved` holds what the ids stand for: `users`, `members`, `roles`, `rooms` (id, name, type), and for a message command `messages`.
 - `data.target_id` is the person or message a menu command was used on. The bot gets that one message, whether or not it could read it by itself.
 
+A bot that would rather not hold a connection open gets the same objects as signed HTTP requests, and can answer in the response: see [HTTP endpoint](/docs/http-endpoint/).
+
 The instance has checked the values against the command's options and that the person may use the command there.
 
 ## Answering
@@ -297,7 +299,7 @@ Limits per account: 10 commands, 20 presses and forms, and 40 completions in 10 
 | `unknown_command` | 404 | No such command here |
 | `command_not_allowed` | 403 | The space does not let you use it here |
 | `command_changed` | 409 | It was redeclared since you read it: refetch |
-| `bot_offline` | 409 | The bot is not connected |
+| `bot_offline` | 409 | The bot is not connected, and has no [HTTP endpoint](/docs/http-endpoint/) |
 | `room_encrypted` | 409 | Commands do not work in encrypted rooms |
 | `bots_cannot_use_commands` | 403 | |
 | `invalid_component` | 400 | A button, menu or form breaks a rule; `path` says where |

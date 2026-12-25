@@ -39,7 +39,7 @@ const Table: Component<{ name: string; heads: string[]; children: JSX.Element }>
 );
 
 /** How a bot is doing, for its owner. Totals a day; the server keeps nothing else. */
-export const BotStatsSection: Component<{ appId: string }> = (props) => {
+export const BotStatsSection: Component<{ appId: string; overHttp: boolean }> = (props) => {
   const [range, setRange] = createSignal<BotStatsRange>(30);
   const [measure, setMeasure] = createSignal<Measure>('commands');
   const [asTable, setAsTable] = createSignal(false);
@@ -224,8 +224,8 @@ export const BotStatsSection: Component<{ appId: string }> = (props) => {
                 <div class="mb-3 flex items-center justify-between gap-2">
                   <span class="text-sm font-medium text-foreground">{s('connection')}</span>
                   <span class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span class={`size-2 rounded-full ${data().connections.online ? 'bg-status-online' : 'bg-muted-foreground'}`} aria-hidden="true" />
-                    {data().connections.online ? s('online') : s('offline')}
+                    <span class={`size-2 rounded-full ${data().connections.online || props.overHttp ? 'bg-status-online' : 'bg-muted-foreground'}`} aria-hidden="true" />
+                    {data().connections.online ? s('online') : s(props.overHttp ? 'overHttp' : 'offline')}
                   </span>
                 </div>
                 <Pairs rows={(['opened', 'closed', 'lost', 'dropped'] as const).map((k) => [s(k), data().connections[k]])} />

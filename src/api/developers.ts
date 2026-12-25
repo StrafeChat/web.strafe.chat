@@ -168,6 +168,54 @@ export function getBotStats(id: string, days: BotStatsRange) {
   return api<BotStats>(`/applications/${encodeURIComponent(id)}/stats?days=${days}`);
 }
 
+// ---- HTTP endpoint ----------------------------------------------------------------------
+
+/** Where a bot gets its commands over HTTP; `url` is '' when it gets them on the gateway. */
+export interface BotEndpoint {
+  url: string;
+  events: string[];
+  /** Ed25519, hex: what the bot checks the instance's requests with. */
+  public_key: string;
+  /** Since when every event failed. */
+  failing_since: string | null;
+  /** No more events are sent, until it is saved again. */
+  stopped: boolean;
+  available_events: string[];
+}
+
+/** One request to the endpoint. It names no person, space or room. */
+export interface BotDelivery {
+  id: string;
+  delivery_id?: string;
+  kind: 'ping' | 'command' | 'press' | 'form' | 'autocomplete' | 'event';
+  /** The command or event. */
+  name: string;
+  attempt: number;
+  /** 0 when nothing came back. */
+  status: number;
+  /** '' when it arrived. */
+  error: string;
+  detail: string;
+  ms: number;
+  at: string;
+  retry_at: string | null;
+}
+
+const endpointPath = (id: string) => `/applications/${encodeURIComponent(id)}/endpoint`;
+export function getBotEndpoint(id: string) {
+  return api<BotEndpoint>(endpointPath(id));
+}
+/** Checks the address first; a refusal's code is `endpoint_<BotDelivery.error>`. */
+export function saveBotEndpoint(id: string, endpoint: { url: string; events: string[] }) {
+  return api<BotEndpoint>(endpointPath(id), { method: 'PUT', json: endpoint });
+}
+export function removeBotEndpoint(id: string) {
+  return api<void>(endpointPath(id), { method: 'DELETE' });
+}
+export function getBotDeliveries(id: string) {
+  return api<BotDelivery[]>(`${endpointPath(id)}/deliveries`);
+}
+
 // ---- the bot's profile (edited by the application's owner) -------------------------------
 
 export interface BotProfilePatch {

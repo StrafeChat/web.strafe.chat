@@ -39,6 +39,7 @@ import { MessageAvatar } from '../messageList/MessageAvatar';
 import { settingsGroupFrame, settingsRowIcon, settingsRowShell, settingsSectionTitle } from './settingsChrome';
 import { BotDisclosureSection } from './BotDisclosureSection';
 import { BotStatsSection } from './BotStatsSection';
+import { BotEndpointSection } from './BotEndpointSection';
 import { BotDiscoverSection } from './BotDiscoverSection';
 import { formatDate, t } from '../../i18n';
 import { publicWebOrigin } from '../../lib/runtimeConfig';
@@ -432,6 +433,9 @@ export const DevelopersSettingsPage: Component = () => {
     }
   }
 
+  /** Whether the bot gets its commands over HTTP (BotEndpointSection knows). */
+  const [overHttp, setOverHttp] = createSignal(false);
+
   function copy(key: string, value: string) {
     void navigator.clipboard?.writeText(value).then(() => {
       setCopied(key);
@@ -792,7 +796,11 @@ export const DevelopersSettingsPage: Component = () => {
           </div>
 
           <Show when={app().has_bot}>
-            <BotStatsSection appId={app().id} />
+            <BotEndpointSection appId={app().id} onChange={setOverHttp} />
+          </Show>
+
+          <Show when={app().has_bot}>
+            <BotStatsSection appId={app().id} overHttp={overHttp()} />
           </Show>
 
           {/* What the bot does, for the people who decide whether to add it. */}

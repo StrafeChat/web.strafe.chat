@@ -126,7 +126,8 @@ export interface InteractionResponse {
   interaction_id: string;
   room_id: string;
   bot_id: string;
-  kind: 'deferred' | 'message' | 'update' | 'delete' | 'choices' | 'done' | 'form';
+  /** `failed`: the bot could not be reached, or gave no answer that counts. */
+  kind: 'deferred' | 'message' | 'update' | 'delete' | 'choices' | 'done' | 'form' | 'failed';
   ephemeral?: boolean;
   /** Only this person gets it; it is stored nowhere. */
   message?: Message;

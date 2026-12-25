@@ -425,6 +425,15 @@ function answer(e: InteractionResponse): void {
       // One that comes late does not take what is being written in another.
       if (e.form && !openForm()) setOpenForm({ form: e.form, bot: m.bot, interactionId: e.interaction_id });
       return;
+    case 'failed': {
+      const error = t('commands.errors.noAnswer');
+      if (open) {
+        clearTimeout(timers.get(open.key));
+        timers.delete(open.key);
+        patchReply(m.roomId, open.key, { state: 'failed', error });
+      } else if (m.press) setPress(m.press.messageId, { customId: m.press.customId, busy: false, error });
+      return;
+    }
     case 'done': // it is in the room, for everyone
     case 'delete': {
       const gone = e.kind === 'delete' && e.message_id ? state.replies[m.roomId]?.find((r) => r.message?.id === e.message_id) : open;

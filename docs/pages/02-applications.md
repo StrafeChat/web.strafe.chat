@@ -45,6 +45,10 @@ The application itself has an icon too, shown on the consent screen: upload it f
 
 Nobody checks these answers, and the client says so. Next to them it shows what the instance knows for itself: when the bot was made, roughly how many spaces it is in (fewer than 10, 10+, 50+, 100+ and so on, never the exact number), and when its answers or the permissions it asks for last changed. A bot whose developer has said nothing is shown as just that.
 
+### HTTP endpoint
+
+**HTTP endpoint** on the application page is for a bot that should not have to stay connected: enter an `https` address and the instance sends commands there, signed, instead of over the gateway. The bot's public key, the events to send along and the last requests with their errors are in the same place. See [HTTP endpoint](/docs/http-endpoint/).
+
 ### Statistics
 
 **Statistics** on the application page shows how the bot is doing over the last 7, 30 or 90 days:

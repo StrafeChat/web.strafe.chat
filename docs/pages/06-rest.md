@@ -1312,6 +1312,7 @@ Managed from the client's *Settings → Developers*; listed for completeness. On
 | `PATCH` /applications/:id/bot (`display_name`, `about_me`, `bio`, `accent_color`), `POST` /applications/:id/bot/avatar, `POST` /applications/:id/bot/banner (multipart `file`) | The bot's profile, edited by the application's owner |
 | `POST` /applications/:id/bot/token | New bot token (once); disconnects the bot |
 | `GET` /applications/:id/stats?days=30 | How the bot is doing ([Bot statistics](#bot-statistics)) |
+| `GET`, `PUT` (`url`, `events`), `DELETE` /applications/:id/endpoint, `GET` /applications/:id/endpoint/deliveries | Where the bot gets its commands over HTTP, and the last requests ([HTTP endpoint](/docs/http-endpoint/#settings-over-the-api)) |
 | `GET` /oauth2/@me/grants, `DELETE` /oauth2/@me/grants/:app_id | The applications you authorized, and revoking one |
 
 OAuth2 endpoints (`/oauth2/token`, `/oauth2/token/revoke`, `/oauth2/@me`) are on the [OAuth2](/docs/oauth2/) page.
