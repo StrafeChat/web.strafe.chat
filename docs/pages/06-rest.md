@@ -1311,9 +1311,34 @@ Managed from the client's *Settings → Developers*; listed for completeness. On
 | `POST` /applications/:id/bot | Add the bot; returns it with its `token` (once) |
 | `PATCH` /applications/:id/bot (`display_name`, `about_me`, `bio`, `accent_color`), `POST` /applications/:id/bot/avatar, `POST` /applications/:id/bot/banner (multipart `file`) | The bot's profile, edited by the application's owner |
 | `POST` /applications/:id/bot/token | New bot token (once); disconnects the bot |
+| `GET` /applications/:id/stats?days=30 | How the bot is doing ([Bot statistics](#bot-statistics)) |
 | `GET` /oauth2/@me/grants, `DELETE` /oauth2/@me/grants/:app_id | The applications you authorized, and revoking one |
 
 OAuth2 endpoints (`/oauth2/token`, `/oauth2/token/revoke`, `/oauth2/@me`) are on the [OAuth2](/docs/oauth2/) page.
+
+### Bot statistics
+
+`GET /applications/:id/stats` answers the application's owner; `days` is `7`, `30` (the default) or `90`.
+
+```json
+{
+  "days": [{ "date": "2026-12-24", "spaces": 12, "members": 840, "commands": 31, "answered": 30, "missed": 0, "presses": 9, "requests": 410, "refused": 3, "disconnects": 1 }],
+  "commands": [{ "name": "remind list", "uses": 31, "answered": 30, "missed": 0 }],
+  "instances": [{ "domain": "", "spaces": 11, "members": 800, "uses": 38 }, { "domain": "other.example", "spaces": 1, "members": 40, "uses": 2 }],
+  "refusals": [{ "status": 429, "count": 3 }],
+  "connections": { "online": true, "opened": 2, "closed": 0, "lost": 1, "dropped": 0 }
+}
+```
+
+`days` holds every day asked for, oldest first, in UTC. `spaces` and `members` are `null` on a day they were not counted; they are counted a few times a day, and when you ask (at most every five minutes). Someone in two of the bot's spaces counts twice, and the bot itself is not counted. The rest is written every half minute, so the newest uses can be missing.
+
+- `commands` are uses that reached the bot, and `answered` the ones it gave a first answer. `missed` are attempts while the bot was offline, which are not in `commands`. Suggestions while typing are not counted. Past 300 different names a day, the rest is under the name `""`.
+- `presses` are buttons, menus and forms.
+- `refused` are requests answered with a status of 400 or more; `refusals` says which.
+- `domain` is `""` for the instance the bot lives on. `uses` there is commands and presses.
+- Connections end `closed` by the bot, `lost` without a word (a crash, the network), or `dropped` by the instance (a restart, a new token).
+
+Totals are deleted after 90 days, and with the bot.
 
 ### About a bot
 

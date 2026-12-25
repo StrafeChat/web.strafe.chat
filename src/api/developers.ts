@@ -134,6 +134,40 @@ export function resetBotToken(id: string) {
   return api<{ token: string }>(`/applications/${encodeURIComponent(id)}/bot/token`, { method: 'POST' });
 }
 
+// ---- statistics -------------------------------------------------------------------------
+
+/** One day (UTC). spaces and members are null when nobody counted them that day. */
+export interface BotStatsDay {
+  date: string;
+  spaces: number | null;
+  members: number | null;
+  commands: number;
+  answered: number;
+  missed: number;
+  presses: number;
+  requests: number;
+  refused: number;
+  disconnects: number;
+}
+
+/** What the owner sees of their bot: totals, never who or in which space. */
+export interface BotStats {
+  days: BotStatsDay[];
+  /** '' is every command past the ones counted apart. missed: the bot was offline. */
+  commands: { name: string; uses: number; answered: number; missed: number }[];
+  /** domain '' is this instance. */
+  instances: { domain: string; spaces: number; members: number; uses: number }[];
+  refusals: { status: number; count: number }[];
+  /** How often it connected, and how that ended: by the bot, without a word, by the instance. */
+  connections: { online: boolean; opened: number; closed: number; lost: number; dropped: number };
+}
+
+export type BotStatsRange = 7 | 30 | 90;
+
+export function getBotStats(id: string, days: BotStatsRange) {
+  return api<BotStats>(`/applications/${encodeURIComponent(id)}/stats?days=${days}`);
+}
+
 // ---- the bot's profile (edited by the application's owner) -------------------------------
 
 export interface BotProfilePatch {

@@ -45,6 +45,17 @@ The application itself has an icon too, shown on the consent screen: upload it f
 
 Nobody checks these answers, and the client says so. Next to them it shows what the instance knows for itself: when the bot was made, roughly how many spaces it is in (fewer than 10, 10+, 50+, 100+ and so on, never the exact number), and when its answers or the permissions it asks for last changed. A bot whose developer has said nothing is shown as just that.
 
+### Statistics
+
+**Statistics** on the application page shows how the bot is doing over the last 7, 30 or 90 days:
+
+- how many spaces it is in and how many members those have, and for a bot used on several instances, how that divides between them;
+- how often each of its commands was used, how often it never answered, and how often it was offline when someone tried;
+- how many of its API requests failed, and with which status;
+- how often its gateway connection was opened, closed or lost.
+
+These are totals per day (UTC), and only you see them. The instance keeps no record of who used a command, in which space, or what was written, and it deletes the totals after 90 days. A use of a command counts under the command's name and under the instance its space lives on. They are also [in the API](/docs/rest/#bot-statistics).
+
 ### Public and private bots
 
 Adding a bot preserves the application’s `bot_public` setting. The **Public bot** switch decides who may add it to a space.
