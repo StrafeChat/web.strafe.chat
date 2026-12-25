@@ -8,6 +8,8 @@ export interface SavedMessage {
   remind_at: string | null;
   /** When the reminder went off; set until it is changed or cleared. */
   reminded_at: string | null;
+  /** The reminder was still undelivered after seven days. */
+  reminder_failed?: boolean;
 }
 
 /** Newest first. */

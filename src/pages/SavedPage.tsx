@@ -14,7 +14,7 @@ import { resolveRoomLink } from '../lib/roomLinks';
 import { formatMessageTimestamp } from '../lib/utils/datetime';
 import { auth } from '../stores/auth';
 import { showContextMenu } from '../stores/contextMenu';
-import { fetchSavedMessage, loadSavedMessages, peopleOf, reminderMenuItems, savedList, savedMessages, saveMessage, unsaveMessage } from '../stores/savedMessages';
+import { fetchSavedMessage, loadSavedMessages, peopleOf, reminderMenuItems, reminderNeedsAttention, savedList, savedMessages, saveMessage, unsaveMessage } from '../stores/savedMessages';
 import { spaces } from '../stores/spaces';
 import { appPageHeader, appPageTitle } from '../theme/appChrome';
 import { formatDate, t } from '../i18n';
@@ -83,7 +83,9 @@ const SavedRow: Component<{ item: SavedMessage }> = (props) => {
     const space = p.spaceId ? spaces.spaces.find((s) => s.id === p.spaceId)?.name : undefined;
     return space ? `#${p.name} · ${space}` : p.name;
   };
-  const due = () => !!props.item.reminded_at;
+  const failed = () => props.item.reminder_failed;
+  const due = () => reminderNeedsAttention(props.item);
+  const reminderLabel = () => failed() ? 'saved.missed' : due() ? 'saved.wasDue' : 'saved.remindsAt';
   const files = () => msg()?.attachments?.length ?? 0;
   // One that could not be loaded while offline is tried again when it changes.
   createEffect(on(() => props.item.reminded_at, () => message.state === 'errored' && void refetch(), { defer: true }));
@@ -91,7 +93,7 @@ const SavedRow: Component<{ item: SavedMessage }> = (props) => {
   const open = () => void openRoomLink({ roomId: props.item.room_id, spaceId: null, messageId: props.item.message_id });
 
   return (
-    <li class={`rounded-xl border bg-card/50 p-3 ${due() ? 'border-primary/50' : 'border-border/80'}`}>
+    <li class={`rounded-xl border bg-card/50 p-3 ${failed() ? 'border-destructive/50' : due() ? 'border-primary/50' : 'border-border/80'}`}>
       <Show
         when={msg()}
         fallback={
@@ -129,12 +131,12 @@ const SavedRow: Component<{ item: SavedMessage }> = (props) => {
         )}
       </Show>
       <div class="mt-2 flex items-center justify-between gap-2">
-        <span class={`flex min-w-0 items-center gap-1.5 text-xs ${due() ? 'font-medium text-primary' : 'text-muted-foreground'}`}>
+        <span class={`flex min-w-0 items-center gap-1.5 text-xs ${failed() ? 'font-medium text-destructive' : due() ? 'font-medium text-primary' : 'text-muted-foreground'}`}>
           <Show when={props.item.remind_at}>
             {(at) => (
               <>
-                <Icon class="fa-solid fa-bell shrink-0" aria-hidden="true" />
-                <span>{t(due() ? 'saved.wasDue' : 'saved.remindsAt', { time: formatDate(at(), { dateStyle: 'medium', timeStyle: 'short' }) })}</span>
+                <Icon class={`fa-solid ${failed() ? 'fa-circle-exclamation' : 'fa-bell'} shrink-0`} aria-hidden="true" />
+                <span>{t(reminderLabel(), { time: formatDate(at(), { dateStyle: 'medium', timeStyle: 'short' }) })}</span>
               </>
             )}
           </Show>

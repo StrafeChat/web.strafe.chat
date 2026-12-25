@@ -180,13 +180,13 @@ Whether a folder is collapsed is left to each device and is not part of the layo
 
 A private list of up to 500 messages to come back to, each with an optional reminder. It holds only which messages: read each one at `GET /rooms/:id/messages/:msg_id`, which answers `403` or `404` once the account may no longer see it or it was deleted. Nobody else is told. Bots get `403`.
 
-An item is `{ "message_id", "room_id", "saved_at", "remind_at", "reminded_at" }`. `reminded_at` is when the reminder went off, and stays set until the reminder is changed or cleared.
+An item is `{ "message_id", "room_id", "saved_at", "remind_at", "reminded_at", "reminder_failed" }`. `reminded_at` is when the reminder went off, and stays set until the reminder is changed or cleared.
 
 - `GET /users/@me/saved-messages` answers `{ "items" }`, newest first. 60 per minute.
 - `PUT /users/@me/saved-messages/:room_id/:message_id` saves a message you can read and answers the item. `{ "remind_at": "<RFC 3339 time>" }` sets a reminder, up to a year ahead (`400 invalid_remind_at`); `null` clears it; left out, an existing one stays. `409 saved_messages_full` at the limit. 60 per minute.
 - `DELETE /users/@me/saved-messages/:message_id` removes it, with its reminder. `204`, also when it was not there. 120 per minute.
 
-A reminder arrives within about 15 seconds of its time, as `SAVED_MESSAGE_REMINDER` on the gateway and a push to the account's devices.
+A reminder normally arrives within about 15 seconds of its time, as `SAVED_MESSAGE_REMINDER` on the gateway and a push to the account's devices. After downtime, the worker catches up for up to seven days. If the reminder is still undelivered after that, `reminder_failed` is true until you clear it or choose a new time.
 
 ### Scheduled messages (session only)
 
@@ -201,7 +201,7 @@ An item is `{ "id", "room_id", "encrypted", "content", "reply_to_id", "reply_men
 | `scheduled` | Waiting for its time |
 | `due` | Encrypted only: its time has come and one of your devices has to send it |
 | `sending` | Being sent |
-| `failed` | Not sent. `error` is the refusal, `{ "status", "error", "code"? }`. `interrupted` means the attempt was cut short and the message may have gone out; `encryption_changed` that the room's encryption was turned on or off since it was written. Nothing is retried by itself |
+| `failed` | Not sent. `error` is the refusal, `{ "status", "error", "code"? }`. `interrupted` means the attempt was cut short and the message may have gone out; `encryption_changed` that the room's encryption was turned on or off since it was written. `schedule_missed` means a plaintext message missed the seven-day delivery window. You can send it now or reschedule it. Encrypted drafts stay due until a device can send them. Failed sends are never retried automatically |
 
 - `GET /users/@me/scheduled-messages` answers `{ "items" }`, soonest first. 60 per minute.
 - `POST /users/@me/scheduled-messages` with `room_id`, `send_at` (RFC 3339) and `plaintext`, or `ciphertext` for an encrypted room; optionally `reply_to_id`, `reply_mention` and `attachments` (ids of your uploads to that room, kept until 30 days after `send_at`). `400 invalid_send_at`, `400 empty_message`, `409 encryption_changed`, `409 scheduled_messages_full`, or the refusal sending now would get. 20 per minute.

@@ -231,6 +231,7 @@ async function sendDue(id: string): Promise<void> {
 /** An error from this module or the server in the reader's language. */
 export function scheduledErrorText(err: unknown): string {
   if (isApiError(err)) {
+    if (err.code === 'schedule_missed') return t('scheduled.missed');
     if (err.code === 'interrupted') return t('scheduled.interrupted');
     if (err.status === 404 || err.message === 'not a participant') return t('scheduled.roomGone');
   }

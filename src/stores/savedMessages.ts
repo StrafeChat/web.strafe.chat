@@ -32,19 +32,19 @@ const [saved, setSaved] = createStore<{ byId: Record<string, SavedMessage>; load
 
 export { saved as savedMessages };
 
-const isDue = (it: SavedMessage) => !!it.reminded_at;
+export const reminderNeedsAttention = (it: SavedMessage) => !!it.reminded_at || !!it.reminder_failed;
 
-/** The list as shown: reminders that went off first, then newest saved first. */
+/** The list as shown: delivered and missed reminders first, then newest saved first. */
 export const savedList = createRoot(() =>
   createMemo(() =>
     Object.values(saved.byId).sort(
-      (a, b) => Number(isDue(b)) - Number(isDue(a)) || Date.parse(b.saved_at) - Date.parse(a.saved_at) || b.message_id.localeCompare(a.message_id)
+      (a, b) => Number(reminderNeedsAttention(b)) - Number(reminderNeedsAttention(a)) || Date.parse(b.saved_at) - Date.parse(a.saved_at) || b.message_id.localeCompare(a.message_id)
     )
   )
 );
 
-/** Reminders that went off and have not been dealt with. */
-export const dueReminderCount = createRoot(() => createMemo(() => Object.values(saved.byId).filter(isDue).length));
+/** Delivered or missed reminders that have not been dealt with. */
+export const dueReminderCount = createRoot(() => createMemo(() => Object.values(saved.byId).filter(reminderNeedsAttention).length));
 
 export const isMessageSaved = (messageId: string) => !!saved.byId[messageId];
 
