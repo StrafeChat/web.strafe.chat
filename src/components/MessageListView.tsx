@@ -4,7 +4,7 @@ import { messageLinkUrl } from '../lib/roomLinks';
 import { MessageThreadFooter } from './messageList/MessageThreadFooter';
 import type { ThreadIntroInfo } from './messageList/MessageListIntro';
 import type { Component } from 'solid-js';
-import { createEffect, createMemo, createSignal, For, Show, on, onCleanup, onMount, untrack } from 'solid-js';
+import { createEffect, createMemo, createSelector, createSignal, For, Show, on, onCleanup, onMount, untrack } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import type { DecryptedMessage } from '../stores/messages';
 
@@ -242,6 +242,29 @@ export const MessageList: Component<MessageListProps> = (props) => {
 
   const [pendingDelete, setPendingDelete] = createSignal<{ roomId: string; msgId: string; message: DecryptedMessage } | null>(null);
   const [reactionPickerFor, setReactionPickerFor] = createSignal<string | null>(null);
+  // Which messages have their hover bar in the page: the one last pointed at and the one that last
+  // had the focus. Never all of them: each bar is some ten buttons, and holding Shift swaps them.
+  // Whether a bar that is there also shows is CSS (hover, focus-within).
+  const [toolbarHover, setToolbarHover] = createSignal<string | null>(null);
+  const [toolbarFocus, setToolbarFocus] = createSignal<string | null>(null);
+  const isToolbarHover = createSelector(toolbarHover);
+  const isToolbarFocus = createSelector(toolbarFocus);
+  const messageRowId = (target: EventTarget | null) =>
+    target instanceof Element ? (target.closest('[data-msg-id]')?.getAttribute('data-msg-id') ?? null) : null;
+  /** Shift+Tab is no request for every action: swapping the bar would take the focused button away. */
+  const keyboardIn = (id: string) => {
+    const el = document.activeElement;
+    return !!el?.matches(':focus-visible') && messageRowId(el) === id;
+  };
+  /** Tabbing to a message's actions: put its bar there, then the focus on the first of them, or on
+   * the last when going back. */
+  function focusToolbar(row: Element | null) {
+    const id = messageRowId(row);
+    if (!id) return;
+    setToolbarFocus(id);
+    const buttons = row?.querySelectorAll<HTMLElement>('.app-message-toolbar button');
+    buttons?.[shiftHeld() ? buttons.length - 1 : 0]?.focus();
+  }
   // Reaction picker: portaled to <body> and positioned against the message row, so the room's
   // overflow-hidden scroll area can't clip the card. It opens downward from the row, flips to
   // open upward when there isn't room below (a message near the bottom), and shrinks to fit a
@@ -1331,6 +1354,14 @@ export const MessageList: Component<MessageListProps> = (props) => {
           below this scroll area, so only the normal message gutter is needed. */}
       <div
         ref={(el) => contentRef[1](el)}
+        onPointerOver={(e) => {
+          const id = messageRowId(e.target);
+          if (id) setToolbarHover(id);
+        }}
+        onFocusIn={(e) => {
+          const id = messageRowId(e.target);
+          if (id) setToolbarFocus(id);
+        }}
         class="flex flex-col p-4 gap-2 min-h-full justify-end pb-[calc(var(--composer-height,0px)+0.25rem)] max-md:pb-4"
       >
         {/* The room's beginning only once history is exhausted; above an unfinished window
@@ -1950,11 +1981,23 @@ export const MessageList: Component<MessageListProps> = (props) => {
                     </Show>
                   </Show>
                 </div>
-                <div class={`absolute end-2 top-0 hidden shrink-0 -translate-y-1/2 scale-95 items-center gap-0.5 p-0.5 opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100 md:flex [&_button]:size-8 [&_button>i]:text-[18px] ${appFloatToolbar}`}>
+                <Show
+                  when={isToolbarHover(msg.id) || isToolbarFocus(msg.id)}
+                  fallback={
+                    <button
+                      type="button"
+                      class="sr-only max-md:hidden"
+                      aria-label={t('messages.actions.more')}
+                      data-message-actions
+                      onFocus={(e) => focusToolbar(e.currentTarget.closest('[data-msg-id]'))}
+                    />
+                  }
+                >
+                <div class={`absolute end-2 top-0 hidden shrink-0 -translate-y-1/2 scale-95 items-center gap-0.5 p-0.5 opacity-0 transition-all duration-150 starting:!scale-95 starting:!opacity-0 group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100 md:flex [&_button]:size-8 [&_button>i]:text-[18px] ${appFloatToolbar}`}>
                   {/* Discord's hover bar: quick reactions, then the common actions and More (the
                       context menu). Holding Shift shows every action instead. Every button is the
                       same 32px square with an 18-20px glyph, emoji and icons alike. */}
-                  <Show when={shiftHeld()} fallback={<>
+                  <Show when={shiftHeld() && !keyboardIn(msg.id)} fallback={<>
                     <Show when={props.roomId && canReact()}>
                       <For each={quickReactionKeys(3, allowQuickCustom)}>
                         {(key) => (
@@ -2203,6 +2246,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                     </Show>
                   </Show>
                 </div>
+                </Show>
                 <Show when={reactionPickerFor() === msg.id && reactionAnchor()}>
                   {(anchor) => (
                     <Portal>

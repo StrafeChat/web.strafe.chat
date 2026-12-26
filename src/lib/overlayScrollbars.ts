@@ -18,6 +18,9 @@ const INSET = 2;
 const SLIM = { thumb: 3, active: 5, inset: 1 };
 const MIN_THUMB = 24;
 const HIDE_AFTER_MS = 900;
+/** Frames in which nothing moved before the thumbs are looked at only every REST_MS. */
+const STILL_FRAMES = 30;
+const REST_MS = 200;
 
 type Axis = 'v' | 'h';
 
@@ -38,6 +41,8 @@ const ids = new WeakMap<Element, number>();
 let nextId = 1;
 let hovered: { v: Element | null; h: Element | null } = { v: null, h: null };
 let loop = 0;
+let still = 0;
+let rest: number | undefined;
 let lastPointerTarget: EventTarget | null = null;
 
 function key(el: Element, axis: Axis): string {
@@ -255,17 +260,38 @@ function clipToViewport(bar: Bar, r: { left: number; top: number; right: number;
   bar.thumb.style.clipPath = `inset(${Math.max(0, clip.top - r.top) / scaleY}px ${Math.max(0, r.right - clip.right) / scaleX}px ${Math.max(0, r.bottom - clip.bottom) / scaleY}px ${Math.max(0, clip.left - r.left) / scaleX}px)`;
 }
 
-/** While any thumb shows, follow its scroller every frame (content grows, layouts move). */
+function drawn(bar: Bar): string {
+  const s = bar.thumb.style;
+  return `${s.transform}${s.width}${s.height}${s.clipPath}`;
+}
+
+/**
+ * While any thumb shows, follow its scroller (content grows, layouts move): every frame while
+ * something moves, a few times a second once nothing has for a while. A pointer resting on a list
+ * keeps its thumb showing for as long as it rests, and measuring that every frame never let the
+ * page go idle.
+ */
 function startLoop() {
+  still = 0;
+  window.clearTimeout(rest);
+  rest = undefined;
   if (loop) return;
   const tick = () => {
+    loop = 0;
+    rest = undefined;
     let any = false;
+    let moved = false;
     for (const bar of [...bars.values()]) {
       if (!bar.visible) continue;
       any = true;
+      const before = drawn(bar);
       place(bar);
+      if (bar.dragging || drawn(bar) !== before) moved = true;
     }
-    loop = any ? requestAnimationFrame(tick) : 0;
+    if (!any) return;
+    still = moved ? 0 : still + 1;
+    if (still < STILL_FRAMES) loop = requestAnimationFrame(tick);
+    else rest = window.setTimeout(tick, REST_MS);
   };
   loop = requestAnimationFrame(tick);
 }
@@ -370,6 +396,7 @@ export function installOverlayScrollbars() {
         const existing = bars.get(key(el, axis));
         if (existing?.visible) {
           place(existing);
+          startLoop();
           if (!isHovered(existing)) scheduleHide(existing);
           continue;
         }
