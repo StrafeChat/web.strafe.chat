@@ -316,6 +316,7 @@ export async function pressComponent(m: PressedMessage, c: MessageComponent, val
 export interface OpenForm {
   form: BotForm;
   bot: RoomParticipant;
+  roomId: string;
   interactionId: string;
 }
 
@@ -423,7 +424,7 @@ function answer(e: InteractionResponse): void {
     case 'form':
       if (open) dismissReply(m.roomId, open.key);
       // One that comes late does not take what is being written in another.
-      if (e.form && !openForm()) setOpenForm({ form: e.form, bot: m.bot, interactionId: e.interaction_id });
+      if (e.form && !openForm()) setOpenForm({ form: e.form, bot: m.bot, roomId: m.roomId, interactionId: e.interaction_id });
       return;
     case 'failed': {
       const error = t('commands.errors.noAnswer');

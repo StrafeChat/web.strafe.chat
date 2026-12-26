@@ -73,7 +73,7 @@ The gateway accepts the same `Bot` header on the WebSocket handshake.
 - **JSON in, JSON out.** Send `Content-Type: application/json`. The one exception is the OAuth2 token endpoint, which also takes a form body as the standard requires, and file uploads, which are `multipart/form-data`.
 - **Errors** are `{"error": "message"}` with a matching HTTP status (`400` bad input, `401` bad or missing credentials, `403` not allowed, `404` not found, `409` conflict, `429` slow down). OAuth2 endpoints use the RFC 6749 error codes (`invalid_grant`, `invalid_scope`, …) and may add an `error_description`.
 - **Rate limits** are per endpoint group and return `429` with a `Retry-After` header when exceeded. Slowmode in a room returns `429` with `retry_after` seconds in the body. See [REST › Rate limits](/docs/rest/#rate-limits).
-- **End-to-end encryption.** Private messages are end-to-end encrypted by default and space rooms can opt in. A bot cannot read or write in an encrypted room - messages there arrive with `ciphertext` and no `plaintext`. See [Bots › Encryption](/docs/bots/#encryption-and-what-a-bot-can-see).
+- **End-to-end encryption.** Private messages are end-to-end encrypted by default and space rooms can opt in. A bot reads nothing people write in an encrypted room - messages there arrive with `ciphertext` and no `plaintext` - and can only answer commands, buttons and forms. See [Bots › Encryption](/docs/bots/#encryption-and-what-a-bot-can-see).
 
 ## Vocabulary
 

@@ -224,6 +224,8 @@ export default {
     sending: 'Enviando o comando…',
     thinking: 'Trabalhando nisso…',
     onlyYou: 'Só você pode ver isto',
+    notEncrypted: 'Sem criptografia',
+    notEncryptedHint: 'Os bots não têm as chaves de uma sala criptografada, então {{bot}} e esta instância podem ler isto.',
     dismiss: 'Dispensar',
     components: {
       choose: 'Escolha…',
@@ -246,6 +248,7 @@ export default {
       maxLength_many: 'No máximo {{count}} caracteres',
       maxLength_other: 'No máximo {{count}} caracteres',
       goesTo: 'O que você escrever vai para {{bot}}. Nunca coloque uma senha.',
+      notEncrypted: 'Sem criptografia de ponta a ponta: {{bot}} e esta instância podem ler o que você preencher.',
       optional: '{{label}} (opcional)',
       discard: 'Fechar sem enviar o que você escreveu?',
     },
@@ -254,7 +257,7 @@ export default {
       changed: 'Esse comando acabou de mudar. Confira e envie de novo.',
       notAllowed: 'Você não pode usar esse comando aqui.',
       offline: 'Esse bot está offline.',
-      encrypted: 'Comandos não funcionam em uma sala criptografada de ponta a ponta: os bots não conseguem lê-la.',
+      encrypted: 'Isso não funciona em uma sala criptografada de ponta a ponta: os bots não conseguem ler as mensagens.',
       unreachable: 'A instância onde este bot roda não pode ser alcançada agora.',
       tooOld: 'A instância onde este bot roda é antiga demais para comandos de outras instâncias.',
       failed: 'O comando não foi enviado. Tente de novo.',
@@ -1429,7 +1432,7 @@ export default {
     e2eePoint2:
       'Quem entrar depois não consegue ler mensagens enviadas antes, e quem for removido do espaço perde acesso a tudo que for enviado depois de sair.',
     e2eePoint3:
-      'A busca só cobre mensagens que seu dispositivo já carregou. Bots e qualquer recurso do servidor que precise ler o conteúdo não funcionarão nesta sala.',
+      "A busca só cobre mensagens que seu dispositivo já carregou. Os bots não conseguem ler as mensagens desta sala. Ainda dá para usar os comandos deles, mas o que se preenche e o que o bot responde não é criptografado.",
     e2eePoint4:
       'Desativar depois mantém o histórico criptografado como está. Apenas mensagens enviadas a partir daí ficam em texto simples.',
     turnOnEncryption: 'Ativar criptografia',

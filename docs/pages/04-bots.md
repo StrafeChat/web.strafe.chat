@@ -19,7 +19,7 @@ For anything people ask a bot to do, declare [commands](/docs/commands/) instead
 
 - Create an application and add a bot in **Settings → Developers** ([Applications](/docs/applications/)). Keep the token.
 - Add the bot to a space you manage with **Add to a space**, or open an [install link](/docs/applications/#install-links).
-- Pick a room whose encryption is **off**. Space text rooms are plain by default; a room with a lock icon in the client is end-to-end encrypted and a bot cannot read it (see [Encryption](#encryption-and-what-a-bot-can-see)).
+- Pick a room whose encryption is **off**. Space text rooms are plain by default; a room with a lock icon in the client is end-to-end encrypted, where a bot reads no messages and only answers commands (see [Encryption](#encryption-and-what-a-bot-can-see)).
 
 This instance: API <code data-instance="api">https://your-instance.example/api</code>, gateway <code data-instance="gateway">wss://your-instance.example/gateway/events</code>.
 
@@ -122,7 +122,7 @@ Both examples do the three things every bot must: authenticate with the `Bot` he
 | `room_id` | Where it was posted - use it to reply |
 | `space_id` | The space that room is in. Absent in a private message or group PM |
 | `sender_id` | Who posted it. `"0"` for system notices (joins, leaves), which also carry `system_type` |
-| `plaintext` | The text, when the room is not encrypted. Absent in encrypted rooms |
+| `plaintext` | The text, when the room is not encrypted. In encrypted rooms only the bot's own answers have it |
 | `mentions`, `mention_roles`, `mention_everyone` | Who the message pings (user ids, role ids) |
 | `reply_to_id` | The message it replies to, if any |
 | `attachments` | Uploaded files, each with `id`, `filename`, `url`, `content_type`, `size` and image dimensions |
@@ -258,11 +258,21 @@ A role at or above the bot's highest role is refused with `403` and `{"error": "
 
 ## Encryption and what a bot can see
 
-Strafe is end-to-end encrypted where it matters: **private messages between people are E2EE by default**, and any space text room can be switched to E2EE by its admins. Encryption is done by the members' devices; the server - and therefore a bot - only ever sees ciphertext there.
+Strafe is end-to-end encrypted where it matters: **private messages between people are E2EE by default**, and any space text room can be switched to E2EE by its admins. Encryption is done by the members' devices, which never give a bot a key.
 
-- In an encrypted room, `MESSAGE_CREATE` arrives with `ciphertext` and no `plaintext`, and `POST /rooms/:id/messages` requires `ciphertext` (which a bot has no keys to produce). Practically: **bots work in plain rooms only.** Embeds are refused there outright, since the server would be writing readable text into a room it must not read.
-- `GET /rooms/:id` and every room in `READY` carry `e2ee_enabled`. Check it before posting.
-- **PMs with a bot are plaintext**, as on Discord, so a bot can read and answer them - see [Private messages](#private-messages). Group PMs stay encrypted and never have a bot in them.
+A bot can be in an encrypted room, and people can use it there. **It never reads what they write:**
+
+- `MESSAGE_CREATE` arrives with `ciphertext` and no `plaintext`, live and in history. Messages from before encryption was turned on, and what other bots answered, arrive with neither.
+- [Commands, buttons, menus and forms](/docs/commands/) work. The bot gets what the person picked or filled in, which is not end-to-end encrypted, and their client says so before they send it.
+- Commands on a message (type `3`) are not offered there: they would hand the bot the message.
+- An answer to an interaction is the only thing the bot can post. It is stored as `plaintext`, may have embeds and components but no files, and people see "Not encrypted" beside it. The bot can edit or delete it later.
+- Anything else it posts is refused: `409` with `"code": "room_encrypted"`.
+
+`GET /rooms/:id` and every room in `READY` carry `e2ee_enabled`. Check it before posting.
+
+What this protects against: a bot, whoever runs it, and an instance reading what people write to each other. What it does not: the instance and the bot know who used which command, with what, and what was answered, and a bot in the room sees who writes and when.
+
+**PMs with a bot are plaintext**, as on Discord, so a bot can read and answer them - see [Private messages](#private-messages). Group PMs stay encrypted and never have a bot in them.
 
 This is by design, not a gap to work around: a room that promises end-to-end encryption must not have a server-side reader in it.
 

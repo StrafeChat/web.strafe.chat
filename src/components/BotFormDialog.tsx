@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { closeForm, commandErrorText, openForm, sendForm, type OpenForm } from '../stores/botCommands';
 import { confirmDialog } from '../stores/confirmDialog';
 import { isRemoteUser } from '../stores/instance';
+import { encryptedSpaceRoom } from '../stores/spaces';
 import { appDialogActions, zLayer } from '../theme/appChrome';
 import { Button } from './ui/Button';
 import { FieldError, Input } from './ui/Input';
@@ -73,6 +74,7 @@ const FormBody: Component<{ open: OpenForm }> = (props) => {
         <>
           {t('commands.form.goesTo', { bot: bot() })}
           <Show when={isRemoteUser(props.open.bot)}> {t('commands.runsOn', { domain: props.open.bot.home_domain! })}.</Show>
+          <Show when={encryptedSpaceRoom(props.open.roomId)}> {t('commands.form.notEncrypted', { bot: bot() })}</Show>
         </>
       }
       icon="fa-solid fa-robot"

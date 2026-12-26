@@ -69,8 +69,10 @@ new i18n keys.
   `GET /rooms/:id/commands` and is refetched on `SPACE_COMMANDS_UPDATE`; the client never works
   out who may use what. `RoomMessageInput` turns into `components/room/CommandForm` once a
   command is picked. An answer for one person is a `CommandReplyRow` held in memory only: never
-  put it in the message store or a cache. Pages pass `commandRoomId` only for a plain room the
-  person can post in. Where a remote bot runs is always shown.
+  put it in the message store or a cache. Pages pass `commandRoomId` only for a room the person
+  can post in, never an encrypted PM. In an encrypted space room `CommandForm` and `BotFormDialog`
+  say that what is filled in is not encrypted, and the bot's answer carries `NotEncryptedMark`: a new
+  place where someone hands a bot something, or sees its answer, must say so too. Where a remote bot runs is always shown.
 - **Buttons, menus and forms of bots** (`messageList/MessageComponents`, `BotFormDialog`,
   `pressComponent` / `sendForm` in `stores/botCommands.ts`): drawn with `Index`, and a
   `MESSAGE_UPDATE` goes into the row that is there, so a bot counting presses never closes a menu

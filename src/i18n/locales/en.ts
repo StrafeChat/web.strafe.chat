@@ -220,6 +220,8 @@ export default {
     sending: 'Sending the command…',
     thinking: 'Working on it…',
     onlyYou: 'Only you can see this',
+    notEncrypted: 'Not encrypted',
+    notEncryptedHint: 'Bots have no keys to an encrypted room, so {{bot}} and this instance can read this.',
     dismiss: 'Dismiss',
     components: {
       choose: 'Choose…',
@@ -240,6 +242,7 @@ export default {
       maxLength_one: 'At most {{count}} character',
       maxLength_other: 'At most {{count}} characters',
       goesTo: 'What you write goes to {{bot}}. Never put a password in it.',
+      notEncrypted: 'Not end-to-end encrypted: {{bot}} and this instance can read what you fill in.',
       optional: '{{label}} (optional)',
       discard: 'Close without sending what you wrote?',
     },
@@ -248,7 +251,7 @@ export default {
       changed: 'That command has just changed. Check it and send it again.',
       notAllowed: 'You can\'t use that command here.',
       offline: 'That bot is offline.',
-      encrypted: 'Commands don\'t work in an end-to-end encrypted room: bots can\'t read it.',
+      encrypted: 'That doesn\'t work in an end-to-end encrypted room: bots can\'t read messages there.',
       unreachable: 'The instance this bot runs on can\'t be reached right now.',
       tooOld: 'The instance this bot runs on is too old for commands from other instances.',
       failed: 'The command didn\'t go through. Try again.',
@@ -1412,7 +1415,7 @@ export default {
     e2eePoint2:
       "Members who join later can't read messages sent before they joined, and anyone removed from the space loses access to everything sent after they leave.",
     e2eePoint3:
-      "Search only covers messages your device has already loaded. Bots and any server-side feature that needs to read message content won't work in this room.",
+      "Search only covers messages your device has already loaded. Bots can't read messages in this room. People can still use their commands, but what they fill in and what the bot answers isn't encrypted.",
     e2eePoint4:
       'Turning it off later keeps the existing encrypted history encrypted. Only messages sent after that are stored in plaintext.',
     turnOnEncryption: 'Turn on encryption',

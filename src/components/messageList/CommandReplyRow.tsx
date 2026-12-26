@@ -12,11 +12,14 @@ import { MessageAvatar } from './MessageAvatar';
 import { MessageComponents } from './MessageComponents';
 import { MessageBody } from './MessageBody';
 import { MessageEmbeds } from './MessageEmbed';
+import { NotEncryptedMark } from './NotEncryptedMark';
 
 /** What became of a command the reader used, or of a button they pressed, for their eyes only: the bot is working on it, did
  * not answer, or answered just them. Gone when dismissed or when the page is left. */
 export const CommandReplyRow: Component<{
   reply: CommandReply;
+  /** The room is end-to-end encrypted; what a bot answers is not. */
+  encrypted: boolean;
   spaceId?: string;
   participants?: RoomParticipant[];
   spaceRoles?: SpaceRole[];
@@ -55,6 +58,9 @@ export const CommandReplyRow: Component<{
           <span class="app-message-author truncate text-sm font-semibold text-foreground" dir="auto">{name()}</span>
           <BotTag bot size="sm" class="-ms-0.5" />
           <span class="app-message-time shrink-0 text-[11px] tabular-nums text-muted-foreground/75">{formatMessageTimestamp(new Date(props.reply.at))}</span>
+          <Show when={props.encrypted && props.reply.message}>
+            <NotEncryptedMark bot={name()} />
+          </Show>
         </div>
         <Switch>
           <Match when={props.reply.state === 'waiting' || props.reply.state === 'thinking'}>

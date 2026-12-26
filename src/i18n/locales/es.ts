@@ -224,6 +224,8 @@ export default {
     sending: 'Enviando el comando…',
     thinking: 'Trabajando en ello…',
     onlyYou: 'Solo tú puedes ver esto',
+    notEncrypted: 'Sin cifrar',
+    notEncryptedHint: 'Los bots no tienen las claves de una sala cifrada, así que {{bot}} y esta instancia pueden leer esto.',
     dismiss: 'Descartar',
     components: {
       choose: 'Elige…',
@@ -246,6 +248,7 @@ export default {
       maxLength_many: 'Como máximo {{count}} caracteres',
       maxLength_other: 'Como máximo {{count}} caracteres',
       goesTo: 'Lo que escribas le llega a {{bot}}. Nunca pongas una contraseña.',
+      notEncrypted: 'Sin cifrado de extremo a extremo: {{bot}} y esta instancia pueden leer lo que rellenes.',
       optional: '{{label}} (opcional)',
       discard: '¿Cerrar sin enviar lo que escribiste?',
     },
@@ -254,7 +257,7 @@ export default {
       changed: 'Ese comando acaba de cambiar. Revísalo y envíalo de nuevo.',
       notAllowed: 'No puedes usar ese comando aquí.',
       offline: 'Ese bot está desconectado.',
-      encrypted: 'Los comandos no funcionan en una sala cifrada de extremo a extremo: los bots no pueden leerla.',
+      encrypted: 'Eso no funciona en una sala cifrada de extremo a extremo: los bots no pueden leer los mensajes.',
       unreachable: 'No se puede contactar ahora con la instancia en la que funciona este bot.',
       tooOld: 'La instancia en la que funciona este bot es demasiado antigua para comandos de otras instancias.',
       failed: 'El comando no se envió. Inténtalo de nuevo.',
@@ -1429,7 +1432,7 @@ export default {
     e2eePoint2:
       'Quienes se unan más tarde no podrán leer los mensajes anteriores a su llegada, y quien sea expulsado del espacio pierde el acceso a todo lo enviado después de irse.',
     e2eePoint3:
-      'La búsqueda solo cubre los mensajes que tu dispositivo ya ha cargado. Los bots y cualquier función del servidor que necesite leer el contenido no funcionarán en esta sala.',
+      "La búsqueda solo cubre los mensajes que tu dispositivo ya ha cargado. Los bots no pueden leer los mensajes de esta sala. Se pueden seguir usando sus comandos, pero lo que se rellena y lo que responde el bot no va cifrado.",
     e2eePoint4:
       'Si lo desactivas después, el historial cifrado sigue cifrado. Solo los mensajes enviados a partir de entonces se guardan en texto plano.',
     turnOnEncryption: 'Activar cifrado',

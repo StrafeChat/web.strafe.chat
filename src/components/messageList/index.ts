@@ -23,5 +23,6 @@ export { MessageEditBox } from './MessageEditBox';
 export { ReplyReference } from './ReplyReference';
 export { CommandReference } from './CommandReference';
 export { CommandReplyRow } from './CommandReplyRow';
+export { NotEncryptedMark } from './NotEncryptedMark';
 export { MessageComponents } from './MessageComponents';
 export { MessageReactions } from './MessageReactions';

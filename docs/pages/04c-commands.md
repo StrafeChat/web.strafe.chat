@@ -133,7 +133,7 @@ With `ephemeral: true` only that person sees the answer. It is stored nowhere: i
 
 ## Buttons and menus
 
-A bot's message can carry `components`: up to five rows, each with one to five buttons or a single menu. They go beside the message's text, embeds or files, never alone, and work wherever a bot sends a message: `POST /rooms/:id/messages`, an edit, or an answer. Only bots can send them, and not in end-to-end encrypted rooms.
+A bot's message can carry `components`: up to five rows, each with one to five buttons or a single menu. They go beside the message's text, embeds or files, never alone, and work wherever a bot sends a message: `POST /rooms/:id/messages`, an edit, or an answer. Only bots can send them, and in end-to-end encrypted rooms only with an answer.
 
 ```json
 {
@@ -256,7 +256,17 @@ A member can use a command when the bot is in the space and can see the room, th
 
 These settings are about commands. Buttons and menus are for everyone who can read the message they are on.
 
-None of this works in end-to-end encrypted rooms, where the bot could neither read nor answer, and bots cannot use commands or press anything.
+Bots cannot use commands or press anything.
+
+## In encrypted rooms
+
+A bot reads no messages in an end-to-end encrypted room, but people can use its commands, buttons, menus and forms there. What they fill in and what the bot answers is not encrypted. Differences:
+
+- Commands on a message are left out of `GET /rooms/:id/commands` and refused with `room_encrypted`, since the bot would get the message.
+- Answers cannot have files (`400`).
+- An answer is the only message a bot can post there, and it can edit it afterwards.
+
+A manager can keep a bot's commands out of a room under Space settings → Bots. See [Encryption and what a bot can see](/docs/bots/#encryption-and-what-a-bot-can-see).
 
 ## For clients
 
@@ -300,7 +310,7 @@ Limits per account: 10 commands, 20 presses and forms, and 40 completions in 10 
 | `command_not_allowed` | 403 | The space does not let you use it here |
 | `command_changed` | 409 | It was redeclared since you read it: refetch |
 | `bot_offline` | 409 | The bot is not connected, and has no [HTTP endpoint](/docs/http-endpoint/) |
-| `room_encrypted` | 409 | Commands do not work in encrypted rooms |
+| `room_encrypted` | 409 | A command on a message in an encrypted room, or a message there that answers nothing |
 | `bots_cannot_use_commands` | 403 | |
 | `invalid_component` | 400 | A button, menu or form breaks a rule; `path` says where |
 | `unknown_component` | 404 | What was pressed is no longer on the message, or is switched off |

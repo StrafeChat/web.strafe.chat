@@ -68,6 +68,7 @@ import {
   ReplyReference,
   CommandReference,
   CommandReplyRow,
+  NotEncryptedMark,
   MessageComponents,
   MessageReactions,
   MessageEditBox,
@@ -439,12 +440,12 @@ export const MessageList: Component<MessageListProps> = (props) => {
   // Link previews always render in non-encrypted rooms; in E2EE rooms only when the user opts
   // in (unfurling sends the link to the server, which it otherwise never sees there).
   const allowLinkPreviews = () => props.e2eeEnabled !== true || settings.linkPreviewsInEncrypted;
-  // A bot's embeds: plain rooms only (an encrypted message never resolves any, and an E2EE room
-  // shows none whatever arrives), and only while the reader keeps "Show embeds from bots" on.
-  const showEmbeds = () => props.e2eeEnabled !== true && settings.botEmbeds !== false;
-  const embedsOf = (msg: DecryptedMessage) => (showEmbeds() ? (msg.embeds ?? []) : []);
+  // What a bot can add to a message: in an encrypted room only on its own answers, which are in the
+  // clear and marked so. Its embeds also only while the reader keeps "Show embeds from bots" on.
+  const inClear = (msg: DecryptedMessage) => props.e2eeEnabled !== true || clearAnswer(msg);
+  const embedsOf = (msg: DecryptedMessage) => (settings.botEmbeds !== false && inClear(msg) ? (msg.embeds ?? []) : []);
   // Its buttons and menus are what it is for, so they show whatever that setting says.
-  const componentsOf = (msg: DecryptedMessage) => (props.e2eeEnabled !== true && props.roomId ? (msg.components ?? []) : []);
+  const componentsOf = (msg: DecryptedMessage) => (props.roomId && inClear(msg) ? (msg.components ?? []) : []);
   const pressedBot = (msg: DecryptedMessage): RoomParticipant =>
     participantsById().get(msg.sender_id) ?? msg.author ?? { id: msg.sender_id, username: '', display_name: '' };
   // The pictures a shown embed already carries (a bot's attachment:// images) are not repeated in
@@ -745,7 +746,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
 
   // Bots' commands go in the menus here, so they are read when a room with a bot opens.
   createEffect(() => {
-    if (props.roomId && props.e2eeEnabled !== true && props.canReply !== false && props.participants?.some((p) => p.bot)) ensureRoomCommands(props.roomId);
+    if (props.roomId && props.canReply !== false && props.participants?.some((p) => p.bot)) ensureRoomCommands(props.roomId);
   });
 
   /** Answers to the reader's own commands, by the message each is drawn after ('' at the end). */
@@ -769,11 +770,12 @@ export const MessageList: Component<MessageListProps> = (props) => {
       {(r) => (
         <CommandReplyRow
           reply={r}
+          encrypted={props.e2eeEnabled === true}
           spaceId={props.spaceId}
           participants={resolvedParticipants()}
           spaceRoles={props.spaceRoles}
           currentUserId={currentUserId()}
-          showEmbeds={showEmbeds()}
+          showEmbeds={settings.botEmbeds !== false}
           allowLinkPreviews={allowLinkPreviews()}
           onOpenProfile={openProfileForUser}
         />
@@ -1303,6 +1305,10 @@ export const MessageList: Component<MessageListProps> = (props) => {
     return { bot: p?.bot, homeDomain: p?.home_domain };
   };
 
+  /** What a bot says in an encrypted room is never encrypted, which changes nothing for the rest. */
+  const clearAnswer = (m: DecryptedMessage) =>
+    props.e2eeEnabled === true && m.notEncrypted === true && !m.system_type && !!(m.author?.bot ?? resolvedParticipants().find((p) => p.id === m.sender_id)?.bot);
+
   /** Indices for E2EE/plaintext section headers (single pass). */
   const e2eeHeaderIndices = createMemo(() => {
     // Positions in the drawn rows, which is what the row loop's index counts.
@@ -1315,6 +1321,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
       const m = list[i]!;
       if (m.blockedRun || m.id.startsWith('temp-') || m.system_type) continue;
       if (m.notEncrypted === true) {
+        if (clearAnswer(m)) continue;
         // "No longer encrypted" only makes sense after encrypted history - a room that
         // was never encrypted shouldn't announce a change on its very first message.
         if (firstPlaintext < 0 && seenEncrypted) firstPlaintext = i;
@@ -1813,6 +1820,9 @@ export const MessageList: Component<MessageListProps> = (props) => {
                       <span class="app-message-time text-[11px] text-muted-foreground shrink-0">
                         {formatMessageTimestamp(new Date(msg.created_at))}
                       </span>
+                      <Show when={clearAnswer(msg)}>
+                        <NotEncryptedMark bot={sender().name} />
+                      </Show>
                       <span class="text-muted-foreground/70 shrink-0">·</span>
                       <span
                         class={`app-message-text text-sm break-words flex-1 min-w-0 transition-colors duration-200 ${
@@ -1910,6 +1920,9 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         <span class="app-message-time shrink-0 text-[11px] font-normal tabular-nums text-muted-foreground/75">
                           {formatMessageTimestamp(new Date(msg.created_at))}
                         </span>
+                        <Show when={clearAnswer(msg)}>
+                          <NotEncryptedMark bot={sender().name} />
+                        </Show>
                       </div>
                     </Show>
                     <Show when={editingMessageId() === msg.id}>{editBox()}</Show>

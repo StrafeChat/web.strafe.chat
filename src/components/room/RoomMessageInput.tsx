@@ -923,6 +923,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                   <CommandForm
                     entry={entry}
                     roomId={props.commandRoomId!}
+                    encrypted={!!props.encrypted}
                     participants={props.participants}
                     spaceRoles={props.spaceRoles}
                     spaceRooms={props.spaceRooms}

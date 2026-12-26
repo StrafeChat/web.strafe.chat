@@ -17,6 +17,8 @@ import { IconButton } from '../ui/IconButton';
 interface Props {
   entry: SlashEntry;
   roomId: string;
+  /** The room is end-to-end encrypted; what is filled in here is not. */
+  encrypted: boolean;
   participants?: RoomParticipant[];
   spaceRoles?: SpaceRole[];
   spaceRooms?: SpaceRoom[];
@@ -250,7 +252,8 @@ export const CommandForm: Component<Props> = (props) => {
         </div>
       </Show>
 
-      <div class={`flex items-center gap-2 rounded-t-lg border border-b-0 border-input py-1.5 pe-1.5 ps-3 text-xs max-md:rounded-t-3xl ${appComposerStrip}`}>
+      <div class={`rounded-t-lg border border-b-0 border-input text-xs max-md:rounded-t-3xl ${appComposerStrip}`}>
+      <div class="flex items-center gap-2 py-1.5 pe-1.5 ps-3">
         <MessageAvatar name={props.entry.bot.display_name || props.entry.bot.username} avatar={props.entry.bot.avatar} user={props.entry.bot} class="size-5 text-[9px]" />
         <span class="shrink-0 font-semibold text-foreground" dir="auto">
           {props.entry.bot.display_name || props.entry.bot.username}
@@ -261,6 +264,13 @@ export const CommandForm: Component<Props> = (props) => {
           <Show when={!error() && completing()}> · {t('common.loading')}</Show>
         </span>
         <IconButton size="sm" icon="fa-solid fa-xmark" label={t('commands.form.close')} onClick={() => props.onClose(false)} />
+      </div>
+      <Show when={props.encrypted}>
+        <p class="flex items-baseline gap-1.5 px-3 pb-2 text-foreground/90" data-command-not-encrypted>
+          <Icon class="fa-solid fa-lock-open text-[10px] text-warning" aria-hidden="true" />
+          {t('commands.form.notEncrypted', { bot: props.entry.bot.display_name || props.entry.bot.username })}
+        </p>
+      </Show>
       </div>
 
       <div class="app-composer flex items-end gap-2 rounded-b-lg border border-input bg-card/80 p-2 ps-3 backdrop-blur-md max-md:rounded-b-3xl">

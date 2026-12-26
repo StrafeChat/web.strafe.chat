@@ -1269,7 +1269,7 @@ const SpacePage: Component = () => {
         onSubmit={handleSubmit}
         onSchedule={(at) => submitWith((...message) => scheduleMessage(at, ...message))}
         encrypted={currentRoom()?.e2ee_enabled === true}
-        commandRoomId={canSendMessages() && !verificationNotice() && currentRoom()?.e2ee_enabled !== true ? roomId() : undefined}
+        commandRoomId={canSendMessages() && !verificationNotice() ? roomId() : undefined}
         placeholder={t('room.messageSpaceRoom', { name: currentRoom()!.name || t('space.defaultRoom') })}
         topNotice={<RoomBridgeHint spaceId={spaceId()} roomId={roomId()} />}
         hasTopNotice={!isThread() && canSendMessages() && bridgeHintShown(spaceId(), roomId())}

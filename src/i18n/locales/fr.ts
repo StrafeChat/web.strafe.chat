@@ -224,6 +224,8 @@ export default {
     sending: 'Envoi de la commande…',
     thinking: 'Traitement en cours…',
     onlyYou: 'Vous seul pouvez voir ceci',
+    notEncrypted: 'Non chiffré',
+    notEncryptedHint: 'Les bots n\'ont pas les clés d\'un salon chiffré : {{bot}} et cette instance peuvent lire ceci.',
     dismiss: 'Ignorer',
     components: {
       choose: 'Choisir…',
@@ -246,6 +248,7 @@ export default {
       maxLength_many: 'Au plus {{count}} caractères',
       maxLength_other: 'Au plus {{count}} caractères',
       goesTo: 'Ce que vous écrivez est envoyé à {{bot}}. N\'y mettez jamais de mot de passe.',
+      notEncrypted: 'Pas de chiffrement de bout en bout : {{bot}} et cette instance peuvent lire ce que vous remplissez.',
       optional: '{{label}} (facultatif)',
       discard: 'Fermer sans envoyer ce que vous avez écrit ?',
     },
@@ -254,7 +257,7 @@ export default {
       changed: 'Cette commande vient de changer. Vérifiez-la et renvoyez-la.',
       notAllowed: 'Vous ne pouvez pas utiliser cette commande ici.',
       offline: 'Ce bot est hors ligne.',
-      encrypted: 'Les commandes ne fonctionnent pas dans un salon chiffré de bout en bout : les bots ne peuvent pas le lire.',
+      encrypted: 'Cela ne fonctionne pas dans un salon chiffré de bout en bout : les bots ne peuvent pas y lire les messages.',
       unreachable: 'L\'instance qui héberge ce bot est injoignable pour le moment.',
       tooOld: 'L\'instance qui héberge ce bot est trop ancienne pour les commandes venant d\'autres instances.',
       failed: 'La commande n\'est pas passée. Réessayez.',
@@ -1429,7 +1432,7 @@ export default {
     e2eePoint2:
       "Les membres qui rejoignent plus tard ne peuvent pas lire les messages envoyés avant leur arrivée, et toute personne retirée de l'espace perd l'accès à tout ce qui est envoyé après son départ.",
     e2eePoint3:
-      'La recherche ne couvre que les messages déjà chargés par votre appareil. Les bots et toute fonctionnalité côté serveur devant lire le contenu ne fonctionneront pas dans ce salon.',
+      "La recherche ne couvre que les messages déjà chargés par votre appareil. Les bots ne peuvent pas lire les messages de ce salon. Leurs commandes restent utilisables, mais ce qu'on y remplit et ce que le bot répond n'est pas chiffré.",
     e2eePoint4:
       "Le désactiver plus tard conserve l'historique chiffré tel quel. Seuls les messages envoyés ensuite sont stockés en clair.",
     turnOnEncryption: 'Activer le chiffrement',

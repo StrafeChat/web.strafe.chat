@@ -9,7 +9,7 @@ slug: embeds
 An **embed** is the card a bot attaches to its message: a coloured edge, an author line, a title that links somewhere, a Markdown description, a grid of fields, a large image, a small thumbnail and a footer with a timestamp. It is Discord's rich embed, field for field, so the objects a Discord bot already builds work here unchanged.
 
 - A message carries up to **10** embeds, with or without text.
-- Only **bot** accounts send them, and only in **plain** rooms (not end-to-end encrypted).
+- Only **bot** accounts send them, and in an end-to-end encrypted room only with an [answer to a command or button](/docs/bots/#encryption-and-what-a-bot-can-see).
 - In a space room the bot needs **Embed Links** on top of **Send Messages** ([Permissions](/docs/permissions/)). Private messages need no bit.
 
 ```json
@@ -156,7 +156,7 @@ A refused embed answers `400` with a `code` and the `path` of the first field th
 | --- | --- | --- |
 | `400` | `<path>: <reason>` with `"code": "invalid_embed"` | A limit, a URL, a timestamp, a colour, a missing required field, an embed with nothing to show, an `attachment://` that names no image of the message |
 | `400` | `embeds are for bots` | A person's account sent `embeds` |
-| `400` | `embeds cannot be sent in an end-to-end encrypted room` | The room is end-to-end encrypted |
+| `409` | `in an end-to-end encrypted room a bot can only answer commands, buttons and forms` with `"code": "room_encrypted"` | The room is end-to-end encrypted, and this is no answer to an interaction |
 | `403` | `missing permission to embed links in this channel` | No **Embed Links** in this space room |
 
 ## Examples

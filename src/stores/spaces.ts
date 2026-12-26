@@ -119,6 +119,11 @@ export function removeSpace(spaceId: string): void {
   dropActivitiesOutsideAudience(memberIds);
 }
 
+/** Whether a space's room, or a thread in one, is end-to-end encrypted. */
+export function encryptedSpaceRoom(roomId: string): boolean {
+  return Object.values(spaces.spaceRoomsBySpaceId).some((list) => list?.some((r) => r.id === roomId && r.e2ee_enabled === true));
+}
+
 // ---- roles -----------------------------------------------------------------------------
 
 const rolesInflight = new Map<string, Promise<void>>();

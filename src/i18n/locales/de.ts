@@ -220,6 +220,8 @@ export default {
     sending: 'Befehl wird gesendet…',
     thinking: 'In Arbeit…',
     onlyYou: 'Nur du kannst das sehen',
+    notEncrypted: 'Nicht verschlüsselt',
+    notEncryptedHint: 'Bots haben keine Schlüssel für einen verschlüsselten Raum. {{bot}} und diese Instanz können das lesen.',
     dismiss: 'Ausblenden',
     components: {
       choose: 'Auswählen…',
@@ -240,6 +242,7 @@ export default {
       maxLength_one: 'Höchstens {{count}} Zeichen',
       maxLength_other: 'Höchstens {{count}} Zeichen',
       goesTo: 'Was du schreibst, geht an {{bot}}. Gib hier nie ein Passwort ein.',
+      notEncrypted: 'Nicht Ende-zu-Ende-verschlüsselt: {{bot}} und diese Instanz können lesen, was du einträgst.',
       optional: '{{label}} (optional)',
       discard: 'Schließen, ohne das Geschriebene zu senden?',
     },
@@ -248,7 +251,7 @@ export default {
       changed: 'Dieser Befehl wurde gerade geändert. Prüfe ihn und sende ihn erneut.',
       notAllowed: 'Du kannst diesen Befehl hier nicht verwenden.',
       offline: 'Dieser Bot ist offline.',
-      encrypted: 'In einem Ende-zu-Ende-verschlüsselten Raum funktionieren Befehle nicht: Bots können ihn nicht lesen.',
+      encrypted: 'Das geht in einem Ende-zu-Ende-verschlüsselten Raum nicht: Bots können dort keine Nachrichten lesen.',
       unreachable: 'Die Instanz, auf der dieser Bot läuft, ist gerade nicht erreichbar.',
       tooOld: 'Die Instanz, auf der dieser Bot läuft, ist zu alt für Befehle von anderen Instanzen.',
       failed: 'Der Befehl ist nicht angekommen. Versuche es erneut.',
@@ -1409,7 +1412,7 @@ export default {
     e2eePoint2:
       'Wer später beitritt, kann keine Nachrichten von davor lesen, und wer aus dem Space entfernt wird, verliert den Zugriff auf alles, was danach gesendet wird.',
     e2eePoint3:
-      'Die Suche umfasst nur Nachrichten, die dein Gerät bereits geladen hat. Bots und serverseitige Funktionen, die Nachrichteninhalte lesen müssen, funktionieren in diesem Raum nicht.',
+      "Die Suche umfasst nur Nachrichten, die dein Gerät bereits geladen hat. Bots können in diesem Raum keine Nachrichten lesen. Ihre Befehle lassen sich weiter nutzen, aber was man einträgt und was der Bot antwortet, ist nicht verschlüsselt.",
     e2eePoint4:
       'Wird es später deaktiviert, bleibt der bestehende verschlüsselte Verlauf verschlüsselt. Nur danach gesendete Nachrichten werden im Klartext gespeichert.',
     turnOnEncryption: 'Verschlüsselung aktivieren',
