@@ -16,6 +16,7 @@ import { Icon } from '../ui/Icon';
 import { Input } from '../ui/Input';
 import { ResponsiveDialog } from '../ui/ResponsiveDialog';
 import { settingsRowIcon, settingsRowShell, settingsSectionTitle } from './settingsChrome';
+import { createSecondFactor, SecondFactorField } from './SecondFactorField';
 import { SsoConfirmButton } from './SsoConfirmButton';
 
 function save(url: string, fileName?: string) {
@@ -41,33 +42,22 @@ function save(url: string, fileName?: string) {
 const AccountExportDialog: Component<{ onClose: () => void }> = (props) => {
   const [files, setFiles] = createSignal(true);
   const [password, setPassword] = createSignal('');
-  const [code, setCode] = createSignal('');
-  const [recovery, setRecovery] = createSignal<boolean | null>(null);
-  const [mfaAsked, setMfaAsked] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal('');
   const [link, setLink] = createSignal<{ url: string; expiresAt: string } | null>(null);
   const [started, setStarted] = createSignal(false);
   // Only decides which code field to offer; the server is what asks for a code.
   const [status] = createResource(() => getTwoFactorStatus().catch(() => null));
-
-  const totp = () => status()?.totp_enabled === true;
-  const passkeys = () => (status()?.webauthn_credentials.length ?? 0) > 0;
-  const showCode = () => totp() || passkeys() || mfaAsked();
-  const passkeyOnly = () => !totp() && passkeys();
-  const recoveryMode = () => recovery() ?? passkeyOnly();
+  const factor = createSecondFactor(status);
 
   async function submit(secret: string) {
-    if (!secret || busy() || (showCode() && !code().trim())) return;
+    if (!secret || busy() || !factor.ready()) return;
     setBusy(true);
     setError('');
-    const c = code().trim();
     try {
-      setLink(await requestDataExport({ password: secret, ...(showCode() ? (recoveryMode() ? { recovery_code: c } : { code: c }) : {}), files: files() }));
+      setLink(await requestDataExport({ password: secret, ...(await factor.prove()), files: files() }));
     } catch (err) {
-      if (isApiError(err) && err.code === 'mfa_required') setMfaAsked(true);
-      if (isApiError(err) && (err.code === 'invalid_code' || err.code === 'invalid_recovery_code')) setCode('');
-      setError(translateCaughtApiError(err, t).join(' '));
+      setError(factor.failed(err));
     }
     setBusy(false);
   }
@@ -93,37 +83,7 @@ const AccountExportDialog: Component<{ onClose: () => void }> = (props) => {
           >
             <p class="text-sm text-muted-foreground">{t('settings.security.export.account.intro')}</p>
             <Checkbox checked={files()} onChange={setFiles} disabled={busy()} label={t('settings.security.export.files')} description={t('settings.security.export.account.filesHint')} />
-            <Show when={showCode()}>
-              <div class="space-y-1.5">
-                <Input
-                  type="text"
-                  inputmode={recoveryMode() ? 'text' : 'numeric'}
-                  autocomplete="one-time-code"
-                  label={recoveryMode() ? t('auth.login.mfa.recoveryLabel') : t('auth.login.mfa.totpLabel')}
-                  placeholder={recoveryMode() ? t('auth.login.mfa.recoveryPlaceholder') : t('auth.login.mfa.totpPlaceholder')}
-                  value={code()}
-                  onInput={(e) => {
-                    setError('');
-                    setCode(e.currentTarget.value);
-                  }}
-                  disabled={busy()}
-                />
-                <Show when={!passkeyOnly()} fallback={<p class="text-xs text-muted-foreground">{t('settings.security.email.change.passkeyOnlyHint')}</p>}>
-                  <button
-                    type="button"
-                    class="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
-                    disabled={busy()}
-                    onClick={() => {
-                      setError('');
-                      setCode('');
-                      setRecovery(!recoveryMode());
-                    }}
-                  >
-                    {recoveryMode() ? t('auth.login.mfa.useTotp') : t('auth.login.mfa.useRecovery')}
-                  </button>
-                </Show>
-              </div>
-            </Show>
+            <SecondFactorField factor={factor} disabled={busy()} onEdit={() => setError('')} />
             <Show when={!ssoOnlyAccount()}>
               <Input
                 type="password"
@@ -141,7 +101,7 @@ const AccountExportDialog: Component<{ onClose: () => void }> = (props) => {
               <p class="text-xs text-destructive" role="alert">{error()}</p>
             </Show>
             <Show when={!ssoOnlyAccount()}>
-              <Button type="submit" class="w-full" loading={busy()} disabled={busy() || !password() || (showCode() && !code().trim())}>
+              <Button type="submit" class="w-full" loading={busy()} disabled={busy() || !password() || !factor.ready()}>
                 {t('settings.security.export.account.submit')}
               </Button>
             </Show>

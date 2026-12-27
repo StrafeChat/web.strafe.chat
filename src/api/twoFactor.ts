@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { PasskeyRegistrationResponse } from '../lib/webauthn';
+import type { PasskeyAssertionResponse, PasskeyRegistrationResponse } from '../lib/webauthn';
 
 /**
  * Account security: TOTP authenticator app, passkeys/security keys, and the recovery
@@ -13,6 +13,10 @@ export interface WebAuthnCredentialView {
   name: string;
   created_at: string;
   last_used_at?: string;
+  /** false for a passkey made on another hostname (`made_on`, when known), from before the
+   * instance moved: browsers never offer it here. Absent from older servers. */
+  usable?: boolean;
+  made_on?: string;
 }
 
 export interface TwoFactorStatus {
@@ -62,6 +66,20 @@ export function finishPasskeyRegistration(name: string, credential: PasskeyRegis
     method: 'POST',
     json: credential,
   });
+}
+
+/** What confirms a sensitive request beside the password: one of these at most. */
+export interface SecondFactorProof {
+  /** An authenticator code. */
+  code?: string;
+  /** A recovery code (consumed). */
+  recovery_code?: string;
+  /** The browser's answer to beginPasskeyConfirm, good for one request within two minutes. */
+  passkey?: PasskeyAssertionResponse;
+}
+
+export function beginPasskeyConfirm() {
+  return api<{ publicKey: PublicKeyCredentialRequestOptionsJSON }>('/users/@me/2fa/webauthn/verify/begin', { method: 'POST' });
 }
 
 export function deletePasskey(credentialId: string, password: string) {

@@ -13,7 +13,9 @@ import { ResponsiveDialog } from '../ui/ResponsiveDialog';
 import { settingsGroupFrame, settingsSectionTitle } from './settingsChrome';
 import { appDialogActions, zLayer } from '../../theme/appChrome';
 import { translateCaughtApiError } from '../../lib/formatApiError';
+import { isWebauthnCancellation } from '../../lib/webauthn';
 import { t } from '../../i18n';
+import { createSecondFactor, SecondFactorField } from './SecondFactorField';
 import { SsoConfirmButton } from './SsoConfirmButton';
 import { ssoOnlyAccount } from '../../stores/sso';
 
@@ -29,8 +31,7 @@ const COUNT_LINES: { field: keyof DeletionCounts; key: string; icon: string }[] 
  * Deleting your own account (POST /users/@me/delete), from Settings → Security and from the
  * public /delete-account page. Two steps: what goes, what stays and what stands in the way
  * (spaces and applications you own, which you may delete with it); then your username typed
- * exactly, your password, and an authenticator or recovery code when you have a second
- * factor. Loads its own preview and two-factor status, so it works outside the app shell.
+ * exactly, your password, and your second factor when you have one. Loads its own preview and two-factor status, so it works outside the app shell.
  *
  * The server re-checks everything. On success - or when the gateway's SESSION_REVOKED gets
  * here first - this device's encryption store is wiped and the page signs out
@@ -45,9 +46,6 @@ export const DeleteOwnAccountDialog: Component<{ onClose: () => void }> = (props
   // Confirmed at the instance's identity provider instead: password() then holds the
   // step-up token it brought back, which the server takes in the password's place.
   const [ssoConfirmed, setSsoConfirmed] = createSignal(false);
-  const [code, setCode] = createSignal('');
-  const [useRecovery, setUseRecovery] = createSignal<boolean | null>(null);
-  const [mfaRevealed, setMfaRevealed] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal('');
   /** Fresher blockers from a 409, overriding the preview's. */
@@ -56,6 +54,7 @@ export const DeleteOwnAccountDialog: Component<{ onClose: () => void }> = (props
   const [previewRes, { refetch }] = createResource(() => getOwnDeletionPreview());
   // Only decides which code field to offer; the server is what asks for a code.
   const [status] = createResource(() => getTwoFactorStatus().catch(() => null));
+  const factor = createSecondFactor(status);
 
   const preview = (): OwnDeletionPreview | undefined => (previewRes.state === 'ready' ? previewRes() : previewRes.latest);
   const blockers = createMemo<DeletionBlockers>(() => {
@@ -72,14 +71,6 @@ export const DeleteOwnAccountDialog: Component<{ onClose: () => void }> = (props
   };
   const remoteInstances = () => preview()?.counts.remote_instances ?? 0;
 
-  const totpEnabled = () => status()?.totp_enabled === true;
-  const hasPasskeys = () => (status()?.webauthn_credentials.length ?? 0) > 0;
-  const showCode = () => totpEnabled() || hasPasskeys() || mfaRevealed();
-  const canTotp = () => totpEnabled() || !hasPasskeys();
-  const passkeyOnly = () => !totpEnabled() && hasPasskeys();
-  // A passkey-only account has only recovery codes; the toggle owns the mode once used.
-  const recoveryMode = () => useRecovery() ?? passkeyOnly();
-
   const canContinue = () =>
     !!preview() &&
     !preview()!.refusal &&
@@ -88,27 +79,24 @@ export const DeleteOwnAccountDialog: Component<{ onClose: () => void }> = (props
     (apps().length === 0 || deleteApps());
   // The server trims what was typed, then compares case-sensitively; so does this.
   const confirmed = () => !!username() && typed().trim() === username();
-  const ready = () => confirmed() && !!password() && (!showCode() || !!code().trim());
+  const ready = () => confirmed() && !!password() && factor.ready();
 
   async function submit(e: Event) {
     e.preventDefault();
     if (!ready() || busy()) return;
     setBusy(true);
     setError('');
-    const c = code().trim();
     try {
       await deleteOwnAccount({
         password: password(),
-        ...(showCode() ? (recoveryMode() ? { recovery_code: c } : { code: c }) : {}),
+        ...(await factor.prove()),
         confirm_username: typed().trim(),
         delete_spaces: deleteSpaces() && localSpaces().length > 0,
         delete_applications: deleteApps() && apps().length > 0,
       });
       await signOutDeletedAccount(preview()?.user_id, 'self_deleted');
     } catch (err) {
-      if (isApiError(err) && err.code === 'mfa_required') setMfaRevealed(true);
-      // A code is good for one try: a wrong or replayed one has to be typed again anyway.
-      if (isApiError(err) && (err.code === 'invalid_code' || err.code === 'invalid_recovery_code')) setCode('');
+      const text = factor.failed(err);
       if (isApiError(err) && err.status === 409 && err.code === 'blocked') {
         // Something changed since the preview: back to the review with what the server says now.
         const b = err.body?.blockers as DeletionBlockers | undefined;
@@ -122,7 +110,7 @@ export const DeleteOwnAccountDialog: Component<{ onClose: () => void }> = (props
       } else if (isApiError(err) && err.code === 'admin') {
         setError(t('settings.security.deleteAccount.refused.admin'));
       } else {
-        setError(translateCaughtApiError(err, t).join(' ') || t('settings.security.deleteAccount.failed'));
+        setError(text || (isWebauthnCancellation(err) ? '' : t('settings.security.deleteAccount.failed')));
       }
       setBusy(false);
     }
@@ -326,42 +314,7 @@ export const DeleteOwnAccountDialog: Component<{ onClose: () => void }> = (props
                     }}
                   />
                 </Show>
-                <Show when={showCode()}>
-                  <div class="space-y-1.5">
-                    <Input
-                      type="text"
-                      inputmode={recoveryMode() ? 'text' : 'numeric'}
-                      autocomplete="one-time-code"
-                      label={recoveryMode() ? t('auth.login.mfa.recoveryLabel') : t('auth.login.mfa.totpLabel')}
-                      placeholder={recoveryMode() ? t('auth.login.mfa.recoveryPlaceholder') : t('auth.login.mfa.totpPlaceholder')}
-                      value={code()}
-                      onInput={(e) => {
-                        setError('');
-                        setCode(e.currentTarget.value);
-                      }}
-                      disabled={busy()}
-                    />
-                    <Show when={recoveryMode()}>
-                      <p class="text-xs text-muted-foreground">
-                        {passkeyOnly() ? t('settings.security.email.change.passkeyOnlyHint') : t('settings.security.email.change.recoveryHint')}
-                      </p>
-                    </Show>
-                    <Show when={canTotp()}>
-                      <button
-                        type="button"
-                        class="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
-                        disabled={busy()}
-                        onClick={() => {
-                          setError('');
-                          setCode('');
-                          setUseRecovery(!recoveryMode());
-                        }}
-                      >
-                        {recoveryMode() ? t('auth.login.mfa.useTotp') : t('auth.login.mfa.useRecovery')}
-                      </button>
-                    </Show>
-                  </div>
-                </Show>
+                <SecondFactorField factor={factor} disabled={busy()} onEdit={() => setError('')} />
                 <Show when={error()}>
                   <p class="text-xs text-destructive" role="alert">{error()}</p>
                 </Show>

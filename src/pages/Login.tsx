@@ -94,7 +94,9 @@ export default function Login() {
   );
   // Passkeys need the instance's domain as the page origin, which the desktop app's webview
   // is not: when the account has one, only the other factors are offered there.
-  const [passkeyHidden, setPasskeyHidden] = createSignal(false);
+  // A passkey on the account cannot be used here: this is the desktop app, or the passkey was
+  // made before the instance moved to this address.
+  const [passkeyHidden, setPasskeyHidden] = createSignal<'desktop' | 'moved' | null>(null);
 
   // Single sign-on. linkTicket is set when the person came back from the provider with an
   // identity whose email already has an account here: they sign in with its password once
@@ -221,7 +223,7 @@ export default function Login() {
   function handleLoginResult(res: Awaited<ReturnType<typeof login>>) {
     if (isMFAChallenge(res)) {
       const methods = isDesktop() ? res.methods.filter((m) => m !== 'webauthn') : res.methods;
-      setPasskeyHidden(methods.length !== res.methods.length);
+      setPasskeyHidden(methods.length !== res.methods.length ? 'desktop' : res.methods.length === 0 ? 'moved' : null);
       setMfaToken(res.mfa_token);
       setMfaMethods(methods);
       setActiveMethod(methods.includes('totp') ? 'totp' : 'webauthn');
@@ -506,7 +508,7 @@ export default function Login() {
                 {useRecovery() ? t('auth.login.mfa.recoverySubtitle') : t('auth.login.mfa.subtitle')}
               </CardDescription>
               <Show when={passkeyHidden()}>
-                <p class="mt-2 text-xs text-muted-foreground">{t('desktop.passkeyUnavailable')}</p>
+                <p class="mt-2 text-xs text-muted-foreground">{passkeyHidden() === 'moved' ? t('auth.login.mfa.passkeyElsewhere') : t('desktop.passkeyUnavailable')}</p>
               </Show>
             </CardHeader>
             <Show

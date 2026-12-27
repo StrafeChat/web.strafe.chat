@@ -1,3 +1,4 @@
+import type { SecondFactorProof } from './twoFactor';
 import { api, getApiUrl } from './client';
 
 /** A room the person may have written in, as an export names it. */
@@ -32,10 +33,8 @@ export interface SealedPage {
 export const EXPORT_ROOMS_PER_PAGE = 50;
 
 /** Re-authenticate and get a one-time address the archive downloads from. */
-export async function requestDataExport(input: {
+export async function requestDataExport(input: SecondFactorProof & {
   password: string;
-  code?: string;
-  recovery_code?: string;
   files: boolean;
 }): Promise<{ url: string; expiresAt: string }> {
   const res = await api<{ download: string; expires_at: string }>('/users/@me/export', { method: 'POST', json: input });

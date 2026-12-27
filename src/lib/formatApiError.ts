@@ -245,6 +245,7 @@ const CODE_TO_KEY: Record<string, string> = {
   password_required: 'errors.validation.passwordRequired',
   totp_not_set_up: 'errors.api.totpSetupExpired',
   mfa_required: 'errors.api.mfaRequired',
+  passkey_check_expired: 'errors.api.passkeyCheckExpired',
   reauth_locked: 'errors.api.reauthLocked',
   email_target_limited: 'errors.api.emailTargetLimited',
   email_unchanged: 'errors.api.emailUnchanged',

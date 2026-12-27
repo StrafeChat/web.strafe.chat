@@ -49,10 +49,11 @@ A pending sign-in can create only one session across all second factors. If the 
 
 #### Passkeys
 
-The relying party ID is the hostname of `WEB_URL`. The browser origin includes the scheme, hostname and any non-default port. Paths, queries and fragments are ignored. Before moving an instance to another hostname, make sure people have another way to complete sign-in. They will need to register passkeys for the new hostname.
+The relying party ID is the hostname of `WEB_URL`. The browser origin includes the scheme, hostname and any non-default port. Paths, queries and fragments are ignored. A passkey works only on the hostname it was registered on. After an instance moves to another one, `GET /users/@me/2fa` lists its older passkeys with `usable: false` and `made_on` (the old hostname, when known). They still count as a second factor, so sign-in still asks for one, but `webauthn` is no longer among the offered `methods`. With no other factor that list is empty, and a recovery code is the way in. Before moving, make sure people have their recovery codes or an authenticator app.
 
 - To register a passkey, call `POST /users/@me/2fa/webauthn/register/begin`, then `POST /users/@me/2fa/webauthn/register/finish`. Each endpoint allows 10 requests per minute per account. On `429`, wait for the time in `Retry-After`. An account with 20 or more passkeys receives `409 passkey_limit` on registration. Existing keys remain usable and can be removed.
 - To complete sign-in, call `POST /auth/2fa/webauthn/begin`, then `POST /auth/2fa/webauthn/finish`. An authenticator counter warning or a conflicting credential update returns `401 invalid_passkey_response`. If saving the credential fails, Equinox issues no session.
+- To confirm a request that asks for a second factor (an email change, a data export, deleting the account), call `POST /users/@me/2fa/webauthn/verify/begin`. It answers `{ "publicKey" }`, or `404 passkey_not_found` when the account has no passkey that works here. Pass that to `navigator.credentials.get()` and send the resulting credential as `passkey` in the request, beside `password`. Each challenge is good for one request within two minutes, after which the answer is `409 passkey_check_expired`. A wrong password does not use it up. 10 per minute per account.
 
 Each challenge is single-use. Start again at the corresponding `begin` endpoint after a failed attempt.
 
@@ -219,7 +220,7 @@ A message goes out within about 15 seconds of its time. One refused by slowmode 
 
 Everything the instance holds about your account, as a zip of JSON files with an `index.html` that explains them. For people, not bots or OAuth2 tokens.
 
-- `POST /users/@me/export` with `password`, a `code` or `recovery_code` when the account has a second factor, and `files` (`true` to put your avatar, banner and uploads in the archive; otherwise only their addresses are in it). `201 { "download", "expires_at" }`: `download` is a path on the API that works once, within 5 minutes, and only while the session that asked is signed in. The refusals are those of [deleting your account](#deleting-your-account-session-only). The official account sends you a message about it. 10 per hour.
+- `POST /users/@me/export` with `password`, a `code`, `recovery_code` or `passkey` when the account has a second factor, and `files` (`true` to put your avatar, banner and uploads in the archive; otherwise only their addresses are in it). `201 { "download", "expires_at" }`: `download` is a path on the API that works once, within 5 minutes, and only while the session that asked is signed in. The refusals are those of [deleting your account](#deleting-your-account-session-only). The official account sends you a message about it. 10 per hour.
 - `GET /exports/:ticket` is that path. It needs no `Authorization`, since the ticket is one. The archive is made while it downloads and nothing is kept, so an interrupted download cannot be resumed: ask again. `410` once used or expired, `503` with `Retry-After` when the server is making as many as it takes on at once (the link stays good).
 
 `export.json` describes the archive: `format` (`strafechat.account-export`), `version`, `contents` and `incomplete`, which names anything that could not be read. The messages are yours only, from every room this instance can still connect you with; a room you can no longer see has no name. Secrets, tokens and keys are never included.
@@ -249,7 +250,7 @@ Reading and changing the account's own address. Only a person's session may call
 | Method and path | |
 | --- | --- |
 | `GET` /users/@me/email | The current state |
-| `POST` /users/@me/email `{"email", "password", "code"?, "recovery_code"?}` | Ask for a change. `202` with `pending` set on an instance that can send email; `200` with the change already applied (and `verified_email: false`) on one that cannot |
+| `POST` /users/@me/email `{"email", "password", "code"?, "recovery_code"?, "passkey"?}` | Ask for a change. `202` with `pending` set on an instance that can send email; `200` with the change already applied (and `verified_email: false`) on one that cannot |
 | `POST` /users/@me/email/pending/resend | Send the confirmation again (`202`). The link that was sent before stops working |
 | `DELETE` /users/@me/email/pending | Cancel the pending change (`200`, `pending: null`). Answers `200` when nothing was pending, too |
 | `POST` /users/@me/email/confirm `{"token"}` | Redeem the token from the link (`200`, `pending: null`, `verified_email: true`). Confirming the same token again within the hour also answers `200` |
@@ -260,7 +261,7 @@ How a change goes:
 - An account has **at most one pending change**, and it lasts **1 hour**. A newer request replaces the older one, whose link stops working.
 - The old address is told that a change was asked for and, once confirmed, that it happened - with the new address masked (`j***@g***.com`), never in full.
 - **Without email**, the change applies as soon as the request is re-authenticated, and the new address is unverified. A taken address answers `409 email_in_use`.
-- **Re-authentication** on every request: `password`, plus either `code` (from the authenticator app) or `recovery_code` (consumed) when the account has two-factor authentication or a passkey. Passkeys cannot be used for this; an account with only passkeys sends a recovery code.
+- **Re-authentication** on every request: `password`, plus one of `code` (from the authenticator app), `recovery_code` (consumed) or `passkey` (see [passkeys](#passkeys)) when the account has a second factor.
 
 ### Single sign-on (session only)
 
@@ -278,7 +279,7 @@ For first-party clients: an instance with `features.sso.mode` other than `off` s
 | `POST` /users/@me/sso/complete `{"code", "state", "client_binding"}` | `{"linked": true, "linked_at"}` or `{"step_up_token", "expires_in"}` |
 | `DELETE` /users/@me/sso | Disconnect (only while the account has a password and the instance does not require SSO) |
 
-- **A step-up token** (`ssostep_…`, five minutes, this account only) goes wherever a request asks for `password` to confirm something: the key backup, two-factor changes, an email change, deleting the account. The account's own `code` or `recovery_code` is still asked for when it has a second factor.
+- **A step-up token** (`ssostep_…`, five minutes, this account only) goes wherever a request asks for `password` to confirm something: the key backup, two-factor changes, an email change, deleting the account. The account's own second factor is still asked for when it has one.
 - A completed sign-in must present the `client_binding` its start returned, and a `state` finishes one sign-in at most.
 - With `mode` `required`, `/auth/login` (except for instance administrators, or with an `sso_link_ticket`), `/auth/register`, the password reset and the email change answer `403 sso_required`.
 
@@ -307,22 +308,24 @@ A person can delete their own account, from a session only (a bot token gets `40
 | Method and path | |
 | --- | --- |
 | `GET` /users/@me/deletion-preview | What deleting would do: `{"user_id", "username", "refusal", "blockers": {"owned_spaces", "owned_applications"}, "counts"}`. `refusal` is `"admin"` for an instance administrator (who cannot delete their own account; someone else has to remove the role first), otherwise `null` |
-| `POST` /users/@me/delete `{"password", "code"?, "recovery_code"?, "confirm_username", "delete_spaces"?, "delete_applications"?}` | Delete it now: `200 {"deleted": true, "spaces_deleted", "applications_deleted"}` |
+| `POST` /users/@me/delete `{"password", "code"?, "recovery_code"?, "passkey"?, "confirm_username", "delete_spaces"?, "delete_applications"?}` | Delete it now: `200 {"deleted": true, "spaces_deleted", "applications_deleted"}` |
 
-- **Re-authentication** as for an email change: `password`, plus `code` or `recovery_code` when the account has a second factor (`403 mfa_required` without one, `401 invalid_password` / `invalid_code` / `invalid_recovery_code` for a wrong one, `429 reauth_locked` after too many). `confirm_username` must be the username exactly (`400 confirm_mismatch`); it is checked first, so a typo never spends a code.
+- **Re-authentication** as for an email change: `password`, plus `code`, `recovery_code` or `passkey` when the account has a second factor (`403 mfa_required` without one, `401 invalid_password` / `invalid_code` / `invalid_recovery_code` / `invalid_passkey_response` for a wrong one, `409 passkey_check_expired`, `429 reauth_locked` after too many). `confirm_username` must be the username exactly (`400 confirm_mismatch`); it is checked first, so a typo never spends a code.
 - **Spaces and applications the account owns** block it (`409 blocked`, with fresh `blockers`) unless `delete_spaces` / `delete_applications` say to delete them too. A space owned on another instance always blocks: transfer it there first.
 - Every session ends: each gets [`SESSION_REVOKED`](/docs/gateway/) with `reason` `"self_deleted"`. The username and email address are free again when the request returns; what the account wrote stays, as [above](#deleted-accounts), and other instances that know it are told.
 - No session is signed out by a change.
 
 | Status | `code` | When |
 | --- | --- | --- |
-| 400 | `invalid_body` | `email` or `password` missing, both `code` and `recovery_code` sent, or no `token` |
+| 400 | `invalid_body` | `email` or `password` missing, more than one of `code`, `recovery_code` and `passkey` sent, or no `token` |
 | 400 | `invalid_email` | Not a valid address |
 | 400 | `email_unchanged` | The new address is the current one |
 | 400 | `disposable_email` | The instance does not accept that domain |
 | 400 | `email_change_token_invalid` | The link is unknown, expired, replaced by a newer request, or cancelled |
 | 401 | `invalid_password` | Wrong password |
 | 401 | `invalid_code` | Wrong or reused authenticator code (or a code for an account without one) |
+| 401 | `invalid_passkey_response` | The passkey did not confirm it |
+| 409 | `passkey_check_expired` | The passkey challenge was not asked for, was used, or is older than two minutes |
 | 401 | `invalid_recovery_code` | Unknown or used recovery code |
 | 403 | `mfa_required` | The account has a second factor and no code was sent |
 | 403 | `session_required` | Not a person's session (a bot token, the instance's own account) |

@@ -1,3 +1,4 @@
+import type { SecondFactorProof } from './twoFactor';
 import { api, getApiUrl } from './client';
 import { ApiError } from './ApiError';
 import type { User } from '../types/api';
@@ -84,14 +85,10 @@ export interface EmailState {
   pending: PendingEmailChange | null;
 }
 
-export interface EmailChangeInput {
+export interface EmailChangeInput extends SecondFactorProof {
   email: string;
   /** The current password; every change re-authenticates. */
   password: string;
-  /** An authenticator code, when the account has a second factor. */
-  code?: string;
-  /** Or a recovery code (consumed). Never both. */
-  recovery_code?: string;
 }
 
 export function getEmailState() {
@@ -127,13 +124,9 @@ export interface OwnDeletionPreview {
   counts: Partial<DeletionCounts>;
 }
 
-export interface DeleteOwnAccountInput {
+export interface DeleteOwnAccountInput extends SecondFactorProof {
   /** The current password: deleting re-authenticates. */
   password: string;
-  /** An authenticator code, when the account has a second factor. */
-  code?: string;
-  /** Or a recovery code (consumed). Never both. */
-  recovery_code?: string;
   /** Must equal the username exactly (case-sensitive). */
   confirm_username: string;
   /** Delete the spaces you own here (otherwise they block the deletion). */

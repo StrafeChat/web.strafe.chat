@@ -410,6 +410,7 @@ export const SecuritySettingsPage: Component = () => {
     } catch (err) {
       setPasskeyError(apiErrorText(err));
       setDialog(null);
+      void refresh();
     }
   }
 
@@ -593,6 +594,13 @@ export const SecuritySettingsPage: Component = () => {
                           <p class="text-xs text-muted-foreground">
                             {t('settings.security.passkeys.added', { when: formatDate(cred.created_at, { dateStyle: 'medium' }) })}
                           </p>
+                          <Show when={cred.usable === false}>
+                            <p class="mt-0.5 text-xs text-warning">
+                              {cred.made_on
+                                ? t('settings.security.passkeys.madeOn', { host: cred.made_on })
+                                : t('settings.security.passkeys.madeElsewhere')}
+                            </p>
+                          </Show>
                         </div>
                         <Button
                           size="sm"
@@ -739,8 +747,7 @@ export const SecuritySettingsPage: Component = () => {
           <ChangeEmailDialog
             currentEmail={email()?.email ?? ''}
             mailEnabled={instance.email.enabled}
-            totpEnabled={status()?.totp_enabled === true}
-            hasPasskeys={(status()?.webauthn_credentials.length ?? 0) > 0}
+            twoFactor={status()}
             onDone={(state, sent) => {
               if (sent && state.pending) {
                 // The request was a 202, which starts the same one-minute cooldown as a resend.
