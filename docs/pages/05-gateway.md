@@ -159,6 +159,8 @@ A subscribe the account may not have - a room it cannot view, a space it is not 
 { "op": 2, "d": { "space_id": "2102443061534523392", "type": "typing" } }
 ```
 
+The gateway accepts up to 4,096 bytes for the entire `d` object, measured after the gateway encodes it as compact JSON, including field names and escaping. A larger object returns error `4003` and the connection stays open.
+
 Subscribers receive it as a `MESSAGE` event whose `d` is the frame's `d`, with the room's `room_id` and `space_id` on the envelope. It is rate limited per connection (a burst of 20, refilling one every 250 ms) and requires the room subscription. Everything that is *stored* - messages, reactions, membership changes - goes through REST, and the gateway reports it back as an event.
 
 ## Automatic idle
@@ -329,10 +331,10 @@ Errors after the handshake arrive as `{"op": 8, "d": {"code", "message"}}` and n
 | `4000` | The frame was not valid JSON |
 | `4001` | Unknown `op` |
 | `4002` | Invalid subscribe payload |
-| `4003` | Invalid send payload |
+| `4003` | Invalid send payload or encoded `d` over 4,096 bytes |
 | `4004` | `op 2` without a `space_id` |
 | `4005` | `op 2` to a channel you have not subscribed to |
 | `4007` | Invalid activity (`op 9`): more than one entry, a `type` other than `playing`, or a name that is empty or longer than 128 characters once cleaned - see [Activity](#activity) |
 | `4403` | A subscribe (`op 1`) to a space or room you cannot access. Nothing else changes; the connection stays open |
 
-An `op 2` frame that exceeds the send bucket is dropped without an error. An `op 9` report over its budget is not dropped: the latest one is applied when the next token frees, also without an error.
+An `op 2` frame over the rate limit returns `4029`. The gateway skips the broadcast and keeps the connection open. An `op 9` report over its budget is not dropped: the latest one is applied when the next token frees, also without an error.

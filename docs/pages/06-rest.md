@@ -1422,7 +1422,7 @@ The end-to-end encryption key backup (`m.megolm_backup.v1.curve25519-aes-sha2`, 
 | Space widgets | 60 per minute per address |
 | Typing indicators | One broadcast per 5 s per room (extra calls succeed silently) |
 | `GET /gifs/search`, `GET /gifs/trending` | 60 per minute per account, each |
-| Gateway `op 2` frames | Burst of 20 per connection, refilling one every 250 ms |
+| Gateway `op 2` frames | Up to 4,096 bytes of encoded `d` per send. Burst of 20 per connection, refilling one every 250 ms |
 | Webhooks | Executing: 5 per 2 s per webhook and 30 per 10 s per room; editing or deleting its messages: 30 per minute per webhook; failed token checks: 30 per minute per address. See [Webhooks](#webhook-errors-and-limits) |
 | Bridges | Per bridge 50 sends and 100 edits, deletes and reactions per 10 s; per bridged user 5 per 5 s; the room's 30 per 10 s shared with webhooks. See [Bridges](#room-rules-for-bridged-users) |
 | Messages in a room with slowmode | One per `slowmode_seconds` per member; `429` with `retry_after` (seconds) and a `Retry-After` header. Members with Manage Messages are exempt |
