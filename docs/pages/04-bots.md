@@ -124,6 +124,7 @@ Both examples do the three things every bot must: authenticate with the `Bot` he
 | `sender_id` | Who posted it. `"0"` for system notices (joins, leaves), which also carry `system_type` |
 | `plaintext` | The text, when the room is not encrypted. In encrypted rooms only the bot's own answers have it |
 | `mentions`, `mention_roles`, `mention_everyone` | Who the message pings (user ids, role ids) |
+| `mention_here` | `true` beside `mention_everyone` when the message says `@here`: it pinged only the members who were online. Absent for an `@everyone` |
 | `reply_to_id` | The message it replies to, if any |
 | `attachments` | Uploaded files, each with `id`, `filename`, `url`, `content_type`, `size` and image dimensions |
 | `embeds` | A bot's rich embeds, always an array (empty when there are none) - see [Embeds](/docs/embeds/#receiving-embeds) |
@@ -150,9 +151,9 @@ To know *which space* a message belongs to, read `space_id` - on the payload (`f
 | --- | --- |
 | `plaintext` | The text. Markdown as the client renders it (bold, italic, code, links). Required unless attachments or embeds are sent |
 | `reply_to_id` | Reply to a message in the same room |
-| `mentions` | User ids to notify. Mentions in the text (`<@id>`) are detected automatically; this list adds to them |
-| `mention_roles` | Role ids to notify; role mentions (`<@&id>`) in the text are detected too. Only mentionable roles ping |
-| `mention_everyone` | `true` to ping everyone - needs the **Mention @everyone** permission, otherwise it is silently ignored |
+| `mentions` | Only read in an end-to-end encrypted room. Elsewhere the text decides who is notified: write `<@id>` in it |
+| `mention_roles` | Likewise: write `<@&id>` in the text. Only mentionable roles ping |
+| `mention_everyone` | Likewise: write `@everyone` in the text, or `@here` to ping only the members who are online. Both need the **Mention @everyone** permission, otherwise nobody is pinged |
 | `attachments` | Ids returned by the upload endpoint (below), at most a handful per message |
 | `embeds` | Up to 10 rich embeds - cards with a title, description, fields, images and a footer. Bots only, plain rooms only; see [Embeds](/docs/embeds/) |
 | `components` | Up to 5 rows of buttons or menus. Bots only, plain rooms only; see [Buttons and menus](/docs/commands/#buttons-and-menus) |

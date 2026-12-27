@@ -44,6 +44,7 @@ import { forgetScrollPosition } from '../lib/scrollPositions';
 /** Re-exported: search builds display messages from raw server rows too. */
 export { viewFromServerAttachment };
 import { auth } from './auth';
+import { missesHere } from './presence';
 import { isIgnored } from './relationships';
 import { settings } from './settings';
 import { rooms, updateRoomLastMessage, setRoomLastMessageId } from './rooms';
@@ -53,7 +54,7 @@ import { resolveMessageRoom, spaceIdOfRoom } from './spaceRoomMirror';
 import { t } from '../i18n';
 import { onStargateEvent } from '../services/stargate/client';
 import { maybeNotifyMessage } from '../lib/notifications';
-import { readState, setReadState, extractMentionedUserIds, extractMentionedRoleIds, mentionsEveryone, messageIdGt, isSnowflake } from './readState';
+import { readState, setReadState, extractMentionedUserIds, extractMentionedRoleIds, mentionsEveryone, mentionsHereOnly, messageIdGt, isSnowflake } from './readState';
 
 /** Sort messages by created_at ascending (oldest first) */
 function sortByCreatedAt<T extends { created_at: string }>(list: T[]): T[] {
@@ -199,6 +200,7 @@ function patchRow(row: DecryptedMessage, fresh: DecryptedMessage, live: LiveChan
     row.mentions = fresh.mentions;
     row.mention_roles = fresh.mention_roles;
     row.mention_everyone = fresh.mention_everyone;
+    row.mention_here = fresh.mention_here;
     row.mention_users = fresh.mention_users;
   }
   // The server leaves reactions out when there are none.
@@ -1167,7 +1169,7 @@ export async function sealMessage(
   target: SendTarget,
   plaintext: string,
   metas: EncryptedAttachmentMeta[]
-): Promise<Pick<CreateMessageInput, 'ciphertext' | 'mentions' | 'mention_roles' | 'mention_everyone'>> {
+): Promise<Pick<CreateMessageInput, 'ciphertext' | 'mentions' | 'mention_roles' | 'mention_everyone' | 'mention_here'>> {
   const { room, participants, isSpaceTextRoom } = target;
   return {
     ciphertext: await encryptMessage(
@@ -1180,6 +1182,7 @@ export async function sealMessage(
     mentions: extractMentionedUserIds(plaintext),
     mention_roles: extractMentionedRoleIds(plaintext),
     mention_everyone: mentionsEveryone(plaintext),
+    mention_here: mentionsHereOnly(plaintext) || undefined,
   };
 }
 
@@ -1715,7 +1718,8 @@ function mentionsHeldRole(roomId: string, roleIds: string[], currentUserId: stri
  * server already incremented room_mention_counts (so a reload/other device sees it
  * regardless), this just makes the sidebar react immediately without waiting for one.
  * Mirrors the server's own notify-set rule (messages.Service.resolveMentionNotifySet):
- * direct mention, a mention of a role they hold, or @everyone/@here - never for your own
+ * direct mention, a mention of a role they hold, or @everyone/@here (not @here while
+ * invisible, when you read as offline) - never for your own
  * messages, nor for someone you ignore.
  */
 function applyIncomingMentionSignal(roomId: string, data: Record<string, unknown>) {
@@ -1731,7 +1735,7 @@ function applyIncomingMentionSignal(roomId: string, data: Record<string, unknown
   if (msgId && lastRead && isSnowflake(msgId) && isSnowflake(lastRead) && !messageIdGt(msgId, lastRead)) return;
   const mentions = Array.isArray(data.mentions) ? (data.mentions as unknown[]).map(String) : [];
   const mentionRoles = Array.isArray(data.mention_roles) ? (data.mention_roles as unknown[]).map(String) : [];
-  const everyone = data.mention_everyone === true;
+  const everyone = data.mention_everyone === true && !missesHere(data);
   if (!everyone && !mentions.includes(currentUserId) && !mentionsHeldRole(roomId, mentionRoles, currentUserId)) return;
   setReadState('byRoom', roomId, (prev) => ({
     lastReadMessageId: prev?.lastReadMessageId ?? null,

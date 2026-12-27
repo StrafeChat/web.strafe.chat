@@ -207,6 +207,14 @@ export function notificationsSuppressedByStatus(): boolean {
   return selfStatus() === 'dnd';
 }
 
+/**
+ * Whether a message mentions everyone only through an @here that passed the user by: it is for
+ * those online, and somebody invisible reads as offline to everybody, the server included.
+ */
+export function missesHere(msg: { mention_here?: boolean }): boolean {
+  return msg.mention_here === true && selfStatus() === 'invisible';
+}
+
 export function initPresenceHandler(): () => void {
   return onStargateEvent((event) => {
     if (event.t !== 'PRESENCE_UPDATE') return;

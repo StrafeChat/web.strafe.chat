@@ -125,7 +125,7 @@ Compact JSON, at most 2047 bytes, ids as strings. Ignore fields you do not know;
 | `e` | The message is end-to-end encrypted; there is never a `b` |
 | `b` | Plain-text preview (at most 300 characters; mentions written out as `@name`, using the member's nickname in a space room or thread when they have one and the global name in PMs; custom emoji as `:name:`), only for a message that is not end-to-end encrypted and a subscription with `preview` on. Absent when the message is only attachments |
 | `att` | Number of attachments |
-| `m` | The message mentions the recipient - directly, through a role, or with `@everyone`/`@here` |
+| `m` | The message mentions the recipient - directly, through a role, or with `@everyone`, or with `@here` while they were online |
 | `vid` | `call`: reserved for video calls |
 
 `read` carries `rid`, `rt`, `sid` and `mid`; `call` carries `rid`, `rt`, `a` and, for a group, `rn`; `call_end` only `rid` and `rt`; `test` nothing beyond the first four fields.

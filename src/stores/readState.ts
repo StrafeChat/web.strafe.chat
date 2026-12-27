@@ -294,6 +294,13 @@ export function mentionsEveryone(content: string): boolean {
   return !!content && MENTION_EVERYONE_RE.test(content);
 }
 
+const MENTION_ONLY_EVERYONE_RE = /(^|\W)@everyone(\W|$)/;
+
+/** Whether what notifies everyone in a text (mentionsEveryone) is @here alone, for those online. */
+export function mentionsHereOnly(content: string): boolean {
+  return mentionsEveryone(content) && !MENTION_ONLY_EVERYONE_RE.test(content);
+}
+
 /** Room metadata for fallback unread when messages aren't loaded. */
 export interface RoomUnreadMeta {
   last_message_id?: string;

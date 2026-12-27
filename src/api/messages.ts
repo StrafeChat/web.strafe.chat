@@ -106,6 +106,8 @@ export interface Message {
   /** Direct user mentions. Non-E2EE rooms: server-parsed and authoritative. E2EE rooms: as declared at send time. */
   mentions?: string[];
   mention_everyone?: boolean;
+  /** The `mention_everyone` is an @here: it notified those online when it was sent. */
+  mention_here?: boolean;
   mention_roles?: string[];
   /** Full author user object, embedded Discord-style so a sender the client never cached
    * (left the space, a bot, an uncached member in a large space) still resolves to a name
@@ -273,6 +275,8 @@ export interface CreateMessageInput {
   /** E2EE rooms only - the server can't read ciphertext, so the client declares who it's pinging. Ignored for non-E2EE rooms (server derives from plaintext instead). */
   mentions?: string[];
   mention_everyone?: boolean;
+  /** The `mention_everyone` is an @here: it notified those online when it was sent. */
+  mention_here?: boolean;
   mention_roles?: string[];
   /** Ids from uploadAttachment, by this user, into this room, not yet used. */
   attachments?: string[];

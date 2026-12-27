@@ -10,7 +10,7 @@ import { spaces } from '../stores/spaces';
 import { ensureSpaceMembers, spaceMembers } from '../stores/spaceMembers';
 import { messageMentionsUser } from './mentionsUser';
 import { notificationPrefs, playNotificationSound, showDesktopNotification } from '../stores/notificationPrefs';
-import { notificationsSuppressedByStatus } from '../stores/presence';
+import { missesHere, notificationsSuppressedByStatus } from '../stores/presence';
 import { isBlocked, isIgnored } from '../stores/relationships';
 import { getMessageBodyText, getMessagePreviewSource, isSystemMessage, messagePreviewText } from '../components/messageList/utils';
 import { isRoomMuted, NotifyModeAll, NotifyModeMentions, NotifyModeNone } from './roomNotify';
@@ -185,9 +185,11 @@ export async function maybeNotifyMessage(roomId: string, messageId: string): Pro
     mode = prefs.pmMode;
   }
   if (mode === 'none') return;
-  if (mode === 'mentions' && !messageMentionsUser(msg, me, undefined)) {
+  // An @here is for those online, which somebody invisible is not (the server left them out).
+  const fields = missesHere(msg) ? { mentions: msg.mentions, mention_roles: msg.mention_roles } : msg;
+  if (mode === 'mentions' && !messageMentionsUser(fields, me, undefined)) {
     if (!spaceId || !msg.mention_roles?.length) return;
-    if (!messageMentionsUser(msg, me, await myRoleIds(spaceId, me))) return;
+    if (!messageMentionsUser(fields, me, await myRoleIds(spaceId, me))) return;
   }
 
   if (prefs.sounds) playNotificationSound(prefs.volume);

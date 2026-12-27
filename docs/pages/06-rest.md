@@ -771,6 +771,8 @@ Sending, listing or pinning messages in a forum, link room or section answers `4
 }
 ```
 
+`mention_everyone` is `true` for `@everyone` and `@here` alike. A message that says only `@here` also carries `"mention_here": true`: it notified the members who were online when it was sent (online, idle or do not disturb - an invisible member counts as offline), plus anyone it names. In an end-to-end encrypted room the server cannot read the text, so the sender's client sends `mention_here` with `mention_everyone`, the way it declares its other mentions.
+
 A message a [webhook](#webhooks) posted also carries:
 
 ```json
