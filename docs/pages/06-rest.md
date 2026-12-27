@@ -573,7 +573,13 @@ Only for spaces marked **official** by an instance administrator. `{"code": "my-
 
 ### `GET` /spaces/invites/:code — *no auth*
 
-Public preview `{space: {id, name, icon, …}, inviter_display_name}`. `POST /spaces/invites/:code/join` joins (the caller must be a person or a bot allowed to join; bots are normally added through install links instead). Either endpoint also accepts a space's vanity code in place of an invite code; a vanity link is permanent, has no inviter and does not consume an invite.
+Returns `space`, `inviter` (an object with `display_name`, or `null`) and `member_count`. The instance can cache the count for 30 seconds. It checks that the invite is still valid on every request.
+
+Use `POST /spaces/invites/:code/join` to join. Bots normally join through install links. Both endpoints accept a space's vanity code in place of an invite code. A vanity link is permanent, has no inviter and does not consume an invite.
+
+### `GET` /spaces/:id/widget.json — *no auth*
+
+Returns the space's `id`, `name`, `icon`, `description`, `member_count`, `presence_count` and `instant_invite`. The invite is a code or `null`. When a code is present, `invite_room_name` names the room. Invisible members count as offline. The instance can reuse the totals for 30 seconds and clients can cache the response for 60 seconds. A disabled widget and a missing space both return `404`.
 
 ## Emoji
 
@@ -1412,6 +1418,8 @@ The end-to-end encryption key backup (`m.megolm_backup.v1.curve25519-aes-sha2`, 
 | --- | --- |
 | `POST /oauth2/token`, `POST /oauth2/token/revoke` | 20 per minute per IP |
 | Creating applications, secrets and bot tokens | 20 per minute |
+| Invite previews (JSON and link cards combined) | 60 per minute per address |
+| Space widgets | 60 per minute per address |
 | Typing indicators | One broadcast per 5 s per room (extra calls succeed silently) |
 | `GET /gifs/search`, `GET /gifs/trending` | 60 per minute per account, each |
 | Gateway `op 2` frames | Burst of 20 per connection, refilling one every 250 ms |
@@ -1423,4 +1431,6 @@ The end-to-end encryption key backup (`m.megolm_backup.v1.curve25519-aes-sha2`, 
 | Member roles (`PUT …/members/:userId/roles`, `PUT` / `DELETE …/members/:userId/roles/:roleId`) | 120 per minute per account |
 | Sign-in, registration, key backup | Separate tight limits (not relevant to bots) |
 
-Other endpoints are not individually limited today; be a good citizen anyway - batch what you can, cache what does not change, and back off on `429` and `5xx`.
+Other routes can also have limits. Address limits group IPv6 clients by /64 and count IPv4 addresses individually. Replicas sharing a Redis store count requests together. When regional Scylla limits are enabled, security-sensitive routes such as sign-in share a limit across regions.
+
+On `429`, wait for the number of seconds in `Retry-After` before retrying. If the instance cannot check a shared route limit, it returns `503`. Back off before retrying a failed request.
