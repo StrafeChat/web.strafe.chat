@@ -3,6 +3,7 @@ import { getMachine, getCurrentDeviceId, getCurrentUserId, replaceDeviceIdentity
 import { processOutgoingRequests, receiveToDeviceMessages, drainPendingToDevice, noteServerOneTimeKeyCount, onStaleDeviceIdentity } from './transport';
 import { ensureRoomKeyShared, encryptForRoom, decryptForRoom, invalidateRoomSession, type RoomEventMeta, SenderMismatchError } from './rooms';
 import { listOwnDevices, uploadKeys, type DeviceInfo } from '../../api/devices';
+import { ApiError } from '../../api/ApiError';
 import {
   PLAINTEXT_PREFIX,
   MEGOLM_CIPHERTEXT_PREFIX,
@@ -65,6 +66,7 @@ export async function ensureDevice(userId: string): Promise<OlmMachine> {
   if (deviceId && Date.now() - lastDeviceSyncAt > DEVICE_SYNC_INTERVAL_MS) {
     lastDeviceSyncAt = Date.now();
     await ensureServerHasDeviceKeys(machine, userId, deviceId);
+    if (getCurrentDeviceId() !== deviceId) return getMachine(userId); // became a new device
     await drainPendingToDevice(machine, deviceId);
   }
   return machine;
@@ -109,10 +111,22 @@ async function buildDeviceKeys(machine: OlmMachine, userId: string, deviceId: st
 
 /** Unconditionally (re-)upload this device's signed key claim, whatever the server thinks it
  * already has. The engine produces the claim once at account creation and then treats the
- * keys as uploaded for good, so re-publishing has to be driven from here. */
+ * keys as uploaded for good, so re-publishing has to be driven from here.
+ *
+ * A device somebody removed from the account does not get its old identity back, even after
+ * signing in again: whoever had it meanwhile may have copied its keys. It becomes a new device,
+ * with the room keys it holds, and people verify it anew. */
 export async function republishDeviceKeys(machine: OlmMachine, userId: string, deviceId: string): Promise<void> {
   const keys = await buildDeviceKeys(machine, userId, deviceId);
-  const res = await uploadKeys(deviceId, { device_keys: keys });
+  let res: Awaited<ReturnType<typeof uploadKeys>>;
+  try {
+    res = await uploadKeys(deviceId, { device_keys: keys, if_not_revoked: true });
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.code !== 'device_revoked') throw e;
+    console.warn('[e2ee] device', deviceId, 'was removed from the account - setting up a new one');
+    await becomeNewDevice();
+    return;
+  }
   // The pool of one-time keys may be gone too (the server removes a long-unused device with
   // everything it held). The engine still counts the ones it uploaded back then, so tell it
   // what is left: without any, no peer can send this device a key.
@@ -152,15 +166,18 @@ export async function ensureServerHasDeviceKeys(machine: OlmMachine, userId: str
   }
 }
 
-// Peers know another identity for this device: move to a fresh device id, keeping the room
-// keys, and sync straight away so the new device's keys are published (see replaceDeviceIdentity).
-onStaleDeviceIdentity(async () => {
+/** Move to a fresh device id, keeping the room keys, and sync straight away so the new device's
+ * keys are published (see replaceDeviceIdentity). */
+async function becomeNewDevice(): Promise<void> {
   const userId = getCurrentUserId();
   if (!userId) return;
   await replaceDeviceIdentity(userId);
   lastDeviceSyncAt = 0;
   await ensureDevice(userId);
-});
+}
+
+// Peers know another identity for this device.
+onStaleDeviceIdentity(becomeNewDevice);
 
 /**
  * Encrypt plaintext for a room (PM, group PM, or an E2EE-enabled space channel - all the

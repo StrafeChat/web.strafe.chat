@@ -52,7 +52,7 @@ import { redirectQuery, safeRedirectPath } from '../components/auth/authRedirect
 export default function Login() {
   const [t] = useReactiveTranslate();
   const navigate = useNavigate();
-  // ?reason=banned|revoked|deleted|self_deleted: set by whatever signed us out. Read once;
+  // ?reason=banned|revoked|ended|deleted|self_deleted: set by whatever signed us out. Read once;
   // it is a one-line explanation, not state.
   // ?redirect=<path>: where the person was going when a page sent them here to sign in (an
   // invite, the OAuth consent page). Same-site paths only; see safeRedirectPath.
@@ -64,16 +64,22 @@ export default function Login() {
     const q = redirectQuery(redirectTo());
     return q ? `${path}?${q}` : path;
   };
-  const arrivalNotice = () =>
-    params.reason === 'banned'
-      ? t('auth.login.bannedNotice')
-      : params.reason === 'revoked'
-        ? t('auth.login.revokedNotice')
-        : params.reason === 'deleted'
-          ? t('auth.login.deletedNotice')
-          : params.reason === 'self_deleted'
-            ? t('auth.login.selfDeletedNotice')
-            : '';
+  const arrivalNotice = () => {
+    switch (params.reason) {
+      case 'banned':
+        return t('auth.login.bannedNotice');
+      case 'revoked':
+        return t('auth.login.revokedNotice');
+      case 'ended':
+        return t('auth.login.endedNotice');
+      case 'deleted':
+        return t('auth.login.deletedNotice');
+      case 'self_deleted':
+        return t('auth.login.selfDeletedNotice');
+      default:
+        return '';
+    }
+  };
   const [email, setEmail] = createSignal('');
   const [password, setPassword] = createSignal('');
   const [errorLines, setErrorLines] = createSignal<string[]>([]);

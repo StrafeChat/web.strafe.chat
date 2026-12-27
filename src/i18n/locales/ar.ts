@@ -4353,6 +4353,7 @@ export default {
       loadFailed: 'تعذّر تحميل أجهزتك.',
       revokeConfirm: 'إلغاء هذا الجهاز؟ سيحتاج إلى تسجيل الدخول مجددًا وإعادة التحقق مع جهات اتصالك.',
       revokeFailed: 'تعذّر إلغاء هذا الجهاز. حاول مجددًا.',
+      signsOutLater: 'أُلغي ذلك الجهاز. هو غير متصل الآن، لذا سيُسجَّل خروجه عند اتصاله في المرة القادمة.',
       deviceLabel: 'الجهاز {{id}}',
       thisDevice: 'هذا الجهاز',
       statusLine: '{{status}} · سُجّل في {{date}}',
@@ -4571,6 +4572,7 @@ export default {
       clientErrorRequired: 'البريد الإلكتروني وكلمة المرور مطلوبان.',
       bannedNotice: 'تم حظر حسابك من هذا الخادم.',
       revokedNotice: 'تم تسجيل خروجك من كل الأجهزة.',
+      endedNotice: 'تم تسجيل خروجك من هذا الجهاز.',
       forgotPassword: 'هل نسيت كلمة المرور؟',
       unverified: {
         title: 'أكّد بريدك الإلكتروني',

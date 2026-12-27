@@ -1,7 +1,9 @@
 import { createStore } from 'solid-js/store';
 import { api } from '../api/client';
+import { ApiError } from '../api/ApiError';
 import { getInstanceCapabilities } from '../api/instance';
-import { disconnectStargate, onStargateEvent } from '../services/stargate/client';
+import { getMe } from '../api/users';
+import { disconnectStargate, onStargateEvent, setStargateRefusedHandler } from '../services/stargate/client';
 import { auth, logout, markVoluntarySignOut } from './auth';
 import { publicWebDomain } from '../lib/instanceDomain';
 import { apiUrl } from '../lib/runtimeConfig';
@@ -337,18 +339,47 @@ export function loadInstanceCapabilities(): Promise<void> {
  * it also drops every bit of in-memory state that belonged to the session.
  */
 export function initInstanceHandlers(): () => void {
-  return onStargateEvent((event) => {
+  setStargateRefusedHandler(() => void leaveIfSessionEnded());
+  const off = onStargateEvent((event) => {
+    if (event.t === 'DEVICE_REVOKED') {
+      // This device was removed from the account in another one's settings, and its session with it.
+      const d = ((event.d as { d?: unknown })?.d ?? event.d) as { session_id?: string } | undefined;
+      if (d?.session_id && d.session_id === auth.sessionId) leaveEndedSession('ended');
+      return;
+    }
     if (event.t !== 'SESSION_REVOKED') return;
     const d = ((event.d as { d?: unknown })?.d ?? event.d) as { reason?: string } | undefined;
     if (d?.reason === 'deleted' || d?.reason === 'self_deleted') {
       void signOutDeletedAccount(auth.user?.id, d.reason);
       return;
     }
-    logout();
-    disconnectStargate();
-    const why = d?.reason === 'banned' ? 'banned' : 'revoked';
-    window.location.assign(`/login?reason=${why}`);
+    leaveEndedSession(d?.reason === 'banned' ? 'banned' : 'revoked');
   });
+  return () => {
+    setStargateRefusedHandler(null);
+    off();
+  };
+}
+
+function leaveEndedSession(reason: 'banned' | 'revoked' | 'ended'): void {
+  logout();
+  disconnectStargate();
+  window.location.assign(`/login?reason=${reason}`);
+}
+
+/**
+ * The gateway turned this page away. If the session was ended while the page was asleep or
+ * offline, it missed the event saying so and would go on "reconnecting" for good: ask, and leave
+ * only when the instance refuses the token.
+ */
+async function leaveIfSessionEnded(): Promise<void> {
+  const token = auth.token;
+  if (!token || !auth.hydrated) return; // still starting: bootstrapFromRest asks
+  try {
+    await getMe();
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401 && auth.token === token) leaveEndedSession('ended');
+  }
 }
 
 let signingOutDeleted = false;

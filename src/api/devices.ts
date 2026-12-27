@@ -26,14 +26,21 @@ export function listOwnDevices() {
   return api<DeviceInfo[]>('/devices');
 }
 
+/** What became of the removed device's sign-in: ended now, `yours` (an old device of this same
+ * browser, which stays signed in), or `unknown` - then it ends when the device next connects.
+ * Servers before 2026-12-26 answer with nothing. */
+export type RevokedSession = 'ended' | 'yours' | 'unknown';
+
 export function revokeDevice(deviceId: string) {
-  return api<void>(`/devices/${deviceId}`, { method: 'DELETE' });
+  return api<{ session: RevokedSession } | undefined>(`/devices/${deviceId}`, { method: 'DELETE' });
 }
 
 export interface UploadKeysInput {
   device_keys?: unknown;
   one_time_keys?: Record<string, unknown>;
   fallback_keys?: Record<string, unknown>;
+  /** Refuse (`device_revoked`) rather than let a device that was once removed back in. */
+  if_not_revoked?: boolean;
 }
 
 export function uploadKeys(deviceId: string, input: UploadKeysInput) {

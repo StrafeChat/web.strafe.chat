@@ -43,6 +43,14 @@ export function onStargateEvent(handler: EventHandler): () => void {
   return () => eventHandlers.delete(handler);
 }
 
+let refusedHandler: (() => void) | null = null;
+
+/** Called when the gateway keeps turning this page away. A browser is not told why, and it may be
+ * that the session has ended. */
+export function setStargateRefusedHandler(handler: (() => void) | null): void {
+  refusedHandler = handler;
+}
+
 let ws: WebSocket | null = null;
 let reconnectAttempts = 0;
 let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -310,6 +318,8 @@ function scheduleReconnect(token: string) {
     if (reconnectAttempts >= REGION_GATEWAY_TRIES) suspendRegion(base);
     else void checkRegion(base);
   }
+  // The first attempt that failed, then every fifth: an outage must not cost a request each time.
+  if (reconnectAttempts % 5 === 1) refusedHandler?.();
   if (reconnectTimeout) clearTimeout(reconnectTimeout);
   reconnectAttempts += 1;
   const delay = Math.min(1000 * 2 ** reconnectAttempts, 30000);

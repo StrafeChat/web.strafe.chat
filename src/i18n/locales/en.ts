@@ -4031,6 +4031,7 @@ export default {
       loadFailed: 'Could not load your devices.',
       revokeConfirm: 'Revoke this device? It will need to sign in again and re-verify with your contacts.',
       revokeFailed: 'Could not revoke that device. Try again.',
+      signsOutLater: 'That device was revoked. It isn\'t connected right now, so it will be signed out the next time it is.',
       deviceLabel: 'Device {{id}}',
       thisDevice: 'This device',
       statusLine: '{{status}} · registered {{date}}',
@@ -4249,6 +4250,7 @@ export default {
       clientErrorRequired: 'Email and password are required.',
       bannedNotice: 'Your account was banned from this instance.',
       revokedNotice: 'You were signed out everywhere.',
+      endedNotice: 'You were signed out on this device.',
       forgotPassword: 'Forgot your password?',
       unverified: {
         title: 'Verify your email',

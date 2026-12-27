@@ -4077,6 +4077,7 @@ export default {
       loadFailed: 'Impossible de charger vos appareils.',
       revokeConfirm: 'Révoquer cet appareil ? Il devra se reconnecter et se revérifier auprès de vos contacts.',
       revokeFailed: 'Impossible de révoquer cet appareil. Réessayez.',
+      signsOutLater: 'Cet appareil a été révoqué. Il n\'est pas connecté pour l\'instant : il sera déconnecté de votre compte à sa prochaine connexion.',
       deviceLabel: 'Appareil {{id}}',
       thisDevice: 'Cet appareil',
       statusLine: '{{status}} · enregistré le {{date}}',
@@ -4295,6 +4296,7 @@ export default {
       clientErrorRequired: "L'e-mail et le mot de passe sont obligatoires.",
       bannedNotice: 'Votre compte a été banni de cette instance.',
       revokedNotice: 'Vous avez été déconnecté partout.',
+      endedNotice: 'Vous avez été déconnecté sur cet appareil.',
       forgotPassword: 'Mot de passe oublié ?',
       unverified: {
         title: 'Vérifiez votre adresse e-mail',

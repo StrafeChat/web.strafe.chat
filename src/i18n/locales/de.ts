@@ -4030,6 +4030,7 @@ export default {
       loadFailed: 'Deine Geräte konnten nicht geladen werden.',
       revokeConfirm: 'Dieses Gerät widerrufen? Es muss sich neu anmelden und bei deinen Kontakten neu verifizieren.',
       revokeFailed: 'Dieses Gerät konnte nicht widerrufen werden. Versuche es erneut.',
+      signsOutLater: 'Das Gerät wurde widerrufen. Es ist gerade nicht verbunden und wird abgemeldet, sobald es sich wieder verbindet.',
       deviceLabel: 'Gerät {{id}}',
       thisDevice: 'Dieses Gerät',
       statusLine: '{{status}} · registriert am {{date}}',
@@ -4248,6 +4249,7 @@ export default {
       clientErrorRequired: 'E-Mail und Passwort sind erforderlich.',
       bannedNotice: 'Dein Konto wurde von dieser Instanz verbannt.',
       revokedNotice: 'Du wurdest überall abgemeldet.',
+      endedNotice: 'Du wurdest auf diesem Gerät abgemeldet.',
       forgotPassword: 'Passwort vergessen?',
       unverified: {
         title: 'E-Mail-Adresse bestätigen',

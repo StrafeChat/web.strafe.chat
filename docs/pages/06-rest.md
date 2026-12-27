@@ -1357,6 +1357,19 @@ Totals are deleted after 90 days, and with the bot.
 
 `says` is the developer's `disclosure` and nobody checks it: present it as their word. The rest is what the bot's own instance knows. `spaces` is rounded down to 10, 50, 100, 500, 1000, 5000 or 10000, and `0` means fewer than 10. `changed_at` is when the disclosure or the default install permissions last changed. `owner` is there only when the developer shows it. `says` is absent while they have said nothing, and `about` itself when the bot's instance does not say (an older version, or it cannot be reached). In `disclosure`, `stores` holds at most 500 characters and `privacy_url` is an `http` or `https` address of at most 300.
 
+## Encryption devices
+
+Each browser or app that reads end-to-end encrypted messages is a device with keys of its own.
+
+| Method and path | |
+| --- | --- |
+| `POST` /devices | Register a device; returns `{"device_id"}` |
+| `GET` /devices | Your devices: `{"device_id", "has_keys", "ed25519", "one_time_key_count", "created_at", "updated_at"}` |
+| `POST` /devices/:id/keys/upload | Publish or top up its keys, in the Matrix `/keys/upload` shape |
+| `DELETE` /devices/:id | Revoke a device: its keys and the messages waiting for it are deleted, and the sign-in it uses ends. Returns `{"session"}`: `ended`, `yours` (your own sign-in, which stays) or `unknown` (the device has not connected since the instance began recording this; it is signed out when it next does). Fires `DEVICE_REVOKED` |
+
+A revoked id cannot publish keys again. A sign-in from before the revocation that tries is ended (`401`); a bot, and the sign-in that revoked it, get `410` with `"code": "device_revoked"`. After signing in again a client should register a new device. Send `"if_not_revoked": true` with the upload to be told (`410`) rather than have the old identity accepted back.
+
 ## Key backup (session only)
 
 The end-to-end encryption key backup (`m.megolm_backup.v1.curve25519-aes-sha2`, the same shape as Matrix's `/room_keys`). The server stores room keys encrypted to the backup's public key and the private key wrapped under the user's recovery code; it can read neither. Only a person's session may call these.

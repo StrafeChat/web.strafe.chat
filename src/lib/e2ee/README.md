@@ -28,6 +28,9 @@ was replaced.
 - **Safety numbers** (`safety.ts`): per-device Ed25519 fingerprint comparison, the
   out-of-band backstop that makes the signature fix meaningful - even a real signature
   only proves self-consistency, not that a given device belongs to who you think it does.
+- **Revoked devices** stay revoked: the server refuses the id and ends its sign-in. When the person
+  signs in there again, `republishDeviceKeys` is told `device_revoked` and the browser becomes a new
+  device, keeping its room keys (`replaceDeviceIdentity`); contacts verify it anew.
 
 ## Storage
 

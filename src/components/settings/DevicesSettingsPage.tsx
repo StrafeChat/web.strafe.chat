@@ -34,6 +34,9 @@ export const DevicesSettingsPage: Component = () => {
   const [loading, setLoading] = createSignal(true);
   const [error, setError] = createSignal('');
   const [revokingId, setRevokingId] = createSignal('');
+  // The device just removed has not been used since devices record their sign-in: it is only
+  // signed out when it next connects, and the person removing a lost phone should know.
+  const [signsOutLater, setSignsOutLater] = createSignal(false);
   const [backup, setBackup] = createSignal<BackupStatus | null>(null);
   const [legacyBackup, setLegacyBackup] = createSignal(false);
   const [backupBusy, setBackupBusy] = createSignal(false);
@@ -124,8 +127,11 @@ export const DevicesSettingsPage: Component = () => {
     });
     if (!ok) return;
     setRevokingId(device.device_id);
+    setError('');
+    setSignsOutLater(false);
     try {
-      await revokeDevice(device.device_id);
+      const res = await revokeDevice(device.device_id);
+      setSignsOutLater(res?.session === 'unknown');
       setDevices((prev) => prev.filter((d) => d.device_id !== device.device_id));
     } catch (e) {
       console.error('[e2ee] failed to revoke device', e);
@@ -316,6 +322,11 @@ export const DevicesSettingsPage: Component = () => {
           </p>
         </Show>
         {error() && <p class="text-xs text-destructive">{error()}</p>}
+        <Show when={signsOutLater()}>
+          <p class="text-xs leading-snug text-muted-foreground" role="status">
+            {t('settings.devices.signsOutLater')}
+          </p>
+        </Show>
         <Show when={!loading()} fallback={<p class="text-sm text-muted-foreground">{t('common.loading')}</p>}>
           <div class="space-y-2">
             <For each={devices()}>

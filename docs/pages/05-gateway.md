@@ -315,7 +315,8 @@ Sent space-wide when everyone can view the parent channel, otherwise only to the
 | `SESSION_REVOKED` | `{"reason"}` - this credential is dead: the account was banned from the instance (`"banned"`), signed out everywhere, deleted by an instance administrator (`"deleted"`) or by the person themselves (`"self_deleted"`) - it will never sign in again; a bot's token is gone with its application, or (for a bot) the token was reset. The socket is closed right after |
 | `VOICE_STATE_UPDATE` | A voice state, with `room_id` and, in a space, `space_id`; `left: true` when it ended, with `moved_to` (a room id) when a moderator moved them. In a space, sent to the space's channel only when nobody is kept out of the room, otherwise to the room's own channel (subscribe to it to hear a private room) and to the person it is about. `moved_to` names a room nobody else may see only to the person moved |
 | `CALL_CREATE`, `CALL_UPDATE`, `CALL_DELETE` | A PM or group PM call started (ringing the others), its ringing list changed (`rerung: true` restarts the ringtone), or it ended |
-| `TO_DEVICE`, `DEVICE_REVOKED`, `SESSION_ROTATE` | End-to-end encryption key traffic between devices. A bot can ignore these |
+| `TO_DEVICE`, `SESSION_ROTATE` | End-to-end encryption key traffic between devices. A bot can ignore these |
+| `DEVICE_REVOKED` | `{"user_id", "device_id", "session_id"?}` - one of the account's [encryption devices](/docs/rest/#encryption-devices) was revoked. With `session_id`, that sign-in ended with it and its connections are closed right after |
 | `KEY_BACKUP_UPDATE` | `{"action": "created" \| "deleted", "version"}` - the account's [key backup](/docs/rest/#key-backup-session-only) version was created or deleted (for `deleted`, the version that went). A device pinned to a version that is no longer current stops uploading to it and asks the user to confirm the new one with the recovery code, without waiting for its next upload to fail |
 
 ## Errors

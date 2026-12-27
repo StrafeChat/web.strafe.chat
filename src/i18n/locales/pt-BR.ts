@@ -4077,6 +4077,7 @@ export default {
       loadFailed: 'Não foi possível carregar seus dispositivos.',
       revokeConfirm: 'Revogar este dispositivo? Ele precisará entrar de novo e se verificar novamente com seus contatos.',
       revokeFailed: 'Não foi possível revogar esse dispositivo. Tente de novo.',
+      signsOutLater: 'Esse dispositivo foi revogado. Ele não está conectado agora, então a sessão dele será encerrada na próxima vez que se conectar.',
       deviceLabel: 'Dispositivo {{id}}',
       thisDevice: 'Este dispositivo',
       statusLine: '{{status}} · registrado em {{date}}',
@@ -4295,6 +4296,7 @@ export default {
       clientErrorRequired: 'E-mail e senha são obrigatórios.',
       bannedNotice: 'Sua conta foi banida desta instância.',
       revokedNotice: 'Você foi desconectado em todos os dispositivos.',
+      endedNotice: 'Você foi desconectado neste dispositivo.',
       forgotPassword: 'Esqueceu a senha?',
       unverified: {
         title: 'Verifique seu e-mail',

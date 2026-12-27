@@ -487,7 +487,8 @@ let replacing: Promise<void> | null = null;
  * store was recreated under the id at some point, and since peers refuse an identity change
  * for a device they know, every key they share from now on would be encrypted to the old one.
  * A new id is a device they have never seen, so they take its keys and share with it on their
- * next send. The old id is revoked. Runs once at a time; resolves when the new machine is open.
+ * next send. The old id is revoked. Also for a device that was removed from the account and signed
+ * in again (service.ts, republishDeviceKeys), whose old id is refused. Runs once at a time; resolves when the new machine is open.
  */
 export function replaceDeviceIdentity(userId: string): Promise<void> {
   if (!replacing) {
@@ -525,7 +526,7 @@ async function doReplaceDeviceIdentity(userId: string): Promise<void> {
     currentDeviceId = created.device_id;
     const imported = await importRoomKeys(machine, exported);
     resolveNext(machine);
-    console.warn('[e2ee] peers knew another identity for device', oldDeviceId, '- moved to device', created.device_id, 'with', imported, 'room keys');
+    console.warn('[e2ee] device', oldDeviceId, 'cannot go on under its id - moved to device', created.device_id, 'with', imported, 'room keys');
   } catch (e) {
     // Let the next getMachine start over: the device id is the new one, and a missing store
     // under an id with no published keys opens fresh (the key backup restores history).
