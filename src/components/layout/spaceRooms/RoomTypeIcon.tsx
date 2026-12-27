@@ -18,6 +18,13 @@ export const SpeakerIcon = () => (
   <Icon name="voice" class="size-4 shrink-0 text-muted-foreground" />
 );
 
+/** A stage: a microphone where a voice room has its speaker. */
+export const StageIcon = () => (
+  <span class="flex size-4 shrink-0 items-center justify-center text-muted-foreground" title={t('voice.stage.badge')}>
+    <Icon class="fa-solid fa-microphone-stage size-4" />
+  </span>
+);
+
 /** An announcement room: a megaphone where a text room has its hash. */
 const AnnouncementIcon = () => (
   <span class="flex size-4 shrink-0 items-center justify-center text-muted-foreground" title={t('announcements.roomBadge')}>
@@ -40,12 +47,14 @@ const LinkIcon = () => (
 );
 
 /**
- * Hash, megaphone (announcement room), speech bubbles (forum), an arrow (link room) or speaker by room type, with a small lock badge when the room is end-to-end encrypted
+ * Hash, microphone (stage), megaphone (announcement room), speech bubbles (forum), an arrow (link room) or speaker by room type, with a small lock badge when the room is end-to-end encrypted
  * (brand-colored) or restricted from @everyone (muted). E2EE takes the color when both apply.
  */
 export function roomTypeIcon(room: SpaceRoom, opts?: { private?: boolean }): JSX.Element {
   const base =
-    room.type === ROOM_TYPE_VOICE ? (
+    room.stage === true ? (
+      <StageIcon />
+    ) : room.type === ROOM_TYPE_VOICE ? (
       <SpeakerIcon />
     ) : room.type === ROOM_TYPE_FORUM ? (
       <ForumIcon />

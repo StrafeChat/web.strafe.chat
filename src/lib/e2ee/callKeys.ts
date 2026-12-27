@@ -27,7 +27,7 @@
 
 import { OlmMachine, UserId, RequestType } from '@matrix-org/matrix-sdk-crypto-wasm';
 import { toMatrixUserId, toMatrixRoomId, TO_DEVICE_CALL_KEY } from './constants';
-import { claimKeys, sendToDevice } from '../../api/devices';
+import { claimKeys, queryKeys, sendToDevice } from '../../api/devices';
 import { getMachine, getCurrentDeviceId } from './machine';
 import { processOutgoingRequests, onDecryptedToDevice } from './transport';
 import { b64Encode, b64Decode } from './util';
@@ -118,14 +118,29 @@ let lastDeviceListRefresh = 0;
 /**
  * Make sure we hold an Olm session with every device of these users, claiming one-time
  * keys where we don't. Without this, encrypting to a device we've never talked to fails.
+ *
+ * `arrived` are the ones who came in since our key last went out. They may be on a device
+ * that signed in a moment ago, inside the throttle above; not knowing it, we sent it nothing
+ * and called the key delivered, so they heard nothing from us until somebody else came or
+ * went. Asked about on their own, one small query rather than the whole tracked list.
  */
-async function ensureOlmSessions(machine: OlmMachine, userIds: UserId[]): Promise<void> {
-  if (Date.now() - lastDeviceListRefresh > DEVICE_LIST_REFRESH_MS) {
+async function ensureOlmSessions(machine: OlmMachine, userIds: UserId[], arrived: UserId[]): Promise<void> {
+  // The app's machine lives in a WebView and does not carry queryKeysForUsers: refresh all.
+  const canAskAlone = typeof machine.queryKeysForUsers === 'function';
+  const refreshAll =
+    Date.now() - lastDeviceListRefresh > DEVICE_LIST_REFRESH_MS || (arrived.length > 0 && !canAskAlone);
+  if (refreshAll) {
     lastDeviceListRefresh = Date.now();
     await machine.markAllTrackedUsersAsDirty();
   }
   await machine.updateTrackedUsers(userIds.map((u) => u.clone()));
   await processOutgoingRequests(machine);
+  if (arrived.length > 0 && !refreshAll) {
+    const req = machine.queryKeysForUsers(arrived);
+    const body = JSON.parse(req.body) as { device_keys?: Record<string, string[]> };
+    const res = await queryKeys(body.device_keys ?? {});
+    await machine.markRequestAsSent(req.id, RequestType.KeysQuery, JSON.stringify(res));
+  }
   const claimReq = await machine.getMissingSessions(userIds.map((u) => u.clone()));
   if (!claimReq) return;
   const body = JSON.parse(claimReq.body) as { one_time_keys?: Record<string, Record<string, string>> };
@@ -137,12 +152,14 @@ async function ensureOlmSessions(machine: OlmMachine, userIds: UserId[]): Promis
  * Olm-encrypt this device's media key to every device of `targetUserIds` and send it.
  * Never sends to this device itself. Failing to reach one device doesn't stop the rest -
  * a participant we couldn't key simply can't decrypt us, which the UI shows rather than
- * silently dropping to plaintext.
+ * silently dropping to plaintext. `arrivedUserIds` are the targets who joined since the last
+ * send: their devices are looked up afresh.
  */
 export async function sendMediaKey(
   userId: string,
   announcement: MediaKeyAnnouncement,
-  targetUserIds: string[]
+  targetUserIds: string[],
+  arrivedUserIds: string[] = []
 ): Promise<void> {
   const targets = [...new Set(targetUserIds.filter(Boolean))];
   if (targets.length === 0) return;
@@ -152,7 +169,8 @@ export async function sendMediaKey(
 
   await ensureOlmSessions(
     machine,
-    targets.map((u) => new UserId(toMatrixUserId(u)))
+    targets.map((u) => new UserId(toMatrixUserId(u))),
+    [...new Set(arrivedUserIds)].filter((u) => targets.includes(u)).map((u) => new UserId(toMatrixUserId(u)))
   );
 
   // `room` is the room's federated identity, the same on every instance; `room_id` is

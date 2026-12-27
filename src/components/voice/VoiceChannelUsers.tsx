@@ -2,15 +2,14 @@ import { Icon } from '../ui/Icon';
 import type { Component } from 'solid-js';
 import { createMemo, For, Show } from 'solid-js';
 import type { VoiceState } from '../../api/voice';
-import type { RoomParticipant } from '../../api/rooms';
-import { auth } from '../../stores/auth';
-import { voice, voiceStatesForRoom } from '../../stores/voice';
+import { isStageRoom, voice, voiceStatesForRoom } from '../../stores/voice';
 import { spaceMembers } from '../../stores/spaceMembers';
-import { spaceRoles } from '../../stores/spaces';
-import { openUserProfileFromParticipant } from '../../stores/userProfilePopover';
-import { voiceParticipantName } from '../../lib/voice/perms';
+import { voicePermsFor, voiceParticipantName } from '../../lib/voice/perms';
+import { raisedHands, stageSpeakers } from '../../lib/voice/stage';
+import { auth } from '../../stores/auth';
 import { resolveSpaceUser } from '../../lib/spaceProfile';
 import { MessageAvatar } from '../messageList/MessageAvatar';
+import { openVoiceParticipantProfile } from './participantProfile';
 import { openVoiceUserMenu } from './VoiceUserMenu';
 import { t } from '../../i18n';
 import { BotTag } from '../BotTag';
@@ -20,10 +19,20 @@ export interface VoiceChannelUsersProps {
   spaceId: string;
 }
 
-/** The people in a voice room, listed under its row in the space sidebar. */
+/**
+ * The people in a voice room, listed under its row in the space sidebar. A stage lists who is
+ * on it and counts the audience, which can be anyone's guess of a size.
+ */
 export const VoiceChannelUsers: Component<VoiceChannelUsersProps> = (props) => {
   const states = createMemo(() =>
     [...voiceStatesForRoom(props.roomId)].sort((a, b) => a.joined_at.localeCompare(b.joined_at))
+  );
+  const stage = () => isStageRoom(props.spaceId, props.roomId);
+  const listed = createMemo(() => (stage() ? stageSpeakers(states()) : states()));
+  const audience = () => states().length - listed().length;
+  /** Raised hands, for whoever can answer them. */
+  const hands = createMemo(() =>
+    stage() && voicePermsFor(auth.user?.id, props.spaceId, props.roomId).muteMembers ? raisedHands(states()).length : 0
   );
   const member = (st: VoiceState) => spaceMembers.bySpaceId[props.spaceId]?.find((m) => m.id === st.user_id);
   // Their space avatar here when they set one; the member row's global avatar beats the voice
@@ -31,28 +40,10 @@ export const VoiceChannelUsers: Component<VoiceChannelUsersProps> = (props) => {
   const avatar = (st: VoiceState) => resolveSpaceUser(props.spaceId, st.user_id, member(st) ?? st.user).avatar;
   const name = (st: VoiceState) => voiceParticipantName(st.user_id, st, props.spaceId);
 
-  function openProfile(e: MouseEvent, st: VoiceState) {
-    const m = member(st);
-    const participant: RoomParticipant = m ?? {
-      id: st.user_id,
-      username: st.user?.username ?? '',
-      display_name: st.user?.display_name ?? '',
-      avatar: st.user?.avatar,
-      bot: st.user?.bot,
-    };
-    openUserProfileFromParticipant({
-      participant,
-      anchor: e.currentTarget as HTMLElement,
-      currentUserId: auth.user?.id,
-      spaceRoles: spaceRoles(props.spaceId),
-      spaceId: props.spaceId,
-    });
-  }
-
   return (
     <Show when={states().length > 0}>
       <div class="mb-1 ms-6 space-y-px" data-voice-users={props.roomId}>
-        <For each={states()}>
+        <For each={listed()}>
           {(st) => {
             const speaking = () => !!voice.speaking[st.user_id];
             return (
@@ -61,7 +52,7 @@ export const VoiceChannelUsers: Component<VoiceChannelUsersProps> = (props) => {
                 class={`app-voice-user flex w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-start text-[13px] transition-colors hover:bg-accent/50 ${
                   speaking() ? 'text-foreground' : 'text-muted-foreground'
                 }`}
-                onClick={(e) => openProfile(e, st)}
+                onClick={(e) => openVoiceParticipantProfile(e.currentTarget, st, props.spaceId)}
                 onContextMenu={(e) => openVoiceUserMenu(e, { userId: st.user_id, roomId: props.roomId, spaceId: props.spaceId })}
                 title={name(st)}
               >
@@ -102,6 +93,23 @@ export const VoiceChannelUsers: Component<VoiceChannelUsersProps> = (props) => {
             );
           }}
         </For>
+        <Show when={audience() > 0}>
+          <div class="flex items-center gap-2 px-1.5 py-1 text-xs text-muted-foreground" data-stage-listeners>
+            <span class="flex size-6 shrink-0 items-center justify-center">
+              <Icon class="fa-solid fa-users text-[11px]" aria-hidden="true" />
+            </span>
+            <span class="min-w-0 flex-1 truncate">{t('voice.stage.inAudience', { count: audience() })}</span>
+            <Show when={hands() > 0}>
+              <span
+                class="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-1.5 py-px text-[10px] font-semibold tabular-nums text-primary-foreground"
+                title={t('voice.stage.hands')}
+              >
+                <Icon class="fa-solid fa-hand text-[9px]" aria-label={t('voice.stage.hands')} />
+                {hands()}
+              </span>
+            </Show>
+          </div>
+        </Show>
       </div>
     </Show>
   );

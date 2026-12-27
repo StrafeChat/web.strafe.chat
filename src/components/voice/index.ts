@@ -6,3 +6,4 @@ export { VoiceUserMenu, openVoiceUserMenu, closeVoiceUserMenu } from './VoiceUse
 export { VoiceStatsPopover, toggleVoiceStats, closeVoiceStats } from './VoiceStatsPopover';
 export { ScreenShareDialog, openScreenShareDialog, closeScreenShareDialog } from './ScreenShareDialog';
 export { IncomingCallModal } from './IncomingCallModal';
+export { StageInviteDialog } from './StageInviteDialog';

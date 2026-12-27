@@ -130,6 +130,8 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
 
   const isTextRoom = () => props.room?.type === ROOM_TYPE_TEXT;
   const isVoiceRoom = () => props.room?.type === ROOM_TYPE_VOICE;
+  /** A stage has a topic too: what is being talked about, in its header. */
+  const isStage = () => props.room?.stage === true;
   const isForum = () => isForumRoom(props.room);
   const isLink = () => isLinkRoom(props.room);
   /** Webhooks live in text rooms and a voice room's text, for whoever has Manage Webhooks there. */
@@ -303,8 +305,9 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
     try {
       await patchSpaceRoom(props.spaceId, props.room.id, {
         name: roomName,
-        // Voice rooms have no topic or slowmode; sending them unchanged is harmless
-        // but pointless.
+        // Voice rooms have no topic or slowmode (a stage has a topic); sending them
+        // unchanged is harmless but pointless.
+        ...(isStage() ? { topic: topic().trim() } : {}),
         ...(isVoiceRoom() || isLink() ? {} : { topic: topic().trim(), slowmode_seconds: slow }),
         ...(url ? { link_url: url } : {}),
         // Only sent when it changes: turning it off ends every follow of the room.
@@ -447,7 +450,7 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
               onInput={(e) => setName(e.currentTarget.value)}
               disabled={!props.canManageRooms || busy()}
             />
-            <Show when={isTextRoom()}>
+            <Show when={isTextRoom() || isStage()}>
               <Input
                 label={t('roomSettings.topic')}
                 value={topic()}
@@ -455,6 +458,8 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
                 onInput={(e) => setTopic(e.currentTarget.value)}
                 disabled={!props.canManageRooms || busy()}
               />
+            </Show>
+            <Show when={isTextRoom()}>
               <Input
                 label={t('roomSettings.slowmode')}
                 type="number"

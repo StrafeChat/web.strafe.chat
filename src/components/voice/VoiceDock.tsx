@@ -5,9 +5,12 @@ import { Portal } from 'solid-js/web';
 import { useNavigate } from '@solidjs/router';
 import { auth } from '../../stores/auth';
 import {
+  inAudience,
   leaveVoiceRoom,
   myVoiceState,
   noiseSuppressionEnabled,
+  setHandRaised,
+  setOnStage,
   setScreenShareEnabled,
   toggleCamera,
   toggleNoiseSuppression,
@@ -21,6 +24,7 @@ import { spaces } from '../../stores/spaces';
 import { spaceMembers } from '../../stores/spaceMembers';
 import { voicePermsFor, voiceParticipantName } from '../../lib/voice/perms';
 import { resolveSpaceUser } from '../../lib/spaceProfile';
+import { stageAct } from '../../lib/voice/stage';
 import { appUserDock } from '../../theme/appChrome';
 import { IconButton } from '../ui/IconButton';
 import { MessageAvatar } from '../messageList/MessageAvatar';
@@ -74,8 +78,10 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
     const me = auth.user?.id;
     return [...voiceStatesForRoom(s().roomId ?? '')]
       .filter((st) => st.user_id !== me)
-      .sort((a, b) => a.joined_at.localeCompare(b.joined_at));
+      // In a stage, who is on it comes before who is listening.
+      .sort((a, b) => Number(!!b.speaker) - Number(!!a.speaker) || a.joined_at.localeCompare(b.joined_at));
   });
+  const handUp = () => !!myVoiceState()?.hand_raised_at;
   const shown = createMemo(() => participants().slice(0, MAX_AVATARS));
   const overflow = createMemo(() => Math.max(0, participants().length - MAX_AVATARS));
   const nameOf = (st: { user_id: string; user?: { display_name?: string; username?: string } }) =>
@@ -98,7 +104,7 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
       case 'reconnecting':
         return t('voice.reconnecting');
       default:
-        return t('voice.connected');
+        return inAudience() ? t('voice.stage.listening') : t('voice.connected');
     }
   };
   const statusTone = () => (s().status === 'connected' ? 'text-status-online' : 'text-warning');
@@ -190,7 +196,7 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
           title={`${roomName()} / ${spaceName()}`}
           onClick={() => navigate(href())}
         >
-          <Icon class={`fa-solid ${s().spaceId ? 'fa-volume-high' : 'fa-phone'} shrink-0 text-[10px] text-muted-foreground/70`} aria-hidden="true" />
+          <Icon class={`fa-solid ${s().stage ? 'fa-microphone-stage' : s().spaceId ? 'fa-volume-high' : 'fa-phone'} shrink-0 text-[10px] text-muted-foreground/70`} aria-hidden="true" />
           <span class="min-w-0 flex-1 truncate">
             <span class="font-medium text-foreground/90 group-hover:text-foreground">{roomName()}</span>{' '}
             <span class="text-muted-foreground/60">/ {spaceName()}</span>
@@ -239,30 +245,46 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
         </Show>
 
         {/* Everything else, as wide buttons rather than a row of small squares. */}
-        <div class="flex items-center gap-1.5">
+        <Show when={inAudience() && perms().speak}>
           <button
             type="button"
-            class={`${actionPill} ${s().camera ? actionOn : actionIdle}`}
-            aria-pressed={s().camera}
-            disabled={!perms().video || !videoReady()}
-            title={s().camera ? t('voice.cameraOff') : t('voice.cameraOn')}
-            onClick={toggleCamera}
+            class={`${actionPill} w-full ${handUp() ? actionOn : actionIdle}`}
+            aria-pressed={perms().muteMembers ? undefined : handUp()}
+            data-dock-stage
+            onClick={() => void stageAct(() => (perms().muteMembers ? setOnStage(s().roomId!, true) : setHandRaised(s().roomId!, !handUp())))}
           >
-            <Icon class={`fa-solid ${s().camera ? 'fa-video' : 'fa-video-slash'} text-[11px]`} aria-hidden="true" />
-            <span class="truncate">{t('voice.dockCamera')}</span>
+            <Icon class={`fa-solid ${perms().muteMembers ? 'fa-arrow-up' : 'fa-hand'} text-[11px]`} aria-hidden="true" />
+            <span class="truncate">
+              {perms().muteMembers ? t('voice.stage.goOnStage') : handUp() ? t('voice.stage.lowerHand') : t('voice.stage.raiseHand')}
+            </span>
           </button>
-          <button
-            type="button"
-            class={`${actionPill} ${s().screen ? actionOn : actionIdle}`}
-            aria-pressed={s().screen}
-            disabled={!perms().video || !videoReady() || typeof navigator.mediaDevices?.getDisplayMedia !== 'function'}
-            title={s().screen ? t('voice.stopSharing') : t('voice.shareScreen')}
-            onClick={() => (s().screen ? void setScreenShareEnabled(false) : openScreenShareDialog())}
-          >
-            <Icon class="fa-solid fa-display text-[11px]" aria-hidden="true" />
-            <span class="truncate">{t('voice.dockScreen')}</span>
-          </button>
-        </div>
+        </Show>
+        <Show when={!inAudience()}>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              class={`${actionPill} ${s().camera ? actionOn : actionIdle}`}
+              aria-pressed={s().camera}
+              disabled={!perms().video || !videoReady()}
+              title={s().camera ? t('voice.cameraOff') : t('voice.cameraOn')}
+              onClick={toggleCamera}
+            >
+              <Icon class={`fa-solid ${s().camera ? 'fa-video' : 'fa-video-slash'} text-[11px]`} aria-hidden="true" />
+              <span class="truncate">{t('voice.dockCamera')}</span>
+            </button>
+            <button
+              type="button"
+              class={`${actionPill} ${s().screen ? actionOn : actionIdle}`}
+              aria-pressed={s().screen}
+              disabled={!perms().video || !videoReady() || typeof navigator.mediaDevices?.getDisplayMedia !== 'function'}
+              title={s().screen ? t('voice.stopSharing') : t('voice.shareScreen')}
+              onClick={() => (s().screen ? void setScreenShareEnabled(false) : openScreenShareDialog())}
+            >
+              <Icon class="fa-solid fa-display text-[11px]" aria-hidden="true" />
+              <span class="truncate">{t('voice.dockScreen')}</span>
+            </button>
+          </div>
+        </Show>
     </div>
   );
 

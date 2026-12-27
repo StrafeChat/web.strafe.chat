@@ -34,6 +34,7 @@ import {
   leaveVoice,
   listVoiceStates,
   moderateVoice,
+  patchStage,
   patchVoiceState,
   ringCall,
   type VoiceCall,
@@ -41,6 +42,7 @@ import {
 } from '../api/voice';
 import { auth } from './auth';
 import { registerUserIdentity } from './federationIds';
+import { spaces } from './spaces';
 import { isIgnored } from './relationships';
 import { onStargateEvent } from '../services/stargate/client';
 import { audioConstraints, setVoiceSettings, voiceSettings } from './voiceSettings';
@@ -77,8 +79,12 @@ export interface VoiceSession {
   /** Imposed by a moderator (mirrors our own voice state). */
   serverMute: boolean;
   serverDeaf: boolean;
-  /** No Speak permission here: no microphone at all. */
+  /** No Speak permission here, or in a stage's audience: no microphone at all. */
   suppress: boolean;
+  /** A stage room: people arrive in the audience and send nothing until they are on stage. */
+  stage: boolean;
+  /** On stage there. Always false in an ordinary voice room. */
+  speaker: boolean;
   quality: VoiceQuality;
   /** The browser refused to play audio without a gesture; show the "enable audio" prompt. */
   audioBlocked: boolean;
@@ -206,6 +212,8 @@ const idleSession: VoiceSession = {
   serverMute: false,
   serverDeaf: false,
   suppress: false,
+  stage: false,
+  speaker: false,
   quality: 'unknown',
   audioBlocked: false,
   videoBlocked: false,
@@ -253,6 +261,17 @@ export function voiceRoomOfUser(userId: string): string | undefined {
     if (list.some((s) => s.user_id === userId)) return rid;
   }
   return undefined;
+}
+
+/** Whether a room is a stage (SpaceRoom.stage). */
+export function isStageRoom(spaceId: string | null | undefined, roomId: string | null | undefined): boolean {
+  if (!spaceId || !roomId) return false;
+  return spaces.spaceRoomsBySpaceId[spaceId]?.find((r) => r.id === roomId)?.stage === true;
+}
+
+/** Listening to a stage: this device sends nothing, and holds no microphone open. */
+export function inAudience(): boolean {
+  return voice.session.status !== 'idle' && voice.session.stage && !voice.session.speaker;
 }
 
 export function isConnectedTo(roomId: string): boolean {
@@ -1073,9 +1092,11 @@ async function distributeMediaKey(announce?: { key: Uint8Array; index: number })
   // Taken with the targets, not after the send: someone who joins while it is in flight
   // did not get this key and must still look like a change.
   const sig = memberSignature(roomId);
+  const had = new Set(live.keyedMemberSig.split(','));
+  const arrived = (voice.byRoom[roomId] ?? []).filter((st) => !had.has(identityOfState(st))).map((st) => st.user_id);
   if (targets.length > 0) {
     try {
-      await sendMediaKey(me, { roomId, identity, keyIndex, key }, targets);
+      await sendMediaKey(me, { roomId, identity, keyIndex, key }, targets, arrived);
     } catch (err) {
       console.error('[voice-e2ee] could not distribute media key', err);
       if (live.identity === identity) setVoice('session', 'error', 'voice.errors.keyShareFailed');
@@ -1150,11 +1171,14 @@ function syncCallKeys(): void {
   const roomId = voice.session.roomId;
   // While connecting, joinVoiceRoom hands the key out itself and calls back here after.
   if (!roomId || !live.keyProvider || voice.session.status === 'connecting') return;
+  // Nothing is encrypted with an audience member's key, so nobody needs it: in a full stage,
+  // everyone keying everyone on each arrival would be all that room ever did.
+  if (inAudience()) return;
   if (memberSignature(roomId) === live.keyedMemberSig) return;
   window.clearTimeout(live.rotateTimer);
   live.rotateTimer = window.setTimeout(() => {
     const rid = voice.session.roomId;
-    if (!live.keyProvider || !rid || memberSignature(rid) === live.keyedMemberSig) return;
+    if (!live.keyProvider || !rid || inAudience() || memberSignature(rid) === live.keyedMemberSig) return;
     live.rotation = live.rotation
       // Checked again once it is this one's turn: the send ahead of it may already have
       // covered this membership, and the set is only recorded once a send succeeds.
@@ -1232,6 +1256,11 @@ export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = 
       serverMute: res.state.mute,
       serverDeaf: res.state.deaf,
       suppress: res.state.suppress,
+      stage: isStageRoom(res.state.space_id, roomId),
+      speaker: res.state.speaker === true,
+      // Back on stage after a dropped connection, the server has us muted: nobody's
+      // microphone opens on a stage without them opening it.
+      ...(res.state.speaker ? { selfMute: voice.session.selfMute || res.state.self_mute } : {}),
       bitrate: res.bitrate,
       region: res.region && res.region !== 'default' ? res.region : null,
     });
@@ -1339,8 +1368,9 @@ export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = 
   // Everyone already here needs our key before they can make sense of a single frame
   // from us, so it goes out before the microphone is published - not after. In the
   // rotation queue, so a membership change landing meanwhile waits for it rather than
-  // rotating alongside it.
-  const initial = distributeMediaKey();
+  // rotating alongside it. In a stage's audience there is nothing to decrypt from us;
+  // going on stage hands the key out first (see goOnStage).
+  const initial = inAudience() ? Promise.resolve(true) : distributeMediaKey();
   live.rotation = initial.then(
     () => undefined,
     () => undefined
@@ -1354,9 +1384,12 @@ export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = 
   // is in flight waits its turn instead of publishing a second microphone.
   await queueMicWork(() => publishMicrophone(room, gen));
   if (gen !== live.gen) return;
-  // Anyone who arrived while we were connecting is covered by a rotation.
+  // Anyone who arrived while we were connecting is covered by a rotation, and what a
+  // moderator did to us in the meantime by reading our own state again.
+  const mine = myVoiceState();
+  if (mine) applyOwnState(mine);
   syncCallKeys();
-  if (opts.video) await setCameraEnabled(true);
+  if (opts.video && !inAudience()) await setCameraEnabled(true);
 }
 
 /** Leave whatever voice room we are in. */
@@ -1476,7 +1509,7 @@ export function toggleDeafen(): void {
  * everyone subscribed, for as long as it took to switch on.
  */
 function canPublishVideo(room: Room): boolean {
-  return voice.session.status !== 'connecting' && voice.session.encrypted && room.localParticipant.isE2EEEnabled;
+  return !inAudience() && voice.session.status !== 'connecting' && voice.session.encrypted && room.localParticipant.isE2EEEnabled;
 }
 
 export async function setCameraEnabled(on: boolean): Promise<void> {
@@ -1778,6 +1811,22 @@ export function serverDeafen(spaceId: string, userId: string, deaf: boolean) {
 export function moveMember(spaceId: string, userId: string, roomId: string) {
   return moderateVoice(spaceId, userId, { room_id: roomId });
 }
+/** Stage rooms: ask to speak, or take the hand down again. */
+export function setHandRaised(roomId: string, raised: boolean) {
+  return patchStage(roomId, '@me', { hand_raised: raised });
+}
+/** Stage rooms: go on stage (accepting an invitation, or as a moderator) or back to the audience. */
+export function setOnStage(roomId: string, on: boolean) {
+  return patchStage(roomId, '@me', { speaker: on });
+}
+/** Stage rooms, as a moderator: bring up or invite someone, or move them to the audience. */
+export function setMemberOnStage(roomId: string, userId: string, on: boolean) {
+  return patchStage(roomId, userId, { speaker: on });
+}
+/** Stage rooms, as a moderator: take someone's hand down. */
+export function lowerMemberHand(roomId: string, userId: string) {
+  return patchStage(roomId, userId, { hand_raised: false });
+}
 export function disconnectMember(spaceId: string, userId: string) {
   return disconnectVoiceMember(spaceId, userId);
 }
@@ -1929,6 +1978,47 @@ export function forgetVoiceRooms(roomIds: string[]): void {
   }
 }
 
+/**
+ * We are on stage. Everyone gets this device's media key first, then the microphone is
+ * published - muted, as the server has us: going up never opens it.
+ */
+function goOnStage(room: Room, gen: number): void {
+  live.keyedMemberSig = '';
+  window.clearTimeout(live.rotateTimer);
+  live.rotation = live.rotation.then(() => rotateMediaKey()).catch((err) => console.error('[voice-e2ee] rotation failed', err));
+  const keyed = live.rotation;
+  void queueMicWork(async () => {
+    await keyed;
+    if (gen !== live.gen || live.room !== room || live.mic || inAudience()) return;
+    await publishMicrophone(room, gen);
+  });
+}
+
+/** Back in the audience: let go of the microphone, camera and screen. The server has already
+ * stopped them; this turns the devices off. */
+function leaveStage(room: Room, gen: number): void {
+  live.keyedMemberSig = '';
+  live.keyRetries = 0;
+  window.clearTimeout(live.keyRetryTimer);
+  void queueMicWork(async () => {
+    if (gen !== live.gen || live.room !== room || !inAudience()) return;
+    const old = live.mic;
+    live.mic = null;
+    live.micPub = null;
+    old?.close();
+    for (const pub of micPublications(room)) {
+      if (pub.track) await room.localParticipant.unpublishTrack(pub.track, true).catch(() => undefined);
+    }
+    setVoice('micLevel', -100);
+  });
+  stopNativeScreen();
+  setVoice('session', { camera: false, screen: false });
+  for (const pub of [...room.localParticipant.trackPublications.values()]) {
+    if (pub.source === lk().Track.Source.Microphone || !pub.track) continue;
+    void room.localParticipant.unpublishTrack(pub.track, true).catch(() => undefined);
+  }
+}
+
 /** Our own state changed on the server: a moderator acted, or we moved. */
 function applyOwnState(st: VoiceStateEvent) {
   const s = voice.session;
@@ -1982,14 +2072,23 @@ function applyOwnState(st: VoiceStateEvent) {
   }
   if (!live.room) return;
   const wasSuppressed = s.suppress;
-  const changed = st.mute !== s.serverMute || st.deaf !== s.serverDeaf || st.suppress !== s.suppress;
+  const speaker = st.speaker === true;
+  const moved = speaker !== s.speaker;
+  const changed = st.mute !== s.serverMute || st.deaf !== s.serverDeaf || st.suppress !== s.suppress || moved;
   if (!changed) return;
   batch(() => {
     setVoice('session', 'serverMute', st.mute);
     setVoice('session', 'serverDeaf', st.deaf);
     setVoice('session', 'suppress', st.suppress);
+    setVoice('session', 'speaker', speaker);
+    if (moved && speaker) setVoice('session', 'selfMute', st.self_mute);
   });
   applyAllVolumes();
+  if (moved) {
+    // Still connecting: the join reads where we are when it gets to its key and microphone.
+    if (s.status !== 'connecting') (speaker ? goOnStage : leaveStage)(live.room, live.gen);
+    return;
+  }
   // Granted Speak permission mid-call: publish the mic if we joined suppressed without one.
   if (wasSuppressed && !st.suppress && !live.mic) {
     const room = live.room;
@@ -2105,6 +2204,9 @@ export function hydrateVoiceFromReady(states: unknown, calls: unknown): void {
   // Still here: anyone who joined or left while the gateway was down was missed by the
   // per-event sync, so our key may not have reached them or rotated away from them.
   if (where === rid) {
+    const mine = myVoiceState();
+    // Muted, unmuted or moved on a stage while the gateway was down.
+    if (mine) applyOwnState(mine);
     syncCallKeys();
     return;
   }
@@ -2144,7 +2246,8 @@ export function initVoiceHandlers(): () => void {
             })
           );
         }
-        if (inMyCall && applied) {
+        // An audience comes and goes; a sound for each would talk over the stage.
+        if (inMyCall && applied && !voice.session.stage) {
           if (st.left && wasHere) playVoiceSound('leave');
           else if (!st.left && !wasHere) playVoiceSound('join');
         }

@@ -132,7 +132,7 @@ export const DiscordTemplatePicker: Component<DiscordTemplatePickerProps> = (pro
                     }
                   >
                     <li class={`flex items-center gap-2 rounded px-1 py-0.5 ${room.parent != null ? 'ps-3' : ''}`}>
-                      {roomTypeIcon({ type: room.type, announcement: room.announcement } as SpaceRoom, {
+                      {roomTypeIcon({ type: room.type, announcement: room.announcement, stage: room.stage } as SpaceRoom, {
                         private: room.private === true,
                       })}
                       <span class="truncate text-foreground/90">{room.name}</span>

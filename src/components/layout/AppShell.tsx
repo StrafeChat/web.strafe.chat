@@ -22,7 +22,7 @@ import { FollowAnnouncementDialog } from '../FollowAnnouncementDialog';
 import { BotInstallDialog } from '../BotInstallDialog';
 import { UserProfileFullModal } from '../UserProfileFullModal';
 import { MediaViewer } from '../media/MediaViewer';
-import { IncomingCallModal, ScreenShareDialog, VoiceDock, VoiceStatsPopover, VoiceUserMenu } from '../voice';
+import { IncomingCallModal, ScreenShareDialog, StageInviteDialog, VoiceDock, VoiceStatsPopover, VoiceUserMenu } from '../voice';
 import { leaveVoiceRoom, toggleDeafen, toggleMute } from '../../stores/voice';
 import { lastVisited } from '../../stores/lastVisited';
 import { settings, setMessageCompact } from '../../stores/settings';
@@ -313,6 +313,7 @@ export const AppShell: Component<AppShellProps> = (props) => {
       <ScheduleDialog />
       <UserProfileFullModal />
       <IncomingCallModal />
+      <StageInviteDialog />
       <ReportDialog />
       <ForwardMessageDialog />
       <FollowAnnouncementDialog />

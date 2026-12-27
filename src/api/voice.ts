@@ -32,6 +32,12 @@ export interface VoiceState {
   /** No Speak permission in this room. */
   suppress: boolean;
   priority_speaker: boolean;
+  /** Stage rooms: on stage. Everyone else there is in the audience, with `suppress` set. */
+  speaker?: boolean;
+  /** Stage rooms: when they asked to speak; what orders a moderator's list. */
+  hand_raised_at?: string;
+  /** Stage rooms: a moderator asked them up and they have not answered. */
+  invited_to_speak?: boolean;
   /** LiveKit has confirmed the connection. */
   connected: boolean;
   joined_at: string;
@@ -95,6 +101,15 @@ export function declineCall(roomId: string) {
 /** Moderator actions on a member in one of the space's voice rooms. */
 export function moderateVoice(spaceId: string, userId: string, patch: { mute?: boolean; deaf?: boolean; room_id?: string }) {
   return api<void>(`/spaces/${spaceId}/members/${userId}/voice`, { method: 'PATCH', json: patch });
+}
+
+/**
+ * Stage rooms: raise or lower a hand, and move between the audience and the stage. For
+ * oneself ('@me'), or for a moderator (Mute Members) anyone there: `speaker: true` brings up
+ * someone who raised a hand and invites someone who did not.
+ */
+export function patchStage(roomId: string, userId: string, patch: { hand_raised?: boolean; speaker?: boolean }) {
+  return api<void>(`/rooms/${roomId}/stage/${userId}`, { method: 'PATCH', json: patch });
 }
 
 export function disconnectVoiceMember(spaceId: string, userId: string) {

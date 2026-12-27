@@ -15,11 +15,15 @@ const ROOM_TYPE_TEXT = 3;
 const ROOM_TYPE_VOICE = 4;
 const ROOM_TYPE_SECTION = 5;
 
-type RoomKind = typeof ROOM_TYPE_TEXT | typeof ROOM_TYPE_VOICE | typeof ROOM_TYPE_FORUM | typeof ROOM_TYPE_LINK;
+/** A stage is a voice room with `stage` set, chosen here and fixed from then on. */
+const STAGE = 'stage';
+
+type RoomKind = typeof STAGE | typeof ROOM_TYPE_TEXT | typeof ROOM_TYPE_VOICE | typeof ROOM_TYPE_FORUM | typeof ROOM_TYPE_LINK;
 
 const KIND_ICON: Record<RoomKind, string> = {
   [ROOM_TYPE_TEXT]: 'fa-hashtag',
   [ROOM_TYPE_VOICE]: 'fa-volume-high',
+  [STAGE]: 'fa-microphone-stage',
   [ROOM_TYPE_FORUM]: 'fa-comments',
   [ROOM_TYPE_LINK]: 'fa-arrow-up-right-from-square',
 };
@@ -42,7 +46,7 @@ export const CreateSpaceRoomModal: Component<{
   const isLink = () => type() === ROOM_TYPE_LINK;
   const [loading, setLoading] = createSignal(false);
   const [error, setError] = createSignal('');
-  const isVoice = () => type() === ROOM_TYPE_VOICE;
+  const isVoice = () => type() === ROOM_TYPE_VOICE || type() === STAGE;
 
   const parentSectionName = createMemo(() => {
     const id = props.parentSectionId?.trim();
@@ -84,9 +88,10 @@ export const CreateSpaceRoomModal: Component<{
     setLoading(true);
     try {
       const parentId = resolveParentId();
+      const kind = type();
       await createSpaceRoom(sid, {
         name: n,
-        type: type(),
+        ...(kind === STAGE ? { type: ROOM_TYPE_VOICE, stage: true } : { type: kind }),
         ...(parentId ? { parent_id: parentId } : {}),
         ...(e2ee() && type() === ROOM_TYPE_TEXT ? { e2ee_enabled: true } : {}),
         ...(url ? { link_url: url } : {}),
@@ -153,6 +158,7 @@ export const CreateSpaceRoomModal: Component<{
             <div role="radiogroup" aria-label={t('createRoom.typeLabel')} class="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {typeOption(ROOM_TYPE_TEXT, KIND_ICON[ROOM_TYPE_TEXT], t('createRoom.typeText'), t('createRoom.typeTextHint'))}
               {typeOption(ROOM_TYPE_VOICE, KIND_ICON[ROOM_TYPE_VOICE], t('createRoom.typeVoice'), t('createRoom.typeVoiceHint'))}
+              {typeOption(STAGE, KIND_ICON[STAGE], t('createRoom.typeStage'), t('createRoom.typeStageHint'))}
               {typeOption(ROOM_TYPE_FORUM, KIND_ICON[ROOM_TYPE_FORUM], t('createRoom.typeForum'), t('createRoom.typeForumHint'))}
               {typeOption(ROOM_TYPE_LINK, KIND_ICON[ROOM_TYPE_LINK], t('createRoom.typeLink'), t('createRoom.typeLinkHint'))}
             </div>

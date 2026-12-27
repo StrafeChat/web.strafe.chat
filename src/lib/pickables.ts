@@ -32,4 +32,4 @@ export const pickRoles = (list: SpaceRole[] | undefined, q: string): Pickable[] 
 export const pickRooms = (list: SpaceRoom[] | undefined, q: string, types?: number[]): Pickable[] =>
   (list ?? [])
     .filter((r) => r.name?.toLowerCase().includes(q) && (!types?.length || types.includes(r.type)))
-    .map((r) => ({ label: r.name, value: r.id, icon: ROOM_ICONS[r.type] ?? 'fa-hashtag' }));
+    .map((r) => ({ label: r.name, value: r.id, icon: r.stage ? 'fa-microphone-stage' : ROOM_ICONS[r.type] ?? 'fa-hashtag' }));

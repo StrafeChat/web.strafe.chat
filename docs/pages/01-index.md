@@ -83,6 +83,7 @@ Strafe borrows Discord's interaction model with its own names. If you have writt
 | --- | --- | --- |
 | **Space** | Server / guild | `spaces` in every path and payload |
 | **Room** | Channel | Space text and voice rooms, and private messages, are all rooms |
+| **Stage room** | Stage channel | A voice room with `stage` set: an audience, and moderators who bring people up to speak |
 | **Section** | Category | A room of type `5` that groups other rooms |
 | **PM** / group PM | DM / group DM | Rooms of type `1` and `2`; end-to-end encrypted by default |
 | Member, role, invite, emoji, reaction | same | |

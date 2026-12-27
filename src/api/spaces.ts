@@ -112,7 +112,7 @@ export interface DiscordTemplatePreview {
   /** Highest first, @everyone left out. */
   roles: { name: string; color: number; hoist: boolean }[];
   /** In the order the room list will show them; parent is the index of the room's section. */
-  rooms: { name: string; type: number; parent?: number; announcement?: boolean; private?: boolean }[];
+  rooms: { name: string; type: number; parent?: number; announcement?: boolean; stage?: boolean; private?: boolean }[];
   /** Channels of a kind Strafe has no room for (directories and the like). */
   skipped: number;
 }
@@ -238,6 +238,9 @@ export interface SpaceRoom {
   /** Text rooms only: an announcement room, which other spaces follow and whose messages reach
    * them when someone publishes them. Never end-to-end encrypted. */
   announcement?: boolean;
+  /** Voice rooms only: a stage, where everyone arrives in the audience and a moderator brings
+   * people up to speak. Set when the room is made and never changed. */
+  stage?: boolean;
   /** Voice rooms only: connection cap (0 = unlimited) and audio bitrate in bits per
    * second (0 = the 64 kbps default). */
   user_limit?: number;
@@ -280,6 +283,7 @@ export function createSpaceRoom(
     e2ee_enabled?: boolean;
     user_limit?: number;
     bitrate?: number;
+    stage?: boolean;
     link_url?: string;
     forum?: ForumSettings;
   }
@@ -566,6 +570,7 @@ export type AuditActionType =
   | 'member_voice_deafen'
   | 'member_voice_move'
   | 'member_voice_disconnect'
+  | 'member_stage'
   | 'webhook_create'
   | 'webhook_update'
   | 'webhook_delete'
@@ -613,6 +618,7 @@ export const AUDIT_ACTION_TYPES: AuditActionType[] = [
   'member_voice_deafen',
   'member_voice_move',
   'member_voice_disconnect',
+  'member_stage',
   'webhook_create',
   'webhook_update',
   'webhook_delete',

@@ -354,7 +354,7 @@ Every space the account is in, each with `roles`. Same shape as `READY.spaces`.
 
 Create a space owned by the account: `{"name", "description"?}`. It starts with a text and a voice section, each holding a General room. Limited to 5 a minute.
 
-With `"template": {"source": "discord", "code": "…"}` it is built from a Discord server template instead (`code` is the template code or its `discord.new/…` link): the template's sections, rooms, roles, role permissions and room overrides, its verification level, default notifications and system and inactive voice rooms. `name` and `description` fall back to the template's. Discord channel types map to rooms (announcement → announcement room, stage → voice, forum and media → forum); kinds Strafe has no room for are left out, as are Discord permissions with no Strafe counterpart and forum tags' custom emoji. Rooms start unencrypted. Errors carry a `code`: `template_invalid` (`400`), `template_not_found` (`404`), `template_unavailable` (`502`, Discord did not answer) and `templates_off` (`403`, the operator turned it off with `DISCORD_TEMPLATES=false`; `GET /` says so in `features.discord_templates`).
+With `"template": {"source": "discord", "code": "…"}` it is built from a Discord server template instead (`code` is the template code or its `discord.new/…` link): the template's sections, rooms, roles, role permissions and room overrides, its verification level, default notifications and system and inactive voice rooms. `name` and `description` fall back to the template's. Discord channel types map to rooms (announcement → announcement room, stage → [stage room](#stage-rooms), forum and media → forum); kinds Strafe has no room for are left out, as are Discord permissions with no Strafe counterpart and forum tags' custom emoji. Rooms start unencrypted. Errors carry a `code`: `template_invalid` (`400`), `template_not_found` (`404`), `template_unavailable` (`502`, Discord did not answer) and `templates_off` (`403`, the operator turned it off with `DISCORD_TEMPLATES=false`; `GET /` says so in `features.discord_templates`).
 
 ### `GET` /spaces/templates/discord/:code
 
@@ -369,7 +369,7 @@ What a space made from that template would hold, without making it - the same co
 }
 ```
 
-`roles` are highest first without `@everyone`; `rooms` are in room-list order, `parent` is the index of the room's section, `private` means `@everyone` cannot view it, `announcement` marks an announcement room, and `skipped` counts channels left out.
+`roles` are highest first without `@everyone`; `rooms` are in room-list order, `parent` is the index of the room's section, `private` means `@everyone` cannot view it, `announcement` marks an announcement room, `stage` a stage room, and `skipped` counts channels left out.
 
 ### `GET` /spaces/:id
 
@@ -395,7 +395,7 @@ The space's rooms with overrides and, for the caller, read state. Same shape as 
 
 ### `POST` /spaces/:id/rooms — *Manage Rooms*
 
-`{"name", "type": 3 | 4 | 5 | 7 | 8, "parent_id"?, "e2ee_enabled"?, "user_limit"?, "bitrate"?, "link_url"?, "forum"?}`. Type `3` text, `4` voice, `5` section, `7` [forum](#forum-rooms), `8` link. A **link room** has no messages: it is a `link_url` (`http` or `https`, at most 2048 characters, no username or password; `400 invalid_link_url` otherwise) that clients open when it is clicked - an address on the same instance opens inside the client. Returns the room (`201`). A space holds at most 500 rooms and 250 roles (`400` beyond that).
+`{"name", "type": 3 | 4 | 5 | 7 | 8, "parent_id"?, "e2ee_enabled"?, "user_limit"?, "bitrate"?, "stage"?, "link_url"?, "forum"?}`. Type `3` text, `4` voice (with `"stage": true` a [stage room](#stage-rooms); set here and never changed), `5` section, `7` [forum](#forum-rooms), `8` link. A **link room** has no messages: it is a `link_url` (`http` or `https`, at most 2048 characters, no username or password; `400 invalid_link_url` otherwise) that clients open when it is clicked - an address on the same instance opens inside the client. Returns the room (`201`). A space holds at most 500 rooms and 250 roles (`400` beyond that).
 
 ### `PATCH` /spaces/:id/rooms/:roomId — *Manage Rooms*
 
@@ -1221,7 +1221,7 @@ Present only when the instance runs voice (`features.voice.enabled` on `GET /`).
 
 ### The voice state object
 
-`user_id`, `room_id`, `space_id` (space rooms), `session_id`, `identity` (the participant's media identity, `<user id>.<session id>`, or `@<id>:<domain>.<session id>` on a federating instance), `self_mute`, `self_deaf`, `mute`, `deaf` (by a moderator), `self_video`, `self_stream`, `suppress`, `priority_speaker`, `connected` (the media connection is up), `joined_at`, `token_issued_at`, and `user` (`id`, `username`, `display_name`, `avatar`, `home_domain`, `origin_id`, and `bot: true` for a bot).
+`user_id`, `room_id`, `space_id` (space rooms), `session_id`, `identity` (the participant's media identity, `<user id>.<session id>`, or `@<id>:<domain>.<session id>` on a federating instance), `self_mute`, `self_deaf`, `mute`, `deaf` (by a moderator), `self_video`, `self_stream`, `suppress` (cannot send audio: no **Speak**, or in a stage's audience), `speaker`, `hand_raised_at` and `invited_to_speak` ([stage rooms](#stage-rooms) only, left out when not so), `priority_speaker`, `connected` (the media connection is up), `joined_at`, `token_issued_at`, and `user` (`id`, `username`, `display_name`, `avatar`, `home_domain`, `origin_id`, and `bot: true` for a bot).
 
 ### `POST` /rooms/:id/voice/join — *Connect*
 
@@ -1241,9 +1241,27 @@ Server mute and deafen (`{"mute"?, "deaf"?}`, **Mute Members** / **Deafen Member
 
 Equinox checks every change in a PATCH before applying any of them. A move requires **Move Members** in both rooms. The member must be able to view and connect to the destination. The usual room limit applies, including the exemption for members who have **Move Members** there. An inaccessible destination returns `400` and a full room returns `409 room_full`.
 
+### Stage rooms
+
+A voice room with `stage: true`. Everyone who joins arrives in the **audience**, the space's owner included: they hear and see the stage and can send nothing, which the media server enforces. A **moderator** (whoever holds **Mute Members** in the room) brings people up to speak. **Speak** is what lets a member raise a hand, be invited and be on stage at all; **Video** is needed for a camera or screen there, as anywhere. A client that does not know about stages sees an ordinary voice room in which it may only listen.
+
+`PATCH /rooms/:id/stage/:userId` (`@me` for yourself), `{"hand_raised"?, "speaker"?}`, answers `204`. The change arrives as a `VOICE_STATE_UPDATE`.
+
+| | |
+| --- | --- |
+| `{"hand_raised": true}` on yourself | Ask to speak. The state gets `hand_raised_at`, the order moderators see hands in |
+| `{"hand_raised": false}` | Take the hand down: your own, or anyone's as a moderator |
+| `{"speaker": true}` as a moderator | Someone whose hand is up goes on stage, and so does a bot. Anyone else is **invited** (`invited_to_speak`) and decides for themselves |
+| `{"speaker": true}` on yourself | Accept an invitation, or go up as a moderator |
+| `{"speaker": false}` | Leave the stage or decline an invitation; as a moderator, move someone to the audience or take an invitation back. Not the owner, except by the owner |
+
+People go on stage with `self_mute` set, so nobody's microphone opens because of what someone else did; a bot does not. A speaker whose connection drops keeps their place for two minutes; one who leaves, or is moved or disconnected by a moderator, does not. Errors: `400` `not_stage`, `403` `not_invited` (going up without an invitation), `409` `cannot_speak` (they lack **Speak**), `403` without the permission, `409` when they are not in the room. In a space hosted on another instance the hosting one decides, and an error carries only its text.
+
+A member of the audience sends no media, so they need not hand out a media key; do that on going up, before publishing.
+
 ### Bots in voice
 
-A bot joins a **space voice room** with its bot token, like a person: Connect to join, Speak to be heard, and it counts toward the room's user limit. The space may be hosted on another instance: the bot still joins through its own, and the `url` in the answer is the hosting instance's media server. A PM call answers `403` with code `bot_voice_room`. Clients show it with its bot tag.
+A bot joins a **space voice room** with its bot token, like a person: Connect to join, Speak to be heard, and it counts toward the room's user limit. In a [stage room](#stage-rooms) it arrives in the audience and may publish once a moderator brings it up. The space may be hosted on another instance: the bot still joins through its own, and the `url` in the answer is the hosting instance's media server. A PM call answers `403` with code `bot_voice_room`. Clients show it with its bot tag.
 
 A bot's media is end-to-end encrypted like everyone's, so it does what a client does:
 

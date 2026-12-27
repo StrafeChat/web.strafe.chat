@@ -62,6 +62,7 @@ const ACTION_ICON: Record<string, string> = {
   member_voice_deafen: 'fa-volume-xmark',
   member_voice_move: 'fa-arrow-right-arrow-left',
   member_voice_disconnect: 'fa-phone-slash',
+  member_stage: 'fa-microphone-stage',
   webhook_create: 'fa-plug',
   webhook_update: 'fa-plug',
   webhook_delete: 'fa-plug-circle-xmark',
@@ -168,6 +169,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
       case 'member_voice_deafen':
       case 'member_voice_move':
       case 'member_voice_disconnect':
+      case 'member_stage':
         return userName(e.target_id);
       case 'role_create':
       case 'role_update':
@@ -239,7 +241,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
     if (key === 'roles' && Array.isArray(v)) return v.map((rid) => rolesById().get(String(rid))?.name ?? String(rid)).join(', ') || '—';
     // A profile reset names the fields it cleared (avatar, about_me...): show them as fields.
     if (key === 'fields' && Array.isArray(v)) return v.map((f) => changeLabel(String(f))).join(', ') || '—';
-    if ((key === 'system_room_id' || key === 'afk_room_id' || key === 'widget_room_id') && typeof v === 'string' && v) {
+    if ((key === 'system_room_id' || key === 'afk_room_id' || key === 'widget_room_id' || key === 'room_id') && typeof v === 'string' && v) {
       return `#${roomsById().get(v)?.name ?? v}`;
     }
     if ((key === 'start_at' || key === 'end_at') && typeof v === 'string' && v) return formatDate(v, { dateStyle: 'medium', timeStyle: 'short' });

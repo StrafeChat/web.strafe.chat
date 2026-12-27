@@ -53,7 +53,7 @@ export const SpaceSystemPage: Component<Props> = (props) => {
   const [savedTick, setSavedTick] = createSignal(0);
 
   const textRooms = createMemo(() => props.rooms.filter((r) => r.type === ROOM_TYPE_TEXT));
-  const voiceRooms = createMemo(() => props.rooms.filter((r) => r.type === ROOM_TYPE_VOICE));
+  const voiceRooms = createMemo(() => props.rooms.filter((r) => r.type === ROOM_TYPE_VOICE && !r.stage));
   const flags = () => props.space?.system_room_flags ?? 0;
 
   async function patch(body: PatchSpaceInput) {

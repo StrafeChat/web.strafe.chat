@@ -14,7 +14,7 @@ import { IconButton } from '../ui/IconButton';
 import { Button } from '../ui/Button';
 import { inputBaseClass } from '../ui/Input';
 import { instance } from '../../stores/instance';
-import { setScreenShareEnabled, toggleDeafen, toggleMute, voice } from '../../stores/voice';
+import { inAudience, setScreenShareEnabled, toggleDeafen, toggleMute, voice } from '../../stores/voice';
 import { openScreenShareDialog } from '../voice/ScreenShareDialog';
 import { voicePermsFor } from '../../lib/voice/perms';
 import type { Activity } from '../../lib/activity';
@@ -264,9 +264,11 @@ export const UserArea: Component = () => {
         <Show when={instance.voiceEnabled}>
           <IconButton
             size="sm"
-            icon={`fa-solid ${voice.session.selfMute || voice.session.selfDeaf ? 'fa-microphone-slash' : 'fa-microphone'}`}
-            label={voice.session.selfMute || voice.session.selfDeaf ? t('voice.unmute') : t('voice.mute')}
-            class={voice.session.selfMute || voice.session.selfDeaf ? 'text-destructive hover:text-destructive' : ''}
+            // In a stage's audience there is no microphone to show as open or to mute.
+            icon={`fa-solid ${inAudience() || voice.session.selfMute || voice.session.selfDeaf ? 'fa-microphone-slash' : 'fa-microphone'}`}
+            label={inAudience() ? t('voice.stage.listening') : voice.session.selfMute || voice.session.selfDeaf ? t('voice.unmute') : t('voice.mute')}
+            disabled={inAudience()}
+            class={!inAudience() && (voice.session.selfMute || voice.session.selfDeaf) ? 'text-destructive hover:text-destructive' : ''}
             aria-pressed={voice.session.selfMute || voice.session.selfDeaf}
             onClick={toggleMute}
           />

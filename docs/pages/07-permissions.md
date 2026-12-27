@@ -29,9 +29,9 @@ Add the values of the bits you need to build a mask. Masks now go past 32 bits (
 | 13 | `8192` | Create Invite | space | Create invites; add users with `spaces.join` |
 | 14 | `16384` | Manage Emojis | space | Upload, rename and delete custom emoji |
 | 15 | `32768` | Connect | room | Join a voice room |
-| 16 | `65536` | Speak | room | Use the microphone |
+| 16 | `65536` | Speak | room | Use the microphone; in a [stage room](/docs/rest/#stage-rooms), raise a hand and be on stage |
 | 17 | `131072` | Video | room | Share camera or screen |
-| 18 | `262144` | Mute Members | room | Server-mute others |
+| 18 | `262144` | Mute Members | room | Server-mute others; run [stage rooms](/docs/rest/#stage-rooms) |
 | 19 | `524288` | Deafen Members | room | Server-deafen others |
 | 20 | `1048576` | Move Members | room | Move or disconnect others |
 | 21 | `2097152` | Use Voice Activity | room | Talk without push-to-talk |

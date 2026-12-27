@@ -6,9 +6,12 @@ import { auth } from '../../stores/auth';
 import {
   MAX_USER_VOLUME,
   disconnectMember,
+  isStageRoom,
+  lowerMemberHand,
   moveMember,
   serverDeafen,
   serverMute,
+  setMemberOnStage,
   setStreamMuted,
   setStreamWatching,
   setStreamVolume,
@@ -19,6 +22,7 @@ import {
 } from '../../stores/voice';
 import { spaces } from '../../stores/spaces';
 import { voicePermsFor, voiceParticipantName } from '../../lib/voice/perms';
+import { stageAct } from '../../lib/voice/stage';
 import { appMenuIcon, appMenuIndicator, appMenuItemDanger, appMenuItemDefault, appMenuLabel, appMenuPanel, appMenuSeparator, zLayer } from '../../theme/appChrome';
 import { t } from '../../i18n';
 
@@ -74,6 +78,13 @@ export const VoiceUserMenu: Component = () => {
   /** Nobody but the owner moderates the owner. */
   const canModerateTarget = () => !isSelf() && (target()?.userId !== ownerId() || me() === ownerId());
   const showModeration = () => !!target()?.spaceId && canModerateTarget() && (perms().muteMembers || perms().deafenMembers || perms().moveMembers);
+  /** In a stage room: someone in the audience sends nothing, so there is no volume to set and
+   * nothing to mute; a moderator brings them up instead. */
+  const stage = () => isStageRoom(target()?.spaceId, target()?.roomId);
+  const listener = () => stage() && !state()?.speaker;
+  const showStage = () => stage() && !isSelf() && perms().muteMembers && (listener() || canModerateTarget());
+  /** Already asked for, or with no say in it: up at once rather than invited. */
+  const straightUp = () => !!state()?.hand_raised_at || !!state()?.user?.bot;
   const otherVoiceRooms = createMemo(() => {
     const tg = target();
     if (!tg?.spaceId) return [];
@@ -157,7 +168,39 @@ export const VoiceUserMenu: Component = () => {
             }}
           >
             <div class="px-3 pb-1 pt-1.5 text-sm font-semibold text-foreground">{name()}</div>
-            <Show when={!isSelf()}>
+            <Show when={showStage()}>
+              <Show
+                when={listener()}
+                fallback={
+                  <button type="button" role="menuitem" class={appMenuItemDefault} disabled={busy()} data-stage-down onClick={() => void run(() => stageAct(() => setMemberOnStage(tg().roomId, tg().userId, false)))}>
+                    <Icon class={`fa-solid fa-arrow-down ${appMenuIcon}`} aria-hidden="true" />
+                    {t('voice.stage.moveToAudience')}
+                  </button>
+                }
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  class={appMenuItemDefault}
+                  disabled={busy()}
+                  data-stage-up
+                  onClick={() => void run(() => stageAct(() => setMemberOnStage(tg().roomId, tg().userId, !state()?.invited_to_speak || straightUp())))}
+                >
+                  <Icon class={`fa-solid ${straightUp() ? 'fa-arrow-up' : state()?.invited_to_speak ? 'fa-xmark' : 'fa-envelope'} ${appMenuIcon}`} aria-hidden="true" />
+                  {straightUp() ? t('voice.stage.bringUp') : state()?.invited_to_speak ? t('voice.stage.cancelInvite') : t('voice.stage.invite')}
+                </button>
+                <Show when={state()?.hand_raised_at && canModerateTarget()}>
+                  <button type="button" role="menuitem" class={appMenuItemDefault} disabled={busy()} onClick={() => void run(() => stageAct(() => lowerMemberHand(tg().roomId, tg().userId)))}>
+                    <Icon class={`fa-solid fa-hand ${appMenuIcon}`} aria-hidden="true" />
+                    {t('voice.stage.lowerHand')}
+                  </button>
+                </Show>
+              </Show>
+              <Show when={!listener() || showModeration()}>
+                <div class={appMenuSeparator} role="separator" />
+              </Show>
+            </Show>
+            <Show when={!isSelf() && !listener()}>
               <div class="px-3 py-1.5">
                 <label class={`flex items-center justify-between !px-0 !pt-0 ${appMenuLabel}`}>
                   <span>{t('voice.menu.volume')}</span>
@@ -216,8 +259,10 @@ export const VoiceUserMenu: Component = () => {
               </button>
             </Show>
             <Show when={showModeration()}>
-              <div class={appMenuSeparator} role="separator" />
-              <Show when={perms().muteMembers}>
+              <Show when={!listener()}>
+                <div class={appMenuSeparator} role="separator" />
+              </Show>
+              <Show when={perms().muteMembers && !listener()}>
                 <button
                   type="button"
                   role="menuitem"

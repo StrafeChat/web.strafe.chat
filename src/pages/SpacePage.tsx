@@ -135,7 +135,7 @@ import { resolveProfile } from '../lib/spaceProfile';
 import { VoiceStage } from '../components/voice/VoiceStage';
 import { isConnectedTo, voice, voiceStatesForRoom } from '../stores/voice';
 import { t } from '../i18n';
-import { SpeakerIcon } from '../components/layout/spaceRooms/RoomTypeIcon';
+import { SpeakerIcon, StageIcon } from '../components/layout/spaceRooms/RoomTypeIcon';
 import { translateCaughtApiError } from '../lib/formatApiError';
 import { isApiError } from '../api/ApiError';
 
@@ -1313,7 +1313,9 @@ const SpacePage: Component = () => {
               {/* A voice room is named with its speaker, as a text room is with its hash. */}
               <Show when={isVoiceChannel()}>
                 <span class="shrink-0 text-muted-foreground" aria-hidden="true">
-                  <SpeakerIcon />
+                  <Show when={currentRoom()?.stage} fallback={<SpeakerIcon />}>
+                    <StageIcon />
+                  </Show>
                 </span>
               </Show>
               <h1 class={`min-w-0 truncate ${appPageTitle}`}>{headerName()}</h1>
@@ -1479,6 +1481,7 @@ const SpacePage: Component = () => {
                 spaceId={spaceId()!}
                 roomName={currentRoom()?.name || t('space.defaultRoom')}
                 kind="space"
+                stage={currentRoom()?.stage === true}
                 layout="page"
               />
             </div>
