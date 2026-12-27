@@ -242,6 +242,8 @@ const CODE_TO_KEY: Record<string, string> = {
   invalid_username: 'errors.api.invalidUsername',
   username_taken: 'errors.api.usernameTaken',
   invalid_password: 'errors.api.wrongPassword',
+  password_required: 'errors.validation.passwordRequired',
+  totp_not_set_up: 'errors.api.totpSetupExpired',
   mfa_required: 'errors.api.mfaRequired',
   reauth_locked: 'errors.api.reauthLocked',
   email_target_limited: 'errors.api.emailTargetLimited',

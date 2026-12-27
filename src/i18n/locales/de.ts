@@ -3270,6 +3270,7 @@ export default {
     security: {
       loadFailed: 'Deine Sicherheitseinstellungen konnten nicht geladen werden.',
       passwordPromptLabel: 'Passwort',
+      passwordPromptContinue: 'Weiter',
       email: {
         sectionTitle: 'E-Mail-Adresse',
         verified: 'Bestätigt',
@@ -3326,6 +3327,7 @@ export default {
         enable: 'Aktivieren',
         disable: 'Deaktivieren',
         setupTitle: 'Authenticator-App einrichten',
+        confirmDescription: 'Bestätige, dass du es bist, bevor du eine Authenticator-App hinzufügst. Danach scannst du einen Code.',
         setupDescription: 'Scanne diesen Code mit deiner Authenticator-App und gib dann den angezeigten 6-stelligen Code ein.',
         manualEntryHint: 'Scannen nicht möglich? Gib diesen Schlüssel stattdessen manuell ein.',
         confirmLabel: 'Code',
@@ -3343,6 +3345,7 @@ export default {
         remove: 'Entfernen',
         removeTitle: 'Passkey entfernen',
         removeDescription: 'Gib dein Passwort ein, um „{{name}}“ zu entfernen. Du kannst ihn später wieder hinzufügen.',
+        confirmDescription: 'Bestätige, dass du es bist, bevor du einen Passkey hinzufügst. Danach fragt dein Browser, ob er erstellt werden soll.',
         nameTitle: 'Diesen Passkey benennen',
         nameDescription: 'Ein Name, an dem du ihn später erkennst, z. B. „Arbeitslaptop“ oder „YubiKey“.',
         nameLabel: 'Name',
@@ -4101,6 +4104,7 @@ export default {
       invalidPasskeyResponse: 'Passkey-Überprüfung fehlgeschlagen. Versuche es erneut.',
       totpAlreadyEnabled: 'Die Authenticator-App ist bereits aktiviert.',
       totpNotEnabled: 'Die Authenticator-App ist nicht aktiviert.',
+      totpSetupExpired: 'Diese Einrichtung ist abgelaufen. Schließe sie und fang noch einmal an.',
       webauthnNotConfigured: 'Passkeys sind auf dieser Instanz nicht verfügbar.',
       passkeyNotFound: 'Dieser Passkey wurde nicht gefunden.',
       userNotFound: 'Kein Benutzer mit diesem Namen gefunden.',

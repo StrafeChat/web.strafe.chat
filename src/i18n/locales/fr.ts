@@ -3316,6 +3316,7 @@ export default {
     security: {
       loadFailed: 'Impossible de charger vos paramètres de sécurité.',
       passwordPromptLabel: 'Mot de passe',
+      passwordPromptContinue: 'Continuer',
       email: {
         sectionTitle: 'Adresse e-mail',
         verified: 'Vérifiée',
@@ -3372,6 +3373,7 @@ export default {
         enable: 'Activer',
         disable: 'Désactiver',
         setupTitle: "Configurer l'application d'authentification",
+        confirmDescription: "Confirmez votre identité avant d'ajouter une application d'authentification. Vous scannerez ensuite un code.",
         setupDescription: "Scannez ce code avec votre application d'authentification, puis saisissez le code à 6 chiffres affiché.",
         manualEntryHint: 'Impossible de scanner ? Saisissez cette clé manuellement.',
         confirmLabel: 'Code',
@@ -3389,6 +3391,7 @@ export default {
         remove: 'Supprimer',
         removeTitle: "Supprimer la clé d'accès",
         removeDescription: "Saisissez votre mot de passe pour supprimer « {{name}} ». Vous pourrez l'ajouter à nouveau plus tard.",
+        confirmDescription: "Confirmez votre identité avant d'ajouter une clé d'accès. Votre navigateur vous demandera ensuite de la créer.",
         nameTitle: "Nommez cette clé d'accès",
         nameDescription: 'Un nom pour la reconnaître plus tard, comme « Ordinateur du travail » ou « YubiKey ».',
         nameLabel: 'Nom',
@@ -4148,6 +4151,7 @@ export default {
       invalidPasskeyResponse: "Échec de la vérification de la clé d'accès. Réessayez.",
       totpAlreadyEnabled: "L'application d'authentification est déjà activée.",
       totpNotEnabled: "L'application d'authentification n'est pas activée.",
+      totpSetupExpired: 'Cette configuration a expiré. Fermez-la et recommencez.',
       webauthnNotConfigured: "Les clés d'accès ne sont pas disponibles sur cette instance.",
       passkeyNotFound: "Cette clé d'accès est introuvable.",
       userNotFound: "Aucun utilisateur avec ce nom n'a été trouvé.",

@@ -11,6 +11,7 @@ import {
   finishPasskeyRegistration,
   deletePasskey,
   regenerateRecoveryCodes,
+  type TotpSetupResponse,
   type TwoFactorStatus,
 } from '../../api/twoFactor';
 import { createPasskey, webauthnSupported, isWebauthnCancellation, type PasskeyRegistrationResponse } from '../../lib/webauthn';
@@ -41,17 +42,16 @@ import { isDesktop } from '../../desktop/env';
 
 /**
  * Account → Security: the account's email address (and changing it), TOTP authenticator
- * app, passkeys/security keys, and the recovery codes that back both up. Every mutation here is either a proof (a TOTP code, a passkey
- * ceremony) or gated behind the account password, since this page changes what "prove you
- * are this account" means going forward.
+ * app, passkeys/security keys, and the recovery codes that back both up. Every change to a
+ * second factor, adding one included, starts with the account password, since this page
+ * changes what "prove you are this account" means going forward.
  */
 
 function apiErrorText(err: unknown): string {
   return translateCaughtApiError(err, t).join(' ');
 }
 
-const TotpSetupDialog: Component<{ onClose: () => void; onEnabled: (codes: string[] | null) => void }> = (props) => {
-  const [secret, setSecret] = createSignal('');
+const TotpSetupDialog: Component<{ setup: TotpSetupResponse; onClose: () => void; onEnabled: (codes: string[] | null) => void }> = (props) => {
   const [qrDataUrl, setQrDataUrl] = createSignal('');
   const [code, setCode] = createSignal('');
   const [loading, setLoading] = createSignal(true);
@@ -60,9 +60,7 @@ const TotpSetupDialog: Component<{ onClose: () => void; onEnabled: (codes: strin
 
   onMount(async () => {
     try {
-      const res = await setupTotp();
-      setSecret(res.secret);
-      setQrDataUrl(await QRCode.toDataURL(res.otpauth_url, { width: 220, margin: 1 }));
+      setQrDataUrl(await QRCode.toDataURL(props.setup.otpauth_url, { width: 220, margin: 1 }));
     } catch (err) {
       setError(apiErrorText(err));
     } finally {
@@ -105,7 +103,7 @@ const TotpSetupDialog: Component<{ onClose: () => void; onEnabled: (codes: strin
           </Show>
           <div class="space-y-1.5">
             <p class="text-xs text-muted-foreground">{t('settings.security.totp.manualEntryHint')}</p>
-            <code class="block break-all rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">{secret()}</code>
+            <code class="block break-all rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">{props.setup.secret}</code>
           </div>
           <form onSubmit={handleSubmit} class="space-y-3">
             <Input
@@ -269,11 +267,13 @@ type EmailNotice = '' | 'changed' | 'cancelled';
 const RESEND_LOCK_MS = 60_000;
 
 type ActiveDialog =
-  | { kind: 'totpSetup' }
+  | { kind: 'totpPassword' }
+  | { kind: 'totpSetup'; setup: TotpSetupResponse }
   | { kind: 'disableTotp' }
   | { kind: 'deletePasskey'; credentialId: string; name: string }
   | { kind: 'regenerateCodes' }
   | { kind: 'recoveryCodes'; codes: string[] }
+  | { kind: 'passkeyPassword' }
   | { kind: 'passkeyName'; credential: PasskeyRegistrationResponse }
   | { kind: 'changeEmail' }
   | { kind: 'changeEmailSent'; email: string }
@@ -286,7 +286,6 @@ export const SecuritySettingsPage: Component = () => {
   const [loading, setLoading] = createSignal(true);
   const [error, setError] = createSignal('');
   const [dialog, setDialog] = createSignal<ActiveDialog>(null);
-  const [passkeyBusy, setPasskeyBusy] = createSignal(false);
   const [passkeyError, setPasskeyError] = createSignal('');
 
   // The account's address, whether a link sent to it was ever opened, and any change
@@ -389,17 +388,17 @@ export const SecuritySettingsPage: Component = () => {
   }
   onMount(() => void refresh());
 
-  async function handleAddPasskey() {
+  /** Runs from the password dialog: a wrong password throws and is corrected there, while
+   * what goes wrong once the browser has taken over is shown on the page. */
+  async function handleAddPasskey(password: string) {
     setPasskeyError('');
-    setPasskeyBusy(true);
+    const { publicKey } = await beginPasskeyRegistration(password);
     try {
-      const { publicKey } = await beginPasskeyRegistration();
       const credential = await createPasskey(publicKey);
       setDialog({ kind: 'passkeyName', credential });
     } catch (err) {
+      setDialog(null);
       if (!isWebauthnCancellation(err)) setPasskeyError(apiErrorText(err));
-    } finally {
-      setPasskeyBusy(false);
     }
   }
 
@@ -540,7 +539,7 @@ export const SecuritySettingsPage: Component = () => {
                 <Show
                   when={s().totp_enabled}
                   fallback={
-                    <Button size="sm" onClick={() => setDialog({ kind: 'totpSetup' })}>
+                    <Button size="sm" onClick={() => setDialog({ kind: 'totpPassword' })}>
                       {t('settings.security.totp.enable')}
                     </Button>
                   }
@@ -559,7 +558,14 @@ export const SecuritySettingsPage: Component = () => {
                     app's page is not served from it, so creating one always fails there (sign-in
                     hides passkeys on desktop for the same reason). Listing and removing still work. */}
                 <Show when={webauthnSupported() && !isDesktop()}>
-                  <Button size="sm" variant="outline" loading={passkeyBusy()} onClick={() => void handleAddPasskey()}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setPasskeyError('');
+                      setDialog({ kind: 'passkeyPassword' });
+                    }}
+                  >
                     <Icon class="fa-solid fa-plus mr-1.5 text-xs" aria-hidden="true" />
                     {t('settings.security.passkeys.add')}
                   </Button>
@@ -645,14 +651,40 @@ export const SecuritySettingsPage: Component = () => {
       </section>
 
       <Switch>
-        <Match when={dialog()?.kind === 'totpSetup'}>
-          <TotpSetupDialog
-            onClose={() => setDialog(null)}
-            onEnabled={(codes) => {
-              void refresh();
-              setDialog(codes ? { kind: 'recoveryCodes', codes } : null);
+        <Match when={dialog()?.kind === 'totpPassword'}>
+          <PasswordPromptDialog
+            title={t('settings.security.totp.setupTitle')}
+            description={t('settings.security.totp.confirmDescription')}
+            confirmLabel={t('settings.security.passwordPromptContinue')}
+            onConfirm={async (password) => {
+              setDialog({ kind: 'totpSetup', setup: await setupTotp(password) });
             }}
+            onClose={() => setDialog(null)}
           />
+        </Match>
+        <Match when={dialog()?.kind === 'passkeyPassword'}>
+          <PasswordPromptDialog
+            title={t('settings.security.passkeys.add')}
+            description={t('settings.security.passkeys.confirmDescription')}
+            confirmLabel={t('settings.security.passwordPromptContinue')}
+            onConfirm={handleAddPasskey}
+            onClose={() => setDialog(null)}
+          />
+        </Match>
+        <Match when={dialog()?.kind === 'totpSetup'}>
+          {(() => {
+            const d = dialog() as { kind: 'totpSetup'; setup: TotpSetupResponse };
+            return (
+              <TotpSetupDialog
+                setup={d.setup}
+                onClose={() => setDialog(null)}
+                onEnabled={(codes) => {
+                  void refresh();
+                  setDialog(codes ? { kind: 'recoveryCodes', codes } : null);
+                }}
+              />
+            );
+          })()}
         </Match>
         <Match when={dialog()?.kind === 'disableTotp'}>
           <PasswordPromptDialog

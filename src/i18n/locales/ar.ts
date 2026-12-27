@@ -3546,6 +3546,7 @@ export default {
     security: {
       loadFailed: 'تعذّر تحميل إعدادات الأمان الخاصة بك.',
       passwordPromptLabel: 'كلمة المرور',
+      passwordPromptContinue: 'متابعة',
       email: {
         sectionTitle: 'عنوان البريد الإلكتروني',
         verified: 'مؤكَّد',
@@ -3602,6 +3603,7 @@ export default {
         enable: 'تفعيل',
         disable: 'تعطيل',
         setupTitle: 'إعداد تطبيق المصادقة',
+        confirmDescription: 'أكّد هويتك قبل إضافة تطبيق مصادقة. بعد ذلك ستمسح رمزًا.',
         setupDescription: 'امسح هذا الرمز باستخدام تطبيق المصادقة، ثم أدخل الرمز المكوّن من 6 أرقام الذي يظهر.',
         manualEntryHint: 'لا يمكنك المسح؟ أدخل هذا المفتاح يدويًا بدلاً من ذلك.',
         confirmLabel: 'الرمز',
@@ -3618,6 +3620,7 @@ export default {
         remove: 'إزالة',
         removeTitle: 'إزالة مفتاح المرور',
         removeDescription: 'أدخل كلمة المرور لإزالة «{{name}}». يمكنك إضافته مرة أخرى لاحقًا.',
+        confirmDescription: 'أكّد هويتك قبل إضافة مفتاح مرور. بعد ذلك سيطلب منك المتصفح إنشاءه.',
         nameTitle: 'سمِّ مفتاح المرور هذا',
         nameDescription: 'اسم يساعدك على التعرف عليه لاحقًا، مثل «كمبيوتر العمل» أو «YubiKey».',
         nameLabel: 'الاسم',
@@ -4424,6 +4427,7 @@ export default {
       invalidPasskeyResponse: 'فشل التحقق من مفتاح المرور. حاول مرة أخرى.',
       totpAlreadyEnabled: 'تطبيق المصادقة مفعّل بالفعل.',
       totpNotEnabled: 'تطبيق المصادقة غير مفعّل.',
+      totpSetupExpired: 'انتهت صلاحية هذا الإعداد. أغلقه وابدأ من جديد.',
       webauthnNotConfigured: 'مفاتيح المرور غير متاحة على هذه النسخة.',
       passkeyNotFound: 'لم يتم العثور على مفتاح المرور هذا.',
       userNotFound: 'لم يتم العثور على مستخدم بهذا الاسم.',

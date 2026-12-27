@@ -3317,6 +3317,7 @@ export default {
     security: {
       loadFailed: 'Não foi possível carregar suas configurações de segurança.',
       passwordPromptLabel: 'Senha',
+      passwordPromptContinue: 'Continuar',
       email: {
         sectionTitle: 'Endereço de e-mail',
         verified: 'Verificado',
@@ -3373,6 +3374,7 @@ export default {
         enable: 'Ativar',
         disable: 'Desativar',
         setupTitle: 'Configurar app autenticador',
+        confirmDescription: 'Confirme que é você antes de adicionar um app autenticador. Depois você vai escanear um código.',
         setupDescription: 'Escaneie este código com seu app autenticador e digite o código de 6 dígitos exibido.',
         manualEntryHint: 'Não consegue escanear? Digite esta chave manualmente.',
         confirmLabel: 'Código',
@@ -3389,6 +3391,7 @@ export default {
         remove: 'Remover',
         removeTitle: 'Remover chave de acesso',
         removeDescription: 'Digite sua senha para remover "{{name}}". Você pode adicioná-la novamente depois.',
+        confirmDescription: 'Confirme que é você antes de adicionar uma chave de acesso. Depois seu navegador vai pedir para criá-la.',
         nameTitle: 'Nomeie esta chave de acesso',
         nameDescription: 'Um nome para reconhecê-la depois, como "Notebook do trabalho" ou "YubiKey".',
         nameLabel: 'Nome',
@@ -4148,6 +4151,7 @@ export default {
       invalidPasskeyResponse: 'Não foi possível verificar a chave de acesso. Tente novamente.',
       totpAlreadyEnabled: 'O app autenticador já está ativado.',
       totpNotEnabled: 'O app autenticador não está ativado.',
+      totpSetupExpired: 'Esta configuração expirou. Feche e comece de novo.',
       webauthnNotConfigured: 'As chaves de acesso não estão disponíveis nesta instância.',
       passkeyNotFound: 'Essa chave de acesso não foi encontrada.',
       userNotFound: 'Nenhum usuário com esse nome foi encontrado.',

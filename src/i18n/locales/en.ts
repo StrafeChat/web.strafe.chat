@@ -3272,6 +3272,7 @@ export default {
     security: {
       loadFailed: 'Could not load your security settings.',
       passwordPromptLabel: 'Password',
+      passwordPromptContinue: 'Continue',
       email: {
         sectionTitle: 'Email address',
         verified: 'Verified',
@@ -3328,6 +3329,7 @@ export default {
         enable: 'Enable',
         disable: 'Disable',
         setupTitle: 'Set up authenticator app',
+        confirmDescription: "Confirm it's you before adding an authenticator app. You'll scan a code next.",
         setupDescription: 'Scan this code with your authenticator app, then enter the 6-digit code it shows.',
         manualEntryHint: "Can't scan it? Enter this key manually instead.",
         confirmLabel: 'Code',
@@ -3344,6 +3346,7 @@ export default {
         remove: 'Remove',
         removeTitle: 'Remove passkey',
         removeDescription: 'Enter your password to remove "{{name}}". You can add it again later.',
+        confirmDescription: "Confirm it's you before adding a passkey. Your browser will ask you to create it next.",
         nameTitle: 'Name this passkey',
         nameDescription: 'A name to help you recognize it later, like "Work laptop" or "YubiKey".',
         nameLabel: 'Name',
@@ -4102,6 +4105,7 @@ export default {
       invalidPasskeyResponse: 'Passkey verification failed. Please try again.',
       totpAlreadyEnabled: 'Authenticator app is already enabled.',
       totpNotEnabled: 'Authenticator app is not enabled.',
+      totpSetupExpired: 'This setup has expired. Close it and start again.',
       webauthnNotConfigured: 'Passkeys are not available on this instance.',
       passkeyNotFound: 'That passkey was not found.',
       userNotFound: 'No user with that name was found.',

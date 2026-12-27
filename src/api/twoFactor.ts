@@ -30,8 +30,10 @@ export interface TotpSetupResponse {
   otpauth_url: string;
 }
 
-export function setupTotp() {
-  return api<TotpSetupResponse>('/users/@me/2fa/totp/setup', { method: 'POST' });
+/** Adding a factor takes the password as well, so that a session alone cannot put a lock on
+ * the account. The setup it starts has to be finished with enableTotp within 15 minutes. */
+export function setupTotp(password: string) {
+  return api<TotpSetupResponse>('/users/@me/2fa/totp/setup', { method: 'POST', json: { password } });
 }
 
 /** recovery_codes is only non-null the first time any second factor is enabled on the
@@ -48,9 +50,10 @@ export function disableTotp(password: string) {
   return api<{ ok: true }>('/users/@me/2fa/totp/disable', { method: 'POST', json: { password } });
 }
 
-export function beginPasskeyRegistration() {
+export function beginPasskeyRegistration(password: string) {
   return api<{ publicKey: PublicKeyCredentialCreationOptionsJSON }>('/users/@me/2fa/webauthn/register/begin', {
     method: 'POST',
+    json: { password },
   });
 }
 

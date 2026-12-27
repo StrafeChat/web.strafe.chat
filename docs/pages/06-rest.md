@@ -39,6 +39,10 @@ What this instance is and what it has switched on. Clients read it before anyone
 
 Managing two-factor authentication under `/users/@me/2fa` requires the person’s own signed-in session. Bot credentials receive `403 session_required` on all of these settings endpoints.
 
+Every change to a second factor needs the account password in the JSON body, as `{ "password": "…" }`. That covers adding one (`POST /users/@me/2fa/totp/setup` and `POST /users/@me/2fa/webauthn/register/begin`), removing one and regenerating recovery codes. Without it the answer is `400 password_required`, and `401 invalid_password` when it is wrong. After 10 wrong passwords in an hour every one of these returns `429 reauth_locked`.
+
+An authenticator setup must be finished with `POST /users/@me/2fa/totp/enable` within 15 minutes, or it returns `409 totp_not_set_up` and has to be started again.
+
 The first authenticator or passkey enrollment issues a fresh set of recovery codes. Additional factors share the remaining codes. Removing the last factor retires that set. Regenerating codes with no active factor returns `409 second_factor_required`. If another settings change is in progress, expect `409 factor_change_busy` and retry after it completes.
 
 A pending sign-in can create only one session across all second factors. If the account was banned during sign-in, completing the second factor returns `403 banned`.

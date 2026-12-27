@@ -3316,6 +3316,7 @@ export default {
     security: {
       loadFailed: 'No se pudo cargar tu configuración de seguridad.',
       passwordPromptLabel: 'Contraseña',
+      passwordPromptContinue: 'Continuar',
       email: {
         sectionTitle: 'Correo electrónico',
         verified: 'Verificado',
@@ -3372,6 +3373,7 @@ export default {
         enable: 'Activar',
         disable: 'Desactivar',
         setupTitle: 'Configurar app de autenticación',
+        confirmDescription: 'Confirma que eres tú antes de añadir una app de autenticación. Después escanearás un código.',
         setupDescription: 'Escanea este código con tu app de autenticación y luego introduce el código de 6 dígitos que te muestre.',
         manualEntryHint: '¿No puedes escanearlo? Introduce esta clave manualmente.',
         confirmLabel: 'Código',
@@ -3388,6 +3390,7 @@ export default {
         remove: 'Eliminar',
         removeTitle: 'Eliminar llave de acceso',
         removeDescription: 'Introduce tu contraseña para eliminar «{{name}}». Podrás añadirla de nuevo más tarde.',
+        confirmDescription: 'Confirma que eres tú antes de añadir una llave de acceso. Después tu navegador te pedirá crearla.',
         nameTitle: 'Nombra esta llave de acceso',
         nameDescription: 'Un nombre para reconocerla más tarde, como «Portátil del trabajo» o «YubiKey».',
         nameLabel: 'Nombre',
@@ -4147,6 +4150,7 @@ export default {
       invalidPasskeyResponse: 'No se pudo verificar la llave de acceso. Inténtalo de nuevo.',
       totpAlreadyEnabled: 'La app de autenticación ya está activada.',
       totpNotEnabled: 'La app de autenticación no está activada.',
+      totpSetupExpired: 'Esta configuración ha caducado. Ciérrala y empieza de nuevo.',
       webauthnNotConfigured: 'Las llaves de acceso no están disponibles en esta instancia.',
       passkeyNotFound: 'No se encontró esa llave de acceso.',
       userNotFound: 'No se encontró ningún usuario con ese nombre.',
