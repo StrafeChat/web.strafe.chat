@@ -162,6 +162,8 @@ export interface Message {
 export const MESSAGE_FLAGS = {
   PUBLISHED: 1 << 0,
   IS_CROSSPOST: 1 << 1,
+  /** A webhook posted it without notifying anyone. */
+  SILENT: 1 << 12,
   HAS_SNAPSHOT: 1 << 14,
   /** From a bot this instance blocks: the message keeps its place in the history, without its content. */
   WITHHELD: 1 << 20,
@@ -169,6 +171,11 @@ export const MESSAGE_FLAGS = {
 
 export function hasMessageFlag(msg: { flags?: number } | null | undefined, flag: number): boolean {
   return ((msg?.flags ?? 0) & flag) !== 0;
+}
+
+/** A webhook's message that notifies nobody, whomever it mentions. */
+export function isSilentMessage(msg: { flags?: number; webhook_id?: string } | null | undefined): boolean {
+  return !!msg?.webhook_id && hasMessageFlag(msg, MESSAGE_FLAGS.SILENT);
 }
 
 /** What a published copy or a forward points at. `domain` is set when the ids are another

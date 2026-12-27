@@ -7,6 +7,7 @@ import { createStore, produce } from 'solid-js/store';
 import {
   listMessages,
   createMessage,
+  isSilentMessage,
   editMessage as editMessageApi,
   uploadAttachment,
   addReaction as addReactionApi,
@@ -1720,7 +1721,7 @@ function mentionsHeldRole(roomId: string, roleIds: string[], currentUserId: stri
  * Mirrors the server's own notify-set rule (messages.Service.resolveMentionNotifySet):
  * direct mention, a mention of a role they hold, or @everyone/@here (not @here while
  * invisible, when you read as offline) - never for your own
- * messages, nor for someone you ignore.
+ * messages, for someone you ignore, nor for a webhook that posts silently.
  */
 function applyIncomingMentionSignal(roomId: string, data: Record<string, unknown>) {
   const currentUserId = auth.user?.id;
@@ -1728,7 +1729,7 @@ function applyIncomingMentionSignal(roomId: string, data: Record<string, unknown
   const senderId = data.sender_id != null ? String(data.sender_id) : '';
   if (senderId === currentUserId) return;
   // The server counts nothing for someone we ignore, so a local +1 would be a phantom badge.
-  if (isIgnored(senderId)) return;
+  if (isIgnored(senderId) || isSilentMessage(data)) return;
   const msgId = data.id != null ? String(data.id) : '';
   if (msgId && isMessageDeleted(roomId, msgId)) return;
   const lastRead = readState.byRoom[roomId]?.lastReadMessageId;

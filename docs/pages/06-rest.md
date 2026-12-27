@@ -916,7 +916,7 @@ Webhooks live in a space's text rooms (and a voice room's text), **never in an e
 - `token` and `url` come back **only** from create and from a token reset - never from a list or a get (Discord returns them forever; Strafe does not). Store the URL when you get it; if you lose it, reset it.
 - `application_id` is set when a bot made it: that bot may manage it without Manage Webhooks, and execute it with its own bot token.
 - `creator` is left out of answers to token-authenticated requests.
-- `mass_mentions`: whether the webhook may ping `@everyone`, `@here` and roles at all. Off by default, and only someone with **Mention @everyone** in the room can turn it on - stricter than Discord, where a leaked webhook URL is a mass-ping weapon.
+- `mass_mentions`: whether the webhook may ping `@everyone`, `@here` and roles at all. Off by default, and only someone with **Mention @everyone** in the room can turn it on (it then reaches the space's members on other instances too) - stricter than Discord, where a leaked webhook URL is a mass-ping weapon.
 - Tokens start with `swh_`, so secret scanners can spot one that leaked.
 
 ### Managing webhooks
@@ -963,7 +963,7 @@ The body is JSON, or `multipart/form-data` with a `payload_json` part and `files
 | `embeds` | Up to 10 [embeds](/docs/embeds/), with the same limits as a bot's. A webhook needs no Embed Links bit |
 | `allowed_mentions` | Discord's object: `{"parse": ["users", "roles", "everyone"], "users": [ids], "roles": [ids], "replied_user": false}`. `parse` lists the kinds that notify; `users` / `roles` whitelist ids (up to 100 each; naming a kind in `parse` and listing ids for it is `400 invalid_allowed_mentions`). Leaving it out means all three kinds; `{}` notifies nobody. On top of it, `everyone` and `roles` notify only when the webhook has `mass_mentions`. A mention that does not notify stays in the text |
 | `files[n]`, `attachments` | Uploads, stored like any room upload (same per-file limit), up to 10 |
-| `flags` | `4096` (SUPPRESS_NOTIFICATIONS: no mention badges, no push) and `4` (SUPPRESS_EMBEDS, accepted and ignored - link previews are drawn by clients). Anything else is `400 unsupported_field` |
+| `flags` | `4096` (SUPPRESS_NOTIFICATIONS: no mention badges, no push; the message carries it in its `flags`) and `4` (SUPPRESS_EMBEDS, accepted and ignored - link previews are drawn by clients). Anything else is `400 unsupported_field` |
 | `tts`, `components` | Accepted and ignored |
 | `poll`, `thread_name`, `applied_tags` | `400 unsupported_field` (no polls; a webhook cannot start a forum post) |
 
