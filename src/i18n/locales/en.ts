@@ -3388,6 +3388,8 @@ export default {
         removeTitle: 'Remove passkey',
         removeDescription: 'Enter your password to remove "{{name}}". You can add it again later.',
         confirmDescription: "Confirm it's you before adding a passkey. Your browser will ask you to create it next.",
+        createDescription: 'Confirmed. Now create the new passkey.',
+        create: 'Create passkey',
         nameTitle: 'Name this passkey',
         nameDescription: 'A name to help you recognize it later, like "Work laptop" or "YubiKey".',
         nameLabel: 'Name',

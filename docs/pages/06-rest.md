@@ -39,7 +39,16 @@ What this instance is and what it has switched on. Clients read it before anyone
 
 Managing two-factor authentication under `/users/@me/2fa` requires the person’s own signed-in session. Bot credentials receive `403 session_required` on all of these settings endpoints.
 
-Every change to a second factor needs the account password in the JSON body, as `{ "password": "…" }`. That covers adding one (`POST /users/@me/2fa/totp/setup` and `POST /users/@me/2fa/webauthn/register/begin`), removing one and regenerating recovery codes. Without it the answer is `400 password_required`, and `401 invalid_password` when it is wrong. After 10 wrong passwords in an hour every one of these returns `429 reauth_locked`.
+Every change to a second factor needs the account password in the JSON body, and one of the account's second factors once it has any: `{ "password": "…", "code": "123456" }`, with `recovery_code` or `passkey` (see [passkeys](#passkeys)) as the alternatives to `code`. That covers adding one (`POST /users/@me/2fa/totp/setup` and `POST /users/@me/2fa/webauthn/register/begin`), removing one (`POST /users/@me/2fa/totp/disable` and `DELETE /users/@me/2fa/webauthn/:credential_id`) and regenerating recovery codes (`POST /users/@me/2fa/recovery_codes/regenerate`).
+
+| Answer | Meaning |
+| --- | --- |
+| `400 password_required` | No password was sent |
+| `401 invalid_password` | The password is wrong. The second factor was not looked at, so nothing is used up |
+| `403 mfa_required` | The account has a second factor and none was sent |
+| `400 invalid_body` | More than one of `code`, `recovery_code` and `passkey` was sent |
+| `401 invalid_code`, `401 invalid_recovery_code`, `401 invalid_passkey_response`, `409 passkey_check_expired` | The second factor was refused. An authenticator code works once, including one just used to sign in |
+| `429 reauth_locked` | 10 wrong passwords or codes within an hour, counted per account across all of these |
 
 An authenticator setup must be finished with `POST /users/@me/2fa/totp/enable` within 15 minutes, or it returns `409 totp_not_set_up` and has to be started again.
 
@@ -53,7 +62,7 @@ The relying party ID is the hostname of `WEB_URL`. The browser origin includes t
 
 - To register a passkey, call `POST /users/@me/2fa/webauthn/register/begin`, then `POST /users/@me/2fa/webauthn/register/finish`. Each endpoint allows 10 requests per minute per account. On `429`, wait for the time in `Retry-After`. An account with 20 or more passkeys receives `409 passkey_limit` on registration. Existing keys remain usable and can be removed.
 - To complete sign-in, call `POST /auth/2fa/webauthn/begin`, then `POST /auth/2fa/webauthn/finish`. An authenticator counter warning or a conflicting credential update returns `401 invalid_passkey_response`. If saving the credential fails, Equinox issues no session.
-- To confirm a request that asks for a second factor (an email change, a data export, deleting the account), call `POST /users/@me/2fa/webauthn/verify/begin`. It answers `{ "publicKey" }`, or `404 passkey_not_found` when the account has no passkey that works here. Pass that to `navigator.credentials.get()` and send the resulting credential as `passkey` in the request, beside `password`. Each challenge is good for one request within two minutes, after which the answer is `409 passkey_check_expired`. A wrong password does not use it up. 10 per minute per account.
+- To confirm a request that asks for a second factor (changing a second factor, an email change, a data export, deleting the account), call `POST /users/@me/2fa/webauthn/verify/begin`. It answers `{ "publicKey" }`, or `404 passkey_not_found` when the account has no passkey that works here. Pass that to `navigator.credentials.get()` and send the resulting credential as `passkey` in the request, beside `password`. Each challenge is good for one request within two minutes, after which the answer is `409 passkey_check_expired`. A wrong password does not use it up. 10 per minute per account.
 
 Each challenge is single-use. Start again at the corresponding `begin` endpoint after a failed attempt.
 

@@ -29,15 +29,26 @@ export function getTwoFactorStatus() {
   return api<TwoFactorStatus>('/users/@me/2fa');
 }
 
+/** What confirms a sensitive request beside the password: one of these at most. */
+export interface SecondFactorProof {
+  /** An authenticator code. */
+  code?: string;
+  /** A recovery code (consumed). */
+  recovery_code?: string;
+  /** The browser's answer to beginPasskeyConfirm, good for one request within two minutes. */
+  passkey?: PasskeyAssertionResponse;
+}
+
 export interface TotpSetupResponse {
   secret: string;
   otpauth_url: string;
 }
 
-/** Adding a factor takes the password as well, so that a session alone cannot put a lock on
- * the account. The setup it starts has to be finished with enableTotp within 15 minutes. */
-export function setupTotp(password: string) {
-  return api<TotpSetupResponse>('/users/@me/2fa/totp/setup', { method: 'POST', json: { password } });
+/** Every change to a second factor takes the password and, once the account has one, that
+ * factor too - adding another included, or a stolen password could add its own. The setup this
+ * starts has to be finished with enableTotp within 15 minutes. */
+export function setupTotp(password: string, proof: SecondFactorProof = {}) {
+  return api<TotpSetupResponse>('/users/@me/2fa/totp/setup', { method: 'POST', json: { password, ...proof } });
 }
 
 /** recovery_codes is only non-null the first time any second factor is enabled on the
@@ -50,14 +61,14 @@ export function enableTotp(code: string) {
   return api<RecoveryCodesResult>('/users/@me/2fa/totp/enable', { method: 'POST', json: { code } });
 }
 
-export function disableTotp(password: string) {
-  return api<{ ok: true }>('/users/@me/2fa/totp/disable', { method: 'POST', json: { password } });
+export function disableTotp(password: string, proof: SecondFactorProof = {}) {
+  return api<{ ok: true }>('/users/@me/2fa/totp/disable', { method: 'POST', json: { password, ...proof } });
 }
 
-export function beginPasskeyRegistration(password: string) {
+export function beginPasskeyRegistration(password: string, proof: SecondFactorProof = {}) {
   return api<{ publicKey: PublicKeyCredentialCreationOptionsJSON }>('/users/@me/2fa/webauthn/register/begin', {
     method: 'POST',
-    json: { password },
+    json: { password, ...proof },
   });
 }
 
@@ -68,30 +79,20 @@ export function finishPasskeyRegistration(name: string, credential: PasskeyRegis
   });
 }
 
-/** What confirms a sensitive request beside the password: one of these at most. */
-export interface SecondFactorProof {
-  /** An authenticator code. */
-  code?: string;
-  /** A recovery code (consumed). */
-  recovery_code?: string;
-  /** The browser's answer to beginPasskeyConfirm, good for one request within two minutes. */
-  passkey?: PasskeyAssertionResponse;
-}
-
 export function beginPasskeyConfirm() {
   return api<{ publicKey: PublicKeyCredentialRequestOptionsJSON }>('/users/@me/2fa/webauthn/verify/begin', { method: 'POST' });
 }
 
-export function deletePasskey(credentialId: string, password: string) {
+export function deletePasskey(credentialId: string, password: string, proof: SecondFactorProof = {}) {
   return api<{ ok: true }>(`/users/@me/2fa/webauthn/${encodeURIComponent(credentialId)}`, {
     method: 'DELETE',
-    json: { password },
+    json: { password, ...proof },
   });
 }
 
-export function regenerateRecoveryCodes(password: string) {
+export function regenerateRecoveryCodes(password: string, proof: SecondFactorProof = {}) {
   return api<{ recovery_codes: string[] }>('/users/@me/2fa/recovery_codes/regenerate', {
     method: 'POST',
-    json: { password },
+    json: { password, ...proof },
   });
 }

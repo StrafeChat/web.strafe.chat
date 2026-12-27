@@ -3387,6 +3387,8 @@ export default {
         removeTitle: 'Passkey entfernen',
         removeDescription: 'Gib dein Passwort ein, um „{{name}}“ zu entfernen. Du kannst ihn später wieder hinzufügen.',
         confirmDescription: 'Bestätige, dass du es bist, bevor du einen Passkey hinzufügst. Danach fragt dein Browser, ob er erstellt werden soll.',
+        createDescription: 'Bestätigt. Erstelle jetzt den neuen Passkey.',
+        create: 'Passkey erstellen',
         nameTitle: 'Diesen Passkey benennen',
         nameDescription: 'Ein Name, an dem du ihn später erkennst, z. B. „Arbeitslaptop“ oder „YubiKey“.',
         nameLabel: 'Name',

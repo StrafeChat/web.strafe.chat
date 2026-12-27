@@ -11,6 +11,7 @@ import {
   finishPasskeyRegistration,
   deletePasskey,
   regenerateRecoveryCodes,
+  type SecondFactorProof,
   type TotpSetupResponse,
   type TwoFactorStatus,
 } from '../../api/twoFactor';
@@ -43,8 +44,9 @@ import { isDesktop } from '../../desktop/env';
 /**
  * Account → Security: the account's email address (and changing it), TOTP authenticator
  * app, passkeys/security keys, and the recovery codes that back both up. Every change to a
- * second factor, adding one included, starts with the account password, since this page
- * changes what "prove you are this account" means going forward.
+ * second factor, adding one included, starts with the account password and the factor the
+ * account already has, since this page changes what "prove you are this account" means going
+ * forward.
  */
 
 function apiErrorText(err: unknown): string {
@@ -274,6 +276,7 @@ type ActiveDialog =
   | { kind: 'regenerateCodes' }
   | { kind: 'recoveryCodes'; codes: string[] }
   | { kind: 'passkeyPassword' }
+  | { kind: 'passkeyCreate'; options: PublicKeyCredentialCreationOptionsJSON }
   | { kind: 'passkeyName'; credential: PasskeyRegistrationResponse }
   | { kind: 'changeEmail' }
   | { kind: 'changeEmailSent'; email: string }
@@ -388,13 +391,20 @@ export const SecuritySettingsPage: Component = () => {
   }
   onMount(() => void refresh());
 
-  /** Runs from the password dialog: a wrong password throws and is corrected there, while
-   * what goes wrong once the browser has taken over is shown on the page. */
-  async function handleAddPasskey(password: string) {
+  /** Runs from the password dialog, so whatever is refused is corrected there. */
+  async function handleAddPasskey(password: string, proof: SecondFactorProof) {
     setPasskeyError('');
-    const { publicKey } = await beginPasskeyRegistration(password);
+    const { publicKey } = await beginPasskeyRegistration(password, proof);
+    // Confirming with a passkey used up the click: Safari opens one passkey prompt per click,
+    // and two in a row would not say which passkey each is about.
+    if (proof.passkey) setDialog({ kind: 'passkeyCreate', options: publicKey });
+    else await createNewPasskey(publicKey);
+  }
+
+  /** The browser has taken over from here: what goes wrong is shown on the page. */
+  async function createNewPasskey(options: PublicKeyCredentialCreationOptionsJSON) {
     try {
-      const credential = await createPasskey(publicKey);
+      const credential = await createPasskey(options);
       setDialog({ kind: 'passkeyName', credential });
     } catch (err) {
       setDialog(null);
@@ -664,8 +674,9 @@ export const SecuritySettingsPage: Component = () => {
             title={t('settings.security.totp.setupTitle')}
             description={t('settings.security.totp.confirmDescription')}
             confirmLabel={t('settings.security.passwordPromptContinue')}
-            onConfirm={async (password) => {
-              setDialog({ kind: 'totpSetup', setup: await setupTotp(password) });
+            twoFactor={status()}
+            onConfirm={async (password, proof) => {
+              setDialog({ kind: 'totpSetup', setup: await setupTotp(password, proof) });
             }}
             onClose={() => setDialog(null)}
           />
@@ -675,9 +686,31 @@ export const SecuritySettingsPage: Component = () => {
             title={t('settings.security.passkeys.add')}
             description={t('settings.security.passkeys.confirmDescription')}
             confirmLabel={t('settings.security.passwordPromptContinue')}
+            twoFactor={status()}
             onConfirm={handleAddPasskey}
             onClose={() => setDialog(null)}
           />
+        </Match>
+        <Match when={dialog()?.kind === 'passkeyCreate'}>
+          <ResponsiveDialog
+            size="sm"
+            onClose={() => setDialog(null)}
+            closeButton
+            title={t('settings.security.passkeys.add')}
+            description={t('settings.security.passkeys.createDescription')}
+            icon="fa-solid fa-passport"
+          >
+            <Button
+              type="button"
+              class="w-full"
+              onClick={() => {
+                const d = dialog();
+                if (d?.kind === 'passkeyCreate') void createNewPasskey(d.options);
+              }}
+            >
+              {t('settings.security.passkeys.create')}
+            </Button>
+          </ResponsiveDialog>
         </Match>
         <Match when={dialog()?.kind === 'totpSetup'}>
           {(() => {
@@ -700,8 +733,9 @@ export const SecuritySettingsPage: Component = () => {
             description={t('settings.security.totp.disableDescription')}
             confirmLabel={t('settings.security.totp.disable')}
             tone="danger"
-            onConfirm={async (password) => {
-              await disableTotp(password);
+            twoFactor={status()}
+            onConfirm={async (password, proof) => {
+              await disableTotp(password, proof);
               setDialog(null);
               await refresh();
             }}
@@ -717,8 +751,9 @@ export const SecuritySettingsPage: Component = () => {
                 description={t('settings.security.passkeys.removeDescription', { name: d.name })}
                 confirmLabel={t('settings.security.passkeys.remove')}
                 tone="danger"
-                onConfirm={async (password) => {
-                  await deletePasskey(d.credentialId, password);
+                twoFactor={status()}
+                onConfirm={async (password, proof) => {
+                  await deletePasskey(d.credentialId, password, proof);
                   setDialog(null);
                   await refresh();
                 }}
@@ -732,8 +767,9 @@ export const SecuritySettingsPage: Component = () => {
             title={t('settings.security.recoveryCodes.regenerateTitle')}
             description={t('settings.security.recoveryCodes.regenerateDescription')}
             confirmLabel={t('settings.security.recoveryCodes.regenerate')}
-            onConfirm={async (password) => {
-              const res = await regenerateRecoveryCodes(password);
+            twoFactor={status()}
+            onConfirm={async (password, proof) => {
+              const res = await regenerateRecoveryCodes(password, proof);
               setDialog({ kind: 'recoveryCodes', codes: res.recovery_codes });
               await refresh();
             }}

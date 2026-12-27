@@ -3434,6 +3434,8 @@ export default {
         removeTitle: "Supprimer la clé d'accès",
         removeDescription: "Saisissez votre mot de passe pour supprimer « {{name}} ». Vous pourrez l'ajouter à nouveau plus tard.",
         confirmDescription: "Confirmez votre identité avant d'ajouter une clé d'accès. Votre navigateur vous demandera ensuite de la créer.",
+        createDescription: "Identité confirmée. Créez maintenant la nouvelle clé d'accès.",
+        create: "Créer la clé d'accès",
         nameTitle: "Nommez cette clé d'accès",
         nameDescription: 'Un nom pour la reconnaître plus tard, comme « Ordinateur du travail » ou « YubiKey ».',
         nameLabel: 'Nom',

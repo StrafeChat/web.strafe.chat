@@ -3433,6 +3433,8 @@ export default {
         removeTitle: 'Eliminar llave de acceso',
         removeDescription: 'Introduce tu contraseña para eliminar «{{name}}». Podrás añadirla de nuevo más tarde.',
         confirmDescription: 'Confirma que eres tú antes de añadir una llave de acceso. Después tu navegador te pedirá crearla.',
+        createDescription: 'Identidad confirmada. Ahora crea la nueva llave de acceso.',
+        create: 'Crear llave de acceso',
         nameTitle: 'Nombra esta llave de acceso',
         nameDescription: 'Un nombre para reconocerla más tarde, como «Portátil del trabajo» o «YubiKey».',
         nameLabel: 'Nombre',

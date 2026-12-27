@@ -3434,6 +3434,8 @@ export default {
         removeTitle: 'Remover chave de acesso',
         removeDescription: 'Digite sua senha para remover "{{name}}". Você pode adicioná-la novamente depois.',
         confirmDescription: 'Confirme que é você antes de adicionar uma chave de acesso. Depois seu navegador vai pedir para criá-la.',
+        createDescription: 'Identidade confirmada. Agora crie a nova chave de acesso.',
+        create: 'Criar chave de acesso',
         nameTitle: 'Nomeie esta chave de acesso',
         nameDescription: 'Um nome para reconhecê-la depois, como "Notebook do trabalho" ou "YubiKey".',
         nameLabel: 'Nome',
