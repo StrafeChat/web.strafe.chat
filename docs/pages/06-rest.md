@@ -660,7 +660,7 @@ The events you can see: those coming up and those of the last 14 days. 60 per mi
 | `description` | Up to 2000 characters |
 | `timezone` | An IANA name such as `Europe/Paris`; `UTC` when left out |
 | `recurrence` | `"weekly"`, or `""` for once |
-| `capacity` | How many can be going, 1 to 100000; `0` for no limit |
+| `capacity` | How many can be going, 1 to 100000; `0` for no limit. Lowering the limit below the number already going returns `409` |
 | `on_discover` | `true` shows the title and time on the space's Discover card, when the space is listed there and everyone can view the event's room. A card has up to three |
 
 `201` with the event. A space can have 100 that are not over. 10 per minute.
