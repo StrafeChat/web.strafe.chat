@@ -677,7 +677,7 @@ The events you can see: those coming up and those of the last 14 days. 60 per mi
 
 ### `GET` /spaces/:id/events/:eventId/people
 
-`?status=going|interested|declined`: `{"people": [<user>…], "next"}`. Pass `next` as `after` for the next page; it is `null` on the last. 60 per minute.
+`?status=going|interested|declined`: `{"people": [<user>…], "next"}`. Pass `next` as `after` for the next page; it is `null` on the last. 60 per minute. Only people with Manage Events can list who declined (`403` otherwise). Everyone who can see the event can see the counts.
 
 ### `GET` /users/@me/events
 

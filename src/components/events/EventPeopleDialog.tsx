@@ -11,7 +11,7 @@ import { Tabs } from '../ui/Tabs';
 import { UserCell } from '../ui/UserCell';
 
 /** Who gave which answer to an event. */
-export const EventPeopleDialog: Component<{ event: SpaceEvent; status: RsvpStatus; onClose: () => void }> = (props) => {
+export const EventPeopleDialog: Component<{ event: SpaceEvent; status: RsvpStatus; canManage?: boolean; onClose: () => void }> = (props) => {
   // eslint-disable-next-line solid/reactivity -- the tab it opens on
   const [status, setStatus] = createSignal(props.status);
   const [people, setPeople] = createSignal<UserSummary[]>([]);
@@ -55,7 +55,7 @@ export const EventPeopleDialog: Component<{ event: SpaceEvent; status: RsvpStatu
         items={[
           { id: 'going', label: t('events.going') },
           { id: 'interested', label: t('events.interested') },
-          { id: 'declined', label: t('events.declined') },
+          ...(props.canManage ? [{ id: 'declined' as const, label: t('events.declined') }] : []),
         ]}
       />
       <ul class="space-y-2" aria-busy={loading()}>

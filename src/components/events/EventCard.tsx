@@ -232,7 +232,7 @@ export const EventCard: Component<{ event: SpaceEvent; canManage?: boolean; show
           <For each={ANSWERS}>
             {(a) => (
               <Show when={a.count(e()) > 0 || (a.status === 'going' && e().capacity !== null)}>
-                <button type="button" class="rounded hover:text-foreground hover:underline" disabled={a.count(e()) === 0} onClick={() => setPeople(a.status)}>
+                <button type="button" class="rounded enabled:hover:text-foreground enabled:hover:underline" disabled={a.count(e()) === 0 || (a.status === 'declined' && !props.canManage)} onClick={() => setPeople(a.status)}>
                   {a.status === 'going' && e().capacity !== null
                     ? t('events.goingOf', { going: formatNumber(e().going_count), capacity: formatNumber(e().capacity!) })
                     : t(`events.count.${a.status}`, { count: a.count(e()) })}
@@ -245,7 +245,7 @@ export const EventCard: Component<{ event: SpaceEvent; canManage?: boolean; show
       <Show when={editing()}>
         <EventDialog spaceId={e().space_id} event={e()} onClose={() => setEditing(false)} />
       </Show>
-      <Show when={people()}>{(status) => <EventPeopleDialog event={e()} status={status()} onClose={() => setPeople(null)} />}</Show>
+      <Show when={people()}>{(status) => <EventPeopleDialog canManage={props.canManage} event={e()} status={status()} onClose={() => setPeople(null)} />}</Show>
     </article>
   );
 };
