@@ -8,6 +8,7 @@ import type { Component, JSX } from 'solid-js';
 import { createEffect, createSignal, For, Show, onCleanup, onMount, untrack } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import type { CustomEmoji } from '../../api/emojis';
+import type { RoomParticipant } from '../../api/rooms';
 import { draftNameFor, EMPTY_CATALOG, type MentionCatalog } from '../../lib/utils/mentions';
 import type { PendingAttachment } from '../../lib/attachments/draft';
 import { attachmentKind, fileIcon, formatFileSize, isVoiceMessage } from '../../lib/attachments/format';
@@ -99,6 +100,8 @@ export interface RoomMessageInputProps extends MentionSources {
   encrypted?: boolean;
   /** The room, where bots' commands may be used in it. */
   commandRoomId?: string;
+  /** Whom a bot's command may name, when that is more people than a mention reaches here. */
+  commandParticipants?: RoomParticipant[];
 }
 
 const MAX_COMMANDS = 50;
@@ -724,7 +727,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                     entry={entry}
                     roomId={props.commandRoomId!}
                     encrypted={!!props.encrypted}
-                    participants={props.participants}
+                    participants={props.commandParticipants ?? props.participants}
                     spaceRoles={props.spaceRoles}
                     spaceRooms={props.spaceRooms}
                     onClose={endCommand}

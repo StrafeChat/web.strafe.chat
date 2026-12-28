@@ -9,6 +9,7 @@ import { isForumRoom, isLinkRoom } from '../lib/forum';
 import { openFollowDialog } from '../components/FollowAnnouncementDialog';
 import { CreateThreadModal } from '../components/CreateThreadModal';
 import { canAddToThread, threadPeopleItem } from '../lib/threadPeople';
+import { createThreadMembers } from '../lib/threadMembers';
 import { openThreadPeople } from '../stores/threadPeopleDialog';
 import { MAX_THREAD_NAME_LENGTH, deleteThread, joinThread, leaveThread, updateThread } from '../api/threads';
 import { getMessage, type Message as ApiMessage } from '../api/messages';
@@ -614,42 +615,60 @@ const SpacePage: Component = () => {
     void refreshSpaceRooms(sid).catch(() => undefined);
   });
 
-  const visibleMembers = createMemo(() => {
+  // Every member of the space, whether or not they can see this room: the pool names are
+  // resolved from. A mentioned member, or the author of an old message, who cannot view the
+  // room is still called by their nickname here, not by the global profile the server embeds
+  // on the message. visibleMembers and the lists made from it are for who is listed,
+  // mentionable and typing.
+  const allSpaceMembers = createMemo(() => {
     const sid = spaceId();
-    const members = sid ? spaceMembers.bySpaceId[sid] ?? [] : [];
+    return sid ? spaceMembers.bySpaceId[sid] ?? [] : [];
+  });
+
+  /** What a member may do in the open room, or null while that is not known. */
+  const roomMaskOf = createMemo(() => {
     const roles = spaceRolesRes();
     const ovs = roomOverridesRes();
     const userOvs = roomUserOverridesRes();
     const sp = space();
-    const rid = roomId();
-    if (!rid || !sp || !hasChat()) {
-      return members;
-    }
-    if (roles === undefined || ovs === undefined || userOvs === undefined) {
-      return members;
-    }
-    return members.filter((m) => {
-      const mask = effectiveChannelPermissionsForMember({
+    if (!roomId() || !sp || !hasChat() || roles === undefined || ovs === undefined || userOvs === undefined) return null;
+    return (m: SpaceMember) =>
+      effectiveChannelPermissionsForMember({
         memberUserId: m.id,
         ownerId: sp.owner_id,
         everyoneRoleId: sp.everyone_role_id,
-        memberRoleIds: (m as SpaceMember).roles,
+        memberRoleIds: m.roles,
         roles,
         overrides: ovs,
         userOverrides: userOvs,
       });
-      if (mask === null) return true;
-      return hasPerm(mask, PermViewChannel);
+  });
+  /** Members who can see the room, or the room a thread is in. */
+  const visibleMembers = createMemo(() => {
+    const members = allSpaceMembers();
+    const maskOf = roomMaskOf();
+    if (!maskOf) return members;
+    return members.filter((m) => {
+      const mask = maskOf(m);
+      return mask === null || hasPerm(mask, PermViewChannel);
     });
   });
 
-  // Every member of the space, whether or not they can see this room: the pool names are
-  // resolved from. A mentioned member, or the author of an old message, who cannot view the
-  // room is still called by their nickname here, not by the global profile the server embeds
-  // on the message. visibleMembers stays for who is listed, mentionable and typing.
-  const allSpaceMembers = createMemo(() => {
-    const sid = spaceId();
-    return sid ? spaceMembers.bySpaceId[sid] ?? [] : [];
+  // A private thread is seen only by the people in it and by whoever holds Manage Threads.
+  const inPrivateThread = () => isThread() && currentRoom()?.thread?.private === true;
+  const threadMembers = createThreadMembers(() => (inPrivateThread() ? roomId() : undefined));
+  /** The member panel: for a private thread the people in it, and nobody until that is known. */
+  const listedMembers = createMemo(() => {
+    if (!inPrivateThread()) return visibleMembers();
+    const ids = threadMembers.ids();
+    return ids ? visibleMembers().filter((m) => ids.has(m.id)) : [];
+  });
+  /** Whom a mention reaches: in a private thread the server tells nobody who cannot see it. */
+  const mentionableMembers = createMemo(() => {
+    const ids = inPrivateThread() ? threadMembers.ids() : undefined;
+    const maskOf = roomMaskOf();
+    if (!ids || !maskOf) return visibleMembers();
+    return visibleMembers().filter((m) => ids.has(m.id) || hasPerm(maskOf(m) ?? 0, PermManageThreads));
   });
 
   // Declared after visibleMembers on purpose: createMemo runs its function immediately, and
@@ -666,7 +685,7 @@ const SpacePage: Component = () => {
 
   const mentionCatalog = createMemo(() =>
     buildMentionCatalog({
-      participants: visibleMembers(),
+      participants: mentionableMembers(),
       roles: spaceRolesRes(),
       channels: spaceRooms(),
       emojis: allCustomEmojis(),
@@ -1124,7 +1143,7 @@ const SpacePage: Component = () => {
   const editMentions = createMemo(
     (): EditMentions => ({
       catalog: mentionCatalog(),
-      participants: visibleMembers(),
+      participants: mentionableMembers(),
       everyone: allSpaceMembers(),
       spaceRoles: spaceRolesRes(),
       spaceRooms: spaceRooms(),
@@ -1299,7 +1318,8 @@ const SpacePage: Component = () => {
         sending={isSending()}
         inputRef={setInputRef}
         typingUsers={typingUsers()}
-        participants={visibleMembers()}
+        participants={mentionableMembers()}
+        commandParticipants={visibleMembers()}
         spaceRoles={spaceRolesRes()}
         spaceRooms={spaceRooms()}
         canMentionEveryone={canMentionEveryone()}
@@ -1594,7 +1614,7 @@ const SpacePage: Component = () => {
                 fallback={
                   <RoomMembersSidebar
                     mobileOpen={mobileMembersOpen()}
-                    participants={visibleMembers()}
+                    participants={listedMembers()}
                     currentUserId={auth.user?.id}
                     onMessageUser={(userId) => {
                       createPM(userId)

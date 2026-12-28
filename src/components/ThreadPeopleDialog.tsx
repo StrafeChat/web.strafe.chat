@@ -1,17 +1,16 @@
 import type { Component } from 'solid-js';
 import { For, Show, createEffect, createMemo, createResource, createSignal, onCleanup, onMount } from 'solid-js';
-import { addThreadMember, listThreadMembers, removeThreadMember, type ThreadMember } from '../api/threads';
+import { addThreadMember, removeThreadMember } from '../api/threads';
 import type { SpaceMember } from '../api/spaces';
 import { auth } from '../stores/auth';
 import { formatHandle } from '../stores/instance';
 import { ensureSpaceRoles, spaceRoles, spaces } from '../stores/spaces';
 import { ensureSpaceMembers, spaceMembers } from '../stores/spaceMembers';
 import { closeThreadPeople, threadPeopleRequest, type ThreadPeopleRequest } from '../stores/threadPeopleDialog';
-import { stargateEventInnerRecord } from '../stores/spaceSync';
-import { onStargateEvent } from '../services/stargate/client';
 import { translateCaughtApiError } from '../lib/formatApiError';
 import { canViewSpaceChannel } from '../lib/spacePermissions';
 import { resolveProfile } from '../lib/spaceProfile';
+import { createThreadMembers } from '../lib/threadMembers';
 import { canAddToThread, canRemoveFromThread, managesThread } from '../lib/threadPeople';
 import { Button } from './ui/Button';
 import { EmptyState } from './ui/EmptyState';
@@ -64,31 +63,15 @@ const Body: Component<{ req: ThreadPeopleRequest }> = (props) => {
   const canAdd = () => canAddToThread(room()?.thread, manages());
   const canRemove = () => canRemoveFromThread(room()?.thread, manages());
 
-  const [members, { mutate, refetch }] = createResource<ThreadMember[]>(() => listThreadMembers(threadId));
-  const inThread = createMemo(() => new Set((members.error ? [] : members() ?? []).map((m) => m.user_id)));
+  const members = createThreadMembers(() => threadId);
+  const inThread = createMemo(() => members.ids() ?? new Set<string>());
   // Who was in it when the list arrived. They are left out of the people to add; someone added
   // since keeps their row, or the next one would slide under the pointer.
   let before: Set<string> | undefined;
-  const ready = () => !members.loading && !members.error && members() !== undefined;
+  const ready = () => members.list() !== undefined;
   createEffect(() => {
     if (ready() && !before) before = new Set(inThread());
   });
-
-  onCleanup(
-    onStargateEvent((evt) => {
-      if (evt.t !== 'THREAD_MEMBERS_UPDATE') return;
-      const d = stargateEventInnerRecord(evt);
-      if (!d || String(d.room_id ?? '') !== threadId) return;
-      const added = Array.isArray(d.added_members) ? (d.added_members as { user_id?: unknown; joined_at?: unknown }[]) : [];
-      const gone = Array.isArray(d.removed_member_ids) ? d.removed_member_ids.map(String) : [];
-      mutate((list) => {
-        if (!list) return list;
-        const have = new Set(list.map((m) => m.user_id));
-        const fresh = added.map((a) => ({ user_id: String(a.user_id ?? ''), joined_at: String(a.joined_at ?? '') })).filter((a) => a.user_id && !have.has(a.user_id));
-        return [...list.filter((m) => !gone.includes(m.user_id)), ...fresh];
-      });
-    })
-  );
 
   const [tab, setTab] = createSignal<Tab>('add');
   const shownTab = (): Tab => (canAdd() ? tab() : 'in');
@@ -128,7 +111,7 @@ const Body: Component<{ req: ThreadPeopleRequest }> = (props) => {
     );
   });
   const present = createMemo((): Person[] =>
-    (ready() ? members() ?? [] : []).map((m) => byId().get(m.user_id) ?? { ...m.user, id: m.user_id })
+    (members.list() ?? []).map((m) => byId().get(m.user_id) ?? { ...m.user, id: m.user_id })
   );
   const rows = createMemo(() => matching(shownTab() === 'add' ? addable() : present()));
 
@@ -138,11 +121,8 @@ const Body: Component<{ req: ThreadPeopleRequest }> = (props) => {
     setBusy(userId);
     try {
       await act(threadId, userId);
-      // The gateway says so too; this shows it at once.
-      mutate((list) => {
-        const rest = (list ?? []).filter((m) => m.user_id !== userId);
-        return act === addThreadMember ? [...rest, { user_id: userId, joined_at: new Date().toISOString() }] : rest;
-      });
+      if (act === addThreadMember) members.change([{ user_id: userId, joined_at: new Date().toISOString() }], []);
+      else members.change([], [userId]);
     } catch (err) {
       setError(translateCaughtApiError(err, t).join(' ') || failed);
     } finally {
@@ -182,13 +162,13 @@ const Body: Component<{ req: ThreadPeopleRequest }> = (props) => {
         </Show>
         <SearchInput value={query()} onValueChange={setQuery} placeholder={t('threads.people.search')} aria-label={t('threads.people.search')} />
         <Show
-          when={!members.error}
+          when={!members.error()}
           fallback={
             <EmptyState
               icon="fa-solid fa-triangle-exclamation"
               body={t('threads.people.loadFailed')}
               action={
-                <Button size="sm" variant="outline" onClick={() => void refetch()}>
+                <Button size="sm" variant="outline" onClick={() => members.retry()}>
                   {t('common.retry')}
                 </Button>
               }
