@@ -42,7 +42,8 @@ import { IconButton } from '../ui/IconButton';
 import { EmptyState } from '../ui/EmptyState';
 import { Tooltip } from '../ui/Tooltip';
 import { ApiError } from '../../api/ApiError';
-import { t } from '../../i18n';
+import { ownTimeoutIn } from '../../stores/timeouts';
+import { formatDate, t } from '../../i18n';
 import { isDesktop } from '../../desktop/env';
 
 export interface VoiceStageProps {
@@ -113,6 +114,7 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
   const states = createMemo(() =>
     [...voiceStatesForRoom(props.roomId)].sort((a, b) => a.joined_at.localeCompare(b.joined_at))
   );
+  const timedOut = () => ownTimeoutIn(props.spaceId);
   const perms = createMemo(() => voicePermsFor(me(), props.spaceId, props.roomId));
   const [joinError, setJoinError] = createSignal<string | null>(null);
   const [busy, setBusy] = createSignal(false);
@@ -279,7 +281,9 @@ export const VoiceStage: Component<VoiceStageProps> = (props) => {
         </Show>
       </div>
       <Show when={!perms().connect}>
-        <p class="text-xs text-muted-foreground">{t('voice.noConnect')}</p>
+        <p class="text-xs text-muted-foreground">
+          {timedOut() ? t('timeouts.notice', { date: formatDate(timedOut()!, { dateStyle: 'medium', timeStyle: 'short' }) }) : t('voice.noConnect')}
+        </p>
       </Show>
       <Show when={joinError()}>
         <p class="max-w-md text-center text-xs text-destructive">{joinError()}</p>

@@ -58,6 +58,8 @@ const ACTION_ICON: Record<string, string> = {
   emoji_delete: 'fa-face-smile',
   override_update: 'fa-lock',
   override_delete: 'fa-lock-open',
+  member_timeout: 'fa-clock',
+  member_timeout_end: 'fa-clock',
   member_voice_mute: 'fa-microphone-slash',
   member_voice_deafen: 'fa-volume-xmark',
   member_voice_move: 'fa-arrow-right-arrow-left',
@@ -81,6 +83,7 @@ const DESTRUCTIVE = new Set([
   'role_delete',
   'member_kick',
   'member_ban_add',
+  'member_timeout',
   'bot_blocked',
   'member_profile_reset',
   'invite_delete',
@@ -161,6 +164,8 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
       case 'member_ban_add':
       case 'member_ban_remove':
       case 'member_ban_appeal_deny':
+      case 'member_timeout':
+      case 'member_timeout_end':
       case 'member_note_add':
       case 'member_note_delete':
       case 'member_roles_update':
@@ -228,7 +233,9 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
   }
 
   function sentence(e: AuditLogEntry): string {
-    const names = { actor: userName(e.user_id), target: targetLabel(e) };
+    const until = e.changes?.until?.new;
+    const names = { actor: userName(e.user_id), target: targetLabel(e), until: prettyChange('until', until) };
+    if (e.action_type === 'member_ban_add' && until) return t('spaceSettings.audit.tempBan', names);
     // The reset's sentence also exists as spaceSettings.audit.memberProfileReset (the key
     // mobile reads too); either one beats showing the raw action id.
     const fallback =
@@ -249,7 +256,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
     if ((key === 'system_room_id' || key === 'afk_room_id' || key === 'widget_room_id' || key === 'room_id') && typeof v === 'string' && v) {
       return `#${roomsById().get(v)?.name ?? v}`;
     }
-    if ((key === 'start_at' || key === 'end_at') && typeof v === 'string' && v) return formatDate(v, { dateStyle: 'medium', timeStyle: 'short' });
+    if ((key === 'start_at' || key === 'end_at' || key === 'until') && typeof v === 'string' && v) return formatDate(v, { dateStyle: 'medium', timeStyle: 'short' });
     if (key === 'recurrence') return t(v ? 'events.weekly' : 'events.once');
     if (key === 'appeal' && (v === 'open' || v === 'accepted')) return t(`spaceSettings.bans.appealState.${v}`);
     if (key === 'default_message_notifications') return v === 1 ? t('spaceSettings.system.notifMentions') : t('spaceSettings.system.notifAll');

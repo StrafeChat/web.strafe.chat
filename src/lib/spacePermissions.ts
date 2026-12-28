@@ -1,6 +1,7 @@
 import type { SpaceRole, SpaceRoomOverride, SpaceRoomUserOverride } from '../api/spaces';
 import { t } from '../i18n';
-import { applyOverwrite, hasAnyPerm, hasPerm, orPerms, permBit, withoutPerms } from './permBits';
+import { andPerms, applyOverwrite, hasAnyPerm, hasPerm, orPerms, permBit, withoutPerms } from './permBits';
+import { pending } from './deadline';
 
 // Every operation on a mask lives in permBits (BigInt underneath): bits 31 and up do not survive
 // JS's 32-bit `&`/`|`/`~`/`<<`. `npm run check:perm-bits` keeps it that way.
@@ -80,6 +81,12 @@ export const PermManageWebhooks = permBit(31);
 export const PermMasquerade = permBit(32);
 /** Manage Events (space-scoped, off by default): create, change and delete the space's events. */
 export const PermManageEvents = permBit(33);
+/** Time Out Members (space-scoped, off by default): hold a lower-ranked member to reading for a
+ * while. */
+export const PermTimeoutMembers = permBit(34);
+/** All that is left to someone who is timed out, of what they hold (the server's timedOutPerms).
+ * Never applied to the owner or an Administrator. */
+const TimedOutPermMask = orPerms(PermViewChannel, PermReadMessageHistory);
 
 export const AllVoicePermMask = orPerms(
   PermConnect,
@@ -138,6 +145,7 @@ export const SPACE_ROLE_PERM_GROUPS: { category: string; rows: PermRow[] }[] = [
   group('membership', [
     row(PermChangeNickname, 'changeNickname'),
     row(PermManageNicknames, 'manageNicknames'),
+    row(PermTimeoutMembers, 'timeoutMembers'),
     row(PermKickMembers, 'kickMembers'),
     row(PermBanMembers, 'banMembers'),
   ]),
@@ -285,6 +293,8 @@ export interface EffectiveChannelPermInput {
   roles: SpaceRole[];
   overrides: SpaceRoomOverride[];
   userOverrides?: SpaceRoomUserOverride[];
+  /** The space's `timed_out_until`, when the member is oneself. */
+  timedOutUntil?: string;
 }
 
 /**
@@ -349,7 +359,8 @@ export function effectiveChannelPermissionsForMember(input: EffectiveChannelPerm
     perms = applyOverwrite(perms, userOverride.allow, userOverride.deny);
   }
 
-  return applyImplicitRoomRules(perms);
+  perms = applyImplicitRoomRules(perms);
+  return pending(input.timedOutUntil) ? andPerms(perms, TimedOutPermMask) : perms;
 }
 
 /** Discord's two dependent-permission rules, mirroring the server's applyImplicitRoomRules:
@@ -529,8 +540,9 @@ export function memberNameColorHex(
   return hex === '#000000' ? undefined : hex;
 }
 
+/** The viewer's own permissions across a space, null for the owner or while not known. */
 function memberEffectivePermBase(
-  space: { owner_id: string; everyone_role_id?: string } | undefined,
+  space: { owner_id: string; everyone_role_id?: string; timed_out_until?: string } | undefined,
   roles: SpaceRole[] | undefined,
   member: { id: string; roles?: string[] } | undefined,
   userId: string | undefined
@@ -545,7 +557,7 @@ function memberEffectivePermBase(
     if (rid === everyoneId) continue;
     base = orPerms(base, byId.get(rid)?.permissions);
   }
-  return base;
+  return pending(space.timed_out_until) && !hasPerm(base, PermAdministrator) ? andPerms(base, TimedOutPermMask) : base;
 }
 
 /** Owner or roles that include Manage space — edit icon, name, and other space-wide settings. */
@@ -630,6 +642,19 @@ export function memberCanKickMembers(
   const base = memberEffectivePermBase(space, roles, member, userId);
   if (base === null) return false;
   return hasPerm(base, PermKickMembers) || hasPerm(base, PermAdministrator);
+}
+
+/** Owner or Time out members / Administrator. */
+export function memberCanTimeOut(
+  space: { owner_id: string; everyone_role_id?: string } | undefined,
+  roles: SpaceRole[] | undefined,
+  member: { id: string; roles?: string[] } | undefined,
+  userId: string | undefined
+): boolean {
+  if (!space || !userId || !roles?.length) return false;
+  if (space.owner_id === userId) return true;
+  const base = memberEffectivePermBase(space, roles, member, userId);
+  return base !== null && (hasPerm(base, PermTimeoutMembers) || hasPerm(base, PermAdministrator));
 }
 
 /** Owner or Ban members / Administrator. */

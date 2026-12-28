@@ -41,6 +41,7 @@ export function myRoomMask(spaceId: string | undefined, roomId: string | undefin
     roles,
     overrides,
     userOverrides,
+    timedOutUntil: sp.timed_out_until,
   });
 }
 

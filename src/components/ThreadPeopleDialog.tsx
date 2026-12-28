@@ -11,6 +11,7 @@ import { translateCaughtApiError } from '../lib/formatApiError';
 import { canViewSpaceChannel } from '../lib/spacePermissions';
 import { resolveProfile } from '../lib/spaceProfile';
 import { createThreadMembers } from '../lib/threadMembers';
+import { ownTimeoutIn } from '../stores/timeouts';
 import { canAddToThread, canRemoveFromThread, managesThread } from '../lib/threadPeople';
 import { Button } from './ui/Button';
 import { EmptyState } from './ui/EmptyState';
@@ -60,8 +61,9 @@ const Body: Component<{ req: ThreadPeopleRequest }> = (props) => {
   });
 
   const manages = createMemo(() => managesThread(spaceId, room()));
-  const canAdd = () => canAddToThread(room()?.thread, manages());
-  const canRemove = () => canRemoveFromThread(room()?.thread, manages());
+  const timedOut = () => !!ownTimeoutIn(props.req.spaceId);
+  const canAdd = () => canAddToThread(room()?.thread, manages(), timedOut());
+  const canRemove = () => canRemoveFromThread(room()?.thread, manages(), timedOut());
 
   const members = createThreadMembers(() => threadId);
   const inThread = createMemo(() => members.ids() ?? new Set<string>());

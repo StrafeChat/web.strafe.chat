@@ -1,4 +1,5 @@
 import { effectiveChannelPermissionsForMember, channelOverridesSource, voicePermsFromMask, type VoicePerms } from '../spacePermissions';
+import { auth } from '../../stores/auth';
 import { spaces } from '../../stores/spaces';
 import { spaceMembers } from '../../stores/spaceMembers';
 import type { SpaceMember } from '../../api/spaces';
@@ -32,6 +33,7 @@ export function voicePermsFor(userId: string | undefined, spaceId: string | unde
     roles,
     overrides,
     userOverrides,
+    timedOutUntil: userId === auth.user?.id ? sp.timed_out_until : undefined,
   });
   return voicePermsFromMask(mask);
 }

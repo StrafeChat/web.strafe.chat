@@ -25,6 +25,7 @@ import {
   memberCanManageNicknames,
   memberCanManageRoles,
   memberCanManageSpace,
+  memberCanTimeOut,
   memberHighestRolePosition,
   parsePerm,
   ROOM_OVERRIDE_PERM_ROWS,
@@ -166,8 +167,9 @@ export const SpaceSettingsModal: Component<SpaceSettingsModalProps> = (props) =>
   // Manage Nicknames is moderation too: the Members page is where its holder changes
   // nicknames and resets space profiles.
   const canManageNicknames = createMemo(() => memberCanManageNicknames(props.space, roles(), viewerMember(), viewerId()));
+  const canTimeOut = createMemo(() => memberCanTimeOut(props.space, roles(), viewerMember(), viewerId()));
   const canSeeMembers = createMemo(
-    () => canManageSpace() || userCanManageRoles() || canKick() || canBan() || canManageNicknames()
+    () => canManageSpace() || userCanManageRoles() || canKick() || canBan() || canManageNicknames() || canTimeOut()
   );
 
   // --- The role hierarchy as the viewer may touch it ---

@@ -48,6 +48,8 @@ export interface Space {
   official?: boolean;
   /** Raid protection: what a member with no role must satisfy before sending (VERIFICATION_*). */
   verification_level: number;
+  /** You are timed out here, held to reading, until then. */
+  timed_out_until?: string;
   /** Light automod: AUTOMOD_* bits, and the mention cap the mass-mention rule uses (0 = default 5). */
   automod_flags?: number;
   automod_mention_limit?: number;
@@ -546,6 +548,8 @@ export type AuditActionType =
   | 'member_ban_add'
   | 'member_ban_remove'
   | 'member_ban_appeal_deny'
+  | 'member_timeout'
+  | 'member_timeout_end'
   | 'member_note_add'
   | 'member_note_delete'
   | 'event_create'
@@ -594,6 +598,8 @@ export const AUDIT_ACTION_TYPES: AuditActionType[] = [
   'member_ban_add',
   'member_ban_remove',
   'member_ban_appeal_deny',
+  'member_timeout',
+  'member_timeout_end',
   'member_note_add',
   'member_note_delete',
   'event_create',
@@ -696,6 +702,8 @@ export interface SpaceBan {
   banned_by: string;
   banned_by_user?: UserSummary;
   created_at: string;
+  /** When it ends by itself; absent for a ban that stays. */
+  expires_at?: string;
   /** The banned person's one appeal, if they sent it. */
   appeal?: {
     status: 'open' | 'denied';
@@ -707,11 +715,12 @@ export interface SpaceBan {
   };
 }
 
-/** Remove a member and block them from rejoining until unbanned. Requires Ban Members (or owner). */
-export function banSpaceMember(spaceId: string, userId: string, reason?: string) {
+/** Remove a member and block them from rejoining until unbanned, or for `duration` seconds.
+ * Requires Ban Members (or owner). */
+export function banSpaceMember(spaceId: string, userId: string, reason?: string, duration?: number) {
   return api<void>(`/spaces/${spaceId}/bans/${userId}`, {
     method: 'POST',
-    ...(reason ? { json: { reason } } : {}),
+    json: { ...(reason ? { reason } : {}), ...(duration ? { duration } : {}) },
   });
 }
 

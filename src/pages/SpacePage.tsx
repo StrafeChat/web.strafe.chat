@@ -30,7 +30,6 @@ import { useParams, useNavigate } from '@solidjs/router';
 import {
   getSpaceRooms,
   kickSpaceMember,
-  banSpaceMember,
   type SpaceMember,
   type SpaceRoom,
 } from '../api/spaces';
@@ -91,6 +90,8 @@ import { createComposerAutoFocus } from '../lib/composerFocus';
 import { scrollToMessage } from '../lib/utils/messages';
 import { appHeaderIndicator, appPageHeader, appPageTitle, zLayer } from '../theme/appChrome';
 import { confirmDialog } from '../stores/confirmDialog';
+import { canTimeOutIn, loadTimeouts, ownTimeoutIn } from '../stores/timeouts';
+import { BanMemberDialog } from '../components/settings/space/BanMemberDialog';
 import { createAttachmentDraft } from '../lib/attachments/draft';
 import { allCustomEmojis } from '../stores/customEmojis';
 import { isRoomMuted, muteRoom, setRoomNotifyMode, unmuteRoom } from '../lib/roomNotify';
@@ -135,10 +136,10 @@ import {
   PermAttachFiles,
 } from '../lib/spacePermissions';
 import { instance } from '../stores/instance';
-import { resolveProfile } from '../lib/spaceProfile';
+import { resolveProfile, resolveSpaceUser } from '../lib/spaceProfile';
 import { VoiceStage } from '../components/voice/VoiceStage';
 import { isConnectedTo, voice, voiceStatesForRoom } from '../stores/voice';
-import { t } from '../i18n';
+import { formatDate, t } from '../i18n';
 import { SpeakerIcon, StageIcon } from '../components/layout/spaceRooms/RoomTypeIcon';
 import { translateCaughtApiError } from '../lib/formatApiError';
 import { isApiError } from '../api/ApiError';
@@ -708,6 +709,8 @@ const SpacePage: Component = () => {
     };
   });
 
+  /** Until when the viewer may only read here. */
+  const timedOut = createMemo(() => ownTimeoutIn(spaceId()));
   /** This member's effective permission mask in the open text channel, or null while the
    * roles/overrides are still loading (null reads as permissive so nothing flickers off). */
   const myChannelMask = createMemo<number | null>(() => {
@@ -730,6 +733,7 @@ const SpacePage: Component = () => {
       roles,
       overrides: ovs,
       userOverrides: userOvs,
+      timedOutUntil: sp.timed_out_until,
     });
   });
   const canSendMessages = createMemo(() => {
@@ -827,7 +831,7 @@ const SpacePage: Component = () => {
       private: r.thread?.private,
       starter: threadStarter() ?? null,
       onAddPeople:
-        r.thread?.private && canAddToThread(r.thread, canManageThreads())
+        r.thread?.private && canAddToThread(r.thread, canManageThreads(), !!timedOut())
           ? () => openThreadPeople({ spaceId: spaceId(), threadId: r.id })
           : undefined,
     };
@@ -838,7 +842,7 @@ const SpacePage: Component = () => {
     const r = currentRoom();
     if (!r || r.type !== ROOM_TYPE_THREAD) return [] as ContextMenuItem[];
     const th = r.thread;
-    const owner = th?.owner_id === auth.user?.id;
+    const owner = th?.owner_id === auth.user?.id && !timedOut();
     const manage = canManageThreads();
     const items: ContextMenuItem[] = [
       threadPeopleItem(spaceId(), r),
@@ -975,6 +979,7 @@ const SpacePage: Component = () => {
       roles,
       overrides: ovs,
       userOverrides: userOvs,
+      timedOutUntil: sp.timed_out_until,
     });
     return mask !== null && hasPerm(mask, PermMentionEveryone);
   });
@@ -1046,23 +1051,18 @@ const SpacePage: Component = () => {
     }
   }
 
-  async function handleBanMember(userId: string) {
+  const [banTarget, setBanTarget] = createSignal<{ id: string; name: string } | null>(null);
+  const handleBanMember = (userId: string) => setBanTarget({ id: userId, name: resolveSpaceUser(spaceId(), userId).name || t('common.someone') });
+
+  const timeoutNotice = () => {
+    const until = timedOut();
+    return until ? t('timeouts.notice', { date: formatDate(until, { dateStyle: 'medium', timeStyle: 'short' }) }) : undefined;
+  };
+  const canTimeOut = createMemo(() => canTimeOutIn(spaceId()));
+  createEffect(() => {
     const sid = spaceId();
-    if (!sid) return;
-    const ok = await confirmDialog({
-      title: t('room.members.ban'),
-      body: t('space.banConfirm'),
-      confirmLabel: t('room.members.ban'),
-      tone: 'danger',
-      icon: 'fa-solid fa-ban',
-    });
-    if (!ok) return;
-    try {
-      await banSpaceMember(sid, userId);
-    } catch (err) {
-      console.error('Failed to ban member:', err);
-    }
-  }
+    if (sid && canTimeOut()) loadTimeouts(sid);
+  });
 
   /** If we're kicked/banned/leave (locally or from another session), the space disappears
    * from the store - bounce back home instead of showing a dead page. */
@@ -1092,6 +1092,7 @@ const SpacePage: Component = () => {
       roles,
       overrides: ovs,
       userOverrides: userOvs,
+      timedOutUntil: sp.timed_out_until,
     });
     if (mask === null) return true;
     return hasPerm(mask, PermManageMessages);
@@ -1119,6 +1120,7 @@ const SpacePage: Component = () => {
       roles,
       overrides: ovs,
       userOverrides: userOvs,
+      timedOutUntil: sp.timed_out_until,
     });
     if (mask === null) return true;
     return hasPerm(mask, PermAddReactions);
@@ -1233,7 +1235,7 @@ const SpacePage: Component = () => {
         <PostTagsBar
           post={currentRoom()!}
           forum={postForum()}
-          canEdit={canManageThreads() || currentRoom()?.thread?.owner_id === auth.user?.id}
+          canEdit={canManageThreads() || (!timedOut() && currentRoom()?.thread?.owner_id === auth.user?.id)}
           canManageThreads={canManageThreads()}
         />
       </Show>
@@ -1283,6 +1285,7 @@ const SpacePage: Component = () => {
           maxMessageIdWhenEntered={maxMessageIdWhenEntered()}
           onReply={handleReplyToMessage}
           canReply={canSendMessages()}
+          canEditOwn={!timedOut()}
           canManageMessages={canManageMessagesInRoom()}
           announcement={currentRoom()?.announcement === true}
           canKickMembers={canKickMembers()}
@@ -1336,7 +1339,7 @@ const SpacePage: Component = () => {
         attachmentError={attachmentDraft.error()}
         customEmojis={allCustomEmojis()}
         slowmodeRemaining={slowmodeRemaining(roomId())}
-        noSendMessage={canSendMessages() ? verificationNotice() : isThread() && currentRoom()?.thread?.locked ? t('threads.lockedNotice') : t('space.noSendPermission')}
+        noSendMessage={timeoutNotice() ?? (canSendMessages() ? verificationNotice() : isThread() && currentRoom()?.thread?.locked ? t('threads.lockedNotice') : t('space.noSendPermission'))}
         onSendGif={handleSendGif}
       />
       </Show>
@@ -1673,6 +1676,7 @@ const SpacePage: Component = () => {
           </Show>
         </div>
       </Show>
+      <BanMemberDialog spaceId={spaceId()} target={banTarget()} onClose={() => setBanTarget(null)} onBanned={() => undefined} />
     </div>
   );
 };

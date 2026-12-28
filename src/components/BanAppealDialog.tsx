@@ -66,6 +66,9 @@ export const BanAppealDialog: Component = () => {
           icon="fa-solid fa-ban"
           tone="danger"
         >
+          <Show when={notice().ban.until}>
+            <p class="mb-4 text-sm text-foreground">{t('banAppeal.until', { date: formatDate(notice().ban.until!, { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
+          </Show>
           <Show
             when={!notice().ban.appeal}
             fallback={

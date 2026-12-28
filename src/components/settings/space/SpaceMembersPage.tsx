@@ -1,6 +1,6 @@
 import { Icon } from '../../ui/Icon';
 import type { Component } from 'solid-js';
-import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { kickSpaceMember, type Space, type SpaceMember, type SpaceRole } from '../../../api/spaces';
 import {
   memberCanEditNickname,
@@ -11,12 +11,14 @@ import {
 } from '../../../lib/spacePermissions';
 import { compareRolesHighestFirst, customRolesHighestFirst } from '../../../lib/roleOrder';
 import { hasResettableSpaceProfile, resolveProfile } from '../../../lib/spaceProfile';
-import { confirmResetSpaceProfile } from '../../../lib/userContextMenu';
+import { canBeTimedOut, confirmResetSpaceProfile, timeoutItem } from '../../../lib/userContextMenu';
 import { openNicknameDialog } from '../../../stores/nicknameDialog';
 import { presence, isVisibleStatus } from '../../../stores/presence';
 import { confirmDialog } from '../../../stores/confirmDialog';
 import { loadModNoteCounts, modNoteCount, setModNotesRequest } from '../../../stores/modNotes';
+import { canTimeOutIn, loadTimeouts } from '../../../stores/timeouts';
 import { ModNotesButton } from '../../ModNotesDialog';
+import { TimeoutMark } from '../../TimeoutDialog';
 import { showContextMenu, type ContextMenuItem } from '../../../stores/contextMenu';
 import { IconButton } from '../../ui/IconButton';
 import { SearchInput } from '../../ui/SearchInput';
@@ -56,6 +58,10 @@ export const SpaceMembersPage: Component<Props> = (props) => {
 
   onMount(() => {
     if (props.canKick || props.canBan) loadModNoteCounts(props.spaceId);
+  });
+  const canTimeOut = createMemo(() => canTimeOutIn(props.spaceId));
+  createEffect(() => {
+    if (canTimeOut()) loadTimeouts(props.spaceId);
   });
 
   const rolesById = createMemo(() => new Map(props.roles.map((r) => [r.id, r])));
@@ -196,6 +202,7 @@ export const SpaceMembersPage: Component<Props> = (props) => {
     if (props.canKick || props.canBan) {
       items.push({ label: t('modNotes.title'), icon: 'fa-solid fa-note-sticky', disabled: !mod, onClick: () => setModNotesRequest({ spaceId: props.spaceId, userId: m.id }) });
     }
+    if (canTimeOut() && canBeTimedOut(m.roles, props.roles)) items.push({ ...timeoutItem(props.spaceId, m.id), disabled: !mod });
     if (props.canKick) items.push({ label: t('room.members.kick'), icon: 'fa-solid fa-user-minus', danger: true, disabled: !mod, onClick: () => void kick(m) });
     if (props.canBan) items.push({ label: t('room.members.ban'), icon: 'fa-solid fa-ban', danger: true, disabled: !mod, onClick: () => setBanTarget({ id: m.id, name: memberName(m) }) });
     if (items.length === 0) return;
@@ -203,6 +210,7 @@ export const SpaceMembersPage: Component<Props> = (props) => {
   }
 
   const hasActions = () =>
+    canTimeOut() ||
     props.canKick ||
     props.canBan ||
     props.canManageRoles ||
@@ -210,6 +218,7 @@ export const SpaceMembersPage: Component<Props> = (props) => {
     memberCanEditNickname(props.space, props.roles, viewerRow(), viewerRow());
   /** Whether this row's menu would hold anything at all. */
   const hasMenu = (m: SpaceMember) =>
+    canTimeOut() ||
     canEditRoles() ||
     props.canKick ||
     props.canBan ||
@@ -294,6 +303,7 @@ export const SpaceMembersPage: Component<Props> = (props) => {
                           <Show when={isOwner(m.id)}>
                             <Icon class="fa-solid fa-crown text-[11px] text-amber-400" title={t('room.members.owner')} aria-hidden="true" />
                           </Show>
+                          <TimeoutMark spaceId={props.spaceId} userId={m.id} />
                           <Show when={modNoteCount(props.spaceId, m.id) > 0}>
                             <ModNotesButton spaceId={props.spaceId} userId={m.id} />
                           </Show>
@@ -341,7 +351,7 @@ export const SpaceMembersPage: Component<Props> = (props) => {
         </div>
       </Show>
 
-      <Show when={props.canKick || props.canBan}>
+      <Show when={props.canKick || props.canBan || canTimeOut()}>
         <p class="text-xs text-muted-foreground">{t('spaceSettings.members.hierarchyHint')}</p>
       </Show>
 

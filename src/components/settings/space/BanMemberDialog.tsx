@@ -1,7 +1,9 @@
 import type { Component } from 'solid-js';
 import { createSignal, Show } from 'solid-js';
 import { banSpaceMember } from '../../../api/spaces';
+import { BAN_CHOICES, durationOptions } from '../../../lib/durations';
 import { Button } from '../../ui/Button';
+import { MenuSelect } from '../../ui/MenuSelect';
 import { Textarea } from '../../ui/Textarea';
 import { ResponsiveDialog } from '../../ui/ResponsiveDialog';
 import { appDialogActions, zLayer } from '../../../theme/appChrome';
@@ -14,15 +16,17 @@ interface Props {
   onBanned: (userId: string) => void;
 }
 
-/** Ban a member with an optional reason (shown in the bans tab and audit log). */
+/** Ban a member, for good or for a while, with an optional reason (shown in the bans tab and audit log). */
 export const BanMemberDialog: Component<Props> = (props) => {
   const [reason, setReason] = createSignal('');
+  const [duration, setDuration] = createSignal('0');
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal('');
 
   function close() {
     if (busy()) return;
     setReason('');
+    setDuration('0');
     setError('');
     props.onClose();
   }
@@ -34,9 +38,10 @@ export const BanMemberDialog: Component<Props> = (props) => {
     setBusy(true);
     setError('');
     try {
-      await banSpaceMember(props.spaceId, target.id, reason().trim() || undefined);
+      await banSpaceMember(props.spaceId, target.id, reason().trim() || undefined, Number(duration()));
       props.onBanned(target.id);
       setReason('');
+      setDuration('0');
       props.onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : t('spaceSettings.members.banFailed'));
@@ -59,6 +64,13 @@ export const BanMemberDialog: Component<Props> = (props) => {
           tone="danger"
         >
           <form onSubmit={(e) => void submit(e)} class="space-y-4">
+            <MenuSelect
+              label={t('spaceSettings.members.banLasts')}
+              value={duration()}
+              options={[{ value: '0', label: t('spaceSettings.members.banForever') }, ...durationOptions(BAN_CHOICES)]}
+              onValueChange={setDuration}
+              disabled={busy()}
+            />
             <Textarea
               label={t('spaceSettings.members.banReason')}
               placeholder={t('spaceSettings.members.banReasonPlaceholder')}

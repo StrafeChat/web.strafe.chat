@@ -1,7 +1,7 @@
 import { forumFromPayload, postFromPayload } from '../lib/forum';
 import { bridgeSummaryFromPayload, type BridgeSummary } from '../api/bridges';
 import { auth } from './auth';
-import { setBanNotice } from './banAppeal';
+import { announceBan } from './banAppeal';
 import { createStore, produce } from 'solid-js/store';
 import {
   getSpaceRooms,
@@ -88,6 +88,11 @@ export function addOrUpdateSpace(raw: Space): void {
     if (idx >= 0) return list.map((s, i) => (i === idx ? { ...s, ...space } : s));
     return [...list, space];
   });
+}
+
+/** One's own timeout in a space, or that there is none any more. */
+export function setOwnTimeout(spaceId: string, until: string | undefined): void {
+  setSpaces('spaces', (s) => s.id === spaceId, 'timed_out_until', until);
 }
 
 /** Drop a space from local state (kicked, banned, left - including from another session). */
@@ -404,6 +409,7 @@ function spaceFromPayload(payload: unknown): Space | null {
       public_updates_room_id: d.public_updates_room_id != null ? String(d.public_updates_room_id) : undefined,
     }),
     ...(d.everyone_role_id != null && { everyone_role_id: String(d.everyone_role_id) }),
+    ...(typeof d.timed_out_until === 'string' && { timed_out_until: d.timed_out_until }),
     ...(roles ? { roles } : {}),
     ...(federationFromPayload(d.federation) ? { federation: federationFromPayload(d.federation)! } : {}),
   };
@@ -592,7 +598,7 @@ export function initSpaceHandlers(): () => void {
       // sent home by SpacePage's own "space disappeared" effect.
       if (spaceID) removeSpace(spaceID);
       if (d.reason === 'banned' && typeof d.space_ref === 'string') {
-        setBanNotice({ ref: d.space_ref, name: typeof d.name === 'string' ? d.name : '', ban: { banned: true } });
+        announceBan(d.space_ref, typeof d.name === 'string' ? d.name : '');
       }
       return;
     }

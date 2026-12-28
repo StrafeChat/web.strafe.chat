@@ -30,3 +30,17 @@ export async function explainBannedJoin(err: unknown, ref: string, name: string)
     return false;
   }
 }
+
+/**
+ * A ban that landed while they are here. The event does not say until when, so the dialog
+ * opens at once and the ban's end, if it has one, is filled in when the server answers.
+ */
+export function announceBan(ref: string, name: string) {
+  setBanNotice({ ref, name, ban: { banned: true } });
+  void getOwnBan(ref)
+    .then((ban) => {
+      const open = banNotice();
+      if (ban.banned && open?.ref === ref && !open.ban.appeal) setBanNotice({ ...open, ban });
+    })
+    .catch(() => {});
+}

@@ -191,6 +191,8 @@ export interface MessageListProps {
   onSpaceMemberRolesUpdated?: () => void;
   /** Space moderation, mirrored from the member list so the author menu offers the same
    * kick/ban actions. Omitted in DMs/groups, where kick/ban don't apply. */
+  /** False while the viewer may only read: their own messages cannot be edited then. */
+  canEditOwn?: boolean;
   canKickMembers?: boolean;
   canBanMembers?: boolean;
   viewerHighestRolePosition?: number;
@@ -235,7 +237,9 @@ export const MessageList: Component<MessageListProps> = (props) => {
   const stickToBottom = { current: true };
   const [editingMessageId, setEditingMessageId] = createSignal<string | null>(null);
   const [editDraft, setEditDraft] = createSignal('');
+  const mayEdit = (msg: DecryptedMessage) => !msg.webhook_id && msg.sender_id === currentUserId() && !!props.roomId && props.canEditOwn !== false;
   function startEditing(msg: DecryptedMessage) {
+    if (!mayEdit(msg)) return;
     if (!isMdViewport() && props.roomId) {
       setMobileMessageEdit({ roomId: props.roomId, messageId: msg.id, text: getMessageBodyText(msg) });
     } else {
@@ -1487,7 +1491,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                       },
                     ]
                   : []),
-                ...(isOwn && roomId
+                ...(mayEdit(msg)
                   ? [
                       {
                         label: t('messages.actions.edit'),
@@ -2216,7 +2220,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         />
                       </Tooltip>
                     </Show>
-                    <Show when={!msg.webhook_id && msg.sender_id === currentUserId() && props.roomId}>
+                    <Show when={mayEdit(msg)}>
                       <Tooltip label={t('messages.actions.edit')} inline side="top">
                         <IconButton
                           size="sm"

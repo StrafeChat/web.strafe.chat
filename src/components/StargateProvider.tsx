@@ -5,6 +5,7 @@ import { initSavedMessagesHandler, loadSavedMessages } from '../stores/savedMess
 import { initScheduledMessagesHandler, loadScheduledMessages } from '../stores/scheduledMessages';
 import { initBotCommandsHandler } from '../stores/botCommands';
 import { eventsReconnected, initEventsHandler } from '../stores/events';
+import { initTimeoutsHandler, timeoutsReconnected } from '../stores/timeouts';
 import { initWebhooksHandler } from '../stores/webhooks';
 import { initBridgesHandler } from '../stores/bridges';
 import type { Component } from 'solid-js';
@@ -53,6 +54,7 @@ export const StargateProvider: Component<{ children?: import('solid-js').JSX.Ele
     onCleanup(initSavedMessagesHandler());
     onCleanup(initScheduledMessagesHandler());
     onCleanup(initEventsHandler());
+    onCleanup(initTimeoutsHandler());
     onCleanup(initBotCommandsHandler());
     onCleanup(initWebhooksHandler());
     onCleanup(initBridgesHandler());
@@ -97,6 +99,7 @@ export const StargateProvider: Component<{ children?: import('solid-js').JSX.Ele
       // Also sends, from this device, what fell due in an encrypted room while none was online.
       void loadScheduledMessages();
       eventsReconnected();
+      timeoutsReconnected();
       // Member lists are cached per connection: whatever changed while the socket was
       // down was never seen, so the next visit to each space re-fetches its list.
       markSpaceMembersStale();

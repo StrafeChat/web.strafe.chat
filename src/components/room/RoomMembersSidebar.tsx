@@ -24,6 +24,7 @@ import { openUserSettings } from '../../stores/userSettingsModal';
 import { IconButton } from '../ui/IconButton';
 import { t } from '../../i18n';
 import { hasSideArea } from '../../stores/mobileShellLayout';
+import { TimeoutMark } from '../TimeoutDialog';
 import { BotTag } from '../BotTag';
 
 export interface RoomMembersSidebarProps {
@@ -544,6 +545,7 @@ const MemberRow: Component<{
               {displayName()}
             </span>
             <BotTag bot={props.p.bot} size="xs" class="ms-0" />
+            <TimeoutMark spaceId={props.spaceId} userId={props.p.id} />
             {props.creatorId != null && props.p.id === props.creatorId && (
               <Icon class="fa-solid fa-crown shrink-0 text-[10px] text-amber-400" title={t('room.members.owner')} aria-hidden="true" />
             )}

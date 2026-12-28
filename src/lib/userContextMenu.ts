@@ -8,8 +8,9 @@ import { confirmDialog } from '../stores/confirmDialog';
 import { COMMAND_TYPE } from '../api/commands';
 import { commandMenuItems } from '../stores/botCommands';
 import { setModNotesRequest } from '../stores/modNotes';
+import { canTimeOutIn, setTimeoutRequest, timeoutOf } from '../stores/timeouts';
 import { t } from '../i18n';
-import { canEditNicknameOf, memberHighestRolePosition } from './spacePermissions';
+import { canEditNicknameOf, hasPerm, memberHighestRolePosition, PermAdministrator } from './spacePermissions';
 import { patchSpaceMember, type SpaceRole } from '../api/spaces';
 import { hasResettableSpaceProfile, resolveProfile, spaceMemberOf, spaceProfileResetPatch } from './spaceProfile';
 import { upsertSpaceMember } from '../stores/spaceMembers';
@@ -209,7 +210,7 @@ export interface SpaceModerationContext {
  *
  * Your own entry gets the space-profile actions only (Edit Space Profile, and Change Nickname
  * when the space lets you). For others: Moderator notes (Kick or Ban Members), Change Nickname and Reset Space Profile (Manage
- * Nicknames), then kick and ban.
+ * Nicknames), then timing out, kick and ban.
  */
 export function buildSpaceModerationItems(ctx: SpaceModerationContext): ContextMenuItem[] {
   const items: ContextMenuItem[] = [];
@@ -267,6 +268,9 @@ export function buildSpaceModerationItems(ctx: SpaceModerationContext): ContextM
       onClick: () => void confirmResetSpaceProfile(spaceId, ctx.targetUserId),
     });
   }
+  if (canTimeOutIn(spaceId) && canBeTimedOut(ctx.targetRoleIds, ctx.spaceRoles)) {
+    items.push(timeoutItem(spaceId, ctx.targetUserId));
+  }
   if (ctx.canKickMembers && ctx.onKick) {
     items.push({ label: t('room.members.kick'), icon: 'fa-user-minus', danger: true, onClick: () => ctx.onKick!(ctx.targetUserId) });
   }
@@ -274,6 +278,20 @@ export function buildSpaceModerationItems(ctx: SpaceModerationContext): ContextM
     items.push({ label: t('room.members.ban'), icon: 'fa-gavel', danger: true, onClick: () => ctx.onBan!(ctx.targetUserId) });
   }
   return items;
+}
+
+/** Administrators cannot be timed out. */
+export function canBeTimedOut(roleIds: string[] | undefined, roles: SpaceRole[] | undefined): boolean {
+  return !roles?.some((r) => roleIds?.includes(r.id) && hasPerm(r.permissions, PermAdministrator));
+}
+
+export function timeoutItem(spaceId: string, userId: string): ContextMenuItem {
+  return {
+    label: t(timeoutOf(spaceId, userId) ? 'timeouts.change' : 'timeouts.action'),
+    icon: 'fa-clock',
+    danger: true,
+    onClick: () => setTimeoutRequest({ spaceId, userId }),
+  };
 }
 
 /**

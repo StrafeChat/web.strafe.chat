@@ -383,7 +383,7 @@ What a space made from that template would hold, without making it - the same co
 
 ### `GET` /spaces/:id
 
-One space (member only) with `roles`.
+One space (member only) with `roles`. `timed_out_until` is there only while you are [timed out](#timeouts-time-out-members) in it.
 
 ```json
 {
@@ -494,9 +494,23 @@ Add a user who authorized your application with `spaces.join`: `{"access_token":
 
 ### Bans — *Ban Members*
 
-`POST /spaces/:id/bans/:userId` `{"reason"?}` bans (and removes) the user - someone who has already left or been kicked can be banned too, so a live invite does not let them back in; `DELETE /spaces/:id/bans/:userId` lifts it; `GET /spaces/:id/bans` lists the bans (`user_id`, `reason`, `banned_by`, `created_at`) together with the profiles of the users involved. The owner cannot be kicked or banned, and you cannot act on someone whose highest role is at or above yours.
+`POST /spaces/:id/bans/:userId` `{"reason"?, "duration"?}` bans (and removes) the user - someone who has already left or been kicked can be banned too, so a live invite does not let them back in; `DELETE /spaces/:id/bans/:userId` lifts it; `GET /spaces/:id/bans` lists the bans (`user_id`, `reason`, `banned_by`, `created_at`, `expires_at`?) together with the profiles of the users involved. The owner cannot be kicked or banned, and you cannot act on someone whose highest role is at or above yours.
+
+With a `duration`, in seconds from a minute to 366 days, the ban lifts itself: `expires_at` says when, no event announces it, and the person is not added back but can join again. Without one it stays until someone lifts it. Banning someone again replaces the ban, its end included. Errors: `400` `a temporary ban lasts between one minute and 366 days`.
 
 A ban that has been appealed also carries `appeal`: `{"status": "open" | "denied", "text", "created_at", "decided_by"?, "decided_by_user"?, "decided_at"?}`. Accept an appeal by lifting the ban; `POST /spaces/:id/bans/:userId/appeal/deny` turns it down (`204`, or `409` `this ban has no open appeal`).
+
+### Timeouts — *Time Out Members*
+
+For a while, a member can only read. They keep View Room and Read Message History wherever they had them and lose everything else: sending, editing, reacting, using commands and buttons, threads, voice (they are taken out of a call at once) and any moderation. They can still delete their own messages, leave the space and answer its events. It ends by itself, and leaving and rejoining does not shorten it.
+
+- `PUT /spaces/:id/members/:userId/timeout` `{"duration", "reason"?}`: `duration` in seconds, from a minute to 28 days, counted from now, also for someone who is timed out already. Returns `{"user_id", "until", "reason", "created_at", "by", "by_user"}`. 30 per minute.
+- `DELETE /spaces/:id/members/:userId/timeout` ends it early, also for someone who has left. `204`.
+- `GET /spaces/:id/timeouts` lists who is timed out now, in the same shape with `user`.
+
+The person is told until when, not why or by whom: their own space objects (`READY`, `SPACE_CREATE`, `GET /spaces/:id`) carry `timed_out_until`, and [`SPACE_TIMEOUT_UPDATE`](/docs/gateway/#spaces-and-members) announces a change to them and to the members with this permission. Nobody else learns of it. The audit log records `member_timeout` and `member_timeout_end`, with `until` among the changes.
+
+Errors: `400` `a timeout lasts between one minute and 28 days`, `400` `the instance hosting this space does not support this operation` (it runs an older version), `403` `missing permission`, `403` `administrators cannot be timed out`, `403` `cannot manage a role or member at or above your own highest role`, `409` `this member is not timed out`.
 
 ### Moderator notes — *Kick Members* or *Ban Members*
 
@@ -511,7 +525,7 @@ Errors: `400` `a note needs between 1 and 1000 characters`, `400` `this person a
 
 ### Your own ban
 
-`GET /spaces/:ref/bans/@me` returns `{"banned": false}`, or `{"banned": true, "since", "appeal"?: "open" | "denied", "appeal_at"?}`. It never includes the moderators' reason. `POST /spaces/:ref/bans/@me/appeal` `{"text"}` (1 to 1000 characters) sends your appeal and returns the same object with `201`. A ban can be appealed once; the appeal goes away with the ban. 5 requests an hour.
+`GET /spaces/:ref/bans/@me` returns `{"banned": false}`, or `{"banned": true, "since", "until"?, "appeal"?: "open" | "denied", "appeal_at"?}`. `until` is when a ban with a duration ends. It never includes the moderators' reason. `POST /spaces/:ref/bans/@me/appeal` `{"text"}` (1 to 1000 characters) sends your appeal and returns the same object with `201`. A ban can be appealed once; the appeal goes away with the ban. 5 requests an hour.
 
 `:ref` is the space's id, or `id@domain` (URL-encoded; the id it has on that instance, `federation.origin_id`) for a space another instance hosts.
 
@@ -525,7 +539,7 @@ Errors: `400` `an appeal needs between 1 and 1000 characters`, `400` `the instan
 { "id": "2105144670576185344", "name": "Docs Bot", "permissions": 8768, "position": 1, "color": 0, "hoist": false, "mentionable": false, "bot_id": "2105141069376131072", "created_at": "…", "updated_at": "…" }
 ```
 
-`permissions` comes back as a JSON number (exact: every bit is below 2^53). **Send it as a decimal string** when you write it (`"permissions": "2147483648"`): a JSON number is read as the legacy 31-bit form and cannot set or clear Manage Webhooks (bit 31), Masquerade (bit 32) or Manage Events (bit 33) - see [Permissions › Writing permissions](/docs/permissions/#writing-permissions-send-a-string). The same goes for override `allow` / `deny`.
+`permissions` comes back as a JSON number (exact: every bit is below 2^53). **Send it as a decimal string** when you write it (`"permissions": "2147483648"`): a JSON number is read as the legacy 31-bit form and cannot set or clear Manage Webhooks (bit 31), Masquerade (bit 32), Manage Events (bit 33) or Time Out Members (bit 34) - see [Permissions › Writing permissions](/docs/permissions/#writing-permissions-send-a-string). The same goes for override `allow` / `deny`.
 
 `position` orders roles: `@everyone` is always `0`, custom roles hold unique positions from `1` up, and higher outranks lower (see [Permissions › Hierarchy](/docs/permissions/#hierarchy)). `bot_id` is present on a **managed role** created by a bot install: the bot's user id.
 

@@ -292,6 +292,7 @@ Sent space-wide when everyone can view the parent channel, otherwise only to the
 | `SPACE_MEMBER_ADD` | space | The member's profile plus `space_id`, `role_ids`, `joined_at`, `bot`, `presence` (with their `activities`), and their space profile: `nick`, `space_avatar`, `space_banner`, `space_about_me`, `space_bio`, `space_pronouns` (each a string, or `null` for none) |
 | `SPACE_MEMBER_REMOVE` | space | `{"space_id", "user_id"}` |
 | `SPACE_MEMBER_UPDATE` | space | `{"space_id", "user_id", "role_ids", "nick", "space_avatar", "space_banner", "space_about_me", "space_bio", "space_pronouns"}` - roles or the space profile changed; always the full state, so replace all seven fields |
+| `SPACE_TIMEOUT_UPDATE` | account | `{"space_id", "user_id", "until"}` - someone was [timed out](/docs/rest/#timeouts-time-out-members), or, with `until` `null`, no longer is. Sent to that person and to the members who hold Time Out Members; the latter also get `reason`, `created_at` and `by`. Nothing is sent when a timeout runs out: compare `until` with the clock |
 | `SPACE_ROLE_CREATE` / `SPACE_ROLE_UPDATE` | space | The [role](/docs/rest/#the-role-object) |
 | `SPACE_ROLE_DELETE` | space | `{"space_id", "role_id"}` |
 | `SPACE_EMOJI_CREATE` / `SPACE_EMOJI_UPDATE` | space | The [emoji](/docs/rest/#the-emoji-object). A bulk upload sends one `SPACE_EMOJI_CREATE` per emoji |

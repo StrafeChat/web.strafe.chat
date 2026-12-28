@@ -4,6 +4,8 @@ import { api } from './client';
 export interface OwnBan {
   banned: boolean;
   since?: string;
+  /** When it ends by itself; absent for a ban that stays. */
+  until?: string;
   /** Absent until they appeal. An accepted appeal is a lifted ban. */
   appeal?: 'open' | 'denied';
   appeal_at?: string;

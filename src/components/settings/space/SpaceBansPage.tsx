@@ -2,6 +2,7 @@ import type { Component } from 'solid-js';
 import { createEffect, createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { listSpaceBans, unbanSpaceMember, type SpaceBan } from '../../../api/spaces';
 import { denyBanAppeal } from '../../../api/banAppeals';
+import { pending } from '../../../lib/deadline';
 import { confirmDialog } from '../../../stores/confirmDialog';
 import { loadModNoteCounts } from '../../../stores/modNotes';
 import { ModNotesButton } from '../../ModNotesDialog';
@@ -23,7 +24,9 @@ interface Props {
 /** Space settings → Bans: who is banned, why, by whom, with a revoke action, and the
  * appeals waiting for an answer above the list. */
 export const SpaceBansPage: Component<Props> = (props) => {
-  const [bans, setBans] = createSignal<SpaceBan[]>([]);
+  const [listed, setBans] = createSignal<SpaceBan[]>([]);
+  /** Without those that have ended since. */
+  const bans = createMemo(() => listed().filter((b) => !b.expires_at || pending(b.expires_at)));
   const [loading, setLoading] = createSignal(true);
   const [query, setQuery] = createSignal('');
   const [busyId, setBusyId] = createSignal('');
@@ -123,6 +126,7 @@ export const SpaceBansPage: Component<Props> = (props) => {
                 <p class="whitespace-pre-wrap break-words text-sm text-foreground" dir="auto">{b.appeal!.text}</p>
                 <p class="break-words text-xs text-muted-foreground">
                   {t('spaceSettings.bans.bannedFor', { reason: b.reason || t('spaceSettings.bans.noReason') })}
+                  <Show when={b.expires_at}> · {t('spaceSettings.bans.until', { date: formatDate(b.expires_at!, { dateStyle: 'medium', timeStyle: 'short' }) })}</Show>
                 </p>
                 <Show when={props.canBan}>
                   <div class="flex justify-end gap-2">
@@ -197,6 +201,9 @@ export const SpaceBansPage: Component<Props> = (props) => {
                       </td>
                       <td class={`${appTableCell} whitespace-nowrap text-muted-foreground`} title={formatDate(b.created_at, { dateStyle: 'medium', timeStyle: 'short' })}>
                         {formatDate(b.created_at, { dateStyle: 'medium' })}
+                        <Show when={b.expires_at}>
+                          <span class="block whitespace-normal text-xs">{t('spaceSettings.bans.until', { date: formatDate(b.expires_at!, { dateStyle: 'medium', timeStyle: 'short' }) })}</span>
+                        </Show>
                       </td>
                       <Show when={props.canBan}>
                         <td class={`${appTableCell} text-end`}>
