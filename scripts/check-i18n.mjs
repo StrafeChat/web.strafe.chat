@@ -33,9 +33,22 @@ async function load(code) {
 
 const base = (k) => k.replace(PLURAL, '');
 const sets = {};
-for (const code of LOCALES) sets[code] = new Set(flatten(await load(code)).map(base));
-
 let failed = false;
+for (const code of LOCALES) {
+  const dict = await load(code);
+  sets[code] = new Set(flatten(dict).map(base));
+  // Space settings builds its description key from the selected section; a missing
+  // description in *every* locale would pass both parity and the literal t() check.
+  const settings = dict.spaceSettings;
+  for (const section of new Set([...Object.keys(settings.pages), ...Object.keys(settings.descriptions)])) {
+    const key = `spaceSettings.descriptions.${section}`;
+    const copy = settings.descriptions[section];
+    if (typeof copy !== 'string' || !copy.trim() || copy === key) {
+      console.error(`${code}: missing description text for ${key}`);
+      failed = true;
+    }
+  }
+}
 for (const code of LOCALES) {
   if (code === 'en') continue;
   for (const k of sets.en) if (!sets[code].has(k)) { console.error(`${code}: missing ${k}`); failed = true; }

@@ -1935,6 +1935,7 @@ export default {
     rolesPerms: 'Roles y permisos',
     emojis: 'Emojis',
     descriptions: {
+      moderation: 'Configura el nivel de verificación y las reglas de moderación automática.',
       bots: 'Los bots de este espacio y quién puede usar sus comandos y dónde.',
       discover: 'Solicita aparecer en la página Descubrir de esta instancia.',
       system: 'Mensajes del sistema, notificaciones predeterminadas, sala de voz inactiva y widget del espacio.',

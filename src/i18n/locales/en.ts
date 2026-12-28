@@ -1909,6 +1909,7 @@ export default {
     rolesPerms: 'Roles & permissions',
     emojis: 'Emojis',
     descriptions: {
+      moderation: 'Set the verification level and the rules for automatic moderation.',
       bots: 'The bots in this space, and who can use their commands where.',
       discover: 'Apply to be listed on this instance\'s Discover page.',
       system: 'System messages, default notifications, the inactive voice room and the space widget.',

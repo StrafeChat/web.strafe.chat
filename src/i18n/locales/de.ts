@@ -1907,6 +1907,7 @@ export default {
     rolesPerms: 'Rollen & Berechtigungen',
     emojis: 'Emojis',
     descriptions: {
+      moderation: 'Lege die Verifizierungsstufe und die Regeln für die automatische Moderation fest.',
       bots: 'Die Bots in diesem Space, und wer ihre Befehle wo verwenden kann.',
       discover: 'Beantrage, auf der Entdecken-Seite dieser Instanz zu erscheinen.',
       system: 'Systemnachrichten, Standardbenachrichtigungen, Inaktiv-Sprachraum und Space-Widget.',
