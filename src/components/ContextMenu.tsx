@@ -34,6 +34,7 @@ const clamp = (n: number, size: number, visible: number) => Math.max(EDGE, Math.
  */
 export const ContextMenu: Component = () => {
   const state = contextMenuState;
+  const openSession = createMemo(() => state().open ? state().session : 0);
   const asSheet = () => !isMdViewport();
   const [stack, setStack] = createSignal<Frame[]>([]);
   const [drag, setDrag] = createSignal(0);
@@ -214,7 +215,7 @@ export const ContextMenu: Component = () => {
     if (s.open && s.valid && !s.valid()) closeContextMenu(s.session);
   });
 
-  createEffect(on(() => state().open ? state().session : 0, (session, previous) => {
+  createEffect(on(openSession, (session, previous) => {
     cancelHide();
     cancelAnimationFrame(focusFrame);
     cancelAnimationFrame(layoutFrame);
@@ -426,7 +427,7 @@ export const ContextMenu: Component = () => {
   };
 
   return (
-    <Show when={state().open ? state().session : 0} keyed>
+    <Show when={openSession()} keyed>
       {(_session) => <Portal mount={document.body}>
         <Show when={!asSheet()} fallback={<Sheet />}>
           <Floating depth={0} />
