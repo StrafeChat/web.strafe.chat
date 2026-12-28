@@ -4,6 +4,7 @@ import { For, Show } from 'solid-js';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { settingsRowShell, settingsSectionTitle } from '../settings/settingsChrome';
+import type { PagedList } from '../../lib/pagedList';
 import { t } from '../../i18n';
 
 /**
@@ -33,6 +34,19 @@ export const AdminLoadFailed: Component<{ onRetry: () => void }> = (props) => (
       </Button>
     }
   />
+);
+
+/** What follows a list read a page at a time: a button for the next page, or a way to retry it. */
+export const AdminLoadMore: Component<{ list: Pick<PagedList<unknown>, 'more' | 'loading' | 'failed' | 'loadMore'> }> = (props) => (
+  <Show when={!props.list.failed()} fallback={<AdminLoadFailed onRetry={props.list.loadMore} />}>
+    <Show when={props.list.more()}>
+      <div class="flex justify-center pt-2">
+        <Button variant="outline" size="sm" loading={props.list.loading()} onClick={props.list.loadMore}>
+          {t('spaceSettings.audit.loadMore')}
+        </Button>
+      </div>
+    </Show>
+  </Show>
 );
 
 /**

@@ -114,19 +114,24 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
   const [action, setAction] = createSignal('');
   const [expanded, setExpanded] = createSignal<Set<string>>(new Set());
 
+  let run = 0;
+
   async function load(reset: boolean) {
+    // Another filter may be picked while a page is on its way: only the last answer counts.
+    const mine = ++run;
     setLoading(true);
     props.onError('');
     try {
       const before = reset ? undefined : entries()[entries().length - 1]?.id;
       const page = await listSpaceAuditLog(props.spaceId, { before, limit: PAGE, action: action() || undefined });
+      if (mine !== run) return;
       setUsers((prev) => ({ ...prev, ...page.users }));
       setEntries((prev) => (reset ? page.entries : [...prev, ...page.entries]));
       setMore(page.entries.length >= PAGE);
     } catch (e) {
-      props.onError(e instanceof Error ? e.message : t('spaceSettings.audit.loadFailed'));
+      if (mine === run) props.onError(e instanceof Error ? e.message : t('spaceSettings.audit.loadFailed'));
     } finally {
-      setLoading(false);
+      if (mine === run) setLoading(false);
     }
   }
   onMount(() => void load(true));

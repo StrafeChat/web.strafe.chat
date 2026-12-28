@@ -381,8 +381,24 @@ export function takeDownSpace(spaceId: string, reason: string) {
   return api<void>(`/instance/spaces/${encodeURIComponent(spaceId)}`, { method: 'DELETE', json: { reason } });
 }
 
-export function listReports(status: ReportStatus) {
-  return api<ReportRow[]>(`/instance/reports?status=${status}`);
+/** One page of a list, newest first; fewer rows than `limit` means there are no more. */
+export interface PageQuery {
+  /** The id of the last row already shown. */
+  before?: string;
+  limit?: number;
+}
+
+function pageParams(page: PageQuery): URLSearchParams {
+  const q = new URLSearchParams();
+  if (page.before) q.set('before', page.before);
+  if (page.limit) q.set('limit', String(page.limit));
+  return q;
+}
+
+export function listReports(status: ReportStatus, page: PageQuery = {}) {
+  const q = pageParams(page);
+  q.set('status', status);
+  return api<ReportRow[]>(`/instance/reports?${q}`);
 }
 
 export function getReport(reportId: string) {
@@ -393,8 +409,8 @@ export function resolveReport(reportId: string, input: { action: ResolveAction; 
   return api<Report>(`/instance/reports/${encodeURIComponent(reportId)}/resolve`, { method: 'POST', json: input });
 }
 
-export function listAudit() {
-  return api<AuditRow[]>('/instance/audit');
+export function listAudit(page: PageQuery = {}) {
+  return api<AuditRow[]>(`/instance/audit?${pageParams(page)}`);
 }
 
 // ---- federation allow/block list -------------------------------------------------------

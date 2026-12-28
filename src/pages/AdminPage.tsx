@@ -53,6 +53,7 @@ import {
   AdminListSkeleton,
   AdminDetailSkeleton,
   AdminLoadFailed,
+  AdminLoadMore,
   loadFailed,
   settledValue,
 } from '../components/admin/AdminLoading';
@@ -71,6 +72,7 @@ import { openUserSettings } from '../stores/userSettingsModal';
 import { settingsGroupFrame, settingsRowIcon, settingsRowShell, settingsSectionTitle } from '../components/settings/settingsChrome';
 import { appDialogActions, zLayer } from '../theme/appChrome';
 import { translateCaughtApiError } from '../lib/formatApiError';
+import { createPagedList } from '../lib/pagedList';
 import { formatDate, t } from '../i18n';
 
 type Tab = 'overview' | 'users' | 'reports' | 'bans' | 'discover' | 'audit' | 'federation';
@@ -202,7 +204,7 @@ const Dashboard: Component = () => {
         </Show>
         <Show when={tab() === 'reports'}>
           <div class="admin-panel-in">
-            <Reports focusReport={focusReport()} onOpenUser={goUser} onOpenSpace={goSpace} />
+            <Reports focusReport={focusReport()} onOpenUser={goUser} onOpenSpace={goSpace} onResolved={() => void refetchStats()} />
           </div>
         </Show>
         <Show when={tab() === 'bans'}>
@@ -1043,10 +1045,16 @@ const EmailDialog: Component<{ user: AdminUser | null; onClose: () => void; onCh
 
 // ---- reports ----------------------------------------------------------------------------
 
-const Reports: Component<{ focusReport: string | null; onOpenUser: (id: string) => void; onOpenSpace: (id: string) => void }> = (props) => {
+const ADMIN_PAGE = 50;
+
+const Reports: Component<{
+  focusReport: string | null;
+  onOpenUser: (id: string) => void;
+  onOpenSpace: (id: string) => void;
+  onResolved: () => void;
+}> = (props) => {
   const [status, setStatus] = createSignal<ReportStatus>('open');
-  const [rowsRes, { refetch }] = createResource(status, (s) => listReports(s));
-  const rows = () => settledValue(rowsRes);
+  const reports = createPagedList({ source: status, size: ADMIN_PAGE, load: listReports, id: (r: ReportRow) => r.report.id });
   const [selected, setSelected] = createSignal<string | null>(props.focusReport);
   // Same shape as Users: the tab's <Show> keeps this mounted, so a later "open report"
   // changes focusReport without a remount and the one-shot seed would keep the old one.
@@ -1054,6 +1062,29 @@ const Reports: Component<{ focusReport: string | null; onOpenUser: (id: string) 
     const id = props.focusReport;
     if (id) setSelected(id);
   });
+
+  // Beside the list the report stays in view on its own. Under it, on a narrow screen, it is
+  // scrolled to, and back to the row once it is dealt with.
+  let panel!: HTMLDivElement;
+  let cameFrom: number | null = null;
+  function pick(id: string) {
+    setSelected(id);
+    if (window.matchMedia('(min-width: 1024px)').matches) return;
+    cameFrom = window.scrollY;
+    // The header stays on top, and its tabs wrap onto as many lines as they need.
+    requestAnimationFrame(() => {
+      const header = document.querySelector('[data-admin-page] > header')?.clientHeight ?? 0;
+      window.scrollBy(0, panel.getBoundingClientRect().top - header - 16);
+    });
+  }
+  function dealtWith(id: string) {
+    setSelected(null);
+    // Taken out in place: somebody working through old reports keeps their spot.
+    reports.remove(id);
+    if (cameFrom !== null) window.scrollTo(0, cameFrom);
+    cameFrom = null;
+    props.onResolved();
+  }
 
   const targetLabel = (r: ReportRow) =>
     r.report.target_type === 'user' ? reportNameOf(r.target_user) : r.target_space?.name || t('admin.space.gone');
@@ -1070,7 +1101,7 @@ const Reports: Component<{ focusReport: string | null; onOpenUser: (id: string) 
             { id: 'dismissed', icon: 'fa-circle-xmark', label: t('admin.reports.status.dismissed') },
           ]}
         />
-        <Show when={rows()} fallback={loadFailed(rowsRes) ? <AdminLoadFailed onRetry={() => void refetch()} /> : undefined}>
+        <Show when={reports.rows()} fallback={reports.failed() ? <AdminLoadFailed onRetry={reports.reload} /> : undefined}>
           {(list) => (
             <Show when={list().length > 0} fallback={<EmptyState icon="fa-flag" title={t('admin.reports.empty')} size="inline" />}>
               <div class="space-y-1.5">
@@ -1082,7 +1113,7 @@ const Reports: Component<{ focusReport: string | null; onOpenUser: (id: string) 
                       class={`admin-row-in ${settingsRowShell} w-full text-start ${
                         selected() === r.report.id ? 'bg-primary/10 ring-1 ring-inset ring-primary/30' : ''
                       }`}
-                      onClick={() => setSelected(r.report.id)}
+                      onClick={() => pick(r.report.id)}
                     >
                       <div class={`${settingsRowIcon} ${selected() === r.report.id ? 'bg-primary/15 text-primary' : ''}`}>
                         <Icon class={`fa-solid ${r.report.target_type === 'space' ? 'fa-layer-group' : 'fa-user'}`} aria-hidden="true" />
@@ -1106,18 +1137,25 @@ const Reports: Component<{ focusReport: string | null; onOpenUser: (id: string) 
                   )}
                 </For>
               </div>
+              <AdminLoadMore list={reports} />
             </Show>
           )}
         </Show>
       </div>
-      <div>
+      <div
+        ref={(el) => (panel = el)}
+        class="lg:sticky lg:top-36 lg:max-h-[calc(100dvh-10rem)] lg:self-start lg:overflow-y-auto"
+        // Tall enough to scroll to before the report has loaded.
+        classList={{ 'max-lg:min-h-[calc(100dvh-9rem)]': !!selected() }}
+        data-report-panel
+      >
         <Show when={selected()} fallback={<EmptyState icon="fa-flag" title={t('admin.reports.pickOne')} size="inline" />}>
           {(id) => (
             <ReportPanel
               reportId={id()}
               onOpenUser={props.onOpenUser}
               onOpenSpace={props.onOpenSpace}
-              onChanged={() => { setSelected(null); void refetch(); }}
+              onChanged={dealtWith}
             />
           )}
         </Show>
@@ -1126,7 +1164,7 @@ const Reports: Component<{ focusReport: string | null; onOpenUser: (id: string) 
   );
 };
 
-const ReportPanel: Component<{ reportId: string; onOpenUser: (id: string) => void; onOpenSpace: (id: string) => void; onChanged: () => void }> = (props) => {
+const ReportPanel: Component<{ reportId: string; onOpenUser: (id: string) => void; onOpenSpace: (id: string) => void; onChanged: (id: string) => void }> = (props) => {
   const [detailRes, { refetch }] = createResource(() => props.reportId, (id) => getReport(id));
   const detail = () => settledValue(detailRes);
   const [note, setNote] = createSignal('');
@@ -1154,7 +1192,7 @@ const ReportPanel: Component<{ reportId: string; onOpenUser: (id: string) => voi
     setError('');
     try {
       await resolveReport(d.report.id, { action, note: note().trim(), max_age_seconds: seconds() });
-      props.onChanged();
+      props.onChanged(d.report.id);
     } catch {
       setError(t('admin.actionFailed'));
     } finally {
@@ -1474,12 +1512,11 @@ const AUDIT_ICON: Record<string, string> = {
 };
 
 const Audit: Component<{ onOpenUser: (id: string) => void }> = (props) => {
-  const [rowsRes, { refetch }] = createResource(() => listAudit());
-  const rows = () => settledValue(rowsRes);
+  const audit = createPagedList({ source: () => null, size: ADMIN_PAGE, load: (_, page) => listAudit(page), id: (r) => r.entry.id });
   return (
     <Show
-      when={rows()}
-      fallback={loadFailed(rowsRes) ? <AdminLoadFailed onRetry={() => void refetch()} /> : <AdminListSkeleton rows={6} />}
+      when={audit.rows()}
+      fallback={audit.failed() ? <AdminLoadFailed onRetry={audit.reload} /> : <AdminListSkeleton rows={6} />}
     >
       {(list) => (
         <Show when={list().length > 0} fallback={<EmptyState icon="fa-clock-rotate-left" title={t('admin.audit.empty')} size="inline" />}>
@@ -1516,6 +1553,7 @@ const Audit: Component<{ onOpenUser: (id: string) => void }> = (props) => {
               )}
             </For>
           </ol>
+          <AdminLoadMore list={audit} />
         </Show>
       )}
     </Show>
