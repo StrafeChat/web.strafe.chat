@@ -568,6 +568,7 @@ export default {
     roomLink: {
       unavailableTitle: 'No se puede abrir este enlace',
       unavailableBody: 'Esta sala no existe o no tienes acceso a ella.',
+      destinationUnavailable: 'Este destino no existe o no tienes acceso a él.',
       messageMissingTitle: 'Mensaje no encontrado',
       messageMissingBody: 'Puede que se haya eliminado o que no puedas verlo.',
       openRoom: 'Abrir {{name}}',

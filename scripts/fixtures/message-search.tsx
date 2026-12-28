@@ -7,6 +7,7 @@ import { MessageSearchBox } from '../../src/components/room/MessageSearchBox';
 import { RoomSearchPanel } from '../../src/components/room/RoomSearchPanel';
 import { setMessages } from '../../src/stores/messages';
 
+const people = [{ id: '7', username: 'reader', display_name: 'The Reader' }];
 const rooms = [
   { id: '10', name: 'Team updates' },
   { id: '11', name: 'planning', parentName: 'Design' },
@@ -24,8 +25,8 @@ function SearchFixture() {
   const [query, setQuery] = createSignal('');
   return (
     <>
-      <MessageSearchBox fill value={draft()} onValueChange={setDraft} onSubmit={setQuery} channels={rooms} />
-      <RoomSearchPanel spaceId="99" roomId="13" roomE2EE query={query()} channels={rooms}
+      <MessageSearchBox fill value={draft()} onValueChange={setDraft} onSubmit={setQuery} people={people} channels={rooms} />
+      <RoomSearchPanel spaceId="99" roomId="13" roomE2EE query={query()} participants={people} channels={rooms}
         onClose={() => {}} onSelectMessage={() => {}} />
     </>
   );

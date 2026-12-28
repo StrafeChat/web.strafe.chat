@@ -171,12 +171,17 @@ export function roomLinkFromUrl(href: string): RoomLink | null {
   return mirror ? { roomId: mirror.roomId, spaceId: mirror.spaceId, messageId: path.messageId } : null;
 }
 
-function spaceTarget(room: SpaceRoom, spaceId: string, link: RoomLink): RoomLinkTarget | null {
-  if (room.type === ROOM_TYPE_SECTION) return null;
-  // A thread is seen through its parent channel; everything else by its own rule.
+/** Shared by links opened in this tab and pasted URLs rendered directly by the router. */
+export function canOpenSpaceRoomLink(room: SpaceRoom, spaceId: string): boolean {
+  if (room.type === ROOM_TYPE_SECTION) return false;
+  // A thread is seen through its parent room; everything else by its own rule.
   const all = spaces.spaceRoomsBySpaceId[spaceId] ?? [];
   const judged = room.type === ROOM_TYPE_THREAD && room.parent_id ? all.find((r) => r.id === room.parent_id) : room;
-  if (judged && !canViewSpaceRoom(judged, spaceId)) return null;
+  return !judged || canViewSpaceRoom(judged, spaceId);
+}
+
+function spaceTarget(room: SpaceRoom, spaceId: string, link: RoomLink): RoomLinkTarget | null {
+  if (!canOpenSpaceRoomLink(room, spaceId)) return null;
   return {
     roomId: room.id,
     spaceId,

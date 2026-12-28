@@ -5,9 +5,9 @@ import type { Component } from 'solid-js';
 import { createSignal, createResource, createMemo, createEffect, For, Show, onMount, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { A, useLocation, useParams, useMatch, useNavigate } from '@solidjs/router';
-import { deleteSpaceRoom, getSpaceRooms, leaveSpace, type SpaceRoom } from '../../api/spaces';
+import { deleteSpaceRoom, leaveSpace, type SpaceRoom } from '../../api/spaces';
 import { openReportDialog } from '../ReportDialog';
-import { spaces, setSpaceRooms, removeSpace, spaceRoles, ensureSpaceRoles, refreshSpaceRooms } from '../../stores/spaces';
+import { spaces, ensureSpaceRooms, setSpaceRooms, removeSpace, spaceRoles, ensureSpaceRoles, refreshSpaceRooms } from '../../stores/spaces';
 import { messages } from '../../stores/messages';
 import { auth } from '../../stores/auth';
 import { readState, getUnreadCountForDisplay, ackRoomOptimistic } from '../../stores/readState';
@@ -76,6 +76,13 @@ const ROOM_TYPE_THREAD = 6;
 
 
 export const SpaceRoomsBar: Component = () => {
+  const params = useParams();
+  // On a direct link the page and its rail mount together. Don't fetch a room list
+  // or render actions for an inaccessible space while the page explains the link.
+  return <Show when={spaces.hydrated && spaces.spaces.some((s) => s.id === params.spaceId)}><KnownSpaceRoomsBar /></Show>;
+};
+
+const KnownSpaceRoomsBar: Component = () => {
   const params = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -150,21 +157,8 @@ export const SpaceRoomsBar: Component = () => {
 
   let spaceMenuTriggerEl: HTMLButtonElement | undefined;
   let roomsScrollEl: HTMLDivElement | undefined;
-  const [roomsRes] = createResource(spaceId, async (id) => {
-    if (!id) return [];
-    const fromStore = spaces.spaceRoomsBySpaceId[id];
-    if (fromStore?.length) return fromStore;
-    const list = await getSpaceRooms(id);
-    setSpaceRooms(id, list);
-    return list;
-  });
-  const spaceRooms = createMemo(() => {
-    const id = spaceId();
-    if (!id) return [];
-    const fromStore = spaces.spaceRoomsBySpaceId[id];
-    if (fromStore?.length) return fromStore;
-    return roomsRes() ?? [];
-  });
+  const [roomsRes] = createResource(spaceId, (id) => ensureSpaceRooms(id));
+  const spaceRooms = createMemo(() => spaces.spaceRoomsBySpaceId[spaceId() ?? ''] ?? []);
   // Roles come with the space (READY / GET /spaces) and are kept current by
   // SPACE_ROLE_* events; ensureSpaceRoles only fetches for a space that lacks them.
   createEffect(() => {

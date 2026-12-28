@@ -30,6 +30,8 @@ jobs:
       - run: npm run check:menu-language
       - run: npm run check:bios
       - run: npm run check:profile-chrome
+      - run: npm run check:message-search
+      - run: npm run check:space-links
       - run: npm run check:ui-polish
       - run: npm run check:automatic-idle
       - run: npm run check:event-merge

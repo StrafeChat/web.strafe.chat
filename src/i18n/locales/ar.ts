@@ -622,6 +622,7 @@ export default {
     roomLink: {
       unavailableTitle: 'تعذّر فتح هذا الرابط',
       unavailableBody: 'هذه الغرفة غير موجودة، أو ليس لديك إذن بالوصول إليها.',
+      destinationUnavailable: 'هذه الوجهة غير موجودة أو ليس لديك إذن بالوصول إليها.',
       messageMissingTitle: 'لم يتم العثور على الرسالة',
       messageMissingBody: 'ربما حُذفت، أو لا يمكنك رؤيتها.',
       openRoom: 'فتح {{name}}',

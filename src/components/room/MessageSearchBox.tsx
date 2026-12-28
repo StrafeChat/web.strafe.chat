@@ -66,12 +66,12 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
   const [open, setOpen] = createSignal(false);
   const [showAllFilters, setShowAllFilters] = createSignal(false);
   const [caret, setCaret] = createSignal(0);
-  const [activeIndex, setActiveIndex] = createSignal(0);
+  const [activeIndex, setActiveIndex] = createSignal(-1);
   const [anchor, setAnchor] = createSignal<{ top: number; right: number } | null>(null);
   let wrapperEl: HTMLDivElement | undefined;
   let inputEl: HTMLInputElement | undefined;
 
-  const token = createMemo<ActiveFilterToken | null>(() => activeFilterToken(props.value, caret()));
+  const token = createMemo<ActiveFilterToken | null>(() => activeFilterToken(props.value, caret(), props.channels));
   const trimmed = () => props.value.trim();
 
   function measure() {
@@ -188,7 +188,7 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
   // A shrinking list must never leave the highlight pointing past its end.
   createEffect(() => {
     const n = rows().length;
-    if (activeIndex() >= n) setActiveIndex(n > 0 ? n - 1 : 0);
+    if (activeIndex() >= n) setActiveIndex(-1);
   });
 
   function sectionLabelFor(index: number): string | null {
@@ -217,21 +217,20 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
     }
     if (row.kind === 'showFilters') {
       setShowAllFilters(true);
-      setActiveIndex(0);
+      setActiveIndex(-1);
       focusInput();
       return;
     }
     if (row.kind === 'filter') {
-      const base = props.value.length === 0 || /\s$/.test(props.value) ? props.value : `${props.value} `;
-      props.onValueChange(`${base}${row.key}:`);
+      props.onValueChange(applyFilterToken(props.value, null, row.key, '', props.channels));
       setShowAllFilters(false);
-      setActiveIndex(0);
+      setActiveIndex(-1);
       focusInput();
       return;
     }
-    props.onValueChange(applyFilterToken(props.value, token(), row.key, row.value));
+    props.onValueChange(applyFilterToken(props.value, token(), row.key, row.value, props.channels));
     setShowAllFilters(false);
-    setActiveIndex(0);
+    setActiveIndex(-1);
     focusInput();
   }
 
@@ -245,6 +244,7 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
   }
 
   function onKeyDown(e: KeyboardEvent) {
+    if (e.isComposing) return;
     const list = rows();
     if (e.key === 'Escape') {
       if (open()) {
@@ -254,22 +254,17 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (!open()) {
-        setOpen(true);
-        return;
-      }
+      setOpen(true);
       if (list.length === 0) return;
       e.preventDefault();
       const dir = e.key === 'ArrowDown' ? 1 : -1;
-      setActiveIndex((i) => (i + dir + list.length) % list.length);
+      setActiveIndex((i) => (i < 0 ? (dir > 0 ? 0 : list.length - 1) : (i + dir + list.length) % list.length));
       return;
     }
     if (e.key === 'Enter') {
       e.preventDefault();
       const row = open() ? list[activeIndex()] : undefined;
-      // A highlighted suggestion wins, except the very first row, which IS "search for
-      // this" - so a plain type-and-Enter never gets hijacked by a name that happens to
-      // match.
+      // Enter submits exactly what was typed unless an arrow key selected a suggestion.
       if (row && row.kind !== 'submit') choose(row);
       else submit();
     }
@@ -289,7 +284,8 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
         id="room-message-search"
         type="text"
         role="combobox"
-        aria-expanded={open()}
+        aria-expanded={open() && rows().length > 0}
+        aria-activedescendant={open() && activeIndex() >= 0 ? `room-search-option-${activeIndex()}` : undefined}
         aria-autocomplete="list"
         aria-controls="room-message-search-dropdown"
         autocomplete="off"
@@ -301,11 +297,11 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
           props.onValueChange(e.currentTarget.value);
           setCaret(e.currentTarget.selectionStart ?? e.currentTarget.value.length);
           setShowAllFilters(false);
-          setActiveIndex(0);
+          setActiveIndex(-1);
           setOpen(true);
         }}
-        onFocus={() => setOpen(true)}
-        onClick={() => setOpen(true)}
+        onFocus={() => { setActiveIndex(-1); setOpen(true); }}
+        onClick={(e) => { setCaret(e.currentTarget.selectionStart ?? 0); setActiveIndex(-1); setOpen(true); }}
         onKeyUp={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
         onKeyDown={onKeyDown}
       />
@@ -355,7 +351,7 @@ export const MessageSearchBox: Component<MessageSearchBoxProps> = (props) => {
                       class={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors ${
                         activeIndex() === i() ? 'bg-accent/70' : 'hover:bg-accent/50'
                       }`}
-                      onMouseEnter={() => setActiveIndex(i())}
+                      id={`room-search-option-${i()}`}
                       onClick={() => choose(row)}
                     >
                       <Icon

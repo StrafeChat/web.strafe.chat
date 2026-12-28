@@ -556,6 +556,7 @@ export default {
     roomLink: {
       unavailableTitle: "Can't open this link",
       unavailableBody: "This room doesn't exist, or you don't have access to it.",
+      destinationUnavailable: 'This destination doesn’t exist, or you don’t have access to it.',
       messageMissingTitle: 'Message not found',
       messageMissingBody: 'It may have been deleted, or you may not be able to see it.',
       openRoom: 'Open {{name}}',
