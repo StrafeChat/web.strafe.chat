@@ -171,6 +171,11 @@ try {
   await mobile.waitForTimeout(750); // iOS helper suppresses the release-tap.
   await withinViewport(mobile);
   await screenshot(mobile,'voice-mobile-sheet');
+  const mobileVolume=mobile.getByRole('slider',{name:'User volume'});
+  const sliderBox=await mobileVolume.boundingBox();
+  await mobileVolume.tap({position:{x:sliderBox.width*0.75,y:sliderBox.height/2}});
+  assert(Number(await mobileVolume.inputValue())>100);
+  assert.equal(await menus(mobile).count(),1);
   await mobile.getByRole('menuitem',{name:'Move to',exact:true}).tap();
   await mobile.getByRole('menuitem',{name:'Back',exact:true}).waitFor();
   await mobile.getByRole('menuitem',{name:'Studio',exact:true}).waitFor();
