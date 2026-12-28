@@ -870,6 +870,10 @@ End-to-end encryption: a source in an encrypted room can only be forwarded into 
 
 `{"plaintext": "…"}` - own messages only. A bot may also send `"embeds"`: a list replaces its embeds, `[]` or `null` removes them, and leaving the key out keeps them; `{"embeds": […]}` alone leaves the text as it is ([Embeds › Editing](/docs/embeds/#editing)). `"components"` works the same way.
 
+Who the message mentions follows its new text, by the rules a send is held to: an `@everyone` needs **Mention Everyone**, a role must be mentionable, and automod's limit on mentions applies when an edit names more than before. What the message already mentioned stays allowed, and so does the ping of a reply. Nobody is sent a notification for an edit, but the mention badge of those who have not read the message yet goes up or down with it ([`MESSAGE_MENTION_UPDATE`](/docs/gateway/#events)), and someone named in a thread joins it.
+
+In an end-to-end encrypted room the server cannot read the text, so the edit says who it mentions beside its `ciphertext`: `mentions`, `mention_roles`, `mention_everyone` and `mention_here`, as when sending. `"mentions": []` says nobody; without `mentions` the message goes on mentioning whom it did.
+
 ### `DELETE` /rooms/:id/messages/:msg_id — *own, or Manage Messages*
 
 ### `GET` /rooms/:id/messages/search
@@ -1036,7 +1040,7 @@ Any other event, and the parts of these that are not posted, is answered `200 {"
 | Method + path | Notes |
 | --- | --- |
 | `GET /webhooks/:id/:token/messages/:message_id` | Only a message this webhook posted (`404 unknown_message` otherwise); `thread_id` for one in a thread |
-| `PATCH /webhooks/:id/:token/messages/:message_id` | `content`, `embeds`, `allowed_mentions`, `attachments` (the files to keep) and new `files[n]`. Mentions are parsed and filtered again. Fires `MESSAGE_UPDATE` |
+| `PATCH /webhooks/:id/:token/messages/:message_id` | `content`, `embeds`, `allowed_mentions`, `attachments` (the files to keep) and new `files[n]`. Mentions are parsed and filtered again; badges follow, and nobody is notified. Fires `MESSAGE_UPDATE` |
 | `DELETE /webhooks/:id/:token/messages/:message_id` | `204`, `MESSAGE_DELETE` |
 
 All three also work as `/webhooks/:id/messages/:message_id` with `Authorization: Webhook <token>`. Moderators delete webhook messages with the ordinary [delete](#delete-rooms-id-messages-msg-id-own-or-manage-messages) (Manage Messages).

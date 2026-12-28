@@ -207,9 +207,9 @@ export function ackRoomFromEvent(
 
 /**
  * Set a room's mention badge to an exact count from the server (authoritative), without moving
- * the read cursor. Used when a message that mentioned you is deleted: the server rolls the
- * mention counter back and pushes the new display count on MESSAGE_MENTION_UPDATE, so the badge
- * clears live instead of only on the next reload. Clamped at 0.
+ * the read cursor. Used when a message that mentioned you is deleted, or an edit starts or stops
+ * mentioning you: the server moves the mention counter and pushes the new display count on
+ * MESSAGE_MENTION_UPDATE, so the badge follows live instead of only on the next reload. Clamped at 0.
  */
 export function setRoomMentionCount(roomId: string, mentionCount: number) {
   const pending = pendingAcks.get(roomId);
@@ -392,8 +392,8 @@ export function getUnreadBannerInfo(
 export function initReadStateHandler() {
   return onStargateEvent((evt) => {
     if (evt.t === 'MESSAGE_MENTION_UPDATE') {
-      // The server rolled a room's mention counter back (a mention's message was deleted) and
-      // sent the new display count for this user - set it so the badge clears without a reload.
+      // The server moved a room's mention counter (a role mention, a mention's message deleted or
+      // edited) and sent the new display count for this user - set it without a reload.
       const md = (evt.d as Record<string, unknown>)?.d ?? evt.d;
       const mdata = md as Record<string, unknown>;
       const mRoom = mdata?.room_id ?? (evt as { room_id?: string | number }).room_id;
@@ -403,7 +403,7 @@ export function initReadStateHandler() {
       const rawMsgId = mdata?.message_id;
       const msgId = rawMsgId != null ? String(rawMsgId) : '';
       if (mRoomId && Number.isFinite(count)) {
-        // Role-mention updates carry message_id so a late event for a message we already read
+        // A count that went up carries message_id so a late event for a message we already read
         // past doesn't resurrect a cleared badge.
         const lastRead = readState.byRoom[mRoomId]?.lastReadMessageId;
         if (msgId && lastRead && !messageIdGt(msgId, lastRead)) return;

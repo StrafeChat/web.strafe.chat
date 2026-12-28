@@ -217,7 +217,7 @@ Room events reach every subscriber of the room; space events reach every subscri
 | `t` | `d` |
 | --- | --- |
 | `MESSAGE_CREATE` | The [message](/docs/rest/#the-message-object), plus `space_id` when the room is in a space. System notices (joins, leaves) have `sender_id: "0"` and a `system_type`. `embeds` and `components` are always there, arrays (empty when the message has none). A message a [webhook](/docs/rest/#webhooks) posted has `webhook_id` and `masquerade` - most bots skip those to avoid loops |
-| `MESSAGE_UPDATE` | The edited message, with `space_id` likewise. It carries the message's whole `embeds` and `components` lists as they now stand - an edit that removed them sends `[]`. Publishing an announcement room's message sends one too, with `flags` now including `1` |
+| `MESSAGE_UPDATE` | The edited message, with `space_id` likewise. It carries the message's whole `embeds` and `components` lists as they now stand - an edit that removed them sends `[]` - and who it mentions now: `mentions`, `mention_roles`, `mention_users`, `mention_everyone` and `mention_here` are always there, empty or `false` for none. Publishing an announcement room's message sends one too, with `flags` now including `1` |
 | `MESSAGE_DELETE` | `{"room_id", "space_id"?, "message_id"}` |
 | `MESSAGE_REACTION_ADD` | `{"room_id", "space_id"?, "message_id", "user_id", "emoji"}` - `emoji` is a unicode string or `"custom:<id>"`. A bridged user's reaction adds `puppet: {"bridge_id", "puppet_id", "platform", "platform_name", "name", "avatar"}` - `platform_name` is the label to show on their tag ("Discord", "Mastodon"), `name` and `avatar` (`null` when they have none) who reacted - and `user_id` is then their `puppet_id`, not an account |
 | `MESSAGE_REACTION_REMOVE` | same |
@@ -248,7 +248,7 @@ Room events reach every subscriber of the room; space events reach every subscri
 | `ROOM_UPDATE` | account | A PM's name or settings changed |
 | `ROOM_LEAVE` | account | `{"room_id"}` - you were removed from a group PM |
 | `MESSAGE_ACK` | account | `{"room_id", "space_id"?, "message_id", "last_read_message_id"}` - your own read position moved (another session read the room) |
-| `MESSAGE_MENTION_UPDATE` | account | `{"room_id", "space_id"?, "mention_count", "message_id"?}` - your mention badge for a room, as an absolute count: after a message mentioned a role you hold (`message_id` is that message; ignore the count if you have already read past it), or after a message that mentioned you was deleted |
+| `MESSAGE_MENTION_UPDATE` | account | `{"room_id", "space_id"?, "mention_count", "message_id"?}` - your mention badge for a room, as an absolute count: after a message mentioned a role you hold (`message_id` is that message; ignore the count if you have already read past it), after an edit started mentioning you (`message_id` likewise), or after a message that mentioned you was deleted or edited not to |
 | `ROOM_NOTIFY_SETTINGS_UPDATE` | account | `{"room_id", "space_id"?, …}` - your notification setting for a room changed |
 
 A room event goes to the space's channel only when nobody is kept out of the room; otherwise it goes to each member who can view it, on their own channel, with `space_id` in the payload.

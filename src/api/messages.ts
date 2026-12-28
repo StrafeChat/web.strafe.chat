@@ -103,7 +103,8 @@ export interface Message {
   /** Set when room has E2EE disabled (server-stored plaintext). */
   plaintext?: string;
   reply_to_id?: string;
-  /** Direct user mentions. Non-E2EE rooms: server-parsed and authoritative. E2EE rooms: as declared at send time. */
+  /** Direct user mentions. Non-E2EE rooms: server-parsed and authoritative. E2EE rooms: as
+   * declared by the client that sent or last edited it. */
   mentions?: string[];
   mention_everyone?: boolean;
   /** The `mention_everyone` is an @here: it notified those online when it was sent. */
@@ -434,7 +435,11 @@ export function createMessage(roomId: string, input: CreateMessageInput) {
   });
 }
 
-export function editMessage(roomId: string, msgId: string, content: { ciphertext: string } | { plaintext: string }) {
+/** Who an end-to-end encrypted message mentions, said by the client: the server cannot read it.
+ * On an edit, leaving `mentions` out leaves the message's mentions as they are. */
+export type DeclaredMentions = Pick<CreateMessageInput, 'mentions' | 'mention_roles' | 'mention_everyone' | 'mention_here'>;
+
+export function editMessage(roomId: string, msgId: string, content: ({ ciphertext: string } & DeclaredMentions) | { plaintext: string }) {
   return api<Message>(`/rooms/${roomId}/messages/${msgId}`, {
     method: 'PATCH',
     json: content,

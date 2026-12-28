@@ -17,6 +17,7 @@ import {
   type MessageComponent,
   type Message,
   type CreateMessageInput,
+  type DeclaredMentions,
   type MessageReaction,
 } from '../api/messages';
 import type { Room, RoomParticipant } from '../api/rooms';
@@ -1170,7 +1171,7 @@ export async function sealMessage(
   target: SendTarget,
   plaintext: string,
   metas: EncryptedAttachmentMeta[]
-): Promise<Pick<CreateMessageInput, 'ciphertext' | 'mentions' | 'mention_roles' | 'mention_everyone' | 'mention_here'>> {
+): Promise<Pick<CreateMessageInput, 'ciphertext'> & DeclaredMentions> {
   const { room, participants, isSpaceTextRoom } = target;
   return {
     ciphertext: await encryptMessage(
@@ -1180,11 +1181,34 @@ export async function sealMessage(
       plaintext,
       metas.length > 0 ? { attachments: metas } : undefined
     ),
+    ...declaredMentions(plaintext),
+  };
+}
+
+/** Who a text mentions, for a message whose text the server cannot read. */
+function declaredMentions(plaintext: string): DeclaredMentions {
+  return {
     mentions: extractMentionedUserIds(plaintext),
     mention_roles: extractMentionedRoleIds(plaintext),
     mention_everyone: mentionsEveryone(plaintext),
     mention_here: mentionsHereOnly(plaintext) || undefined,
   };
+}
+
+/** declaredMentions of an edited message. A reply pings whom it answers without writing it, so
+ * that person stays mentioned; the server does the same with a text it can read. */
+function declaredMentionsOfEdit(existing: DecryptedMessage | undefined, plaintext: string): DeclaredMentions {
+  const out = declaredMentions(plaintext);
+  const answered = existing?.reply_to_id ? existing.referenced_message?.sender_id : undefined;
+  if (
+    answered &&
+    existing?.mentions?.includes(answered) &&
+    !extractMentionedUserIds(existing.plaintext ?? '').includes(answered) &&
+    !out.mentions?.includes(answered)
+  ) {
+    out.mentions = [...(out.mentions ?? []), answered];
+  }
+  return out;
 }
 
 /** Who and what a forwarded message's mentions name, for writing them out as names. */
@@ -1668,6 +1692,7 @@ export async function editMessage(
             newPlaintext,
             encryptedMetas.length > 0 ? { attachments: encryptedMetas } : undefined
           ),
+          ...declaredMentionsOfEdit(existing, newPlaintext),
         });
 
     const updated: DecryptedMessage = {
@@ -1681,6 +1706,12 @@ export async function editMessage(
       legacyUndecryptable: false,
       attachments: existing?.attachments ?? (msg.attachments ?? []).filter((a) => !a.encrypted).map(viewFromServerAttachment),
       embeds: e2eeOff ? (msg.embeds ?? []) : [],
+      // Left out of the answer when there are none, which must not keep the old ones.
+      mentions: msg.mentions,
+      mention_users: msg.mention_users,
+      mention_roles: msg.mention_roles,
+      mention_everyone: msg.mention_everyone,
+      mention_here: msg.mention_here,
     };
     setMessages('byRoom', roomId, (prev) => {
       const list = prev ?? [];
