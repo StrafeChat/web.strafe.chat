@@ -6,6 +6,7 @@ import { Show } from 'solid-js';
 import type { RoomParticipant } from '../../api/rooms';
 import { PresenceBadge } from '../PresenceDot';
 import { MessageAvatar } from './MessageAvatar';
+import { Button } from '../ui/Button';
 import { t } from '../../i18n';
 
 export interface MessageListIntroProps {
@@ -28,6 +29,8 @@ export interface ThreadIntroInfo {
   private?: boolean;
   /** The starter message's text, once loaded; null when there is none. */
   starter?: string | null;
+  /** Opens the thread's people, for someone who may add to a private thread. */
+  onAddPeople?: () => void;
 }
 
 export const MessageListIntro: Component<MessageListIntroProps> = (props) => (
@@ -90,6 +93,14 @@ export const MessageListIntro: Component<MessageListIntroProps> = (props) => (
               <blockquote class="mt-3 max-w-md rounded-xl border border-border/70 bg-muted/20 px-4 py-2.5 text-start text-sm text-foreground/90">
                 {text()}
               </blockquote>
+            )}
+          </Show>
+          <Show when={th().onAddPeople}>
+            {(add) => (
+              <Button size="sm" variant="outline" class="mt-4" onClick={() => add()()}>
+                <Icon class="fa-solid fa-user-plus text-xs" aria-hidden="true" />
+                {t('threads.people.add')}
+              </Button>
             )}
           </Show>
         </div>

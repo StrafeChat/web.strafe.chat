@@ -8,6 +8,8 @@ import { PostTagsBar } from '../components/forum/PostTagsBar';
 import { isForumRoom, isLinkRoom } from '../lib/forum';
 import { openFollowDialog } from '../components/FollowAnnouncementDialog';
 import { CreateThreadModal } from '../components/CreateThreadModal';
+import { canAddToThread, threadPeopleItem } from '../lib/threadPeople';
+import { openThreadPeople } from '../stores/threadPeopleDialog';
 import { MAX_THREAD_NAME_LENGTH, deleteThread, joinThread, leaveThread, updateThread } from '../api/threads';
 import { getMessage, type Message as ApiMessage } from '../api/messages';
 import { decryptServerMessages } from '../stores/messages';
@@ -805,6 +807,10 @@ const SpacePage: Component = () => {
       ownerName: resolveProfile(owner, owner, t('common.someone')).name,
       private: r.thread?.private,
       starter: threadStarter() ?? null,
+      onAddPeople:
+        r.thread?.private && canAddToThread(r.thread, canManageThreads())
+          ? () => openThreadPeople({ spaceId: spaceId(), threadId: r.id })
+          : undefined,
     };
   });
   /** The thread's own actions, Discord's thread menu: membership for anyone, archive and
@@ -816,6 +822,7 @@ const SpacePage: Component = () => {
     const owner = th?.owner_id === auth.user?.id;
     const manage = canManageThreads();
     const items: ContextMenuItem[] = [
+      threadPeopleItem(spaceId(), r),
       {
         label: th?.joined ? t('threads.leave') : t('threads.join'),
         icon: th?.joined ? 'fa-right-from-bracket' : 'fa-right-to-bracket',
@@ -1536,7 +1543,12 @@ const SpacePage: Component = () => {
         privateDefault={createThreadFor()?.privateDefault}
         encrypted={currentRoom()?.e2ee_enabled === true}
         onClose={() => setCreateThreadFor(null)}
-        onCreated={openThread}
+        onCreated={(threadId) => {
+          openThread(threadId);
+          // Nobody sees a private thread until they are added: ask whom straight away.
+          const made = spaceRooms().find((r) => r.id === threadId);
+          if (made?.thread?.private) openThreadPeople({ spaceId: spaceId(), threadId });
+        }}
       />
 
       <Show when={roomId() && isTextChannel() && currentRoom() && pinnedOpen()}>

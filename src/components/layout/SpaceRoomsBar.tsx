@@ -44,6 +44,7 @@ import {
 import { SpaceThreadRow } from './spaceRooms/SpaceThreadRow';
 import { SpaceHeaderBanner } from './spaceRooms/SpaceHeaderBanner';
 import { joinThread, leaveThread } from '../../api/threads';
+import { threadPeopleItem } from '../../lib/threadPeople';
 import { InviteSpaceModal } from '../InviteSpaceModal';
 import { deferredComponent } from '../../lib/deferredComponent';
 import type { SpaceSettingsModal as SpaceSettingsModalType } from '../SpaceSettingsModal';
@@ -282,6 +283,7 @@ export const SpaceRoomsBar: Component = () => {
       (readState.byRoom[thread.id]?.mentionCount ?? 0) > 0 ||
       (!!uid && getUnreadCountForDisplay(thread.id, { ...thread, space_id: thread.space_id ?? sid }, messages.byRoom[thread.id] ?? [], uid) > 0);
     showContextMenu(e, [
+      threadPeopleItem(sid, thread),
       {
         label: thread.thread?.joined ? t('threads.leave') : t('threads.join'),
         icon: thread.thread?.joined ? 'fa-right-from-bracket' : 'fa-right-to-bracket',
