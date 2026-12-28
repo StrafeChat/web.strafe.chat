@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+const server = await createServer({
+  logLevel:'error', server:{host:'127.0.0.1',port:0,hmr:false},
+  optimizeDeps:{entries:['scripts/fixtures/voice-menu.html']},
+});
+const screenshots = process.env.MENU_SCREENSHOTS;
+if(screenshots) mkdirSync(screenshots,{recursive:true});
+let browser;
+const errors = [], writes = [];
+let release;
+try {
+  await server.listen();
+  browser = await chromium.launch({executablePath:process.env.BROWSER_PATH ||
+    ['/usr/bin/chromium','/usr/bin/google-chrome'].find(existsSync)});
+  const origin = server.resolvedUrls.local[0];
+  const open = async (mobile = false, restricted = false) => {
+    const p = await browser.newPage({viewport: mobile ? {width:390,height:844} : {width:1080,height:760},hasTouch:mobile,isMobile:mobile});
+    p.setDefaultTimeout(15000);
+    p.on('pageerror', e=>errors.push(e.message));
+    p.on('console', m=>{if(m.type()==='error')errors.push(m.text());});
+    await p.route('**/fixture-api/**', async route=>{
+      const req=route.request();
+      if(req.method()!=='GET'){
+        writes.push({path:new URL(req.url()).pathname,method:req.method(),body:req.postDataJSON()});
+        if(release) await new Promise(resolve=>{ const waiting=release; release=()=>{waiting();resolve();}; });
+        return route.fulfill({status:204});
+      }
+      return route.fulfill({json:[]});
+    });
+    await p.goto(new URL('scripts/fixtures/voice-menu.html'+(restricted?'?restricted':''),origin).href,{waitUntil:'commit'});
+    await p.getByRole('button',{name:/Alex Morgan/}).waitFor({timeout:90000});
+    return p;
+  };
+  const focused = (p,name)=>p.waitForFunction(name=>document.activeElement?.textContent?.trim()===name ||
+    document.activeElement?.getAttribute('aria-label')===name,name);
+  const menus = p=>p.getByRole('menu');
+  const screenshot=async(p,name)=>{
+    if(!screenshots) return;
+    await p.evaluate(()=>document.fonts.ready);
+    await p.waitForTimeout(300);
+    await p.screenshot({path:join(screenshots,name+'.png'),animations:'disabled'});
+  };
+  const withinViewport=async p=>{
+    for(const box of await menus(p).evaluateAll(els=>els.map(e=>{
+      const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom};
+    }))) {
+      assert(box.x>=0&&box.y>=0&&box.right<= (p.viewportSize().width+1)&&box.bottom<=(p.viewportSize().height+1),'menu stays inside viewport');
+    }
+  };
+
+  const p=await open();
+  const person=p.getByRole('button',{name:/Alex Morgan/});
+  await person.click({button:'right'});
+  const volume=p.getByRole('slider',{name:'User volume'});
+  await volume.waitFor();
+  await focused(p,'User volume');
+  assert.equal(await volume.inputValue(),'100');
+  await p.keyboard.press('ArrowRight');
+  assert.equal(await volume.inputValue(),'101');
+  assert.equal(await p.evaluate(()=>window.menuVoice.userVolumes['8']),101);
+  await p.keyboard.press('ArrowDown');
+  await focused(p,'Mute for me');
+  await p.keyboard.press('Space');
+  await focused(p,'Unmute for me');
+  assert.equal(await p.getByRole('menuitemcheckbox',{name:'Unmute for me'}).getAttribute('aria-checked'),'true');
+  await p.keyboard.press('ArrowDown');
+  await focused(p,'Stream volume');
+  await p.keyboard.press('End');
+  assert.equal(await p.getByRole('slider',{name:'Stream volume'}).inputValue(),'200');
+  await screenshot(p,'voice-controls');
+  await p.keyboard.press('ArrowDown');
+  await focused(p,'Mute stream');
+  await p.keyboard.press('Space');
+  assert(await p.getByRole('slider',{name:'Stream volume'}).isDisabled());
+  assert.equal(await p.getByRole('menuitemcheckbox',{name:'Unmute stream'}).getAttribute('aria-checked'),'true');
+  await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('Space');
+  assert.equal(await p.evaluate(()=>window.menuVoice.unwatched['8']),true);
+  const move=p.getByRole('menuitem',{name:'Move to',exact:true});
+  await move.focus();
+  await p.keyboard.press('ArrowRight');
+  await focused(p,'Studio');
+  await withinViewport(p);
+  assert.equal(await menus(p).count(),2);
+  await screenshot(p,'voice-move-keyboard-edge');
+  await p.keyboard.press('Escape');
+  await focused(p,'Move to');
+  await p.keyboard.press('Escape');
+  assert(await person.evaluate(el=>el===document.activeElement));
+
+  // Real moderation endpoint, selected through the common nested menu.
+  await person.click({button:'right'});
+  await move.focus();
+  await p.keyboard.press('Enter');
+  await focused(p,'Studio');
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(()=>!document.querySelector('[role=menu]'));
+  assert.deepEqual(writes.at(-1),{method:'PATCH',path:'/fixture-api/spaces/99/members/8/voice',body:{room_id:'21'}});
+
+  // The actual stage audience click has the same menu, without a voice slider.
+  const audience=p.getByRole('button',{name:/Casey Lee/}).filter({hasNotText:'Bring'});
+  await audience.last().click({button:'right'});
+  await p.getByRole('menuitem',{name:'Bring on stage',exact:true}).waitFor();
+  assert.equal(await p.getByRole('slider').count(),0);
+  await screenshot(p,'stage-moderation');
+  await p.getByRole('menuitem',{name:'Bring on stage',exact:true}).click();
+  await p.waitForFunction(()=>!document.querySelector('[role=menu]'));
+  assert.deepEqual(writes.at(-1),{method:'PATCH',path:'/fixture-api/rooms/25/stage/9',body:{speaker:true}});
+
+  // Deep nesting and keyboard return, including logical direction in RTL.
+  await p.locator('#nested').focus();
+  await p.keyboard.press('Enter');
+  await focused(p,'Notification settings');
+  await p.keyboard.press('ArrowRight');
+  await focused(p,'Override for room');
+  await p.keyboard.press('ArrowRight');
+  await focused(p,'All messages');
+  assert.equal(await menus(p).count(),3);
+  await withinViewport(p);
+  await p.keyboard.press('ArrowLeft');
+  await focused(p,'Override for room');
+  await p.keyboard.press('Escape');
+  await focused(p,'Notification settings');
+  await p.keyboard.press('Escape');
+  assert(await p.locator('#nested').evaluate(el=>el===document.activeElement));
+  await p.evaluate(()=>window.rtlMenu());
+  await p.locator('#nested').focus(); await p.keyboard.press('Enter');
+  await focused(p,'Notification settings'); await p.keyboard.press('ArrowLeft');
+  await focused(p,'Override for room'); await p.keyboard.press('ArrowRight');
+  await focused(p,'Notification settings'); await p.keyboard.press('Escape');
+  await p.close();
+
+  const mobile=await open(true);
+  const mobilePerson=mobile.getByRole('button',{name:/Alex Morgan/});
+  // Test the production long-press path with a real touch pointer.
+  const rect=await mobilePerson.boundingBox();
+  const cdp=await mobile.context().newCDPSession(mobile);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:rect.x+20,y:rect.y+10}]});
+  await mobile.waitForTimeout(800);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await mobile.getByRole('slider',{name:'User volume'}).waitFor();
+  await withinViewport(mobile);
+  await screenshot(mobile,'voice-mobile-sheet');
+  await mobile.getByRole('menuitem',{name:'Move to',exact:true}).tap();
+  await mobile.getByRole('menuitem',{name:'Back',exact:true}).waitFor();
+  await mobile.getByRole('menuitem',{name:'Studio',exact:true}).waitFor();
+  await screenshot(mobile,'voice-mobile-submenu-back');
+  await mobile.getByRole('menuitem',{name:'Back',exact:true}).tap();
+  await mobile.getByRole('slider',{name:'User volume'}).waitFor();
+  await mobile.evaluate(()=>window.removeVoiceUser());
+  await mobile.waitForFunction(()=>!document.querySelector('[role=menu]'));
+  await mobile.close();
+
+  const limited=await open(false,true);
+  await limited.getByRole('button',{name:/Alex Morgan/}).click({button:'right'});
+  await limited.getByRole('slider',{name:'User volume'}).waitFor();
+  for(const name of ['Mute for everyone','Deafen for everyone','Move to','Disconnect']) assert.equal(await limited.getByRole('menuitem',{name,exact:true}).count(),0);
+  await limited.close();
+  assert.deepEqual(errors,[]);
+  console.log('Voice and shared menu checks passed.');
+} finally {
+  if(errors.length)console.error(errors);
+  await browser?.close();
+  await server.close();
+}

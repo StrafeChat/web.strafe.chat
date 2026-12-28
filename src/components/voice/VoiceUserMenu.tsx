@@ -47,8 +47,7 @@ export function openVoiceUserMenu(e: MouseEvent, target: MenuTarget): void {
     if (busy() || !state() || !allowed()) return;
     setBusy(true);
     try {
-      await fn();
-      closeContextMenu(session);
+      if (await fn() !== false) closeContextMenu(session);
     } catch (err) {
       console.error('Voice moderation failed:', err);
     } finally {
