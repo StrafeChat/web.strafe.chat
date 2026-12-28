@@ -234,6 +234,7 @@ const CODE_TO_KEY: Record<string, string> = {
   sso_no_account: 'sso.errors.noAccount',
   sso_identity_blocked: 'sso.errors.blocked',
   sso_identity_taken: 'sso.errors.taken',
+  sso_registering: 'sso.errors.registering',
   sso_already_linked: 'sso.errors.alreadyLinked',
   sso_not_linked: 'sso.errors.notLinked',
   sso_identity_mismatch: 'sso.errors.mismatch',

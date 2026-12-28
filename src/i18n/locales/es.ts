@@ -4949,6 +4949,7 @@ export default {
       noAccount: 'No hay ninguna cuenta aquí para este inicio de sesión y no se pueden crear cuentas nuevas con él. Pregunta al administrador de la instancia.',
       blocked: 'Este inicio de sesión ya no se puede usar en esta instancia.',
       taken: 'Este inicio de sesión ya está vinculado a otra cuenta.',
+      registering: "Se está creando una cuenta para este inicio de sesión. Inténtalo de nuevo en un minuto.",
       alreadyLinked: 'Esta cuenta ya está vinculada a otro inicio de sesión. Desconéctalo primero.',
       notLinked: 'Esta cuenta no está vinculada al inicio de sesión único.',
       mismatch: 'Ese no es el inicio de sesión vinculado a esta cuenta.',

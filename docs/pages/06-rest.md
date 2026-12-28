@@ -305,6 +305,7 @@ For first-party clients: an instance with `features.sso.mode` other than `off` s
 | 403 | `banned` | As for `/auth/login` |
 | 404 | `sso_disabled` | SSO is off |
 | 409 | `sso_identity_taken` / `sso_already_linked` | The identity is another account's, or this account has a different one |
+| 409 | `sso_registering` | An account for this identity is being created at this moment. Start again in a minute |
 | 409 | `sso_no_password` | Disconnecting an account whose only way in is SSO |
 | 409 | `username_taken` | Pick another on the finish-account step (the ticket survives) |
 | 502 | `sso_provider_error` | The provider refused the code, or its tokens did not check out |

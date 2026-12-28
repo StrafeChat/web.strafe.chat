@@ -4897,6 +4897,7 @@ export default {
       noAccount: 'Für diese Anmeldung gibt es hier kein Konto, und damit können keine neuen erstellt werden. Frag die Administration der Instanz.',
       blocked: 'Diese Anmeldung kann auf dieser Instanz nicht mehr verwendet werden.',
       taken: 'Diese Anmeldung ist bereits mit einem anderen Konto verknüpft.',
+      registering: "Für diese Anmeldung wird gerade ein Konto erstellt. Versuche es in einer Minute erneut.",
       alreadyLinked: 'Dieses Konto ist bereits mit einer anderen Anmeldung verknüpft. Trenne sie zuerst.',
       notLinked: 'Dieses Konto ist nicht mit Single Sign-On verknüpft.',
       mismatch: 'Das ist nicht die Anmeldung, die mit diesem Konto verknüpft ist.',

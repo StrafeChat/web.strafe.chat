@@ -4898,6 +4898,7 @@ export default {
       noAccount: 'There\'s no account here for this sign-in, and new accounts can\'t be created with it. Ask the instance\'s administrator.',
       blocked: 'This sign-in can no longer be used on this instance.',
       taken: 'This sign-in is already linked to another account.',
+      registering: "An account for this sign-in is being created right now. Try again in a minute.",
       alreadyLinked: 'This account is already linked to a different sign-in. Disconnect it first.',
       notLinked: 'This account isn\'t linked to single sign-on.',
       mismatch: 'That isn\'t the sign-in linked to this account.',

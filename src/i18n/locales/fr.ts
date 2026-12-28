@@ -4950,6 +4950,7 @@ export default {
       noAccount: 'Aucun compte ici ne correspond à cette connexion, et elle ne permet pas d\'en créer. Demandez à l\'administrateur de l\'instance.',
       blocked: 'Cette connexion ne peut plus être utilisée sur cette instance.',
       taken: 'Cette connexion est déjà liée à un autre compte.',
+      registering: "Un compte est en cours de création pour cette connexion. Réessayez dans une minute.",
       alreadyLinked: 'Ce compte est déjà lié à une autre connexion. Déconnectez-la d\'abord.',
       notLinked: 'Ce compte n\'est pas lié à l\'authentification unique.',
       mismatch: 'Ce n\'est pas la connexion liée à ce compte.',

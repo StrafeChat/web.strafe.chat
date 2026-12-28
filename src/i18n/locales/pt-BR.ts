@@ -4950,6 +4950,7 @@ export default {
       noAccount: 'Não há conta aqui para este login, e não é possível criar contas novas com ele. Fale com o administrador da instância.',
       blocked: 'Este login não pode mais ser usado nesta instância.',
       taken: 'Este login já está vinculado a outra conta.',
+      registering: "Uma conta está sendo criada para este login. Tente novamente em um minuto.",
       alreadyLinked: 'Esta conta já está vinculada a outro login. Desconecte-o primeiro.',
       notLinked: 'Esta conta não está vinculada ao login único.',
       mismatch: 'Este não é o login vinculado a esta conta.',
