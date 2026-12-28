@@ -8,7 +8,7 @@ import { isRtl, t } from '../i18n';
 import type { ContextMenuItem } from '../stores/contextMenu';
 import {
   appMenuIcon, appMenuIndicator, appMenuItemDanger, appMenuItemDefault, appMenuItemDisabled,
-  appMenuLabel, appMenuPanel, appMenuSeparator, appModalBackdrop, zLayer,
+  appMenuLabel, appMenuPanel, appMenuRange, appMenuSeparator, appModalBackdrop, zLayer,
 } from '../theme/appChrome';
 
 const EDGE = 8;
@@ -372,7 +372,7 @@ export const ContextMenu: Component = () => {
                         aria-valuetext={range().displayValue}
                         min={range().min} max={range().max} step={range().step ?? 1}
                         value={range().value} disabled={item.disabled}
-                        class={`mt-1.5 w-full accent-primary disabled:opacity-40 ${focusClass}`}
+                        class={appMenuRange}
                         onInput={e => range().onInput(Number(e.currentTarget.value))} />
                     </label>
                   </div>

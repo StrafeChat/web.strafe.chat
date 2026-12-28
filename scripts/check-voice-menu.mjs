@@ -79,9 +79,23 @@ try {
   assert.equal(await p.getByRole('menuitemcheckbox',{name:'Unmute for me'}).getAttribute('aria-checked'),'true');
   await p.keyboard.press('ArrowDown');
   await focused(p,'Stream volume');
-  await p.keyboard.press('End');
-  assert.equal(await p.getByRole('slider',{name:'Stream volume'}).inputValue(),'200');
+  await p.keyboard.press('ArrowRight');
+  const stream=p.getByRole('slider',{name:'Stream volume'});
+  assert.equal(await stream.inputValue(),'101');
+  assert(await stream.evaluate(el=>{
+    const css=getComputedStyle(el);
+    return el.matches(':focus-visible') && css.outlineStyle!=='none' && parseFloat(css.outlineWidth)>=2 &&
+      parseFloat(css.borderRadius)>=8 && parseFloat(css.outlineOffset)>=1;
+  }), 'Keyboard focus has a visible rounded outer outline on the slider');
   await screenshot(p,'voice-controls');
+  await p.keyboard.press('Tab');
+  assert.equal(await menus(p).count(),0,'Tab exits while a range control has keyboard focus');
+  await person.click({button:'right'});
+  await focused(p,'User volume');
+  await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown');
+  await focused(p,'Stream volume');
+  await p.keyboard.press('End');
+  assert.equal(await stream.inputValue(),'200');
   await p.keyboard.press('ArrowDown');
   await focused(p,'Mute stream');
   await p.keyboard.press('Space');
