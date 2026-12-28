@@ -550,6 +550,12 @@ export type AuditActionType =
   | 'member_ban_appeal_deny'
   | 'member_timeout'
   | 'member_timeout_end'
+  | 'automod_rule_create'
+  | 'automod_rule_update'
+  | 'automod_rule_delete'
+  | 'automod_warn'
+  | 'automod_block'
+  | 'automod_timeout'
   | 'member_note_add'
   | 'member_note_delete'
   | 'event_create'
@@ -600,6 +606,12 @@ export const AUDIT_ACTION_TYPES: AuditActionType[] = [
   'member_ban_appeal_deny',
   'member_timeout',
   'member_timeout_end',
+  'automod_rule_create',
+  'automod_rule_update',
+  'automod_rule_delete',
+  'automod_warn',
+  'automod_block',
+  'automod_timeout',
   'member_note_add',
   'member_note_delete',
   'event_create',

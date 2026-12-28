@@ -1,4 +1,5 @@
 import { isApiError } from '../api/ApiError';
+import { formatDate } from '../i18n';
 
 /** Subset of i18next `t` — avoids branded `TFunction` so wrappers (e.g. `useReactiveTranslate`) type-check. */
 export type ErrorTranslateFn = (key: string, options?: Record<string, string>) => string;
@@ -205,6 +206,8 @@ const AUTOMOD_RULE_KEY: Record<string, string> = {
   repeated: 'errors.api.automodRepeated',
   invite: 'errors.api.automodInvite',
   mentions: 'errors.api.automodMentions',
+  words: 'errors.api.automodWords',
+  links: 'errors.api.automodLinks',
 };
 
 /** Verification-level requirements the sender does not meet yet → the line the composer shows. */
@@ -366,7 +369,15 @@ export function translateCaughtApiError(err: unknown, t: ErrorTranslateFn): stri
   // requirement, which is what the person can act on.
   if (isApiError(err) && err.code === 'automod_blocked') {
     const key = AUTOMOD_RULE_KEY[String(err.body?.rule ?? '')];
-    if (key) return [t(key)];
+    const { until, notice } = err.body ?? {};
+    if (key) {
+      return [
+        t(key),
+        // One of the space's own rules may also time the sender out, and have something to say.
+        ...(typeof until === 'string' ? [t('timeouts.notice', { date: formatDate(until, { dateStyle: 'medium', timeStyle: 'short' }) })] : []),
+        ...(typeof notice === 'string' && notice ? [t('errors.api.automodNotice', { notice })] : []),
+      ];
+    }
   }
   if (isApiError(err) && err.code === 'verification_level') {
     const key = VERIFICATION_REQUIREMENT_KEY[String(err.body?.requirement ?? '')];

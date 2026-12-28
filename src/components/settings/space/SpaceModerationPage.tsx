@@ -11,6 +11,8 @@ import {
   patchSpace,
   type PatchSpaceInput,
   type Space,
+  type SpaceRole,
+  type SpaceRoom,
 } from '../../../api/spaces';
 import { addOrUpdateSpace } from '../../../stores/spaces';
 import { setSpaceBridgeConsentMode } from '../../../api/bridges';
@@ -21,10 +23,13 @@ import { Input } from '../../ui/Input';
 import { Toggle } from '../../ui/Toggle';
 import { settingsGroupFrame, settingsRowIcon, settingsRowShell, settingsSectionTitle } from '../settingsChrome';
 import { t } from '../../../i18n';
+import { AutomodRules } from './AutomodRules';
 
 interface Props {
   spaceId: string;
   space: Space | undefined;
+  roles: SpaceRole[];
+  rooms: SpaceRoom[];
   canManage: boolean;
   onError: (msg: string) => void;
 }
@@ -205,6 +210,10 @@ export const SpaceModerationPage: Component<Props> = (props) => {
           </Show>
         </div>
       </section>
+
+      <Show when={props.canManage}>
+        <AutomodRules spaceId={props.spaceId} roles={props.roles} rooms={props.rooms} onError={props.onError} />
+      </Show>
 
       <section class="space-y-3" data-space-bridge-mode>
         <h3 class={settingsSectionTitle}>{t('spaceSettings.moderation.bridges.title')}</h3>

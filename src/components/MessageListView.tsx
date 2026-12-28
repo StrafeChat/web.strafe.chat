@@ -40,6 +40,7 @@ import { confirmBlockBridgedUser } from '../lib/bridgeModeration';
 import { spaces as spacesStore } from '../stores/spaces';
 import { closeContextMenu, showContextMenu, type ContextMenuItem } from '../stores/contextMenu';
 import { isMdViewport } from '../stores/mobileShellLayout';
+import { translateCaughtApiError } from '../lib/formatApiError';
 import { onEditLastMessageRequest } from '../lib/chatShortcuts';
 import { buildUserMenuItems, buildSpaceModerationItems } from '../lib/userContextMenu';
 import type { SpaceModerationContext } from '../lib/userContextMenu';
@@ -236,6 +237,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
    * below would give up exactly when it's needed. */
   const stickToBottom = { current: true };
   const [editingMessageId, setEditingMessageId] = createSignal<string | null>(null);
+  const [editError, setEditError] = createSignal('');
   const [editDraft, setEditDraft] = createSignal('');
   const mayEdit = (msg: DecryptedMessage) => !msg.webhook_id && msg.sender_id === currentUserId() && !!props.roomId && props.canEditOwn !== false;
   function startEditing(msg: DecryptedMessage) {
@@ -245,6 +247,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
     } else {
       setEditDraft(getMessageBodyText(msg));
       setEditingMessageId(msg.id);
+      setEditError('');
     }
   }
 
@@ -1466,12 +1469,16 @@ export const MessageList: Component<MessageListProps> = (props) => {
             const editBox = () => (
               <MessageEditBox
                 initialValue={editDraft()}
+                error={editError()}
                 mentions={props.editMentions}
                 onCancel={() => setEditingMessageId(null)}
                 onSave={(text) => {
+                  setEditError('');
                   editMessageInStore(props.roomId!, msg.id, text)
                     .then(() => setEditingMessageId(null))
-                    .catch((err) => console.error('Edit failed:', err));
+                    .catch((err) => {
+                      if (editingMessageId() === msg.id) setEditError(translateCaughtApiError(err, t).join(' ') || t('messages.editFailed'));
+                    });
                 }}
               />
             );

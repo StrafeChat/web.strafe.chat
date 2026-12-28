@@ -3,6 +3,8 @@ import { createSignal, onCleanup, Show, untrack } from 'solid-js';
 import { editMessage } from '../../stores/messages';
 import { closeMobileMessageEdit, type MobileMessageEdit } from '../../stores/mobileMessageEdit';
 import { t } from '../../i18n';
+import { isApiError } from '../../api/ApiError';
+import { translateCaughtApiError } from '../../lib/formatApiError';
 import { createEditDraft, type EditMentions } from './draftCompletion';
 import { RoomMessageInput } from './RoomMessageInput';
 
@@ -12,7 +14,7 @@ export const MobileMessageEditor: Component<{ target: MobileMessageEdit; mention
   const [cursor, setCursor] = createSignal(edit.text.length);
   let inputEl: HTMLTextAreaElement | undefined;
   const [saving, setSaving] = createSignal(false);
-  const [failed, setFailed] = createSignal(false);
+  const [failed, setFailed] = createSignal('');
   let active = true;
   onCleanup(() => { active = false; });
 
@@ -22,13 +24,13 @@ export const MobileMessageEditor: Component<{ target: MobileMessageEdit; mention
     const text = edit.toWire(draft());
     if (text === null) return closeMobileMessageEdit(props.target);
     setSaving(true);
-    setFailed(false);
+    setFailed('');
     try {
       const result = await editMessage(props.target.roomId, props.target.messageId, text);
       if (!result) throw new Error('Message edit was not saved');
       closeMobileMessageEdit(props.target);
-    } catch {
-      if (active) setFailed(true);
+    } catch (err) {
+      if (active) setFailed((isApiError(err) && translateCaughtApiError(err, t).join(' ')) || t('messages.editFailed'));
     } finally {
       if (active) setSaving(false);
     }
@@ -37,7 +39,7 @@ export const MobileMessageEditor: Component<{ target: MobileMessageEdit; mention
   return (
     <>
       <Show when={failed()}>
-        <p role="alert" class="px-3 pt-2 text-sm text-destructive">{t('messages.editFailed')}</p>
+        <p role="alert" class="px-3 pt-2 text-sm text-destructive">{failed()}</p>
       </Show>
       <RoomMessageInput
         draft={draft()}

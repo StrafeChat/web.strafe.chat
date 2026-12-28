@@ -89,6 +89,9 @@ export interface RoomMessageInputProps extends MentionSources {
   onRemoveAttachment?: (localId: string) => void;
   /** Validation message from the attachment queue (too large, too many…). */
   attachmentError?: string;
+  /** What automod said about the last message, which it let through. */
+  automodWarning?: string;
+  onDismissAutomodWarning?: () => void;
   /** Send a GIF (its direct .gif URL) as a message, straight from the GIF picker. */
   onSendGif?: (url: string) => void;
   /** Seconds left on this channel's slowmode cooldown (0 = may send). While it counts down
@@ -563,6 +566,20 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
             <p class="mb-1.5 flex items-center gap-1.5 text-xs text-destructive">
               <Icon class="fa-solid fa-circle-exclamation" aria-hidden="true" />
               {props.attachmentError}
+            </p>
+          </Show>
+          <Show when={props.automodWarning}>
+            <p class="mb-1.5 flex items-center gap-1.5 text-xs text-warning" role="status" data-automod-warning>
+              <Icon class="fa-solid fa-triangle-exclamation shrink-0" aria-hidden="true" />
+              <span class="min-w-0 break-words">{props.automodWarning}</span>
+              <button
+                type="button"
+                class="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+                aria-label={t('common.close')}
+                onClick={() => props.onDismissAutomodWarning?.()}
+              >
+                <Icon class="fa-solid fa-xmark text-[10px]" aria-hidden="true" />
+              </button>
             </p>
           </Show>
           <Show when={voiceError()}>

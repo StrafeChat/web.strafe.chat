@@ -55,6 +55,7 @@ import { spaceMembers } from './spaceMembers';
 import { resolveMessageRoom, spaceIdOfRoom } from './spaceRoomMirror';
 import { t } from '../i18n';
 import { onStargateEvent } from '../services/stargate/client';
+import { noteAutomodWarning } from './automodNotice';
 import { maybeNotifyMessage } from '../lib/notifications';
 import { readState, setReadState, extractMentionedUserIds, extractMentionedRoleIds, mentionsEveryone, mentionsHereOnly, messageIdGt, isSnowflake } from './readState';
 
@@ -1032,6 +1033,7 @@ export async function sendMessage(
     else if (plaintext) input.plaintext = plaintext;
 
     const msg = await createMessage(roomId, input);
+    noteAutomodWarning(roomId, msg.automod_warning);
 
     // This device wrote the text, so whatever state the gateway's echo of it landed in (its key
     // not processed yet, say) is over.
@@ -1695,6 +1697,7 @@ export async function editMessage(
           ...declaredMentionsOfEdit(existing, newPlaintext),
         });
 
+    noteAutomodWarning(roomId, msg.automod_warning);
     const updated: DecryptedMessage = {
       ...msg,
       plaintext: newPlaintext,

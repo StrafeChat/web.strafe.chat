@@ -38,6 +38,12 @@ const ACTION_ICON: Record<string, string> = {
   member_ban_add: 'fa-ban',
   member_ban_remove: 'fa-user-check',
   member_ban_appeal_deny: 'fa-gavel',
+  automod_rule_create: 'fa-shield-halved',
+  automod_rule_update: 'fa-shield-halved',
+  automod_rule_delete: 'fa-shield-halved',
+  automod_warn: 'fa-triangle-exclamation',
+  automod_block: 'fa-message',
+  automod_timeout: 'fa-clock',
   member_note_add: 'fa-note-sticky',
   member_note_delete: 'fa-note-sticky',
   event_create: 'fa-calendar-days',
@@ -84,6 +90,9 @@ const DESTRUCTIVE = new Set([
   'member_kick',
   'member_ban_add',
   'member_timeout',
+  'automod_rule_delete',
+  'automod_block',
+  'automod_timeout',
   'bot_blocked',
   'member_profile_reset',
   'invite_delete',
@@ -143,6 +152,10 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
   const roomsById = createMemo(() => new Map(props.rooms.map((r) => [r.id, r])));
   const membersById = createMemo(() => new Map(props.members.map((m) => [m.id, m])));
 
+  function actorName(e: AuditLogEntry): string {
+    return e.user_id === '0' && e.action_type.startsWith('automod_') ? t('spaceSettings.moderation.automodTitle') : userName(e.user_id);
+  }
+
   function userName(id: string): string {
     // What the people who run the instance did names none of them.
     if (id === '0') return t('spaceSettings.audit.instanceAdmins');
@@ -160,6 +173,11 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
       return (n?.new ?? n?.old) as string | undefined;
     };
     switch (e.action_type) {
+      // A bridged person has no account here, only the name they went by.
+      case 'automod_warn':
+      case 'automod_block':
+      case 'automod_timeout':
+        return (e.changes?.puppet?.new as string | undefined) ?? userName(e.target_id);
       case 'member_kick':
       case 'member_ban_add':
       case 'member_ban_remove':
@@ -212,6 +230,9 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
       case 'webhook_update':
       case 'webhook_delete':
       case 'webhook_token_reset':
+      case 'automod_rule_create':
+      case 'automod_rule_update':
+      case 'automod_rule_delete':
       case 'bridge_create':
       case 'bridge_update':
       case 'bridge_delete':
@@ -234,7 +255,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
 
   function sentence(e: AuditLogEntry): string {
     const until = e.changes?.until?.new;
-    const names = { actor: userName(e.user_id), target: targetLabel(e), until: prettyChange('until', until) };
+    const names = { actor: actorName(e), target: targetLabel(e), until: prettyChange('until', until) };
     if (e.action_type === 'member_ban_add' && until) return t('spaceSettings.audit.tempBan', names);
     // The reset's sentence also exists as spaceSettings.audit.memberProfileReset (the key
     // mobile reads too); either one beats showing the raw action id.
@@ -307,7 +328,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
                 <li>
                   <div class="flex items-start gap-3 px-3 py-2.5">
                     <div class="relative shrink-0">
-                      <MessageAvatar name={userName(e.user_id)} avatar={actor()?.avatar} user={actor() ?? e.user_id} class="size-9 text-[13px]" />
+                      <MessageAvatar name={actorName(e)} avatar={actor()?.avatar} user={actor() ?? e.user_id} class="size-9 text-[13px]" />
                       <span
                         class={`absolute -bottom-1 -end-1 flex size-5 items-center justify-center rounded-full border border-background text-[9px] ${
                           DESTRUCTIVE.has(e.action_type) ? 'bg-destructive text-white' : 'bg-muted text-foreground'

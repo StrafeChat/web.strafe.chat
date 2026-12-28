@@ -90,6 +90,7 @@ import { createComposerAutoFocus } from '../lib/composerFocus';
 import { scrollToMessage } from '../lib/utils/messages';
 import { appHeaderIndicator, appPageHeader, appPageTitle, zLayer } from '../theme/appChrome';
 import { confirmDialog } from '../stores/confirmDialog';
+import { automodWarningText, noteAutomodWarning } from '../stores/automodNotice';
 import { canTimeOutIn, loadTimeouts, ownTimeoutIn } from '../stores/timeouts';
 import { BanMemberDialog } from '../components/settings/space/BanMemberDialog';
 import { createAttachmentDraft } from '../lib/attachments/draft';
@@ -493,6 +494,7 @@ const SpacePage: Component = () => {
       .catch((err) => {
         console.error('Send GIF failed:', err);
         startSlowmode(id, retryAfterSeconds(err));
+        if (roomId() === id) attachmentDraft.setError(translateCaughtApiError(err, t).join(' ') || t('room.sendFailed'));
       });
   }
 
@@ -1337,6 +1339,8 @@ const SpacePage: Component = () => {
         onAddFiles={canAttachFiles() ? (files) => void roomDrafts.addFiles(files) : undefined}
         onRemoveAttachment={attachmentDraft.remove}
         attachmentError={attachmentDraft.error()}
+        automodWarning={automodWarningText(roomId())}
+        onDismissAutomodWarning={() => noteAutomodWarning(roomId() ?? '', undefined)}
         customEmojis={allCustomEmojis()}
         slowmodeRemaining={slowmodeRemaining(roomId())}
         noSendMessage={timeoutNotice() ?? (canSendMessages() ? verificationNotice() : isThread() && currentRoom()?.thread?.locked ? t('threads.lockedNotice') : t('space.noSendPermission'))}

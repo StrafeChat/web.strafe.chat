@@ -20,6 +20,8 @@ export const TimeoutDialog: Component = () => (
   </Show>
 );
 
+const untilText = (date: string) => formatDate(date, { dateStyle: 'medium', timeStyle: 'short' });
+
 const TimeoutBody: Component<{ spaceId: string; userId: string }> = (props) => {
   const { spaceId, userId } = props;
   const [duration, setDuration] = createSignal('3600');
@@ -30,7 +32,7 @@ const TimeoutBody: Component<{ spaceId: string; userId: string }> = (props) => {
   const name = () => resolveSpaceUser(spaceId, userId).name || t('common.someone');
   const by = () => {
     const c = current();
-    return c?.by_user?.display_name || c?.by_user?.username || (c?.by ? resolveSpaceUser(spaceId, c.by).name : '') || t('common.someone');
+    return c?.by_user?.display_name || c?.by_user?.username || (c?.by ? resolveSpaceUser(spaceId, c.by).name : '');
   };
 
   async function run(kind: 'set' | 'end', action: () => Promise<void>) {
@@ -71,7 +73,7 @@ const TimeoutBody: Component<{ spaceId: string; userId: string }> = (props) => {
         <Show when={current()}>
           {(c) => (
             <div class="space-y-2 rounded-lg border border-border bg-muted/20 p-3 text-sm">
-              <p class="text-foreground">{t('timeouts.current', { date: formatDate(c().until, { dateStyle: 'medium', timeStyle: 'short' }), name: by() })}</p>
+              <p class="text-foreground">{by() ? t('timeouts.current', { date: untilText(c().until), name: by() }) : t('timeouts.until', { date: untilText(c().until) })}</p>
               <Show when={c().reason}>
                 <p class="whitespace-pre-wrap break-words text-muted-foreground" dir="auto">{c().reason}</p>
               </Show>
@@ -108,6 +110,6 @@ const TimeoutBody: Component<{ spaceId: string; userId: string }> = (props) => {
 /** The mark beside the name of someone who is timed out, for those who may know. */
 export const TimeoutMark: Component<{ spaceId: string | undefined; userId: string }> = (props) => (
   <Show when={timeoutOf(props.spaceId, props.userId)}>
-    {(c) => <Icon class="fa-solid fa-clock shrink-0 text-[11px] text-warning" title={t('timeouts.until', { date: formatDate(c().until, { dateStyle: 'medium', timeStyle: 'short' }) })} />}
+    {(c) => <Icon class="fa-solid fa-clock shrink-0 text-[11px] text-warning" title={t('timeouts.until', { date: untilText(c().until) })} />}
   </Show>
 );

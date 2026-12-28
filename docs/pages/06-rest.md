@@ -512,6 +512,36 @@ The person is told until when, not why or by whom: their own space objects (`REA
 
 Errors: `400` `a timeout lasts between one minute and 28 days`, `400` `the instance hosting this space does not support this operation` (it runs an older version), `403` `missing permission`, `403` `administrators cannot be timed out`, `403` `cannot manage a role or member at or above your own highest role`, `409` `this member is not timed out`.
 
+### Automod rules — *Manage Space*
+
+A space's own rules on words and links, beside the fixed ones of `automod_flags`. The server checks every message and edit it can read, a bot's embeds and buttons included, before it is stored. Exempt are people with **Manage Messages** or **Administrator** and the owner, webhooks, and everything in an end-to-end encrypted room, which the server cannot read. Only people with this permission see the rules, and no event announces a change.
+
+- `GET /spaces/:id/automod/rules` lists them.
+- `POST /spaces/:id/automod/rules` adds one, `201`; 10 per space, 20 requests per minute.
+- `PUT /spaces/:id/automod/rules/:ruleId` replaces one with the body, all of it.
+- `DELETE /spaces/:id/automod/rules/:ruleId`. `204`.
+
+```json
+{ "id": "1234567890", "name": "Spam", "enabled": true, "kind": "words",
+  "entries": ["spam", "free coins*"], "action": "block", "notice": "Read the rules first.",
+  "exempt_roles": ["…"], "exempt_rooms": ["…"] }
+```
+
+| Field | |
+| --- | --- |
+| `kind` | `words` or `links` |
+| `entries` | 1 to 500. **Words**: words and phrases of up to 60 characters, found as whole words; a `*` at the start or the end also takes the rest of the word. Case, accents, look-alike letters, digits for letters (`sp4m`), spaced-out letters (`s.p.a.m`) and stretched ones (`spaaaam`) are seen through. **Links**: domains, each with its subdomains |
+| `allow_only` | Links: turns the list around, so that every link but these breaks the rule. Links to the instance itself are always allowed. `entries` may then be empty |
+| `action` | `warn`: the message is sent and the sender gets a warning. `block`: it is refused. `timeout`: it is refused and the sender [timed out](#timeouts-time-out-members) for `timeout` seconds (60 to 2419200), for which you need **Time Out Members** too |
+| `notice` | Up to 300 characters the sender is told, beside what broke the rule |
+| `exempt_roles`, `exempt_rooms` | Up to 100 of each. A thread or post goes by its room |
+
+Of several rules a message breaks, the one with the strongest action counts. A refusal is `400` `automod_blocked` with `rule` (`words` or `links`), the rule's `notice`, and `until` when it brought a timeout. A warning is `automod_warning` (`{"rule", "notice"}`) on the answer to the send or edit, which nobody else gets. Neither says which entry it was.
+
+The [audit log](#get-spaces-id-audit-log-manage-space) has `automod_rule_create`, `automod_rule_update` and `automod_rule_delete` for the rules, with how many entries they have, and `automod_warn`, `automod_block` and `automod_timeout` (`user_id` `0`, `target_id` the sender) for what they did: changes hold the `rule`'s name, the entry it was a `match` for, the `room_id` and `until`, never the message. One person breaking one rule is logged at most once a minute, except for timeouts.
+
+Errors: `400` with what is wrong with the rule, `400` `the instance hosting this space does not support this operation` (it runs an older version), `403` `missing permission`, `404` `automod rule not found`.
+
 ### Moderator notes — *Kick Members* or *Ban Members*
 
 Private notes on a person, shared by the space's moderators. You can only read and write them on someone who ranks below you (or who is no longer a member), never on yourself or the owner. They stay when the person leaves or is banned, and are deleted with their account or the space. No gateway event announces them, and the audit log records `member_note_add` and `member_note_delete` without the text.

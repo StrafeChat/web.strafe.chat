@@ -16,6 +16,8 @@ export interface MessageEditBoxProps {
   /** The new text, as it is stored. */
   onSave: (text: string) => void;
   onCancel: () => void;
+  /** Why the last try to save it was refused. */
+  error?: string;
 }
 
 /** Composer grows with the edited message up to this, then scrolls. */
@@ -160,6 +162,9 @@ export const MessageEditBox: Component<MessageEditBoxProps> = (props) => {
             </div>
           </Portal>
         )}
+      </Show>
+      <Show when={props.error}>
+        <p class="mt-1 px-0.5 text-xs text-destructive" role="alert">{props.error}</p>
       </Show>
       <p class="mt-1 px-0.5 text-[11px] text-muted-foreground">
         {t('messages.editEscapeTo')}{' '}

@@ -16,7 +16,7 @@ import { kickSpaceMember, type SpaceMember, type SpaceRole, type SpaceRoom } fro
 import { formatDate, t } from '../../../i18n';
 import { hasPerm, parsePerm } from '../../../lib/permBits';
 import { customRolesHighestFirst } from '../../../lib/roleOrder';
-import { SPACE_ROLE_PERM_ROWS, spaceRoleColorHex } from '../../../lib/spacePermissions';
+import { SPACE_ROLE_PERM_ROWS } from '../../../lib/spacePermissions';
 import { commandErrorText } from '../../../stores/botCommands';
 import { botClientId, openBotInstall } from '../../../stores/botInstall';
 import { confirmDialog } from '../../../stores/confirmDialog';
@@ -29,6 +29,7 @@ import { MenuSelect } from '../../ui/MenuSelect';
 import { Toggle } from '../../ui/Toggle';
 import { UserCell } from '../../ui/UserCell';
 import { settingsGroupFrame, settingsRowShell, settingsSectionTitle } from '../settingsChrome';
+import { ChipPicker, roleChips, roomChips, writableRooms } from './ChipPicker';
 
 interface Props {
   spaceId: string;
@@ -49,23 +50,6 @@ const TYPE_ICON: Record<number, string> = {
   [COMMAND_TYPE.message]: 'fa-message',
 };
 
-const Chip: Component<{ label: string; color?: string; onRemove: () => void }> = (props) => (
-  <span class="flex max-w-full items-center gap-1.5 rounded-md border border-border/70 bg-muted/40 py-1 pe-1 ps-2 text-xs text-foreground">
-    <Show when={props.color}>
-      <span class="size-2 shrink-0 rounded-full" style={{ 'background-color': props.color }} />
-    </Show>
-    <span class="truncate" dir="auto">{props.label}</span>
-    <button
-      type="button"
-      class="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
-      aria-label={t('spaceSettings.bots.remove', { name: props.label })}
-      onClick={() => props.onRemove()}
-    >
-      <Icon class="fa-solid fa-xmark text-[10px]" aria-hidden="true" />
-    </button>
-  </span>
-);
-
 /** Who may use something, and in which rooms. */
 const RuleEditor: Component<{
   rule: CommandRule;
@@ -75,35 +59,16 @@ const RuleEditor: Component<{
   everyone: string;
   onChange: (patch: Partial<CommandRule>) => void;
 }> = (props) => {
-  const roomName = (r: SpaceRoom) => (r.type === 3 ? `#${r.name}` : r.name || '');
   return (
     <div class="space-y-4">
       <div class="space-y-2">
         <p class="text-sm font-medium text-foreground">{t('spaceSettings.bots.who')}</p>
-        <Show when={props.rule.role_ids.length} fallback={<p class="text-sm text-muted-foreground">{props.everyone}</p>}>
-          <div class="flex flex-wrap gap-1.5">
-            <For each={props.rule.role_ids}>
-              {(id) => {
-                const role = () => props.roles.find((r) => r.id === id);
-                return (
-                  <Chip
-                    label={role()?.name ?? id}
-                    color={spaceRoleColorHex(role()?.color ?? 0)}
-                    onRemove={() => props.onChange({ role_ids: props.rule.role_ids.filter((x) => x !== id) })}
-                  />
-                );
-              }}
-            </For>
-          </div>
-        </Show>
-        <MenuSelect
-          ariaLabel={t('spaceSettings.bots.addRole')}
-          value=""
-          options={[
-            { value: '', label: t('spaceSettings.bots.addRole') },
-            ...props.roles.filter((r) => !props.rule.role_ids.includes(r.id)).map((r) => ({ value: r.id, label: r.name })),
-          ]}
-          onValueChange={(id) => id && props.onChange({ role_ids: [...props.rule.role_ids, id] })}
+        <ChipPicker
+          options={roleChips(props.roles)}
+          chosen={props.rule.role_ids}
+          addLabel={t('spaceSettings.bots.addRole')}
+          empty={props.everyone}
+          onChange={(role_ids) => props.onChange({ role_ids })}
         />
       </div>
       <div class="space-y-2">
@@ -118,22 +83,12 @@ const RuleEditor: Component<{
           onValueChange={(mode) => props.onChange({ room_mode: mode as CommandRule['room_mode'], ...(mode ? {} : { room_ids: [] }) })}
         />
         <Show when={props.rule.room_mode}>
-          <div class="flex flex-wrap gap-1.5">
-            <For each={props.rule.room_ids} fallback={<p class="text-xs text-muted-foreground">{t('spaceSettings.bots.noRooms')}</p>}>
-              {(id) => {
-                const room = () => props.rooms.find((r) => r.id === id);
-                return <Chip label={room() ? roomName(room()!) : id} onRemove={() => props.onChange({ room_ids: props.rule.room_ids.filter((x) => x !== id) })} />;
-              }}
-            </For>
-          </div>
-          <MenuSelect
-            ariaLabel={t('spaceSettings.bots.addRoom')}
-            value=""
-            options={[
-              { value: '', label: t('spaceSettings.bots.addRoom') },
-              ...props.rooms.filter((r) => !props.rule.room_ids.includes(r.id)).map((r) => ({ value: r.id, label: roomName(r) })),
-            ]}
-            onValueChange={(id) => id && props.onChange({ room_ids: [...props.rule.room_ids, id] })}
+          <ChipPicker
+            options={roomChips(props.rooms)}
+            chosen={props.rule.room_ids}
+            addLabel={t('spaceSettings.bots.addRoom')}
+            empty={t('spaceSettings.bots.noRooms')}
+            onChange={(room_ids) => props.onChange({ room_ids })}
           />
         </Show>
       </div>
@@ -154,7 +109,7 @@ const BotCommandSettings: Component<Props & { bot: SpaceMember }> = (props) => {
     const everyone = props.roles.filter((r) => r.name === '@everyone');
     return [...customRolesHighestFirst(props.roles, everyone[0]?.id), ...everyone];
   });
-  const rooms = createMemo(() => props.rooms.filter((r) => r.type === 3 || r.type === 4 || r.type === 7));
+  const rooms = createMemo(() => writableRooms(props.rooms));
 
   /** As sent: a command's rule that limits nothing is left out. */
   const settings = (): CommandSettings => ({

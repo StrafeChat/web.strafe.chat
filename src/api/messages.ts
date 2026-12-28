@@ -1,5 +1,6 @@
 import { api, getApiUrl, ApiError } from './client';
 import type { RoomParticipant } from './rooms';
+import type { AutomodWarning } from './automod';
 
 /**
  * A file attached to a message. In E2EE rooms the server-side copy only has id/url/size
@@ -103,6 +104,8 @@ export interface Message {
   /** Set when room has E2EE disabled (server-stored plaintext). */
   plaintext?: string;
   reply_to_id?: string;
+  /** Only on the answer to your own send or edit: automod let it through with a warning. */
+  automod_warning?: AutomodWarning;
   /** Direct user mentions. Non-E2EE rooms: server-parsed and authoritative. E2EE rooms: as
    * declared by the client that sent or last edited it. */
   mentions?: string[];
