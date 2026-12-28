@@ -28,7 +28,7 @@ interface LinkPreviewState {
   byUrl: Record<string, LinkPreviewEntry>;
 }
 
-const STORAGE_KEY = 'strafe.linkPreviews.v1';
+const STORAGE_KEY = 'strafe.linkPreviews.v2';
 const PERSIST_TTL_MS = 24 * 60 * 60 * 1000;
 /** A failed unfurl is remembered briefly too, so a dead link isn't re-tried (and doesn't hold
  * the history loader up) on every visit within a few minutes. */
@@ -43,6 +43,8 @@ interface PersistedEntry {
 
 function loadPersisted(): Record<string, PersistedEntry> {
   try {
+    // Old cards can contain direct image and video addresses.
+    localStorage.removeItem('strafe.linkPreviews.v1');
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, PersistedEntry>;
@@ -84,7 +86,7 @@ const [linkPreviews, setLinkPreviews] = createStore<LinkPreviewState>({ byUrl: i
 export { linkPreviews };
 
 function hasContent(m: LinkMetadata): boolean {
-  return !!(m.title || m.description || m.image || m.video);
+  return !!(m.title || m.description || m.image || m.has_video);
 }
 
 const inFlight = new Map<string, Promise<void>>();

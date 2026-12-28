@@ -767,6 +767,14 @@ Sending, listing or pinning messages in a forum, link room or section answers `4
 
 ## Messages
 
+### `GET` /unfurl?url=…
+
+Fetch preview metadata for an HTTP or HTTPS link. Requires authentication. 60 requests per minute.
+The card's `url` is a navigation target. Load `image.url` and `icon` only when `media_proxied` is true.
+These signed image addresses can be absolute or relative to the API base. When the proxy is disabled,
+the card omits both. Older instances may return direct media addresses without that flag.
+`has_video` indicates a video link. Open the source or load a supported provider only on user action.
+
 ### The message object
 
 ```json
