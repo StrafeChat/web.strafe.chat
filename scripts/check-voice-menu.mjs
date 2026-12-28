@@ -118,7 +118,8 @@ try {
   const delayed=p.waitForRequest(req=>req.url().endsWith('/members/8/voice')&&req.method()==='PATCH');
   await p.getByRole('menuitem',{name:'Mute for everyone',exact:true}).click();
   await delayed;
-  await p.locator('#nested').click();
+  await p.locator('#nested').focus();
+  await p.keyboard.press('Enter');
   await focused(p,'Notification settings');
   finishRequest(); pendingGate=null;
   await p.waitForTimeout(100);
