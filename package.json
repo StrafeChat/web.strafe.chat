@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit",
     "docs:build": "node scripts/docs-plugin.mjs dist",
     "check:menu-language": "node scripts/check-context-menu-language.mjs",
+    "check:menu-entry-points": "node scripts/check-menu-entry-points.mjs",
+    "check:voice-menu": "node scripts/check-voice-menu.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:default-avatar": "node scripts/check-default-avatar.mjs",
     "check:perm-bits": "node scripts/check-perm-bits.mjs",

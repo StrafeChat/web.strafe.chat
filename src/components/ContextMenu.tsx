@@ -169,6 +169,16 @@ export const ContextMenu: Component = () => {
     });
   };
 
+  function onBlur() {
+    // When a live row goes away or becomes disabled, the browser may drop focus to body.
+    // Wait until the current event has settled; never steal focus from a different control.
+    const session = state().session;
+    requestAnimationFrame(() => {
+      if (state().open && state().session === session && document.activeElement === document.body)
+        focusRow(Math.min(lastDepth, stack().length), lastIndex);
+    });
+  }
+
   function onFocus(e: FocusEvent, depth: number) {
     const rowIndex = controls(panelFor(depth)).indexOf(e.target as HTMLElement);
     if (rowIndex < 0) return;
@@ -364,7 +374,7 @@ export const ContextMenu: Component = () => {
         aria-label={props.frame?.item.label ?? state().title ?? state().label}
         class={`fixed ${zLayer.menu} min-w-[180px] max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-y-auto ${appMenuPanel}`}
         style={{ left: `${position()?.left ?? 0}px`, top: `${position()?.top ?? 0}px`, visibility: position() ? 'visible' : 'hidden' }}
-        onFocusIn={e => onFocus(e, props.depth)}
+        onFocusIn={e => onFocus(e, props.depth)} onFocusOut={onBlur}
         onPointerEnter={cancelHide} onPointerLeave={() => { if (props.depth) scheduleHide(props.depth - 1); }}
         onClick={e => e.stopPropagation()}>
         <Show when={!props.depth && state().title}><p class={appMenuLabel}>{state().title}</p></Show>
@@ -383,7 +393,7 @@ export const ContextMenu: Component = () => {
         aria-label={title() ?? state().label}
         class={`app-menu dialog-panel-in dialog-sheet fixed inset-x-0 bottom-0 ${zLayer.menu} flex max-h-[85dvh] flex-col overflow-hidden rounded-t-3xl border-x border-t border-border bg-popover shadow-2xl shadow-black/50`}
         style={{ transform: drag() ? `translateY(${drag()}px)` : undefined, transition: drag() ? 'none' : 'transform 0.2s ease-out' }}
-        onFocusIn={e => onFocus(e, depth())} onClick={e => e.stopPropagation()}>
+        onFocusIn={e => onFocus(e, depth())} onFocusOut={onBlur} onClick={e => e.stopPropagation()}>
         <div class="flex shrink-0 touch-none flex-col items-center pb-1 pt-2.5"
           onPointerDown={e => { dragStart = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
           onPointerMove={e => { if (dragStart !== null) setDrag(Math.max(0, e.clientY - dragStart)); }}
@@ -409,7 +419,7 @@ export const ContextMenu: Component = () => {
 
   return (
     <Show when={state().open ? state().session : 0} keyed>
-      {() => <Portal mount={document.body}>
+      {(_session) => <Portal mount={document.body}>
         <Show when={!asSheet()} fallback={<Sheet />}>
           <Floating depth={0} />
           <For each={stack()}>{(frame, index) => <Floating depth={index() + 1} frame={frame} />}</For>

@@ -11,14 +11,14 @@ const screenshots = process.env.MENU_SCREENSHOTS;
 if(screenshots) mkdirSync(screenshots,{recursive:true});
 let browser;
 const errors = [], writes = [];
-let release;
+let pendingGate = null;
 try {
   await server.listen();
   browser = await chromium.launch({executablePath:process.env.BROWSER_PATH ||
     ['/usr/bin/chromium','/usr/bin/google-chrome'].find(existsSync)});
   const origin = server.resolvedUrls.local[0];
   const open = async (mobile = false, restricted = false) => {
-    const p = await browser.newPage({viewport: mobile ? {width:390,height:844} : {width:1080,height:760},hasTouch:mobile,isMobile:mobile});
+    const p = await browser.newPage({viewport: mobile ? {width:390,height:844} : {width:1080,height:760},hasTouch:mobile,isMobile:mobile, ...(mobile ? {userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'} : {})});
     p.setDefaultTimeout(15000);
     p.on('pageerror', e=>errors.push(e.message));
     p.on('console', m=>{if(m.type()==='error')errors.push(m.text());});
@@ -26,7 +26,7 @@ try {
       const req=route.request();
       if(req.method()!=='GET'){
         writes.push({path:new URL(req.url()).pathname,method:req.method(),body:req.postDataJSON()});
-        if(release) await new Promise(resolve=>{ const waiting=release; release=()=>{waiting();resolve();}; });
+        if(pendingGate) await pendingGate;
         return route.fulfill({status:204});
       }
       return route.fulfill({json:[]});
@@ -42,7 +42,17 @@ try {
     if(!screenshots) return;
     await p.evaluate(()=>document.fonts.ready);
     await p.waitForTimeout(300);
-    await p.screenshot({path:join(screenshots,name+'.png'),animations:'disabled'});
+    let clip;
+    if(p.viewportSize().width > 768){
+      const boxes=await p.locator('article section, [role=menu]').evaluateAll(els=>els
+        .filter(el=> el.matches('[role=menu]') || el.getAttribute('aria-label')==='Studio North voice rooms')
+        .map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom};}));
+      const x=Math.max(0,Math.floor(Math.min(...boxes.map(b=>b.x))-16));
+      const y=Math.max(0,Math.floor(Math.min(...boxes.map(b=>b.y))-16));
+      clip={x,y,width:Math.min(p.viewportSize().width-x,Math.ceil(Math.max(...boxes.map(b=>b.right))-x+16)),
+        height:Math.min(p.viewportSize().height-y,Math.ceil(Math.max(...boxes.map(b=>b.bottom))-y+16))};
+    }
+    await p.screenshot({path:join(screenshots,name+'.png'),animations:'disabled',...(clip?{clip}:{})});
   };
   const withinViewport=async p=>{
     for(const box of await menus(p).evaluateAll(els=>els.map(e=>{
@@ -101,6 +111,20 @@ try {
   await p.waitForFunction(()=>!document.querySelector('[role=menu]'));
   assert.deepEqual(writes.at(-1),{method:'PATCH',path:'/fixture-api/spaces/99/members/8/voice',body:{room_id:'21'}});
 
+  // A slow voice action must not close a newly opened, unrelated menu.
+  let finishRequest;
+  pendingGate=new Promise(resolve=>{finishRequest=resolve;});
+  await person.click({button:'right'});
+  const delayed=p.waitForRequest(req=>req.url().endsWith('/members/8/voice')&&req.method()==='PATCH');
+  await p.getByRole('menuitem',{name:'Mute for everyone',exact:true}).click();
+  await delayed;
+  await p.locator('#nested').click();
+  await focused(p,'Notification settings');
+  finishRequest(); pendingGate=null;
+  await p.waitForTimeout(100);
+  await focused(p,'Notification settings');
+  await p.keyboard.press('Escape');
+
   // The actual stage audience click has the same menu, without a voice slider.
   const audience=p.getByRole('button',{name:/Casey Lee/}).filter({hasNotText:'Bring'});
   await audience.last().click({button:'right'});
@@ -143,6 +167,7 @@ try {
   await mobile.waitForTimeout(800);
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await mobile.getByRole('slider',{name:'User volume'}).waitFor();
+  await mobile.waitForTimeout(750); // iOS helper suppresses the release-tap.
   await withinViewport(mobile);
   await screenshot(mobile,'voice-mobile-sheet');
   await mobile.getByRole('menuitem',{name:'Move to',exact:true}).tap();
