@@ -102,6 +102,7 @@ import {
 } from '../stores/mobileShellLayout';
 import { buildMentionCatalog, serializeDraft } from '../lib/utils/mentions';
 import type { ReplyTarget, TypingPerson } from '../components/room';
+import type { EditMentions } from '../components/room/draftCompletion';
 import { createRoomDrafts } from '../components/room/roomDrafts';
 import {
   canAttachFilesInChannel,
@@ -1113,6 +1114,19 @@ const SpacePage: Component = () => {
     if (mask === null || hasPerm(mask, PermUseExternalEmojis)) return undefined;
     return spaceId() || undefined;
   });
+  const editMentions = createMemo(
+    (): EditMentions => ({
+      catalog: mentionCatalog(),
+      participants: visibleMembers(),
+      everyone: allSpaceMembers(),
+      spaceRoles: spaceRolesRes(),
+      spaceRooms: spaceRooms(),
+      canMentionEveryone: canMentionEveryone(),
+      currentUserId: auth.user?.id,
+      customEmojis: allCustomEmojis(),
+      customEmojiSpaceId: customEmojiSpaceId(),
+    })
+  );
 
   /** The channel's pins as the server keeps them (shared by everyone in it), newest pin first. */
   const pinnedMessagesForRoom = createMemo(() => {
@@ -1211,6 +1225,7 @@ const SpacePage: Component = () => {
       />
       <Show when={!isLoading()} fallback={<MessageSkeleton onShow={() => (skeletonRoom = roomId() ?? null)} />}>
         <MessageList
+          editMentions={editMentions()}
           reveal={skeletonRoom === roomId()}
           messages={roomMessages()}
           roomId={roomId()!}
@@ -1259,7 +1274,7 @@ const SpacePage: Component = () => {
         />
       </Show>
       </div>
-      <RoomComposerDock roomId={roomId()} onHeightChange={setComposerHeight}>
+      <RoomComposerDock roomId={roomId()} editMentions={editMentions()} onHeightChange={setComposerHeight}>
       {/* Keyed on the room so the composer's own state (a voice recording in progress, an
           open picker, the completion list) ends with the room instead of following you. */}
       <Show when={roomId()} keyed>

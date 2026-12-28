@@ -25,6 +25,7 @@
     "check:read-state": "node scripts/check-read-state.mjs",
     "check:message-search": "node scripts/check-message-search.mjs",
     "check:event-merge": "node scripts/check-event-merge.mjs",
+    "check:edit-draft": "node scripts/check-edit-draft.mjs",
     "check:ui-polish": "node scripts/check-ui-polish.mjs",
     "check:automatic-idle": "node scripts/check-automatic-idle.mjs"
   },

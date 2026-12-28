@@ -3,6 +3,7 @@ import { createSignal } from 'solid-js';
 export interface MobileMessageEdit {
   roomId: string;
   messageId: string;
+  /** As it is stored, `<@id>` and all. */
   text: string;
 }
 

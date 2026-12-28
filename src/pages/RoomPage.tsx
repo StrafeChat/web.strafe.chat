@@ -45,6 +45,7 @@ import { dismissNewHeader, clearNewHeaderDismissed, newHeaderDismissed } from '.
 import { getMessagePreviewSource, getMessageSenderDisplay, getSenderDisplay, messagePreviewText, replyCanMention } from '../components/messageList';
 import { buildMentionCatalog, serializeDraft } from '../lib/utils/mentions';
 import type { ReplyTarget, TypingPerson } from '../components/room';
+import type { EditMentions } from '../components/room/draftCompletion';
 import { createRoomDrafts } from '../components/room/roomDrafts';
 import { createComposerAutoFocus } from '../lib/composerFocus';
 import { scrollToMessage } from '../lib/utils/messages';
@@ -198,6 +199,15 @@ const RoomPage: Component = () => {
   });
   const mentionCatalog = createMemo(() =>
     buildMentionCatalog({ participants: room()?.participants, emojis: allCustomEmojis() })
+  );
+  const editMentions = createMemo(
+    (): EditMentions => ({
+      catalog: mentionCatalog(),
+      participants: room()?.participants,
+      canMentionEveryone: isGroupRoom(),
+      currentUserId: auth.user?.id,
+      customEmojis: allCustomEmojis(),
+    })
   );
   const replyTarget = createMemo((): ReplyTarget | null => {
     const id = replyToMessageId();
@@ -580,6 +590,7 @@ const RoomPage: Component = () => {
             />
             <Show when={isLoading()} fallback={
               <MessageList
+                editMentions={editMentions()}
                 reveal={skeletonRoom === params.roomId}
                 messages={roomMessages()}
                 roomId={params.roomId}
@@ -607,7 +618,7 @@ const RoomPage: Component = () => {
               <MessageSkeleton onShow={() => (skeletonRoom = params.roomId)} />
             </Show>
             </div>
-            <RoomComposerDock roomId={params.roomId} onHeightChange={setComposerHeight}>
+            <RoomComposerDock roomId={params.roomId} editMentions={editMentions()} onHeightChange={setComposerHeight}>
             {/* Keyed on the room so the composer's own state (a voice recording in progress, an
                 open picker, the completion list) ends with the room instead of following you. */}
             <Show when={params.roomId} keyed>

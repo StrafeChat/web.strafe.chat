@@ -5,15 +5,10 @@ import { Icon } from '../ui/Icon';
 import { isTouchKeyboard, returnSends } from '../../lib/touchInput';
 import { recordMediaDimensions } from '../../lib/mediaDimensions';
 import type { Component, JSX } from 'solid-js';
-import { createEffect, createMemo, createSignal, For, Show, onCleanup, onMount, untrack } from 'solid-js';
+import { createEffect, createSignal, For, Show, onCleanup, onMount, untrack } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import type { RoomParticipant } from '../../api/rooms';
-import type { SpaceRole, SpaceRoom } from '../../api/spaces';
 import type { CustomEmoji } from '../../api/emojis';
-import { spaceRoleColorHex } from '../../lib/spacePermissions';
-import { EMPTY_CATALOG, tokenizeDraft, type MentionCatalog } from '../../lib/utils/mentions';
-import { resolveProfile } from '../../lib/spaceProfile';
-import { emojiCatalogIfLoaded, loadEmojiCatalog, searchEmoji, withSkinTone, type EmojiCatalog } from '../../lib/emoji/data';
+import type { MentionCatalog } from '../../lib/utils/mentions';
 import type { PendingAttachment } from '../../lib/attachments/draft';
 import { attachmentKind, fileIcon, formatFileSize, isVoiceMessage } from '../../lib/attachments/format';
 import {
@@ -25,10 +20,8 @@ import {
 } from '../../lib/voiceRecorder';
 import { appearance } from '../../stores/appearance';
 import { settings } from '../../stores/settings';
-import { appComposerCard, appComposerStrip, appMenuItem, appMenuPanel, zLayer } from '../../theme/appChrome';
+import { appComposerCard, appComposerStrip, appMenuPanel, zLayer } from '../../theme/appChrome';
 import { IconButton } from '../ui/IconButton';
-import { MessageAvatar } from '../messageList/MessageAvatar';
-import { Emoji } from '../emoji/Emoji';
 import { ExpressionPicker, type ExpressionTab } from '../emoji/ExpressionPicker';
 import { VoiceMessagePlayer } from '../media';
 import { WAVEFORM_BARS } from '../media/waveform';
@@ -38,10 +31,10 @@ import { isMdViewport } from '../../stores/mobileShellLayout';
 import { requestEditLastMessage } from '../../lib/chatShortcuts';
 import { TypingIndicator, type TypingPerson } from './TypingIndicator';
 import { t } from '../../i18n';
-import { BotTag } from '../BotTag';
 import { ensureRoomCommands, slashEntries, type SlashEntry } from '../../stores/botCommands';
-import { isRemoteUser } from '../../stores/instance';
 import { CommandForm } from './CommandForm';
+import { createDraftCompletion, DraftCompletionList, type Candidate, type MentionSources } from './draftCompletion';
+import { DraftHighlight } from './DraftHighlight';
 
 export interface ReplyTarget {
   /** Author of the message being replied to. */
@@ -57,7 +50,7 @@ export interface ReplyTarget {
   onCancel: () => void;
 }
 
-export interface RoomMessageInputProps {
+export interface RoomMessageInputProps extends MentionSources {
   editMode?: { onCancel: () => void };
   draft: string;
   onInput: (e: InputEvent) => void;
@@ -70,20 +63,9 @@ export interface RoomMessageInputProps {
   inputRef: (el: HTMLTextAreaElement | undefined) => void;
   /** Who is currently typing here, oldest first. The indicator stacks their avatars. */
   typingUsers?: TypingPerson[];
-  /** Room participants for @mention dropdown (excluding current user if provided) */
-  participants?: RoomParticipant[];
-  /** Space channels only: roles offered in the @mention dropdown. */
-  spaceRoles?: SpaceRole[];
-  /** Space channels only: text channels offered in the #channel dropdown. */
-  spaceRooms?: SpaceRoom[];
-  /** Whether @everyone/@here should be offered - space channels gate this on
-   * PermMentionEveryone; group PMs (no permission system) can pass true unconditionally;
-   * 1:1 PMs should omit/leave false since mass-notifying one other person is meaningless. */
-  canMentionEveryone?: boolean;
   /** Space channels: set when the viewer lacks Use External Emojis there, so the picker
    * offers only this space's custom emoji (Discord greys the others out). */
   customEmojiSpaceId?: string;
-  currentUserId?: string;
   /** Current selection start in the input (for mention trigger detection) */
   cursorPos?: number;
   /** Called when user selects a completion: replace [queryStart, cursorEnd) with insertText. */
@@ -106,8 +88,6 @@ export interface RoomMessageInputProps {
   onRemoveAttachment?: (localId: string) => void;
   /** Validation message from the attachment queue (too large, too many…). */
   attachmentError?: string;
-  /** Custom emoji offered by the picker and the :name: completion. */
-  customEmojis?: CustomEmoji[];
   /** Send a GIF (its direct .gif URL) as a message, straight from the GIF picker. */
   onSendGif?: (url: string) => void;
   /** Seconds left on this channel's slowmode cooldown (0 = may send). While it counts down
@@ -121,22 +101,7 @@ export interface RoomMessageInputProps {
   commandRoomId?: string;
 }
 
-type Candidate =
-  | { kind: 'user'; key: string; label: string; sublabel: string; insertText: string; participant: RoomParticipant; avatar?: string }
-  | { kind: 'role'; key: string; label: string; colorHex: string; insertText: string }
-  | { kind: 'channel'; key: string; label: string; insertText: string }
-  | { kind: 'special'; key: string; label: string; sublabel: string; insertText: string }
-  | { kind: 'command'; key: string; label: string; insertText: string; entry: SlashEntry }
-  | { kind: 'emoji'; key: string; label: string; sublabel: string; insertText: string; unicode?: string; custom?: CustomEmoji };
-
 const MAX_COMMANDS = 50;
-const EVERYONE_ROLE_NAME = '@everyone';
-const ROOM_TYPE_TEXT = 3;
-const SPECIALS: Array<{ token: 'everyone' | 'here'; sublabelKey: string }> = [
-  { token: 'everyone', sublabelKey: 'composer.mentionEveryone' },
-  { token: 'here', sublabelKey: 'composer.mentionHere' },
-];
-
 /** Composer grows with its content up to this height, then scrolls (Discord-style). */
 const COMPOSER_MAX_HEIGHT_PX = 200;
 
@@ -163,12 +128,7 @@ const composerTextClass = (slowmode: boolean, schedule: boolean) =>
         : 'pr-[8rem] max-md:pr-11'
   } py-[13px] text-sm leading-5 max-md:py-[9px] max-md:pl-4 max-md:text-base max-md:leading-6`;
 
-function isWordChar(c: string | undefined): boolean {
-  return c != null && /[\p{L}\p{N}_]/u.test(c);
-}
-
 export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
-  const [selectedIndex, setSelectedIndex] = createSignal(0);
   const [pickerOpen, setPickerOpen] = createSignal(false);
   const [pickerTab, setPickerTab] = createSignal<ExpressionTab>('emoji');
   const [dragDepth, setDragDepth] = createSignal(0);
@@ -185,7 +145,6 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     setPickerOpen(true);
     if (mobile()) textareaEl?.blur();
   }
-  const [emojiCatalog, setEmojiCatalog] = createSignal<EmojiCatalog | null>(emojiCatalogIfLoaded());
   let textareaEl: HTMLTextAreaElement | undefined;
   let mirrorEl: HTMLDivElement | undefined;
   let fileInputEl: HTMLInputElement | undefined;
@@ -231,12 +190,6 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     });
   });
 
-  // The Unicode catalogue backs :shortcode: completion and serialization; load it once
-  // the composer exists rather than on first keystroke, so the first ":smi" already works.
-  onMount(() => {
-    if (!emojiCatalog()) loadEmojiCatalog().then(setEmojiCatalog).catch(() => undefined);
-  });
-
   function autoGrow(el: HTMLTextAreaElement) {
     // An empty field is always exactly one line. A textarea's scrollHeight counts its
     // placeholder, so a long placeholder in a narrow composer ("Message #some-long-channel")
@@ -264,8 +217,6 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     queueMicrotask(() => autoGrow(el));
   });
 
-  const catalog = () => props.mentionCatalog ?? EMPTY_CATALOG;
-  const overlayTokens = createMemo(() => tokenizeDraft(props.draft, catalog()));
   const hasAttachments = () => (props.attachments?.length ?? 0) > 0;
   // Recording blocks sending: the field is hidden behind the recording bar, so an Enter or a
   // click on send must not fire a half-written draft while the mic is hot.
@@ -399,132 +350,29 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     if (recorder) cancelRecording();
   });
 
-  const completion = createMemo(() => {
-    const draft = props.draft;
-    const pos = props.cursorPos ?? draft.length;
-    const textBefore = draft.slice(0, pos);
-    if (props.commandRoomId && draft.startsWith('/') && !draft.includes('\n')) {
-      const q = textBefore.slice(1).toLowerCase().trimEnd();
+  const completion = createDraftCompletion({
+    draft: () => props.draft,
+    cursorPos: () => props.cursorPos ?? props.draft.length,
+    sources: () => props,
+    first: () => {
+      const draft = props.draft;
+      if (!props.commandRoomId || !draft.startsWith('/') || draft.includes('\n')) return null;
+      const q = draft.slice(1, props.cursorPos ?? draft.length).toLowerCase().trimEnd();
       const all = slashEntries(props.commandRoomId);
       const found = [...all.filter((e) => e.name.startsWith(q)), ...all.filter((e) => !e.name.startsWith(q) && e.name.includes(q))];
-      if (found.length) {
-        const list = found.slice(0, MAX_COMMANDS).map((entry): Candidate => ({ kind: 'command', key: entry.key, label: entry.name, insertText: '', entry }));
-        return { queryStart: 0, cursorEnd: draft.length, list };
-      }
-    }
-    const atIndex = textBefore.lastIndexOf('@');
-    const hashIndex = props.spaceRooms?.length ? textBefore.lastIndexOf('#') : -1;
-    const colonIndex = textBefore.lastIndexOf(':');
-    const triggerIndex = Math.max(atIndex, hashIndex, colonIndex);
-    if (triggerIndex === -1) return null;
-    const trigger = textBefore[triggerIndex]!;
-    // Only trigger at a word boundary ("email@" / "10:30" must not open the menu).
-    if (triggerIndex > 0 && isWordChar(textBefore[triggerIndex - 1])) return null;
-    const query = textBefore.slice(triggerIndex + 1);
-    if (query.includes('\n') || /\s/.test(query)) return null;
-    const q = query.toLowerCase();
-
-    const candidates: Candidate[] = [];
-    if (trigger === ':') {
-      // Emoji needs a couple of characters so a lone ":" (smileys, times) stays quiet.
-      if (q.length < 2) return null;
-      for (const c of props.customEmojis ?? []) {
-        if (!c.name.toLowerCase().includes(q)) continue;
-        candidates.push({ kind: 'emoji', key: `custom:${c.id}`, label: `:${c.name}:`, sublabel: t('composer.customEmoji'), insertText: `:${c.name}: `, custom: c });
-        if (candidates.length >= 6) break;
-      }
-      const cat = emojiCatalog();
-      if (cat) {
-        for (const e of searchEmoji(cat, q, 8)) {
-          const unicode = withSkinTone(e, appearance.emojiSkinTone);
-          candidates.push({ kind: 'emoji', key: `u:${e.hexcode}`, label: `:${e.shortcode}:`, sublabel: e.label, insertText: `${unicode} `, unicode });
-        }
-      }
-    } else if (trigger === '#') {
-      for (const r of props.spaceRooms ?? []) {
-        if (r.type !== ROOM_TYPE_TEXT || !r.name) continue;
-        if (q !== '' && !r.name.toLowerCase().startsWith(q)) continue;
-        candidates.push({ kind: 'channel', key: `channel:${r.id}`, label: r.name, insertText: `#${r.name} ` });
-      }
-    } else {
-      // Including yourself: mentioning yourself is legitimate and Discord allows it, but the
-      // list used to filter the current user out, so typing your own name after `@` produced
-      // nothing at all. Self is flagged instead, so the row is identifiable rather than just
-      // mysteriously present.
-      //
-      // In a space the row shows the member's space profile (nickname, space avatar), and
-      // typing their nickname, display name or username finds them. What gets inserted stays
-      // `@username`: handles are unique and nicknames are not, and the draft tokenizer only
-      // ever converts the exact username.
-      for (const p of props.participants ?? []) {
-        const prof = resolveProfile(p, p);
-        const username = p.username ?? '';
-        if (!username) continue;
-        if (q !== '') {
-          const keys = [prof.nick, p.display_name, username];
-          if (!keys.some((k) => !!k && k.toLowerCase().startsWith(q))) continue;
-        }
-        const isSelf = p.id === props.currentUserId;
-        candidates.push({
-          kind: 'user',
-          key: `user:${p.id}`,
-          label: prof.name,
-          sublabel: isSelf ? t('common.you') : `@${username}`,
-          insertText: `@${username} `,
-          participant: p,
-          avatar: prof.avatar,
-        });
-      }
-      // Roles: the mentionable ones, or every one for someone who may mention @everyone (the
-      // same permission lets them ping any role, Discord's rule and the server's). People come
-      // first, but the list is capped at 12, so the people are trimmed to leave the roles that
-      // match a few rows - with a dozen members a role could otherwise never be suggested.
-      const roleMatches = (props.spaceRoles ?? []).filter(
-        (r) => r.name !== EVERYONE_ROLE_NAME && (r.mentionable || props.canMentionEveryone) && (q === '' || r.name.toLowerCase().startsWith(q))
-      );
-      const specials = props.canMentionEveryone ? SPECIALS.filter((sp) => q === '' || sp.token.startsWith(q)) : [];
-      const userCap = 12 - Math.min(roleMatches.length, 4) - specials.length;
-      if (candidates.length > userCap) candidates.length = Math.max(0, userCap);
-      for (const r of roleMatches.slice(0, 12 - candidates.length - specials.length)) {
-        candidates.push({
-          kind: 'role',
-          key: `role:${r.id}`,
-          label: r.name,
-          colorHex: spaceRoleColorHex(r.color),
-          insertText: `@${r.name} `,
-        });
-      }
-      for (const sp of specials) {
-        candidates.push({
-          kind: 'special',
-          key: `special:${sp.token}`,
-          label: sp.token,
-          sublabel: t(sp.sublabelKey),
-          insertText: `@${sp.token} `,
-        });
-      }
-    }
-    if (candidates.length === 0) return null;
-    return { queryStart: triggerIndex, cursorEnd: pos, list: candidates.slice(0, 12) };
+      if (!found.length) return null;
+      const list = found.slice(0, MAX_COMMANDS).map((entry): Candidate => ({ kind: 'command', key: entry.key, label: entry.name, insertText: '', entry }));
+      return { queryStart: 0, cursorEnd: draft.length, list };
+    },
+    onSelect: (candidate, state) => {
+      if (candidate.kind === 'command') startCommand(candidate.entry);
+      else props.onInsertMention?.(state.queryStart, state.cursorEnd, candidate.insertText);
+    },
   });
-
-  const completionOpen = () => completion() !== null;
-  const completionList = () => completion()?.list ?? [];
-  const maxIndex = () => Math.max(0, completionList().length - 1);
-  const effectiveSelectedIndex = () => Math.min(selectedIndex(), maxIndex());
-
-  function select(candidate: Candidate) {
-    const state = completion();
-    if (!state || !props.onInsertMention) return;
-    if (candidate.kind === 'command') return startCommand(candidate.entry);
-    props.onInsertMention(state.queryStart, state.cursorEnd, candidate.insertText);
-    setSelectedIndex(0);
-  }
 
   // A bot's command being filled in takes the field's place.
   const [command, setCommand] = createSignal<SlashEntry | null>(null);
   function startCommand(entry: SlashEntry) {
-    setSelectedIndex(0);
     props.onInsertMention?.(0, props.draft.length, '');
     setPickerOpen(false);
     setCommand(entry);
@@ -572,34 +420,8 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     // it: the Enter that commits a candidate must not also send the half-written message or
     // pick a completion. Safari reports that Enter as keyCode 229 rather than isComposing.
     if (e.isComposing || e.keyCode === 229) return;
-    // An arrow with a modifier is not the composer's: Alt+Up and Alt+Down change rooms, and
-    // taking them here left those shortcuts dead whenever the empty box had focus.
+    if (completion.handleKey(e)) return;
     const chord = e.altKey || e.ctrlKey || e.metaKey;
-    const state = completion();
-    if (state) {
-      if (e.key === 'ArrowDown' && !chord) {
-        e.preventDefault();
-        setSelectedIndex((i) => Math.min(i + 1, maxIndex()));
-        return;
-      }
-      if (e.key === 'ArrowUp' && !chord) {
-        e.preventDefault();
-        setSelectedIndex((i) => Math.max(i - 1, 0));
-        return;
-      }
-      if (e.key === 'Enter' || e.key === 'Tab') {
-        const candidate = completionList()[effectiveSelectedIndex()];
-        if (candidate) {
-          e.preventDefault();
-          select(candidate);
-        }
-        return;
-      }
-      if (e.key === 'Escape') {
-        setSelectedIndex(0);
-        return;
-      }
-    }
     // ↑ in an empty composer edits your last message (Discord). Only when empty, so it never
     // steals the arrow key from someone moving the caret in a draft.
     if (e.key === 'ArrowUp' && !chord && !e.shiftKey && props.draft === '' && !props.replyTo && !props.editMode) {
@@ -680,30 +502,6 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
       window.removeEventListener('drop', onWindowDrop);
     });
   });
-
-  const tokenClass = (kind: string): string => {
-    switch (kind) {
-      case 'user':
-      case 'channel':
-      case 'everyone':
-        return 'rounded bg-primary/25 text-primary';
-      case 'emoji':
-        return 'rounded bg-primary/15 text-primary';
-      case 'role':
-        return 'rounded';
-      case 'url':
-        return 'text-primary underline underline-offset-2';
-      case 'code':
-        return 'rounded bg-muted text-foreground';
-      case 'marker':
-        return 'text-muted-foreground/60';
-      case 'bold':
-      case 'italic':
-        return 'text-foreground';
-      default:
-        return '';
-    }
-  };
 
   const hasTopStrip = () => hasAttachments() || !!props.replyTo || !!props.editMode || !!props.hasTopNotice;
 
@@ -949,22 +747,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                     hasTopStrip() ? 'rounded-t-none max-md:rounded-b-3xl' : 'max-md:rounded-3xl'
                   }`}
                 >
-                  <For each={overlayTokens()}>
-                    {(t) => (
-                      <span
-                        class={tokenClass(t.kind)}
-                        style={
-                          t.kind === 'role' && t.colorHex
-                            ? { 'background-color': `${t.colorHex}33`, color: t.colorHex }
-                            : undefined
-                        }
-                      >
-                        {t.text}
-                      </span>
-                    )}
-                  </For>
-                  {/* A trailing newline needs something after it to take up a line, like the textarea's caret does. */}
-                  <Show when={props.draft.endsWith('\n')}>{'​'}</Show>
+                  <DraftHighlight text={props.draft} catalog={props.mentionCatalog} />
                 </div>
                 <textarea
                   ref={(el) => {
@@ -1148,103 +931,13 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
                 </Portal>
               )}
             </Show>
-            <Show when={completionOpen()}>
+            <Show when={completion.open()}>
               <div
                 class={`absolute bottom-full start-0 end-13 mb-2 max-h-60 overflow-y-auto md:end-0 ${appMenuPanel}`}
                 role="listbox"
                 aria-label={t('composer.completionAria')}
               >
-                <div class="flex flex-col gap-0.5">
-                  <For each={completionList()}>
-                    {(c, i) => (
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={i() === effectiveSelectedIndex()}
-                        class={`${appMenuItem} ${
-                          i() === effectiveSelectedIndex()
-                            ? 'bg-primary/15 text-foreground ring-1 ring-inset ring-primary/20'
-                            : 'text-foreground hover:bg-accent/70'
-                        }`}
-                        ref={(el) => createEffect(() => c.kind === 'command' && i() === effectiveSelectedIndex() && el.scrollIntoView({ block: 'nearest' }))}
-                        onMouseEnter={() => setSelectedIndex(i())}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => select(c)}
-                      >
-                        <Show when={c.kind === 'user'}>
-                          <MessageAvatar
-                            name={c.label}
-                            avatar={(c as { avatar?: string }).avatar}
-                            user={(c as { participant: RoomParticipant }).participant}
-                            class="size-6 text-[11px]"
-                          />
-                          <span class="truncate">{c.label}</span>
-                          <BotTag bot={(c as { participant: RoomParticipant }).participant.bot} size="xs" class="ms-0" />
-                          <span class="truncate text-xs text-muted-foreground">
-                            {(c as { sublabel?: string }).sublabel}
-                          </span>
-                        </Show>
-                        <Show when={c.kind === 'command' && c.entry} keyed>
-                          {(entry) => (
-                            <>
-                              <MessageAvatar name={entry.bot.display_name || entry.bot.username} avatar={entry.bot.avatar} user={entry.bot} class="size-6 text-[11px]" />
-                              <span class="flex min-w-0 flex-1 flex-col">
-                                <span class="truncate font-medium"><bdi>/{entry.name}</bdi></span>
-                                <span class="truncate text-xs text-muted-foreground"><bdi>{entry.description}</bdi></span>
-                              </span>
-                              <span class="max-w-[40%] shrink-0 truncate text-xs text-muted-foreground" dir="auto">
-                                {entry.bot.display_name || entry.bot.username}
-                                <Show when={isRemoteUser(entry.bot)}> · {entry.bot.home_domain}</Show>
-                              </span>
-                            </>
-                          )}
-                        </Show>
-                        <Show when={c.kind === 'role'}>
-                          <span class="flex size-6 shrink-0 items-center justify-center">
-                            <span
-                              class="size-2.5 rounded-full ring-1 ring-border/40"
-                              style={{ 'background-color': (c as { colorHex: string }).colorHex }}
-                            />
-                          </span>
-                          <span class="truncate">{c.label}</span>
-                          <span class="truncate text-xs text-muted-foreground">{t('composer.role')}</span>
-                        </Show>
-                        <Show when={c.kind === 'channel'}>
-                          <span class="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
-                            <Icon class="fa-solid fa-hashtag text-xs" aria-hidden="true" />
-                          </span>
-                          <span class="truncate">{c.label}</span>
-                          <span class="truncate text-xs text-muted-foreground">{t('composer.room')}</span>
-                        </Show>
-                        <Show when={c.kind === 'special'}>
-                          <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
-                            <Icon class="fa-solid fa-at text-[11px]" aria-hidden="true" />
-                          </span>
-                          <span class="truncate">@{c.label}</span>
-                          <span class="truncate text-xs text-muted-foreground">
-                            {(c as { sublabel?: string }).sublabel}
-                          </span>
-                        </Show>
-                        <Show when={c.kind === 'emoji'}>
-                          {(() => {
-                            const ec = c as Extract<Candidate, { kind: 'emoji' }>;
-                            return (
-                              <>
-                                <span class="flex size-6 shrink-0 items-center justify-center">
-                                  <Show when={ec.custom} fallback={<Emoji emoji={ec.unicode!} class="!m-0 !size-5" />}>
-                                    <img src={ec.custom!.url} alt="" class="size-5 object-contain" />
-                                  </Show>
-                                </span>
-                                <span class="truncate">{ec.label}</span>
-                                <span class="truncate text-xs text-muted-foreground">{ec.sublabel}</span>
-                              </>
-                            );
-                          })()}
-                        </Show>
-                      </button>
-                    )}
-                  </For>
-                </div>
+                <DraftCompletionList completion={completion} />
               </div>
             </Show>
           </div>

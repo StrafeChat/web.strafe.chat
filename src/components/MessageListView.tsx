@@ -1,5 +1,6 @@
 import { Icon } from './ui/Icon';
 import { setMobileMessageEdit } from '../stores/mobileMessageEdit';
+import type { EditMentions } from './room/draftCompletion';
 import { messageLinkUrl } from '../lib/roomLinks';
 import { MessageThreadFooter } from './messageList/MessageThreadFooter';
 import type { ThreadIntroInfo } from './messageList/MessageListIntro';
@@ -133,6 +134,8 @@ export interface MessageListProps {
   /** Group/notes display name (e.g. room.name for groups, "Notes" for notes). */
   roomName?: string;
   participants?: RoomParticipant[];
+  /** What the box for editing a message names and suggests. */
+  editMentions?: EditMentions;
   compact?: boolean;
   hasMoreOlder?: boolean;
   onLoadOlder?: (getScrollContainer: () => HTMLDivElement | undefined) => void;
@@ -1459,6 +1462,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
             const editBox = () => (
               <MessageEditBox
                 initialValue={editDraft()}
+                mentions={props.editMentions}
                 onCancel={() => setEditingMessageId(null)}
                 onSave={(text) => {
                   editMessageInStore(props.roomId!, msg.id, text)
@@ -1995,15 +1999,18 @@ export const MessageList: Component<MessageListProps> = (props) => {
                   </Show>
                 </div>
                 <Show
-                  when={isToolbarHover(msg.id) || isToolbarFocus(msg.id)}
+                  // Not over the box while the message is being edited: it would cover the text.
+                  when={editingMessageId() !== msg.id && (isToolbarHover(msg.id) || isToolbarFocus(msg.id))}
                   fallback={
-                    <button
-                      type="button"
-                      class="sr-only max-md:hidden"
-                      aria-label={t('messages.actions.more')}
-                      data-message-actions
-                      onFocus={(e) => focusToolbar(e.currentTarget.closest('[data-msg-id]'))}
-                    />
+                    <Show when={editingMessageId() !== msg.id}>
+                      <button
+                        type="button"
+                        class="sr-only max-md:hidden"
+                        aria-label={t('messages.actions.more')}
+                        data-message-actions
+                        onFocus={(e) => focusToolbar(e.currentTarget.closest('[data-msg-id]'))}
+                      />
+                    </Show>
                   }
                 >
                 <div class={`absolute end-2 top-0 hidden shrink-0 -translate-y-1/2 scale-95 items-center gap-0.5 p-0.5 opacity-0 transition-all duration-150 starting:!scale-95 starting:!opacity-0 group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100 md:flex [&_button]:size-8 [&_button>i]:text-[18px] ${appFloatToolbar}`}>

@@ -2,6 +2,7 @@ import type { Component, JSX } from 'solid-js';
 import { onCleanup, onMount, Show } from 'solid-js';
 import { mobileMessageEdit, closeMobileMessageEdit } from '../../stores/mobileMessageEdit';
 import { isMdViewport } from '../../stores/mobileShellLayout';
+import type { EditMentions } from './draftCompletion';
 import { MobileMessageEditor } from './MobileMessageEditor';
 import { ScheduledHint } from './ScheduledHint';
 import { appComposerDock } from '../../theme/appChrome';
@@ -9,6 +10,8 @@ import { appComposerDock } from '../../theme/appChrome';
 export interface RoomComposerDockProps {
   children: JSX.Element;
   roomId?: string;
+  /** For editing a message in the composer's place, on a phone. */
+  editMentions?: EditMentions;
   /**
    * Measured height of the dock in px, reported whenever it changes. The page feeds this
    * back as the `--composer-height` custom property on the shared positioning parent, which
@@ -58,7 +61,7 @@ export const RoomComposerDock: Component<RoomComposerDockProps> = (props) => {
     <div class={appComposerDock} ref={(node) => (el = node)}>
       <ScheduledHint roomId={props.roomId} />
       <Show when={editTarget()} keyed fallback={props.children}>
-        {(target) => <MobileMessageEditor target={target} />}
+        {(target) => <MobileMessageEditor target={target} mentions={props.editMentions} />}
       </Show>
     </div>
   );

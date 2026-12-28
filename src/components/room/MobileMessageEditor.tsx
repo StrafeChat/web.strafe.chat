@@ -3,10 +3,14 @@ import { createSignal, onCleanup, Show, untrack } from 'solid-js';
 import { editMessage } from '../../stores/messages';
 import { closeMobileMessageEdit, type MobileMessageEdit } from '../../stores/mobileMessageEdit';
 import { t } from '../../i18n';
+import { createEditDraft, type EditMentions } from './draftCompletion';
 import { RoomMessageInput } from './RoomMessageInput';
 
-export const MobileMessageEditor: Component<{ target: MobileMessageEdit }> = (props) => {
-  const [draft, setDraft] = createSignal(untrack(() => props.target.text));
+export const MobileMessageEditor: Component<{ target: MobileMessageEdit; mentions?: EditMentions }> = (props) => {
+  const edit = createEditDraft(untrack(() => props.target.text), () => props.mentions);
+  const [draft, setDraft] = createSignal(edit.text);
+  const [cursor, setCursor] = createSignal(edit.text.length);
+  let inputEl: HTMLTextAreaElement | undefined;
   const [saving, setSaving] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
   let active = true;
@@ -15,10 +19,12 @@ export const MobileMessageEditor: Component<{ target: MobileMessageEdit }> = (pr
   async function save(e: Event) {
     e.preventDefault();
     if (saving() || !draft().trim()) return;
+    const text = edit.toWire(draft());
+    if (text === null) return closeMobileMessageEdit(props.target);
     setSaving(true);
     setFailed(false);
     try {
-      const result = await editMessage(props.target.roomId, props.target.messageId, draft().trim());
+      const result = await editMessage(props.target.roomId, props.target.messageId, text);
       if (!result) throw new Error('Message edit was not saved');
       closeMobileMessageEdit(props.target);
     } catch {
@@ -35,13 +41,35 @@ export const MobileMessageEditor: Component<{ target: MobileMessageEdit }> = (pr
       </Show>
       <RoomMessageInput
         draft={draft()}
-        onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)}
+        onInput={(e) => {
+          const field = e.currentTarget as HTMLTextAreaElement;
+          setDraft(field.value);
+          setCursor(field.selectionStart);
+        }}
+        cursorPos={cursor()}
+        onCursorChange={setCursor}
+        onInsertMention={(start, end, text) => {
+          const before = draft().slice(0, start) + text;
+          setDraft(before + draft().slice(end));
+          setCursor(before.length);
+          // The emoji picker stands in for the keyboard, which only a focused field brings back.
+          if (document.activeElement === inputEl) inputEl?.setSelectionRange(before.length, before.length);
+        }}
+        mentionCatalog={edit.catalog()}
+        participants={props.mentions?.participants}
+        spaceRoles={props.mentions?.spaceRoles}
+        spaceRooms={props.mentions?.spaceRooms}
+        canMentionEveryone={props.mentions?.canMentionEveryone}
+        currentUserId={props.mentions?.currentUserId}
+        customEmojis={props.mentions?.customEmojis}
+        customEmojiSpaceId={props.mentions?.customEmojiSpaceId}
         onSubmit={(e) => void save(e)}
         placeholder={t('messages.editPlaceholder')}
         disabled={false}
         sending={saving()}
         editMode={{ onCancel: () => closeMobileMessageEdit(props.target) }}
         inputRef={(el) => {
+          inputEl = el;
           if (!el) return;
           queueMicrotask(() => {
             if (!active) return;

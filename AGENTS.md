@@ -63,6 +63,11 @@ new i18n keys.
   underneath): never `&`, `|`, `~` or `<<` on a permission, constants are `permBit(n)`, reads
   go through `parsePerm` (the server may send a string) and writes send `toWire(mask)` strings
   (a JSON number is the server's legacy 31-bit form). `npm run check:perm-bits` enforces it.
+- **A message is stored in wire syntax and written in names.** `serializeDraft` turns `@name` into
+  `<@id>` when sending; editing goes through `createEditDraft` (`components/room/draftCompletion`),
+  which shows the names again and keeps whatever would not come back the same as it was
+  (`npm run check:edit-draft`). A field a message is written in takes its suggestions from
+  `createDraftCompletion` and its colours from `DraftHighlight`, not from its own copy.
 - **Webhook messages** (`webhook_id` set) are not from a person: name them through
   `getMessageSenderDisplay(msg, …)` (never `getSenderDisplay(msg.sender_id)`), group them by
   `messageAuthorKey` (lib/webhookMessages), and keep their `author` out of user caches.

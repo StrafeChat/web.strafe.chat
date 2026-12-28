@@ -298,3 +298,94 @@ export function serializeDraft(text: string, catalog: MentionCatalog = EMPTY_CAT
     })
     .join('');
 }
+
+/** What a stored message names: its people, roles, rooms and emoji, as far as `known` has them.
+ * For editing it, where the room's own catalog falls short: a member who cannot see this room, or
+ * an emoji from a space you are not in, may still be in the message. */
+export function catalogOfMessage(
+  wire: string,
+  known: { participants?: RoomParticipant[]; rooms?: SpaceRoom[]; roles?: MentionCatalog['roles'] }
+): MentionCatalog {
+  const own: MentionCatalog = { users: [], roles: [], channels: [], emojis: [] };
+  for (const [, sigil, id] of wire.matchAll(/<(@!?|@&|#)(\d+)>/g)) {
+    if (sigil === '#') {
+      const room = known.rooms?.find((r) => r.id === id);
+      if (room?.name) own.channels.push({ id: room.id, name: room.name });
+    } else if (sigil === '@&') {
+      const role = known.roles?.find((r) => r.id === id);
+      if (role) own.roles.push(role);
+    } else {
+      const person = known.participants?.find((p) => p.id === id);
+      if (person) own.users.push(...buildMentionCatalog({ participants: [person] }).users);
+    }
+  }
+  for (const [, animated, name, id] of wire.matchAll(/<(a?):([A-Za-z0-9_]{2,32}):(\d+)>/g)) {
+    own.emojis.push({ id: id!, name: name!, animated: animated === 'a' });
+  }
+  return own;
+}
+
+/** Both, the first one's entries winning where two share a name. */
+export function mergeCatalogs(first: MentionCatalog, then: MentionCatalog): MentionCatalog {
+  return {
+    users: [...first.users, ...then.users],
+    roles: [...first.roles, ...then.roles],
+    channels: [...first.channels, ...then.channels],
+    emojis: [...first.emojis, ...then.emojis],
+  };
+}
+
+function readableToken(tok: DraftToken, catalog: MentionCatalog): string | null {
+  if (tok.kind === 'bold' || tok.kind === 'italic') return draftFromWire(tok.text, catalog);
+  if (tok.source !== 'literal' || !tok.id) return null;
+  const named = <T extends { id: string }>(list: T[]) => list.find((x) => x.id === tok.id);
+  switch (tok.kind) {
+    case 'user': {
+      const user = named(catalog.users);
+      return user ? `@${user.username}` : null;
+    }
+    case 'role': {
+      const role = named(catalog.roles);
+      return role ? `@${role.name}` : null;
+    }
+    case 'channel': {
+      const room = named(catalog.channels);
+      return room ? `#${room.name}` : null;
+    }
+    case 'emoji': {
+      const emoji = named(catalog.emojis);
+      return emoji ? `:${emoji.name}:` : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * The other way: a stored message as the draft someone would have typed, for editing it.
+ *
+ * serializeDraft must turn the result back into the same message, so anything whose readable
+ * form would become something else - an unknown id, a second person of the same name, a mention
+ * glued to the next word - stays in wire syntax.
+ */
+export function draftFromWire(wire: string, catalog: MentionCatalog = EMPTY_CATALOG): string {
+  if (!wire.includes('<')) return wire;
+  const tokens = tokenizeDraft(wire, catalog);
+  const readable = tokens.map((tok) => readableToken(tok, catalog));
+  // <@!id> is an old way to write <@id>.
+  const saved = (text: string) => serializeDraft(text, catalog).replace(/<@!(\d+)>/g, '<@$1>');
+  const target = saved(wire);
+  const survives = (parts: string[]) => saved(parts.join('')) === target;
+
+  const all = tokens.map((tok, i) => readable[i] ?? tok.text);
+  if (survives(all)) return all.join('');
+  // Something in there does not survive: find out which, one at a time.
+  const parts = tokens.map((tok) => tok.text);
+  for (let i = 0; i < parts.length; i++) {
+    if (readable[i] == null || readable[i] === parts[i]) continue;
+    const before = parts[i]!;
+    parts[i] = readable[i]!;
+    if (!survives(parts)) parts[i] = before;
+  }
+  return parts.join('');
+}
