@@ -7,10 +7,10 @@ import { t } from '../../i18n';
 import { emojiCatalogIfLoaded, loadEmojiCatalog, searchEmoji, withSkinTone, type EmojiCatalog } from '../../lib/emoji/data';
 import { spaceRoleColorHex } from '../../lib/spacePermissions';
 import { resolveProfile } from '../../lib/spaceProfile';
-import { catalogOfMessage, draftFromWire, EMPTY_CATALOG, mergeCatalogs, serializeDraft, type MentionCatalog } from '../../lib/utils/mentions';
+import { buildMentionCatalog, catalogOfMessage, draftFromWire, draftNameFor, EMPTY_CATALOG, mergeCatalogs, personNames, serializeDraft, type MentionCatalog } from '../../lib/utils/mentions';
 import { appearance } from '../../stores/appearance';
 import type { SlashEntry } from '../../stores/botCommands';
-import { isRemoteUser } from '../../stores/instance';
+import { formatHandle, isRemoteUser } from '../../stores/instance';
 import { appMenuItem } from '../../theme/appChrome';
 import { BotTag } from '../BotTag';
 import { Emoji } from '../emoji/Emoji';
@@ -43,13 +43,16 @@ export interface EditMentions extends MentionSources {
   customEmojiSpaceId?: string;
 }
 
+/** `wire` is what the row stands for: picking it writes the first of `names` that means it. */
+type Named = { wire: string; names: string[] };
+
 export type Candidate =
-  | { kind: 'user'; key: string; label: string; sublabel: string; insertText: string; participant: RoomParticipant; avatar?: string }
-  | { kind: 'role'; key: string; label: string; colorHex: string; insertText: string }
-  | { kind: 'channel'; key: string; label: string; insertText: string }
+  | { kind: 'user'; key: string; label: string; sublabel: string; insertText: string; participant: RoomParticipant; avatar?: string; named: () => Named }
+  | { kind: 'role'; key: string; label: string; colorHex: string; insertText: string; named: () => Named }
+  | { kind: 'channel'; key: string; label: string; insertText: string; named: () => Named }
   | { kind: 'special'; key: string; label: string; sublabel: string; insertText: string }
   | { kind: 'command'; key: string; label: string; insertText: string; entry: SlashEntry }
-  | { kind: 'emoji'; key: string; label: string; sublabel: string; insertText: string; unicode?: string; custom?: CustomEmoji };
+  | { kind: 'emoji'; key: string; label: string; sublabel: string; insertText: string; unicode?: string; custom?: CustomEmoji; named?: () => Named };
 
 export interface CompletionState {
   /** Where the text being completed starts and ends in the draft. */
@@ -69,15 +72,23 @@ function isWordChar(c: string | undefined): boolean {
   return c != null && /[\p{L}\p{N}_]/u.test(c);
 }
 
+/** What to write for a custom emoji, of which two spaces may have one by the same name. */
+export function emojiNamed(e: CustomEmoji): Named {
+  return { wire: `<${e.animated ? 'a' : ''}:${e.name}:${e.id}>`, names: [`:${e.name}:`] };
+}
+
 /** The people, roles, rooms or emoji that finish the word at the caret. */
 function suggestionsAt(textBefore: string, sources: MentionSources, emojiCatalog: () => EmojiCatalog | null): CompletionState | null {
   const pos = textBefore.length;
   const atIndex = textBefore.lastIndexOf('@');
   const hashIndex = sources.spaceRooms?.length ? textBefore.lastIndexOf('#') : -1;
   const colonIndex = textBefore.lastIndexOf(':');
-  const triggerIndex = Math.max(atIndex, hashIndex, colonIndex);
+  let triggerIndex = Math.max(atIndex, hashIndex, colonIndex);
   if (triggerIndex === -1) return null;
   const trigger = textBefore[triggerIndex]!;
+  // "@sam@exa": the instance of a name being typed out belongs to the name.
+  const handle = trigger === '@' ? /(?:^|[^\p{L}\p{N}_])@([^\s@]+@[^\s@]*)$/u.exec(textBefore)?.[1] : undefined;
+  if (handle) triggerIndex = pos - handle.length - 1;
   // Only trigger at a word boundary ("email@" / "10:30" must not open the menu).
   if (triggerIndex > 0 && isWordChar(textBefore[triggerIndex - 1])) return null;
   const query = textBefore.slice(triggerIndex + 1);
@@ -90,7 +101,7 @@ function suggestionsAt(textBefore: string, sources: MentionSources, emojiCatalog
     if (q.length < 2) return null;
     for (const c of sources.customEmojis ?? []) {
       if (!c.name.toLowerCase().includes(q)) continue;
-      candidates.push({ kind: 'emoji', key: `custom:${c.id}`, label: `:${c.name}:`, sublabel: t('composer.customEmoji'), insertText: `:${c.name}: `, custom: c });
+      candidates.push({ kind: 'emoji', key: `custom:${c.id}`, label: `:${c.name}:`, sublabel: t('composer.customEmoji'), insertText: `:${c.name}: `, custom: c, named: () => emojiNamed(c) });
       if (candidates.length >= 6) break;
     }
     const cat = emojiCatalog();
@@ -104,7 +115,7 @@ function suggestionsAt(textBefore: string, sources: MentionSources, emojiCatalog
     for (const r of sources.spaceRooms ?? []) {
       if (r.type !== ROOM_TYPE_TEXT || !r.name) continue;
       if (q !== '' && !r.name.toLowerCase().startsWith(q)) continue;
-      candidates.push({ kind: 'channel', key: `channel:${r.id}`, label: r.name, insertText: `#${r.name} ` });
+      candidates.push({ kind: 'channel', key: `channel:${r.id}`, label: r.name, insertText: `#${r.name} `, named: () => ({ wire: `<#${r.id}>`, names: [`#${r.name}`] }) });
     }
   } else {
     // Including yourself: mentioning yourself is legitimate and Discord allows it, but the
@@ -114,14 +125,14 @@ function suggestionsAt(textBefore: string, sources: MentionSources, emojiCatalog
     //
     // In a space the row shows the member's space profile (nickname, space avatar), and
     // typing their nickname, display name or username finds them. What gets inserted stays
-    // `@username`: handles are unique and nicknames are not, and the draft tokenizer only
-    // ever converts the exact username.
+    // `@username`, with the instance where someone else has the name too: handles are unique
+    // and nicknames are not, and the draft tokenizer only ever converts the exact username.
     for (const p of sources.participants ?? []) {
       const prof = resolveProfile(p, p);
       const username = p.username ?? '';
       if (!username) continue;
       if (q !== '') {
-        const keys = [prof.nick, p.display_name, username];
+        const keys = [prof.nick, p.display_name, username, handle && `${username}@${p.home_domain ?? ''}`];
         if (!keys.some((k) => !!k && k.toLowerCase().startsWith(q))) continue;
       }
       const isSelf = p.id === sources.currentUserId;
@@ -129,10 +140,11 @@ function suggestionsAt(textBefore: string, sources: MentionSources, emojiCatalog
         kind: 'user',
         key: `user:${p.id}`,
         label: prof.name,
-        sublabel: isSelf ? t('common.you') : `@${username}`,
+        sublabel: isSelf ? t('common.you') : `@${formatHandle(p)}`,
         insertText: `@${username} `,
         participant: p,
         avatar: prof.avatar,
+        named: () => ({ wire: `<@${p.id}>`, names: buildMentionCatalog({ participants: [p] }).users.flatMap(personNames) }),
       });
     }
     // Roles: the mentionable ones, or every one for someone who may mention @everyone (the
@@ -152,6 +164,7 @@ function suggestionsAt(textBefore: string, sources: MentionSources, emojiCatalog
         label: r.name,
         colorHex: spaceRoleColorHex(r.color),
         insertText: `@${r.name} `,
+        named: () => ({ wire: `<@&${r.id}>`, names: [`@${r.name}`] }),
       });
     }
     for (const sp of specials) {
@@ -176,6 +189,8 @@ export function createDraftCompletion(opts: {
   draft: () => string;
   cursorPos: () => number;
   sources: () => MentionSources;
+  /** What the draft is read with when it is sent. */
+  catalog: () => MentionCatalog | undefined;
   /** Something else that may take the whole draft (a bot's command), asked first. */
   first?: () => CompletionState | null;
   onSelect: (candidate: Candidate, state: CompletionState) => void;
@@ -211,7 +226,9 @@ export function createDraftCompletion(opts: {
   function select(candidate: Candidate) {
     const s = state();
     if (!s) return;
-    opts.onSelect(candidate, s);
+    const named = 'named' in candidate ? candidate.named?.() : undefined;
+    const insertText = named ? `${draftNameFor(named.wire, named.names, opts.catalog() ?? EMPTY_CATALOG)} ` : candidate.insertText;
+    opts.onSelect({ ...candidate, insertText }, s);
     setSelected(0);
   }
   /** True when the key was for the suggestions and the field should leave it alone. */
@@ -248,7 +265,7 @@ export function createDraftCompletion(opts: {
 /** A stored message as a draft to edit, and the way back. */
 export function createEditDraft(wire: string, mentions: () => EditMentions | undefined) {
   // What the message names is taken once, as it was when the edit began, and wins over the
-  // room's: of two people with one name, `@name` stays the one the message meant.
+  // room's: of two roles or rooms with one name, `@name` stays the one the message meant.
   const own = untrack(() => {
     const m = mentions();
     return catalogOfMessage(wire, { participants: m?.everyone ?? m?.participants, rooms: m?.spaceRooms, roles: m?.catalog.roles });

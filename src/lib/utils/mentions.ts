@@ -13,6 +13,7 @@ import type { CustomEmoji } from '../../api/emojis';
 import { spaceRoleColorHex } from '../spacePermissions';
 import { resolveProfile } from '../spaceProfile';
 import { emojiCatalogIfLoaded } from '../emoji/data';
+import { instance, isRemoteUser, profileDomain } from '../../stores/instance';
 
 export interface MentionCatalog {
   /**
@@ -21,8 +22,11 @@ export interface MentionCatalog {
    * tokenizer below matches the exact `username` and nothing else, because handles are unique
    * and nicknames are not - a member could otherwise set their nickname to someone else's
    * username and take over mentions meant for that person.
+   *
+   * Unique on one instance, that is: `domains` are the names of theirs, for `@name@instance`,
+   * and `remote` is set for people of another one.
    */
-  users: { id: string; username: string; displayName: string; aliases?: string[] }[];
+  users: { id: string; username: string; displayName: string; aliases?: string[]; domains?: string[]; remote?: boolean }[];
   roles: { id: string; name: string; colorHex: string }[];
   channels: { id: string; name: string }[];
   /** Custom emoji the composer may reference as :name: (serialized to <:name:id>). */
@@ -46,7 +50,9 @@ export function buildMentionCatalog(opts: {
       .map((p) => {
         const r = resolveProfile(p, p, p.username);
         const aliases = [...new Set([r.nick, p.display_name].filter((s): s is string => !!s?.trim()))];
-        return { id: p.id, username: p.username, displayName: r.name, aliases };
+        const remote = isRemoteUser(p);
+        const domains = remote ? [p.home_domain!] : [p.home_domain, instance.domain, profileDomain(p.home_domain)].filter((d): d is string => !!d);
+        return { id: p.id, username: p.username, displayName: r.name, aliases, domains: [...new Set(domains)], remote };
       }),
     roles: (opts.roles ?? [])
       .filter((r) => r.name && r.name !== EVERYONE_ROLE_NAME)
@@ -112,8 +118,8 @@ function byLengthDesc<T extends { name: string }>(list: T[]): T[] {
 
 /** The entry whose name the text continues with at `from`, exact case first, then ignoring
  * case: `@Bob` reaches `bob` and `@mods` reaches "Mods", as Discord's do (handles are unique
- * whatever their case, so this cannot pick the wrong person; for roles, whose names need not
- * be unique, an exact match still wins). Callers take the token's text from the draft itself,
+ * on an instance whatever their case, and personAt sorts out the instances; for roles, whose
+ * names need not be unique, an exact match still wins). Callers take the token's text from the draft itself,
  * so the overlay keeps the characters the user typed. */
 function matchNamed<T extends { name: string }>(text: string, from: number, list: T[]): T | null {
   for (const item of list) {
@@ -126,6 +132,39 @@ function matchNamed<T extends { name: string }>(text: string, from: number, list
     if (lower.startsWith(item.name.toLowerCase(), from) && boundaryAfter(text, end)) return item;
   }
   return null;
+}
+
+/** The `@instance` after a name: a host name with a dot in it, or with a port. */
+const INSTANCE_SUFFIX = /^@([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)(:\d+)?|^@([a-z0-9-]+:\d+)/i;
+
+/**
+ * Who `name` or `name@instance` at `from` means, and how much of the text says so.
+ *
+ * A name alone is the one person here who has it, or of several the one on this instance, whose
+ * handle it is. Two people from elsewhere, or an instance nobody here is from, is `null`: a
+ * mention that reaches the wrong person is worse than none.
+ */
+function personAt<T extends MentionCatalog['users'][number] & { name: string }>(
+  text: string,
+  from: number,
+  users: T[]
+): { user: T; length: number } | null | undefined {
+  const hit = matchNamed(text, from, users);
+  if (!hit) return undefined;
+  const length = hit.name.length;
+  const name = hit.name.toLowerCase();
+  const same = users.filter((u) => u.name.length === length && u.name.toLowerCase() === name);
+  const suffix = text.slice(from + length).match(INSTANCE_SUFFIX);
+  if (suffix) {
+    // "@sam@a.example:30" may be a port or the start of "30 people".
+    for (const domain of new Set([suffix[0].slice(1), suffix[1] ?? ''])) {
+      const user = domain && same.find((u) => u.domains?.some((d) => d.toLowerCase() === domain.toLowerCase()));
+      if (user) return { user, length: length + 1 + domain.length };
+    }
+    return null;
+  }
+  const people = same.every((u) => u.id === hit.id) ? [hit] : same.filter((u) => !u.remote);
+  return people.length > 0 && people.every((u) => u.id === people[0]!.id) ? { user: people[0]!, length } : null;
 }
 
 /**
@@ -200,12 +239,12 @@ export function tokenizeDraft(text: string, catalog: MentionCatalog = EMPTY_CATA
         push({ kind: 'everyone', text: everyone[0] });
         continue;
       }
-      const u = matchNamed(text, i + 1, users);
-      if (u) {
-        push({ kind: 'user', text: text.slice(i, i + 1 + u.name.length), id: u.id, source: 'name' });
+      const person = personAt(text, i + 1, users);
+      if (person) {
+        push({ kind: 'user', text: text.slice(i, i + 1 + person.length), id: person.user.id, source: 'name' });
         continue;
       }
-      const r = matchNamed(text, i + 1, roles);
+      const r = person === undefined ? matchNamed(text, i + 1, roles) : null;
       if (r) {
         push({ kind: 'role', text: text.slice(i, i + 1 + r.name.length), id: r.id, colorHex: r.colorHex, source: 'name' });
         continue;
@@ -226,7 +265,7 @@ export function tokenizeDraft(text: string, catalog: MentionCatalog = EMPTY_CATA
       const sc = rest.match(SHORTCODE);
       if (sc) {
         const typed = sc[1]!;
-        const custom = catalog.emojis.find((e) => e.name.toLowerCase() === typed.toLowerCase());
+        const custom = catalog.emojis.find((e) => e.name === typed) ?? catalog.emojis.find((e) => e.name.toLowerCase() === typed.toLowerCase());
         if (custom) {
           push({ kind: 'emoji', text: sc[0], id: custom.id, name: custom.name, animated: custom.animated, source: 'name' });
           continue;
@@ -299,6 +338,17 @@ export function serializeDraft(text: string, catalog: MentionCatalog = EMPTY_CAT
     .join('');
 }
 
+/** The ways to write a person: their name, and with their instance where that is not enough. */
+export function personNames(u: MentionCatalog['users'][number]): string[] {
+  return [`@${u.username}`, ...(u.domains ?? []).map((d) => `@${u.username}@${d}`)];
+}
+
+/** What to write in a draft for `wire` to come out of it: the first of `names` that does, or
+ * `wire` itself where every one of them would reach something else of the same name. */
+export function draftNameFor(wire: string, names: string[], catalog: MentionCatalog): string {
+  return names.find((name) => serializeDraft(name, catalog) === wire) ?? wire;
+}
+
 /** What a stored message names: its people, roles, rooms and emoji, as far as `known` has them.
  * For editing it, where the room's own catalog falls short: a member who cannot see this room, or
  * an emoji from a space you are not in, may still be in the message. */
@@ -342,7 +392,7 @@ function readableToken(tok: DraftToken, catalog: MentionCatalog): string | null 
   switch (tok.kind) {
     case 'user': {
       const user = named(catalog.users);
-      return user ? `@${user.username}` : null;
+      return user ? draftNameFor(`<@${user.id}>`, personNames(user), catalog) : null;
     }
     case 'role': {
       const role = named(catalog.roles);

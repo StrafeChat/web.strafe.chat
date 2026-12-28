@@ -62,6 +62,7 @@ export const MessageEditBox: Component<MessageEditBoxProps> = (props) => {
     draft: value,
     cursorPos: cursor,
     sources: () => props.mentions ?? {},
+    catalog: () => edit.catalog(),
     onSelect: (candidate, state) => {
       const before = value().slice(0, state.queryStart) + candidate.insertText;
       setValue(before + value().slice(state.cursorEnd));

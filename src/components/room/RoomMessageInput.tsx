@@ -8,7 +8,7 @@ import type { Component, JSX } from 'solid-js';
 import { createEffect, createSignal, For, Show, onCleanup, onMount, untrack } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import type { CustomEmoji } from '../../api/emojis';
-import type { MentionCatalog } from '../../lib/utils/mentions';
+import { draftNameFor, EMPTY_CATALOG, type MentionCatalog } from '../../lib/utils/mentions';
 import type { PendingAttachment } from '../../lib/attachments/draft';
 import { attachmentKind, fileIcon, formatFileSize, isVoiceMessage } from '../../lib/attachments/format';
 import {
@@ -33,7 +33,7 @@ import { TypingIndicator, type TypingPerson } from './TypingIndicator';
 import { t } from '../../i18n';
 import { ensureRoomCommands, slashEntries, type SlashEntry } from '../../stores/botCommands';
 import { CommandForm } from './CommandForm';
-import { createDraftCompletion, DraftCompletionList, type Candidate, type MentionSources } from './draftCompletion';
+import { createDraftCompletion, DraftCompletionList, emojiNamed, type Candidate, type MentionSources } from './draftCompletion';
 import { DraftHighlight } from './DraftHighlight';
 
 export interface ReplyTarget {
@@ -354,6 +354,7 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
     draft: () => props.draft,
     cursorPos: () => props.cursorPos ?? props.draft.length,
     sources: () => props,
+    catalog: () => props.mentionCatalog,
     first: () => {
       const draft = props.draft;
       if (!props.commandRoomId || !draft.startsWith('/') || draft.includes('\n')) return null;
@@ -401,7 +402,8 @@ export const RoomMessageInput: Component<RoomMessageInputProps> = (props) => {
   }
 
   const handlePickEmoji = (pick: { custom?: CustomEmoji; unicode?: string }) => {
-    insertAtCaret(pick.custom ? `:${pick.custom.name}: ` : `${pick.unicode} `);
+    const named = pick.custom && emojiNamed(pick.custom);
+    insertAtCaret(`${named ? draftNameFor(named.wire, named.names, props.mentionCatalog ?? EMPTY_CATALOG) : pick.unicode} `);
     setPickerOpen(false);
     // Keep focus so desktop typing continues; on mobile the picker replaced the keyboard, so
     // don't force it back open until the user taps the field again.

@@ -68,6 +68,10 @@ new i18n keys.
   which shows the names again and keeps whatever would not come back the same as it was
   (`npm run check:edit-draft`). A field a message is written in takes its suggestions from
   `createDraftCompletion` and its colours from `DraftHighlight`, not from its own copy.
+  A username is unique on one instance only: `@name` alone is the only one here, or the one of
+  this instance, `@name@instance` is exactly that person, and what stays unclear mentions nobody.
+  What a suggestion or picker writes goes through `draftNameFor`, so picking a row always sends
+  that row, in wire syntax if its name would reach another of the same name.
 - **Webhook messages** (`webhook_id` set) are not from a person: name them through
   `getMessageSenderDisplay(msg, …)` (never `getSenderDisplay(msg.sender_id)`), group them by
   `messageAuthorKey` (lib/webhookMessages), and keep their `author` out of user caches.
