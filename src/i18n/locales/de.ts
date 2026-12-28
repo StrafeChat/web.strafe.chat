@@ -556,6 +556,7 @@ export default {
     roomLink: {
       unavailableTitle: 'Link kann nicht geöffnet werden',
       unavailableBody: 'Diesen Raum gibt es nicht, oder du hast keinen Zugriff darauf.',
+      destinationUnavailable: 'Dieses Ziel existiert nicht oder du hast keinen Zugriff darauf.',
       messageMissingTitle: 'Nachricht nicht gefunden',
       messageMissingBody: 'Sie wurde vielleicht gelöscht, oder du kannst sie nicht sehen.',
       openRoom: '{{name}} öffnen',
@@ -1907,6 +1908,7 @@ export default {
     rolesPerms: 'Rollen & Berechtigungen',
     emojis: 'Emojis',
     descriptions: {
+      moderation: 'Lege die Verifizierungsstufe und die Regeln für die automatische Moderation fest.',
       bots: 'Die Bots in diesem Space, und wer ihre Befehle wo verwenden kann.',
       discover: 'Beantrage, auf der Entdecken-Seite dieser Instanz zu erscheinen.',
       system: 'Systemnachrichten, Standardbenachrichtigungen, Inaktiv-Sprachraum und Space-Widget.',

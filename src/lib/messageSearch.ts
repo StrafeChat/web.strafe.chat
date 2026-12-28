@@ -54,7 +54,51 @@ export interface SearchCatalog {
   channels?: SearchChannel[];
 }
 
-const TOKEN_RE = /(?:^|\s)(from|in|has|mentions):("[^"]+"|\S+)/gi;
+export type SearchFilterKey = 'from' | 'in' | 'has' | 'mentions';
+const FILTER_PREFIX = /(?:^|\s)(from|in|has|mentions):/gi;
+const NEXT_FILTER = /^(?:from|in|has|mentions):/i;
+
+interface FilterSpan {
+  key: SearchFilterKey;
+  start: number;
+  valueStart: number;
+  end: number;
+}
+
+/** One scanner for submitting, completing and editing a filter. In particular a space
+ * after the colon belongs to the filter, but the next operator never becomes its value. */
+function* filterSpans(raw: string, channels: SearchChannel[] = []): Generator<FilterSpan> {
+  const re = new RegExp(FILTER_PREFIX);
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(raw))) {
+    const key = m[1]!.toLowerCase() as SearchFilterKey;
+    const start = re.lastIndex - key.length - 1;
+    const rest = raw.slice(re.lastIndex);
+    const gap = /^\s*/.exec(rest)![0].length;
+    const tail = rest.slice(gap);
+    const valueStart = re.lastIndex + gap;
+    const value = NEXT_FILTER.test(tail) ? '' : /^("[^"]*"|\S+)/.exec(tail)?.[0] ?? '';
+    let end = valueStart + value.length;
+    if (key === 'in' && value && !value.startsWith('"')) {
+      // Also accept an unquoted multi-word room. A selected id or exact single-word
+      // name always wins; otherwise take the longest name ending at a word boundary.
+      const name = value.replace(/^#/, '');
+      const suffix = tail.slice(value.length - name.length).toLowerCase();
+      if (!isSnowflake(name) && !roomsNamed(name, channels).length) {
+        for (const room of channels) {
+          const candidate = room.name;
+          if (!candidate || candidate.length <= name.length || !suffix.startsWith(candidate.toLowerCase())) continue;
+          if (!suffix[candidate.length] || /\s/.test(suffix[candidate.length]!)) {
+            end = Math.max(end, valueStart + value.length - name.length + candidate.length);
+          }
+        }
+      }
+    }
+    yield { key, start, valueStart, end };
+    // With no value leave the separating whitespace for the next prefix match.
+    if (value) re.lastIndex = end;
+  }
+}
 
 function resolveUser(token: string, people: SearchIdentity[]): string {
   const clean = token.replace(/^@/, '');
@@ -83,45 +127,26 @@ export function parseSearchQuery(raw: string, catalog: SearchCatalog = {}): Pars
   const people = catalog.people ?? [];
   const channels = catalog.channels ?? [];
   const out: ParsedSearchQuery = { text: raw };
-  let text = raw;
-  TOKEN_RE.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = TOKEN_RE.exec(raw))) {
-    const key = m[1]!.toLowerCase();
-    const value = m[2]!;
+  let text = '';
+  let cursor = 0;
+  for (const { key, start, valueStart, end } of filterSpans(raw, channels)) {
+    const value = raw.slice(valueStart, end);
+    if (!value) continue;
     if (key === 'has') {
-      if ((HAS_VALUES as string[]).includes(value.toLowerCase())) {
-        out.has = value.toLowerCase() as SearchHasFilter;
-        text = text.replace(m[0], ' ');
-      }
-      continue;
-    }
-    if (key === 'in') {
-      const token = value.replace(/^#/, '');
-      let name = token.replace(/^"([^"]+)"$/, '$1');
-      // Also accept typed multi-word names without quotes. Stop before the
-      // next search term, and never expand a selected id into a name.
-      if (!isSnowflake(name) && !token.startsWith('"') && !roomsNamed(name, channels).length) {
-        const tail = raw.slice(TOKEN_RE.lastIndex - name.length);
-        for (const room of channels) {
-          const candidate = room.name;
-          if (!candidate || candidate.length <= name.length) continue;
-          if (tail.slice(0, candidate.length).toLowerCase() !== candidate.toLowerCase()) continue;
-          if (!tail[candidate.length] || /\s/.test(tail[candidate.length])) name = candidate;
-        }
-        TOKEN_RE.lastIndex += name.length - token.length;
-      }
+      if (!(HAS_VALUES as string[]).includes(value.toLowerCase())) continue;
+      out.has = value.toLowerCase() as SearchHasFilter;
+    } else if (key === 'in') {
+      const name = value.replace(/^#/, '').replace(/^"([^"]+)"$/, '$1');
       const hits = isSnowflake(name) ? [] : roomsNamed(name, channels);
       out.ambiguousRoom = hits.length > 1;
       out.in = hits.length === 1 ? hits[0].id : name;
-      text = text.replace(raw.slice(m.index, TOKEN_RE.lastIndex), ' ');
-      continue;
+    } else {
+      out[key] = resolveUser(value, people);
     }
-    const resolved = resolveUser(value, people);
-    if (key === 'from') out.from = resolved;
-    else out.mentions = resolved;
-    text = text.replace(m[0], ' ');
+    text += raw.slice(cursor, start) + ' ';
+    cursor = end;
   }
+  text += raw.slice(cursor);
   out.text = text.replace(/\s+/g, ' ').trim();
   return out;
 }
@@ -130,39 +155,35 @@ export function isEmptyQuery(q: ParsedSearchQuery): boolean {
   return !q.text && !q.from && !q.mentions && !q.has && !q.in;
 }
 
-export type SearchFilterKey = 'from' | 'in' | 'has' | 'mentions';
-
-/** The `key:value` token the caret currently sits in, if any - what the suggestion
- * dropdown narrows itself to while you are filling one in. */
+/** The filter containing the caret, including its whole replacement range. */
 export interface ActiveFilterToken {
   key: SearchFilterKey;
-  /** What has been typed after the colon so far (may be empty). */
   value: string;
-  /** Index in the raw text where `key:` starts, so a picked suggestion can replace it. */
   start: number;
+  end: number;
 }
 
-const ACTIVE_TOKEN_RE = /(?:^|\s)(from|in|has|mentions):(\S*)$/i;
-
-export function activeFilterToken(raw: string, caret: number): ActiveFilterToken | null {
-  const head = raw.slice(0, caret);
-  const m = ACTIVE_TOKEN_RE.exec(head);
-  if (!m) return null;
-  const key = m[1]!.toLowerCase() as SearchFilterKey;
-  const value = m[2]!;
-  return { key, value, start: head.length - m[0].trimStart().length };
-}
-
-/** Replaces the token the caret is in with `key:value`, leaving the rest of the query
- * alone; used when a suggestion is picked. */
-export function applyFilterToken(raw: string, token: ActiveFilterToken | null, key: SearchFilterKey, value: string): string {
-  const insert = `${key}:${value} `;
-  if (token) {
-    const after = raw.slice(token.start + token.key.length + 1 + token.value.length);
-    return raw.slice(0, token.start) + insert + after.replace(/^\s+/, '');
+export function activeFilterToken(raw: string, caret: number, channels?: SearchChannel[]): ActiveFilterToken | null {
+  for (const { key, start, end, valueStart } of filterSpans(raw, channels)) {
+    if (caret >= start + key.length + 1 && caret <= end) {
+      return { key, start, end, value: raw.slice(valueStart, caret).replace(/^"|"$/g, '') };
+    }
   }
-  const base = raw.length === 0 || /\s$/.test(raw) ? raw : `${raw} `;
-  return base + insert;
+  return null;
+}
+
+/** The API has one value per key. Editing an existing operator replaces it instead
+ * of appending a second copy, without consuming neighboring terms. */
+export function applyFilterToken(raw: string, token: ActiveFilterToken | null, key: SearchFilterKey, value: string, channels?: SearchChannel[]): string {
+  const existing = token ?? [...filterSpans(raw, channels)].find((span) => span.key === key);
+  // Starting a filter puts its empty prefix at the caret (the end of the field).
+  if (!value) {
+    if (existing) raw = (raw.slice(0, existing.start).trimEnd() + ' ' + raw.slice(existing.end).trimStart()).trim();
+    return (raw.trimEnd() ? raw.trimEnd() + ' ' : '') + key + ':';
+  }
+  const insert = `${key}:${value} `;
+  if (existing) return raw.slice(0, existing.start) + insert + raw.slice(existing.end).trimStart();
+  return (raw.trimEnd() ? raw.trimEnd() + ' ' : '') + insert;
 }
 
 export interface SearchMatch {

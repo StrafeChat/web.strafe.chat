@@ -23,6 +23,10 @@ try {
   await page.route('**/spaces/99/messages/search?*', async (route) => {
     const params = new URL(route.request().url()).searchParams;
     requests.push(params);
+    if (params.get('q') === 'absent') {
+      await route.fulfill({ json: { messages: [], encrypted_rooms: 1, rooms_searched: 1 } });
+      return;
+    }
     if (params.get('q') === 'sparse') {
       await route.fulfill({ json: {
         messages: [], encrypted_rooms: 1, rooms_searched: 1,
@@ -81,6 +85,48 @@ try {
   const typed = await submit();
   assert.equal(typed.get('in'), '10');
   assert.equal(typed.get('q'), 'release');
+
+  // Typing does not implicitly select the first suggestion. One Enter submits all
+  // completed operators and dismisses the dropdown, even with no trailing space.
+  await input.fill('release ');
+  await input.pressSequentially('from: rea');
+  await page.getByRole('option', { name: /The Reader/ }).waitFor();
+  await input.pressSequentially('der has:link');
+  const filtered = await submit();
+  assert.equal(filtered.get('q'), 'release');
+  assert.equal(filtered.get('from'), '7');
+  assert.equal(filtered.get('has'), 'link');
+  assert.equal(await page.getByRole('listbox').count(), 0);
+
+  // Deliberate keyboard completion still works; after accepting, Enter searches.
+  await input.fill('mentions: rea');
+  await input.press('ArrowDown');
+  await input.press('Enter');
+  assert.equal(await input.inputValue(), 'mentions:reader ');
+  assert.equal((await submit()).get('mentions'), '7');
+
+  // A completion in the middle must replace the entire value without joining or
+  // consuming the following filter, even with spacing after the colon.
+  await input.fill('has:  imagx in:Team updates');
+  await input.press('Home');
+  for (let i = 0; i < 'has:  im'.length; i++) await input.press('ArrowRight');
+  await page.getByRole('option', { name: 'image', exact: true }).click();
+  assert.equal(await input.inputValue(), 'has:image in:Team updates');
+  const combined = await submit();
+  assert.equal(combined.get('has'), 'image');
+  assert.equal(combined.get('in'), '10');
+
+  await input.fill('has:link other');
+  await page.getByRole('option', { name: /Add search filters/i }).click();
+  await page.getByRole('option', { name: /Includes a specific type of data/i }).click();
+  assert.equal(await input.inputValue(), 'other has:');
+  await page.getByRole('option', { name: 'file', exact: true }).click();
+  assert.equal((await submit()).get('has'), 'file');
+
+  await input.fill('absent');
+  await submit();
+  await page.getByText('0 Results', { exact: true }).waitFor();
+  assert.equal(await more.count(), 0);
 
   const n = requests.length;
   await input.fill('in:planning release');

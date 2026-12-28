@@ -1,8 +1,8 @@
 import { Icon } from '../components/ui/Icon';
 import { Emoji } from '../components/emoji/Emoji';
 import { createSignal, onMount, onCleanup, For, Show } from 'solid-js';
-import { useTransContext } from '@mbarzda/solid-i18next';
-import { I18N_STORAGE_KEY, LOCALES, SUPPORTED_LOCALES, applyDocumentLangDir } from './config';
+import { LOCALES } from './config';
+import { currentLanguage, setLanguage, t } from './t';
 
 function localeMeta(code: string) {
   return LOCALES.find((l) => l.code === code) ?? LOCALES[0];
@@ -10,18 +10,10 @@ function localeMeta(code: string) {
 
 /** Fixed top-end control for auth pages — custom menu for full styling + flags. */
 export function AuthLanguageSwitcher() {
-  const [t, { changeLanguage, getI18next }] = useTransContext();
-  const [lang, setLang] = createSignal('en');
   const [open, setOpen] = createSignal(false);
   let rootEl: HTMLDivElement | undefined;
 
   onMount(() => {
-    const i18n = getI18next();
-    const sync = () => setLang(i18n.language);
-    sync();
-    i18n.on('languageChanged', sync);
-    onCleanup(() => i18n.off('languageChanged', sync));
-
     function onDocPointerDown(e: PointerEvent) {
       if (!open()) return;
       const t = e.target as Node;
@@ -38,19 +30,7 @@ export function AuthLanguageSwitcher() {
     });
   });
 
-  async function onSelect(next: string) {
-    if (!SUPPORTED_LOCALES.has(next)) return;
-    setOpen(false);
-    await changeLanguage(next);
-    try {
-      localStorage.setItem(I18N_STORAGE_KEY, next);
-    } catch {
-      /* ignore */
-    }
-    applyDocumentLangDir(next);
-  }
-
-  const current = () => localeMeta(lang());
+  const current = () => localeMeta(currentLanguage());
 
   return (
     <div class="pointer-events-auto fixed top-[calc(1rem+var(--desktop-titlebar-height))] end-4 z-[100]" ref={(el) => (rootEl = el)}>
@@ -98,7 +78,7 @@ export function AuthLanguageSwitcher() {
           >
             <For each={LOCALES}>
               {(l) => {
-                const active = () => l.code === lang();
+                const active = () => l.code === currentLanguage();
                 return (
                   <button
                     type="button"
@@ -111,7 +91,8 @@ export function AuthLanguageSwitcher() {
                     }`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      void onSelect(l.code);
+                      setOpen(false);
+                      void setLanguage(l.code);
                     }}
                   >
                     <span class="flex shrink-0 select-none items-center text-lg leading-none" aria-hidden="true">

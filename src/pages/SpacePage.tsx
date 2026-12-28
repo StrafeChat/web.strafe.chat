@@ -23,15 +23,14 @@ import {
   Show,
   untrack,
 } from 'solid-js';
-import { useParams, useNavigate } from '@solidjs/router';
+import { A, useParams, useNavigate } from '@solidjs/router';
 import {
-  getSpaceRooms,
   kickSpaceMember,
   banSpaceMember,
   type SpaceMember,
   type SpaceRoom,
 } from '../api/spaces';
-import { spaces, setSpaceRooms, spaceRoles, ensureSpaceRoles, refreshSpaceRooms } from '../stores/spaces';
+import { spaces, ensureSpaceRooms, spaceRoles, ensureSpaceRoles, refreshSpaceRooms } from '../stores/spaces';
 import {
   messages,
   setMessages,
@@ -76,8 +75,10 @@ import { getMessagePreviewSource, getMessageSenderDisplay, getSenderDisplay, mes
 import { spaceMembers, loadSpaceMembers, ensureSpaceMembers } from '../stores/spaceMembers';
 import { lastSpaceRoom } from '../stores/lastSpaceRoom';
 import { pickLandingRoomId } from '../lib/spaceRoomsNav';
-import { resolveRoomLink } from '../lib/roomLinks';
+import { canOpenSpaceRoomLink, resolveRoomLink } from '../lib/roomLinks';
 import { roomTargetPath } from '../lib/openRoomLink';
+import { safeRedirectPath } from '../components/auth/authRedirect';
+import { buttonClass } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { createPM } from '../api/rooms';
 import { dismissNewHeader, clearNewHeaderDismissed, newHeaderDismissed } from '../stores/newHeaderDismissed';
@@ -158,7 +159,28 @@ function retryAfterSeconds(err: unknown): number {
  * the client's 10s TTL, so a continuous typist never flickers out. */
 const TYPING_PING_MS = 6000;
 
+const LinkLoading: Component = () => <p role="status" class="m-auto text-muted-foreground">{t('common.loading')}</p>;
+
+const UnavailableLink: Component = () => (
+  <EmptyState size="page" icon="fa-solid fa-link-slash"
+    title={t('messages.roomLink.unavailableTitle')}
+    body={t('messages.roomLink.destinationUnavailable')}
+    action={<A href={safeRedirectPath(undefined)} class={buttonClass('primary', 'md')}>{t('invite.goHome')}</A>}
+  />
+);
+
 const SpacePage: Component = () => {
+  const params = useParams<{ spaceId: string }>();
+  return (
+    <Show when={spaces.hydrated} fallback={<LinkLoading />}>
+      <Show when={spaces.spaces.some((s) => s.id === params.spaceId)} fallback={<UnavailableLink />}>
+        <SpaceContent />
+      </Show>
+    </Show>
+  );
+};
+
+const SpaceContent: Component = () => {
   const params = useParams<{ spaceId: string; roomId?: string }>();
   const navigate = useNavigate();
   const spaceId = () => params.spaceId;
@@ -175,14 +197,10 @@ const SpacePage: Component = () => {
   /** Measured height of the floating composer; the list pads itself by this much. */
   const [composerHeight, setComposerHeight] = createSignal(0);
 
-  const [roomsRes] = createResource(spaceId, async (id) => {
-    if (!id) return [];
-    const fromStore = spaces.spaceRoomsBySpaceId[id];
-    if (fromStore?.length) return fromStore;
-    const list = await getSpaceRooms(id);
-    setSpaceRooms(id, list);
-    return list;
-  });
+  // Loading for a bare space URL; a deep link loads its list in resolveRoomLink.
+  createEffect(on([spaceId, roomId], ([sid, rid]) => {
+    if (!rid) void ensureSpaceRooms(sid);
+  }));
 
   // Roles live in the spaces store (delivered with the space in READY and patched by
   // SPACE_ROLE_* events); the ensure call only fetches for a space that arrived without them.
@@ -194,17 +212,13 @@ const SpacePage: Component = () => {
     const id = spaceId();
     return id ? spaceRoles(id) : undefined;
   });
-  const spaceRooms = createMemo(() => {
-    const id = spaceId();
-    if (!id) return [];
-    const fromStore = spaces.spaceRoomsBySpaceId[id];
-    if (fromStore?.length) return fromStore;
-    return roomsRes() ?? [];
-  });
+  const spaceRooms = () => spaces.spaceRoomsBySpaceId[spaceId()] ?? [];
   const currentRoom = createMemo(() => {
     const id = roomId();
     if (!id) return null;
-    return spaceRooms().find((r) => r.id === id) ?? null;
+    const room = spaceRooms().find((r) => r.id === id);
+    // Opening a pasted link must use the same visibility rule as clicking one.
+    return room && canOpenSpaceRoomLink(room, spaceId()) ? room : null;
   });
 
   createEffect(() => {
@@ -220,18 +234,20 @@ const SpacePage: Component = () => {
    * space or a PM is opened where it lives; anything else is gone or hidden from us, and the
    * page says so (`roomMissing`) instead of staying blank.
    */
-  const [missingRoomId, setMissingRoomId] = createSignal<string | null>(null);
+  const [roomMissing, setRoomMissing] = createSignal(false);
   createEffect(
-    on([roomId, spaceId, () => !!currentRoom(), () => spaceRooms().length > 0], ([rid, sid, found, listed]) => {
-      if (!rid || !sid || found || !listed) return;
+    on([roomId, spaceId, () => !!currentRoom()], ([rid, sid, found]) => {
+      setRoomMissing(false);
+      if (!rid || !sid || found) return;
+      let active = true;
+      onCleanup(() => { active = false; });
       void resolveRoomLink({ roomId: rid, spaceId: sid, messageId: null }).then((target) => {
-        if (roomId() !== rid || currentRoom()) return;
+        if (!active) return;
         if (target && target.spaceId !== sid) navigate(roomTargetPath(target), { replace: true });
-        else if (!target) setMissingRoomId(rid);
+        else if (!target) setRoomMissing(true);
       });
     })
   );
-  const roomMissing = () => !!roomId() && missingRoomId() === roomId() && !currentRoom();
 
   // Keyed on the room *id* (plus the E2EE flag, which the send path reads from the
   // rooms-store copy), not the room object: updateSpaceRoomLastMessage replaces the
@@ -335,7 +351,7 @@ const SpacePage: Component = () => {
     if (!id) return;
     // A forum's messages are in its posts; a link room has none.
     const room = currentRoom();
-    if (isForumRoom(room) || isLinkRoom(room)) return;
+    if (!room || isForumRoom(room) || isLinkRoom(room)) return;
     const cached = messages.byRoom[id];
     if (cached === undefined) {
       // A jump to a specific message (reply/search, possibly in another channel) is loading a
@@ -407,9 +423,10 @@ const SpacePage: Component = () => {
   // (matches Discord: those stay put for the whole visit); only sending a message or an
   // explicit Mark As Read should.
 
+  const visibleRoomId = createMemo(() => currentRoom()?.id);
   createEffect(() => {
     const sid = spaceId();
-    const rid = roomId();
+    const rid = visibleRoomId();
     if (!stargate.ready) return;
     if (sid) subscribe(sid, undefined);
     if (rid) subscribe(rid, undefined);
@@ -1038,14 +1055,6 @@ const SpacePage: Component = () => {
     }
   }
 
-  /** If we're kicked/banned/leave (locally or from another session), the space disappears
-   * from the store - bounce back home instead of showing a dead page. */
-  createEffect(() => {
-    const sid = spaceId();
-    if (!sid || !spaces.hydrated) return;
-    if (!space()) navigate('/', { replace: true });
-  });
-
   const canManageMessagesInRoom = createMemo(() => {
     const uid = auth.user?.id;
     if (!uid || !hasChat()) return true;
@@ -1455,13 +1464,8 @@ const SpacePage: Component = () => {
         </div>
       </Show>
 
-      <Show when={roomMissing()}>
-        <EmptyState
-          size="page"
-          icon="fa-solid fa-link-slash"
-          title={t('messages.roomLink.unavailableTitle')}
-          body={t('messages.roomLink.unavailableBody')}
-        />
+      <Show when={roomId() && !currentRoom()}>
+        <Show when={roomMissing()} fallback={<LinkLoading />}><UnavailableLink /></Show>
       </Show>
 
       <Show when={roomId() && isForum() && currentRoom()}>

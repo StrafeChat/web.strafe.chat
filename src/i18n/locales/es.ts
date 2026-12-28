@@ -568,6 +568,7 @@ export default {
     roomLink: {
       unavailableTitle: 'No se puede abrir este enlace',
       unavailableBody: 'Esta sala no existe o no tienes acceso a ella.',
+      destinationUnavailable: 'Este destino no existe o no tienes acceso a él.',
       messageMissingTitle: 'Mensaje no encontrado',
       messageMissingBody: 'Puede que se haya eliminado o que no puedas verlo.',
       openRoom: 'Abrir {{name}}',
@@ -1935,6 +1936,7 @@ export default {
     rolesPerms: 'Roles y permisos',
     emojis: 'Emojis',
     descriptions: {
+      moderation: 'Configura el nivel de verificación y las reglas de moderación automática.',
       bots: 'Los bots de este espacio y quién puede usar sus comandos y dónde.',
       discover: 'Solicita aparecer en la página Descubrir de esta instancia.',
       system: 'Mensajes del sistema, notificaciones predeterminadas, sala de voz inactiva y widget del espacio.',

@@ -27,8 +27,13 @@ jobs:
       - run: npm run check:icons
       - run: npx playwright-core install --with-deps chromium
       - run: npm run check:scrollbars
+      - run: npm run check:menu-language
+      - run: npm run check:menu-entry-points
+      - run: npm run check:voice-menu
       - run: npm run check:bios
       - run: npm run check:profile-chrome
+      - run: npm run check:message-search
+      - run: npm run check:space-links
       - run: npm run check:ui-polish
       - run: npm run check:automatic-idle
       - run: npm run check:event-merge

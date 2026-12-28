@@ -126,6 +126,10 @@ export const appMenuItem =
 export const appMenuItemDefault = `${appMenuItem} text-foreground hover:bg-accent/70`;
 export const appMenuItemDanger = `${appMenuItem} text-destructive hover:bg-destructive/10`;
 export const appMenuItemDisabled = `${appMenuItem} cursor-not-allowed text-muted-foreground/50`;
+/** Native range track/thumbnail; a rounded outer focus halo, not the rectangular action-row outline.
+ * Keep the real outline (not only a box shadow), including in forced-colors mode. */
+export const appMenuRange =
+  'mt-1.5 block h-4 w-full cursor-pointer rounded-full accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40';
 export const appMenuSeparator = 'mx-1 my-1 h-px shrink-0 bg-border/70';
 /** Explicit SVG sizes keep menu glyphs legible beside row text, especially in sheets. */
 export const appMenuIcon = 'size-5 shrink-0 max-md:size-6';

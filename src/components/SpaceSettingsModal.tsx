@@ -92,7 +92,8 @@ function hexToInt(h: string): number {
   return Number.isNaN(n) ? 0 : n & 0xffffff;
 }
 
-type SpaceSettingsSection = 'general' | 'system' | 'discover' | 'roles' | 'emojis' | 'bots' | 'moderation' | 'members' | 'invites' | 'bans' | 'audit';
+// Every selectable section needs a description; check:i18n enforces the same keys in other locales.
+type SpaceSettingsSection = keyof typeof import('../i18n/locales/en').default.spaceSettings.descriptions;
 type RolesSubTab = 'display' | 'permissions' | 'members' | 'channel';
 /** The parts of a role the Display/Permissions draft edits. */
 type RoleFields = Pick<SpaceRole, 'id' | 'name' | 'color' | 'hoist' | 'mentionable' | 'permissions'>;
