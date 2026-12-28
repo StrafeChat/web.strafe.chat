@@ -160,6 +160,11 @@ try {
   await focused(p,'All messages');
   assert.equal(await menus(p).count(),3);
   await withinViewport(p);
+  assert(await menus(p).evaluateAll(els=>{
+    const rects=els.map(el=>el.getBoundingClientRect());
+    return rects.every((a,i)=>rects.slice(i+1).every(b=>a.right<=b.left || b.right<=a.left));
+  }), 'Deep menu continues outward after flipping at an edge');
+  await screenshot(p,'nested-keyboard-levels');
   await p.keyboard.press('ArrowLeft');
   await focused(p,'Override for room');
   await p.keyboard.press('Escape');
@@ -171,6 +176,16 @@ try {
   await focused(p,'Notification settings'); await p.keyboard.press('ArrowLeft');
   await focused(p,'Override for room'); await p.keyboard.press('ArrowRight');
   await focused(p,'Notification settings'); await p.keyboard.press('Escape');
+  await person.click({button:'right'});
+  const rtlMove=p.getByRole('menuitem',{name:'نقل إلى',exact:true});
+  await rtlMove.focus();
+  await p.keyboard.press('ArrowLeft');
+  await focused(p,'Studio');
+  await withinViewport(p);
+  await screenshot(p,'voice-rtl-submenu');
+  await p.keyboard.press('ArrowRight');
+  await focused(p,'نقل إلى');
+  await p.keyboard.press('Escape');
   await p.close();
 
   const mobile=await open(true);

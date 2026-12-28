@@ -77,8 +77,12 @@ export const ContextMenu: Component = () => {
         const parent = panels.get(depth - 1);
         if (!frame.trigger.isConnected || !parent) continue;
         const r = parent.getBoundingClientRect();
-        const preferred = rtl ? r.left - width - GAP : r.right + GAP;
-        const opposite = rtl ? r.right + GAP : r.left - width - GAP;
+        // Once a cascade flips at an edge, carry that side to the next level. Otherwise a
+        // third panel could cover the root even when there is plenty of room on the same side.
+        const grandparent = panels.get(depth - 2)?.getBoundingClientRect();
+        const openLeft = grandparent ? r.left < grandparent.left : rtl;
+        const preferred = openLeft ? r.left - width - GAP : r.right + GAP;
+        const opposite = openLeft ? r.right + GAP : r.left - width - GAP;
         left = preferred < EDGE || preferred + width > window.innerWidth - EDGE ? opposite : preferred;
         top = frame.trigger.getBoundingClientRect().top - 6;
       } else if (s.anchor && anchorRect) {
