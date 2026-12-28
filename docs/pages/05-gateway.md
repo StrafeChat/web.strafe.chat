@@ -321,6 +321,26 @@ Sent space-wide when everyone can view the parent channel, otherwise only to the
 | `DEVICE_REVOKED` | `{"user_id", "device_id", "session_id"?}` - one of the account's [encryption devices](/docs/rest/#encryption-devices) was revoked. With `session_id`, that sign-in ended with it and its connections are closed right after |
 | `KEY_BACKUP_UPDATE` | `{"action": "created" \| "deleted", "version"}` - the account's [key backup](/docs/rest/#key-backup-session-only) version was created or deleted (for `deleted`, the version that went). A device pinned to a version that is no longer current stops uploading to it and asks the user to confirm the new one with the recovery code, without waiting for its next upload to fail |
 
+### Voice arrivals
+
+For a join-to-create bot, handle `VOICE_STATE_UPDATE` when `change` is `joined` (a fresh join) or `moved` (arrival after a moderator move). Each arrival carries an opaque `arrival_id` that stays the same across duplicate deliveries. A move back to the lobby gets a new ID. The destination event includes `previous_room_id` only when the old room is visible to everyone in the space and its ID is available.
+
+```js
+const seen = new Set()
+async function onVoiceState(state, lobbyId, createRoomAndMove) {
+  if (state.room_id !== lobbyId || state.left) return
+  if (state.change !== "joined" && state.change !== "moved") return
+  if (!state.arrival_id || seen.has(state.arrival_id)) return
+  seen.add(state.arrival_id)
+  setTimeout(() => seen.delete(state.arrival_id), 60_000)
+  await createRoomAndMove(state.user_id)
+}
+```
+
+This example deduplicates for one minute in one process. Use shared storage for multiple workers. Check that the member is still in the lobby before moving them.
+
+A same-room token refresh (`reconnected`) can change `session_id`. The original `joined_at` survives that refresh, moves and media toggles. Neither field identifies a new room arrival. Other changes include `self` (mute, deafen, camera or screen sharing), `media`, `moderation`, `permissions`, `stage`, `left` and `updated` (including snapshot repairs). Older instances may omit the new fields.
+
 ## Errors
 
 Errors after the handshake arrive as `{"op": 8, "d": {"code", "message"}}` and never close the connection.
