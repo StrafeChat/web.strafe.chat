@@ -102,6 +102,8 @@ export interface VoiceSession {
   /** Participants we hold a media key for, by LiveKit identity. Anyone connected but
    * missing here cannot be decrypted yet (their key is still in flight). */
   keyed: string[];
+  /** The room we were in when being inactive brought us to this one. */
+  inactiveFrom: string | null;
 }
 
 /** Track sids a participant is currently publishing, by kind. */
@@ -222,6 +224,7 @@ const idleSession: VoiceSession = {
   region: null,
   encrypted: false,
   keyed: [],
+  inactiveFrom: null,
 };
 
 export const [voice, setVoice] = createStore<VoiceStoreState>({
@@ -1191,7 +1194,7 @@ function syncCallKeys(): void {
  * Join a voice room (a space voice room, or start / answer the call in a PM). Leaves
  * the current one first. Resolves once the media connection is up.
  */
-export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = {}): Promise<void> {
+export async function joinVoiceRoom(roomId: string, opts: { video?: boolean; inactiveFrom?: string } = {}): Promise<void> {
   const me = auth.user?.id;
   if (!me) return;
   // Calls are end-to-end encrypted, with no plaintext fallback: a browser that cannot
@@ -1223,6 +1226,7 @@ export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = 
       videoBlocked: false,
       camera: false,
       screen: false,
+      inactiveFrom: opts.inactiveFrom ?? null,
     });
     setVoice('incoming', (inc) => (inc?.roomId === roomId ? null : inc));
   });
@@ -1390,6 +1394,25 @@ export async function joinVoiceRoom(roomId: string, opts: { video?: boolean } = 
   if (mine) applyOwnState(mine);
   syncCallKeys();
   if (opts.video && !inAudience()) await setCameraEnabled(true);
+}
+
+/** Silent for the space's timeout (lib/voice/inactive): go to its inactive room. False when we
+ * were not let in, and are back where we were. */
+export async function moveToInactiveRoom(to: string): Promise<boolean> {
+  const from = voice.session.roomId;
+  if (!from) return false;
+  const joining = joinVoiceRoom(to, { inactiveFrom: from });
+  const gen = live.gen;
+  try {
+    await joining;
+    return true;
+  } catch (err) {
+    // Joining gives up the old connection first. Unless they hung up or went elsewhere in the
+    // meantime, someone who was only quiet must not lose their call over it.
+    if (gen !== live.gen || voice.session.status !== 'idle') throw err;
+    await joinVoiceRoom(from);
+    return false;
+  }
 }
 
 /** Leave whatever voice room we are in. */

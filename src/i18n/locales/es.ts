@@ -877,6 +877,8 @@ export default {
     },
   },
   voice: {
+    movedInactive: "Te movimos aquí por inactividad.",
+    goBack: "Volver",
     resizeChat: "Cambiar el tamaño del chat de voz",
     connected: 'Voz conectada',
     connecting: 'Conectando…',
@@ -1597,7 +1599,7 @@ export default {
       minutes_one: '{{count}} minuto',
       minutes_many: '{{count}} minutos',
       minutes_other: '{{count}} minutos',
-      afkHint: 'Los miembros que permanecen en silencio en voz durante ese tiempo se mueven a la sala inactiva.',
+      afkHint: "Quienes no hablan ni usan Strafe durante ese tiempo se mueven a la sala inactiva. Quien comparte cámara o pantalla se queda, y los escenarios no se ven afectados.",
       widgetTitle: 'Widget del espacio',
       widgetEnable: 'Activar el widget del espacio',
       widgetEnableHint: 'Publica un documento JSON público con el número de miembros y de conectados para insertarlo en otros sitios.',

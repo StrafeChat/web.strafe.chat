@@ -862,6 +862,8 @@ export default {
     },
   },
   voice: {
+    movedInactive: "Moved here for being inactive.",
+    goBack: "Go back",
     resizeChat: "Resize voice room chat",
     connected: 'Voice connected',
     connecting: 'Connecting…',
@@ -1578,7 +1580,7 @@ export default {
       afkTimeout: 'Inactive timeout',
       minutes_one: '{{count}} minute',
       minutes_other: '{{count}} minutes',
-      afkHint: 'Members who are silent in voice for the timeout are moved to the inactive room.',
+      afkHint: "Members who neither speak nor use Strafe for this long are moved to the inactive room. Anyone sharing their camera or screen stays, and stages are left alone.",
       widgetTitle: 'Space widget',
       widgetEnable: 'Enable space widget',
       widgetEnableHint: 'Publishes a public JSON document with the member and online counts for embedding elsewhere.',

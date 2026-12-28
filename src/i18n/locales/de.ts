@@ -862,6 +862,8 @@ export default {
     },
   },
   voice: {
+    movedInactive: "Wegen Inaktivität hierher verschoben.",
+    goBack: "Zurück",
     resizeChat: "Sprachraumchat in der Größe ändern",
     connected: 'Sprache verbunden',
     connecting: 'Verbinden…',
@@ -1576,7 +1578,7 @@ export default {
       afkTimeout: 'Inaktivitätszeit',
       minutes_one: '{{count}} Minute',
       minutes_other: '{{count}} Minuten',
-      afkHint: 'Mitglieder, die so lange im Sprachraum still sind, werden in den Inaktiv-Raum verschoben.',
+      afkHint: "Mitglieder, die so lange weder sprechen noch Strafe benutzen, werden in den Inaktiv-Raum verschoben. Wer Kamera oder Bildschirm teilt, bleibt, und Bühnen sind ausgenommen.",
       widgetTitle: 'Space-Widget',
       widgetEnable: 'Space-Widget aktivieren',
       widgetEnableHint: 'Veröffentlicht ein öffentliches JSON-Dokument mit Mitglieder- und Online-Zahl zum Einbetten anderswo.',

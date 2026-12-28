@@ -1,4 +1,5 @@
 import { createAutomaticIdle } from '../lib/automaticIdle';
+import { createInactiveMove } from '../lib/voice/inactive';
 import { initPinHandlers } from '../stores/pinnedMessages';
 import { initSavedMessagesHandler, loadSavedMessages } from '../stores/savedMessages';
 import { initScheduledMessagesHandler, loadScheduledMessages } from '../stores/scheduledMessages';
@@ -44,6 +45,7 @@ const READY_FALLBACK_MS = 5000;
 export const StargateProvider: Component<{ children?: import('solid-js').JSX.Element }> = (props) => {
   onMount(() => {
     createAutomaticIdle();
+    createInactiveMove();
     onCleanup(initStargateMessageHandler());
     onCleanup(initPresenceHandler());
     onCleanup(initReadStateHandler());

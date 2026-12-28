@@ -3,6 +3,7 @@ import { auth } from '../stores/auth';
 import { stargate } from '../stores/stargate';
 import { settings } from '../stores/settings';
 import { sendAutomaticIdle, setAutomaticIdleSource } from '../services/stargate/client';
+import { appAttentive, onAppInput } from './appInput';
 
 export const AUTOMATIC_IDLE_AFTER_MS = 5 * 60 * 1000;
 
@@ -14,7 +15,6 @@ export function createAutomaticIdle(): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sent: boolean | undefined;
   const stopInitial = setAutomaticIdleSource(() => !!auth.user?.id && settings.automaticIdle && Date.now() - lastInput >= AUTOMATIC_IDLE_AFTER_MS);
-  const attentive = () => document.visibilityState === 'visible' && document.hasFocus();
 
   function report() {
     if (timer) clearTimeout(timer);
@@ -28,21 +28,14 @@ export function createAutomaticIdle(): void {
     if (settings.automaticIdle && !idle) timer = setTimeout(report, Math.max(1, remaining));
   }
   function active() {
-    if (!attentive()) return;
     lastInput = Date.now();
     if (sent === true || !timer) report();
   }
-  function input(event: Event) {
-    // Message rendering and scripts can dispatch input/scroll events. Only human input
-    // keeps this connection active, and a background window cannot reset the timer.
-    if (event.isTrusted) active();
-  }
   function visibility() {
-    if (attentive()) active();
+    if (appAttentive()) active();
     else report();
   }
-  const inputs = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input'] as const;
-  for (const event of inputs) document.addEventListener(event, input, { passive: true, capture: true });
+  const stopInput = onAppInput(active);
   document.addEventListener('visibilitychange', visibility);
   window.addEventListener('focus', visibility);
   window.addEventListener('blur', visibility);
@@ -57,7 +50,7 @@ export function createAutomaticIdle(): void {
   onCleanup(() => {
     stopInitial();
     if (timer) clearTimeout(timer);
-    for (const event of inputs) document.removeEventListener(event, input, true);
+    stopInput();
     document.removeEventListener('visibilitychange', visibility);
     window.removeEventListener('focus', visibility);
     window.removeEventListener('blur', visibility);

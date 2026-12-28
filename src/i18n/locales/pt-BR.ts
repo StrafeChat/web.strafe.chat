@@ -877,6 +877,8 @@ export default {
     },
   },
   voice: {
+    movedInactive: "Você veio para cá por inatividade.",
+    goBack: "Voltar",
     resizeChat: "Redimensionar o chat da sala de voz",
     connected: 'Voz conectada',
     connecting: 'Conectando…',
@@ -1598,7 +1600,7 @@ export default {
       minutes_one: '{{count}} minuto',
       minutes_many: '{{count}} minutos',
       minutes_other: '{{count}} minutos',
-      afkHint: 'Membros que ficam em silêncio na voz por esse tempo são movidos para a sala inativa.',
+      afkHint: "Membros que não falam nem usam o Strafe por esse tempo são movidos para a sala inativa. Quem compartilha câmera ou tela fica, e os palcos não são afetados.",
       widgetTitle: 'Widget do espaço',
       widgetEnable: 'Ativar widget do espaço',
       widgetEnableHint: 'Publica um documento JSON público com a contagem de membros e de online para incorporar em outros lugares.',

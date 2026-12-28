@@ -17,6 +17,7 @@ import { Button } from '../../ui/Button';
 import { MenuSelect } from '../../ui/MenuSelect';
 import { Toggle } from '../../ui/Toggle';
 import { settingsGroupFrame, settingsRowIcon, settingsRowShell, settingsSectionTitle } from '../settingsChrome';
+import { DEFAULT_INACTIVE_SECONDS } from '../../../lib/voice/inactive';
 import { t } from '../../../i18n';
 
 const ROOM_TYPE_TEXT = 3;
@@ -186,7 +187,7 @@ export const SpaceSystemPage: Component<Props> = (props) => {
         <div class={`grid gap-4 sm:grid-cols-2 ${settingsGroupFrame}`}>
           <MenuSelect
             label={t('spaceSettings.system.afkRoom')}
-            value={props.space?.afk_room_id ?? ''}
+            value={voiceRooms().find((r) => r.id === props.space?.afk_room_id)?.id ?? ''}
             options={[
               { value: '', label: t('spaceSettings.system.noAfkRoom') },
               ...voiceRooms().map((r) => ({ value: r.id, label: r.name })),
@@ -196,7 +197,7 @@ export const SpaceSystemPage: Component<Props> = (props) => {
           />
           <MenuSelect
             label={t('spaceSettings.system.afkTimeout')}
-            value={String(props.space?.afk_timeout || 300)}
+            value={String(props.space?.afk_timeout || DEFAULT_INACTIVE_SECONDS)}
             options={AFK_TIMEOUTS.map((s) => ({
               value: String(s),
               label: t('spaceSettings.system.minutes', { count: s / 60 }),

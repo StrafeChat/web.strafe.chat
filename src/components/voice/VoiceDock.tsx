@@ -6,6 +6,7 @@ import { useNavigate } from '@solidjs/router';
 import { auth } from '../../stores/auth';
 import {
   inAudience,
+  joinVoiceRoom,
   leaveVoiceRoom,
   myVoiceState,
   noiseSuppressionEnabled,
@@ -64,6 +65,11 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
     if (sid) return spaces.spaceRoomsBySpaceId[sid]?.find((r) => r.id === rid)?.name ?? '';
     const r = rooms.rooms.find((x) => x.id === rid);
     return r && auth.user?.id ? roomDisplayName(r, auth.user.id) : '';
+  });
+  /** Where being inactive took us from, while that room is still there to go back to. */
+  const cameFrom = createMemo(() => {
+    const { inactiveFrom, spaceId } = s();
+    return inactiveFrom && spaceId ? spaces.spaceRoomsBySpaceId[spaceId]?.find((r) => r.id === inactiveFrom) : undefined;
   });
   const spaceName = () => (s().spaceId ? spaces.spaces.find((x) => x.id === s().spaceId)?.name ?? '' : t('nav.privateMessages'));
   const href = () => (s().spaceId ? `/spaces/${s().spaceId}/rooms/${s().roomId}` : `/rooms/${s().roomId}`);
@@ -210,6 +216,22 @@ export const VoiceDock: Component<VoiceDockProps> = (props) => {
           </Show>
           <Icon class="fa-solid fa-chevron-right shrink-0 text-[9px] text-muted-foreground/50 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </button>
+
+        <Show when={cameFrom()}>
+          {(room) => (
+            <div class="flex items-center gap-2 rounded-lg bg-muted/45 py-1.5 pe-1.5 ps-2.5 text-xs leading-snug" role="status" data-voice-inactive>
+              <span class="min-w-0 flex-1 text-muted-foreground">{t('voice.movedInactive')}</span>
+              <button
+                type="button"
+                class="h-7 shrink-0 rounded-md px-2 font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                title={room().name}
+                onClick={() => void joinVoiceRoom(room().id).catch((err) => console.warn('[voice] going back failed', err))}
+              >
+                {t('voice.goBack')}
+              </button>
+            </div>
+          )}
+        </Show>
 
         {/* Who is in it. Speaking rings come from the same active-speaker data as the tiles. */}
         <Show when={participants().length > 0}>

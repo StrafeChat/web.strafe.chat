@@ -877,6 +877,8 @@ export default {
     },
   },
   voice: {
+    movedInactive: "Déplacement ici pour inactivité.",
+    goBack: "Revenir",
     resizeChat: "Redimensionner le chat vocal",
     connected: 'Voix connectée',
     connecting: 'Connexion…',
@@ -1597,7 +1599,7 @@ export default {
       minutes_one: '{{count}} minute',
       minutes_many: '{{count}} minutes',
       minutes_other: '{{count}} minutes',
-      afkHint: 'Les membres silencieux en vocal pendant ce délai sont déplacés dans le salon d\'inactivité.',
+      afkHint: "Les membres qui ne parlent pas et n'utilisent pas Strafe pendant ce délai sont déplacés dans le salon d'inactivité. Ceux qui partagent leur caméra ou leur écran restent, et les scènes ne sont pas concernées.",
       widgetTitle: "Widget de l'espace",
       widgetEnable: "Activer le widget de l'espace",
       widgetEnableHint: 'Publie un document JSON public avec le nombre de membres et de connectés, à intégrer ailleurs.',

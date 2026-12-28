@@ -396,7 +396,9 @@ One space (member only) with `roles`.
 
 ### `PATCH` /spaces/:id — *Manage Space*
 
-`name`, `description`, `system_room_id`, `system_room_flags`, `default_message_notifications` (`0` all messages, `1` only mentions), `afk_room_id`, `afk_timeout` (60, 300, 900, 1800 or 3600), `widget_enabled`, `widget_room_id`, `birthday_channel_id`, `birthday_message`. Room ids as strings; `""` clears one. `birthday_channel_id` must be a text room in the space (otherwise `400`) and is where the daily birthday greetings go; `birthday_message` is an optional template, max 500 characters, with `{user}` marking where the member is named - empty uses the default greeting.
+`name`, `description`, `system_room_id`, `system_room_flags`, `default_message_notifications` (`0` all messages, `1` only mentions), `afk_room_id`, `afk_timeout` (60, 300, 900, 1800 or 3600; `0` until it is set, which clients read as 300), `widget_enabled`, `widget_room_id`, `birthday_channel_id`, `birthday_message`. Room ids as strings; `""` clears one. `birthday_channel_id` must be a text room in the space (otherwise `400`) and is where the daily birthday greetings go; `birthday_message` is an optional template, max 500 characters, with `{user}` marking where the member is named - empty uses the default greeting.
+
+Nothing on the server moves an inactive member to `afk_room_id`: each person's own client joins that room after `afk_timeout` seconds without them speaking, sharing video or using the app, so who speaks when is never reported. To everyone else it is a member changing rooms. Bots are not moved.
 
 ### `GET` /spaces/:id/rooms
 
