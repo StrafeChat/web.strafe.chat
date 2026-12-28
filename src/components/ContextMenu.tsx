@@ -149,9 +149,20 @@ export const ContextMenu: Component = () => {
       return;
     }
     const session = state().session;
+    const row = e.currentTarget as HTMLElement;
+    const index = controls(panelFor(depth)).indexOf(row);
     if (!item.keepOpen) restoreFocus();
+    else {
+      lastDepth = depth;
+      lastIndex = index;
+    }
     item.onClick(e);
     if (!item.keepOpen) closeContextMenu(session);
+    else if (state().open && state().session === session && !row.isConnected) {
+      // The action synchronously replaced the choices. Keep the clicked choice focused,
+      // not a previously focused row from the sheet's just-dismissed submenu.
+      scheduleFocus(depth, index);
+    }
   }
 
   const registerPanel = (depth: number, el: HTMLDivElement, setPosition?: (p: Point) => void) => {
