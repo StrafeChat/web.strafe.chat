@@ -368,6 +368,12 @@ export function listMessages(
   return api<Message[]>(`/rooms/${roomId}/messages${q ? `?${q}` : ''}`);
 }
 
+/** What a message said before each edit, newest first: for its author and for people with Manage
+ * Messages, in a space that keeps it (Space.edit_history). */
+export function getEditHistory(roomId: string, msgId: string) {
+  return api<{ items: { content: string; written_at: string }[]; kept_days: number }>(`/rooms/${roomId}/messages/${msgId}/edits`);
+}
+
 export function getMessage(roomId: string, msgId: string) {
   return api<Message>(`/rooms/${roomId}/messages/${msgId}`);
 }

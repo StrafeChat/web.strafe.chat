@@ -79,6 +79,8 @@ export interface Space extends SpaceJoinPolicy {
   birthday_channel_id?: string;
   /** Optional template for those greetings; `{user}` is replaced by the member's name. */
   birthday_message?: string;
+  /** What a message said before an edit is kept 30 days for its author and the moderators. */
+  edit_history?: boolean;
   rules_room_id?: string;
   max_presences: number;
   max_members: number;
@@ -180,6 +182,8 @@ export interface PatchSpaceInput extends SpaceJoinPolicy {
   birthday_channel_id?: string;
   /** Greeting template, max 500 characters, `{user}` marks where the member is named. */
   birthday_message?: string;
+  /** What a message said before an edit is kept 30 days for its author and the moderators. */
+  edit_history?: boolean;
   default_message_notifications?: number;
   afk_room_id?: string;
   afk_timeout?: number;

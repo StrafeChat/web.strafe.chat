@@ -383,6 +383,7 @@ function spaceFromPayload(payload: unknown): Space | null {
     federation_policy: typeof d.federation_policy === 'number' ? d.federation_policy : 0,
     federation_instances: Array.isArray(d.federation_instances) ? (d.federation_instances as string[]) : [],
     age_restricted: d.age_restricted === true,
+    edit_history: d.edit_history === true,
     // Absent (an older server, or a payload that leaves it out) stays absent, so the member's
     // own consent read can say the mode instead (stores/bridges spaceBridgeConsentMode).
     ...(d.bridge_consent_mode !== undefined ? { bridge_consent_mode: d.bridge_consent_mode === 'optin' ? ('optin' as const) : null } : {}),

@@ -393,7 +393,7 @@ One space (member only) with `roles`. `timed_out_until` is there only while you 
   "owner_id": "2102223172425220096", "everyone_role_id": "2102226824779005952",
   "system_room_id": "2102443061534523392", "system_room_flags": 0, "default_message_notifications": 0,
   "afk_room_id": null, "afk_timeout": 0, "widget_enabled": false, "features": [],
-  "federation_policy": 0, "federation_instances": [], "age_restricted": false,
+  "federation_policy": 0, "federation_instances": [], "age_restricted": false, "edit_history": false,
   "roles": [ … ], "created_at": "…", "updated_at": "…"
 }
 ```
@@ -409,6 +409,8 @@ Nothing on the server moves an inactive member to `afk_room_id`: each person's o
 `federation_policy` says whose accounts can become members: `0` anyone's (the default), `1` only those of the instance hosting the space, `2` those and the accounts of the instances in `federation_instances`, a list of 1–100 domains. Send the list with policy `2`, or alone to change it; the space's own instance need not be on it, and leaving policy `2` clears it. The rule applies to people and bots alike and to every way in: invites, Discover, `spaces.join` and adding a bot. Someone it keeps out gets `403` `this space does not let in accounts from that instance`, and a refused join uses up nothing of an invite. What the operators of the space's instance block comes first.
 
 `age_restricted` marks the whole space for people aged 18 and over: see [Age-restricted rooms and spaces](#age-restricted-rooms-and-spaces).
+
+`edit_history` keeps what messages said before they were edited: see [Edit history](#edit-history). Setting it to `false` deletes everything kept so far.
 
 A change removes nobody. The people already there stay until someone removes them.
 
@@ -944,6 +946,18 @@ End-to-end encryption: a source in an encrypted room can only be forwarded into 
 Who the message mentions follows its new text, by the rules a send is held to: an `@everyone` needs **Mention Everyone**, a role must be mentionable, and automod's limit on mentions applies when an edit names more than before. What the message already mentioned stays allowed, and so does the ping of a reply. Nobody is sent a notification for an edit, but the mention badge of those who have not read the message yet goes up or down with it ([`MESSAGE_MENTION_UPDATE`](/docs/gateway/#events)), and someone named in a thread joins it.
 
 In an end-to-end encrypted room the server cannot read the text, so the edit says who it mentions beside its `ciphertext`: `mentions`, `mention_roles`, `mention_everyone` and `mention_here`, as when sending. `"mentions": []` says nobody; without `mentions` the message goes on mentioning whom it did.
+
+#### Edit history
+
+`GET /rooms/:id/messages/:msg_id/edits` — *own, or Manage Messages*
+
+```json
+{ "items": [{ "content": "Boats leave at eight.", "written_at": "2026-12-28T20:06:11.204Z" }], "kept_days": 30 }
+```
+
+What a message said before each edit, newest first, without what it says now. A space keeps this only while its `edit_history` is on; it is off unless someone with **Manage Space** turns it on, and clients tell people so when they edit. Only the text is kept, of messages by people, bots and webhooks in rooms that are not encrypted, for 30 days after it was replaced. A message has at most 20 earlier versions: past that the oldest make room, except the first. Messages a bridge posted are left out.
+
+A webhook's message needs **Manage Messages**. `400` `no_edit_history` where nothing is kept, private messages and encrypted rooms included; `403` for anyone else. Deleting the message, its room or its space, encrypting the room and turning the setting off all delete the versions at once. They are not sent in any event.
 
 ### `DELETE` /rooms/:id/messages/:msg_id — *own, or Manage Messages*
 

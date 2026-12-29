@@ -20,6 +20,7 @@ export { MessageListIntro } from './MessageListIntro';
 export { HistoryEdge } from './HistoryEdge';
 export { MessageBody } from './MessageBody';
 export { MessageEditBox } from './MessageEditBox';
+export { EditHistoryDialog } from './EditHistoryDialog';
 export { ReplyReference } from './ReplyReference';
 export { CommandReference } from './CommandReference';
 export { CommandReplyRow } from './CommandReplyRow';

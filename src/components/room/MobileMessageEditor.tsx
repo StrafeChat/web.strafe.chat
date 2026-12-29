@@ -2,6 +2,7 @@ import type { Component } from 'solid-js';
 import { createSignal, onCleanup, Show, untrack } from 'solid-js';
 import { editMessage } from '../../stores/messages';
 import { closeMobileMessageEdit, type MobileMessageEdit } from '../../stores/mobileMessageEdit';
+import { EDIT_HISTORY_DAYS } from '../../stores/editHistory';
 import { t } from '../../i18n';
 import { isApiError } from '../../api/ApiError';
 import { translateCaughtApiError } from '../../lib/formatApiError';
@@ -40,6 +41,9 @@ export const MobileMessageEditor: Component<{ target: MobileMessageEdit; mention
     <>
       <Show when={failed()}>
         <p role="alert" class="px-3 pt-2 text-sm text-destructive">{failed()}</p>
+      </Show>
+      <Show when={props.target.kept}>
+        <p class="px-3 pt-2 text-xs text-muted-foreground" data-edits-kept>{t('editHistory.editing', { days: EDIT_HISTORY_DAYS })}</p>
       </Show>
       <RoomMessageInput
         draft={draft()}

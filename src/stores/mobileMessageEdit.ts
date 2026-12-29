@@ -5,6 +5,8 @@ export interface MobileMessageEdit {
   messageId: string;
   /** As it is stored, `<@id>` and all. */
   text: string;
+  /** The space keeps what it said before (stores/editHistory). */
+  kept?: boolean;
 }
 
 // The normal room draft stays untouched while the bottom composer edits a message.

@@ -27,6 +27,8 @@ import { t } from '../../../i18n';
 import { AutomodRules } from './AutomodRules';
 import { JoinPolicy } from './JoinPolicy';
 import { instance } from '../../../stores/instance';
+import { confirmDialog } from '../../../stores/confirmDialog';
+import { EDIT_HISTORY_DAYS } from '../../../stores/editHistory';
 
 interface Props {
   spaceId: string;
@@ -55,7 +57,7 @@ const LEVEL_KEYS = ['none', 'low', 'medium', 'high'] as const;
 
 /**
  * Space settings → Moderation: the verification level (what a member with no role must
- * satisfy before they can talk - raid protection), whose accounts may join, whether it is for adults only, the light automod rules, and whether the
+ * satisfy before they can talk - raid protection), whose accounts may join, whether it is for adults only, whether earlier versions of messages are kept, the light automod rules, and whether the
  * space's bridges copy everyone who has not opted out or only those who opted in (spec 5.9).
  * Every control saves on change; the space in the store is replaced with the server's copy.
  */
@@ -77,6 +79,12 @@ export const SpaceModerationPage: Component<Props> = (props) => {
     } finally {
       setBusy(false);
     }
+  }
+
+  // Turning it off deletes what was kept, which nothing brings back.
+  async function setEditHistory(on: boolean) {
+    if (!on && !(await confirmDialog({ title: t('editHistory.offTitle'), body: t('editHistory.offBody'), confirmLabel: t('editHistory.offConfirm'), tone: 'danger' }))) return;
+    await patch({ edit_history: on });
   }
 
   function setFlag(bit: number, on: boolean) {
@@ -171,6 +179,25 @@ export const SpaceModerationPage: Component<Props> = (props) => {
           </div>
         </section>
       </Show>
+
+      <section class="space-y-3" data-space-edit-history>
+        <h3 class={settingsSectionTitle}>{t('editHistory.settingTitle')}</h3>
+        <div class={settingsGroupFrame}>
+          <Row
+            icon="fa-clock-rotate-left"
+            title={t('editHistory.setting')}
+            description={t('editHistory.settingHint', { days: EDIT_HISTORY_DAYS })}
+            control={
+              <Toggle
+                checked={props.space?.edit_history === true}
+                disabled={!props.canManage || busy()}
+                label={t('editHistory.setting')}
+                onChange={(on) => void setEditHistory(on)}
+              />
+            }
+          />
+        </div>
+      </section>
 
       <section class="space-y-3">
         <h3 class={settingsSectionTitle}>{t('spaceSettings.moderation.automodTitle')}</h3>

@@ -1,5 +1,6 @@
 import { Icon } from './ui/Icon';
 import { setMobileMessageEdit } from '../stores/mobileMessageEdit';
+import { keepsEdits } from '../stores/editHistory';
 import type { EditMentions } from './room/draftCompletion';
 import { messageLinkUrl } from '../lib/roomLinks';
 import { MessageThreadFooter } from './messageList/MessageThreadFooter';
@@ -74,6 +75,7 @@ import {
   MessageComponents,
   MessageReactions,
   MessageEditBox,
+  EditHistoryDialog,
 } from './messageList';
 import { appFloatToolbar, zLayer } from '../theme/appChrome';
 import { MessageAttachments } from './messageList/MessageAttachments';
@@ -243,13 +245,42 @@ export const MessageList: Component<MessageListProps> = (props) => {
   function startEditing(msg: DecryptedMessage) {
     if (!mayEdit(msg)) return;
     if (!isMdViewport() && props.roomId) {
-      setMobileMessageEdit({ roomId: props.roomId, messageId: msg.id, text: getMessageBodyText(msg) });
+      setMobileMessageEdit({ roomId: props.roomId, messageId: msg.id, text: getMessageBodyText(msg), kept: keepsEdits(props.spaceId, props.e2eeEnabled !== false) });
     } else {
       setEditDraft(getMessageBodyText(msg));
       setEditingMessageId(msg.id);
       setEditError('');
     }
   }
+
+  /** Whose earlier versions this viewer may read: their own messages' and, with Manage Messages,
+   * anyone's. A bridge's messages are edited on the other platform, and nothing is kept of them. */
+  const maySeeHistory = (msg: DecryptedMessage) =>
+    keepsEdits(props.spaceId, props.e2eeEnabled !== false) &&
+    isEdited(msg) &&
+    (!msg.webhook_id || getMessageSenderDisplay(msg, resolvedParticipants(), currentUserId()).webhook?.kind === 'webhook') &&
+    (props.canManageMessages === true || (!msg.webhook_id && msg.sender_id === currentUserId()));
+  const [historyFor, setHistoryFor] = createSignal<string | null>(null);
+  const historyMessage = () => props.messages.find((m) => m.id === historyFor());
+  const editedMark = (msg: DecryptedMessage) => (
+    <Show when={isEdited(msg)}>
+      <Tooltip label={t('messages.editedAt', { time: formatMessageTimestamp(new Date(msg.updated_at!)) })} inline side="top">
+        <Show
+          when={maySeeHistory(msg)}
+          fallback={<span class="text-[10px] text-muted-foreground/80 ms-1 cursor-default align-baseline">{t('messages.edited')}</span>}
+        >
+          <button
+            type="button"
+            class="ms-1 rounded align-baseline text-[10px] text-muted-foreground/80 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={`${t('messages.edited')} ${t('editHistory.title')}`}
+            onClick={() => setHistoryFor(msg.id)}
+          >
+            {t('messages.edited')}
+          </button>
+        </Show>
+      </Tooltip>
+    </Show>
+  );
 
   const [pendingDelete, setPendingDelete] = createSignal<{ roomId: string; msgId: string; message: DecryptedMessage } | null>(null);
   const [reactionPickerFor, setReactionPickerFor] = createSignal<string | null>(null);
@@ -1471,6 +1502,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                 initialValue={editDraft()}
                 error={editError()}
                 mentions={props.editMentions}
+                kept={keepsEdits(props.spaceId, props.e2eeEnabled !== false)}
                 onCancel={() => setEditingMessageId(null)}
                 onSave={(text) => {
                   setEditError('');
@@ -1506,6 +1538,15 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         onClick: () => {
                           startEditing(msg);
                         },
+                      },
+                    ]
+                  : []),
+                ...(maySeeHistory(msg)
+                  ? [
+                      {
+                        label: t('editHistory.title'),
+                        icon: 'fa-clock-rotate-left',
+                        onClick: () => setHistoryFor(msg.id),
                       },
                     ]
                   : []),
@@ -1852,11 +1893,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                           allowLinkPreviews={allowLinkPreviews()}
                           skipPreviewUrls={embedLinkUrls(msg)}
                           trailing={
-                            <Show when={isEdited(msg)}>
-                              <Tooltip label={t('messages.editedAt', { time: formatMessageTimestamp(new Date(msg.updated_at!)) })} inline side="top">
-                                <span class="text-[10px] text-muted-foreground/80 ms-1 cursor-default">{t('messages.edited')}</span>
-                              </Tooltip>
-                            </Show>
+                            editedMark(msg)
                           }
                         />
                       </span>
@@ -1955,11 +1992,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
                         allowLinkPreviews={allowLinkPreviews()}
                         skipPreviewUrls={embedLinkUrls(msg)}
                         trailing={
-                          <Show when={isEdited(msg)}>
-                            <Tooltip label={t('messages.editedAt', { time: formatMessageTimestamp(new Date(msg.updated_at!)) })} inline side="top">
-                              <span class="text-[10px] text-muted-foreground/80 ms-1 cursor-default align-baseline">{t('messages.edited')}</span>
-                            </Tooltip>
-                          </Show>
+                          editedMark(msg)
                         }
                       />
                       {/* <Show when={msg.notEncrypted && !msg.pending && props.e2eeEnabled !== false}>
@@ -2363,6 +2396,15 @@ export const MessageList: Component<MessageListProps> = (props) => {
       onConfirm={doDelete}
       onCancel={() => setPendingDelete(null)}
     />
+    <Show when={props.roomId && historyMessage()}>
+      <EditHistoryDialog
+        roomId={props.roomId!}
+        message={historyMessage()!}
+        participants={resolvedParticipants()}
+        spaceRoles={props.spaceRoles}
+        onClose={() => setHistoryFor(null)}
+      />
+    </Show>
     </>
   );
 };

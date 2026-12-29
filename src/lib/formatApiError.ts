@@ -86,6 +86,8 @@ const SERVER_MESSAGE_TO_KEY: Record<string, string> = {
   'list 1-100 instances by their domains': 'joinPolicy.notDomain',
   'this is for people aged 18 and over': 'ageRestricted.refused',
   'this instance does not show age-restricted rooms or spaces': 'ageRestricted.off',
+  'earlier versions of messages are not kept in this room': 'editHistory.off',
+  'only the author and people who manage messages here can see earlier versions': 'editHistory.forbidden',
   'only someone aged 18 or over can change an age restriction': 'ageRestricted.adultsOnly',
   'this space is hosted on another instance and can only be managed from there': 'errors.api.spaceHostedElsewhere',
   'only official spaces can have a vanity link': 'errors.api.vanityNotOfficial',

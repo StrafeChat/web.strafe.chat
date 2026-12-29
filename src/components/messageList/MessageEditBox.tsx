@@ -3,6 +3,7 @@ import { createEffect, createSignal, onCleanup, onMount, Show, untrack } from 's
 import { Portal } from 'solid-js/web';
 import { settings } from '../../stores/settings';
 import { t } from '../../i18n';
+import { EDIT_HISTORY_DAYS } from '../../stores/editHistory';
 import { returnSends } from '../../lib/touchInput';
 import { appMenuPanel, zLayer } from '../../theme/appChrome';
 import { createDraftCompletion, createEditDraft, DraftCompletionList, type EditMentions } from '../room/draftCompletion';
@@ -16,6 +17,8 @@ export interface MessageEditBoxProps {
   /** The new text, as it is stored. */
   onSave: (text: string) => void;
   onCancel: () => void;
+  /** The space keeps what it said before, which the person changing it is told. */
+  kept?: boolean;
   /** Why the last try to save it was refused. */
   error?: string;
 }
@@ -177,6 +180,9 @@ export const MessageEditBox: Component<MessageEditBoxProps> = (props) => {
           {t('messages.editActionSave')}
         </button>
       </p>
+      <Show when={props.kept}>
+        <p class="mt-0.5 px-0.5 text-[11px] text-muted-foreground" data-edits-kept>{t('editHistory.editing', { days: EDIT_HISTORY_DAYS })}</p>
+      </Show>
     </div>
   );
 };
