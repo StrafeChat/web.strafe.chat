@@ -94,8 +94,12 @@ const chipOff = 'bg-muted/40 text-muted-foreground hover:bg-accent hover:text-fo
 
 const when = (iso?: string) => (iso ? formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' }) || iso : '');
 const tag = (u: AdminUser | null | undefined) => (u ? formatHandle(u) : t('common.unknown'));
-/** A bot of another instance can be blocked here without cutting that instance off. */
-const isRemoteBot = (u: AdminUser | null | undefined) => !!u?.bot && !!u.home_domain;
+/** An account of another instance can be blocked here without cutting that instance off. It has no
+ * sign-in to refuse here, so what a block does and what it is called differ from a ban. */
+const isRemote = (u: AdminUser | null | undefined) => !!u?.home_domain;
+const blockButton = (u: AdminUser | null | undefined) => t(u?.bot ? 'admin.users.blockBot' : 'admin.users.blockPerson');
+const blockBody = (u: AdminUser | null | undefined) => t(u?.bot ? 'admin.users.blockBotBody' : 'admin.users.blockPersonBody');
+const blockReasonHint = (u: AdminUser | null | undefined) => t(u?.bot ? 'admin.users.blockBotReasonPlaceholder' : 'admin.users.blockPersonReasonPlaceholder');
 const nameOf = (u: AdminUser | null | undefined) => u?.display_name || u?.username || t('common.unknown');
 /** A report's reporter or target that no longer resolves: its account was deleted. */
 const reportNameOf = (u: AdminUser | null | undefined) => (u ? nameOf(u) : t('admin.users.deletedAccount'));
@@ -547,10 +551,10 @@ const UserPanel: Component<{
   }
 
   async function unban(d: UserDetail) {
-    const remote = isRemoteBot(d.user);
+    const remote = isRemote(d.user);
     const ok = await confirmDialog({
       title: t(remote ? 'admin.users.unblockBotTitle' : 'admin.users.unbanTitle', { name: nameOf(d.user) }),
-      body: t(remote ? 'admin.users.unblockBotBody' : 'admin.users.unbanBody'),
+      body: t(!remote ? 'admin.users.unbanBody' : d.user.bot ? 'admin.users.unblockBotBody' : 'admin.users.unblockPersonBody'),
       confirmLabel: t(remote ? 'admin.users.unblockBot' : 'admin.users.unban'),
     });
     if (!ok) return;
@@ -633,7 +637,7 @@ const UserPanel: Component<{
                   </Show>
                   <Show when={d().ban}>
                     <span class="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2 py-0.5 text-[11px] font-medium text-destructive">
-                      <Icon class="fa-solid fa-ban text-[10px]" aria-hidden="true" /> {t(isRemoteBot(d().user) ? 'admin.users.blockedBadge' : 'admin.users.bannedBadge')}
+                      <Icon class="fa-solid fa-ban text-[10px]" aria-hidden="true" /> {t(isRemote(d().user) ? 'admin.users.blockedBadge' : 'admin.users.bannedBadge')}
                     </span>
                   </Show>
                 </div>
@@ -655,22 +659,20 @@ const UserPanel: Component<{
           </div>
 
           <Show when={d().ban} fallback={
-            <Show when={!d().user.home_domain || d().user.bot}>
-              <Button variant="destructive" size="sm" onClick={() => setBanOpen(true)} data-admin-ban>
-                <Icon class="fa-solid fa-ban text-xs" aria-hidden="true" /> {t(isRemoteBot(d().user) ? 'admin.users.blockBot' : 'admin.users.ban')}
-              </Button>
-            </Show>
+            <Button variant="destructive" size="sm" onClick={() => setBanOpen(true)} data-admin-ban>
+              <Icon class="fa-solid fa-ban text-xs" aria-hidden="true" /> {isRemote(d().user) ? blockButton(d().user) : t('admin.users.ban')}
+            </Button>
           }>
             {(b) => (
               <div class={`${settingsGroupFrame} space-y-2 border-destructive/40`}>
-                <div class="text-sm font-medium text-destructive">{t(isRemoteBot(d().user) ? 'admin.users.blockedTitle' : 'admin.users.bannedTitle')}</div>
+                <div class="text-sm font-medium text-destructive">{t(!isRemote(d().user) ? 'admin.users.bannedTitle' : d().user.bot ? 'admin.users.blockedTitle' : 'admin.users.blockedPersonTitle')}</div>
                 <div class="text-sm">{b().reason || t('admin.users.noReason')}</div>
                 <div class="text-xs text-muted-foreground">
                   {t('admin.users.bannedSince', { when: when(b().created_at) })} ·{' '}
                   {b().expires_at ? t('admin.users.bannedUntil', { when: when(b().expires_at) }) : t('admin.users.bannedForever')}
                 </div>
                 <Button variant="outline" size="sm" onClick={() => void unban(d())}>
-                  {t(isRemoteBot(d().user) ? 'admin.users.unblockBot' : 'admin.users.unban')}
+                  {t(isRemote(d().user) ? 'admin.users.unblockBot' : 'admin.users.unban')}
                 </Button>
               </div>
             )}
@@ -779,24 +781,26 @@ const UserPanel: Component<{
             </section>
           </Show>
 
-          <section class="space-y-2">
-            <div class={settingsSectionTitle}>{t('admin.users.sessions', { count: d().sessions.length })}</div>
-            <Show when={d().sessions.length > 0} fallback={<p class="text-sm text-muted-foreground">{t('admin.users.noSessions')}</p>}>
-              <div class="space-y-1.5">
-                <For each={d().sessions}>
-                  {(s) => (
-                    <div class={settingsRowShell}>
-                      <div class={settingsRowIcon}><Icon class="fa-solid fa-laptop" aria-hidden="true" /></div>
-                      <div class="min-w-0 flex-1">
-                        <div class="truncate text-sm">{s.user_agent || t('common.unknown')}</div>
-                        <div class="truncate text-xs text-muted-foreground">{s.ip_address} · {when(s.created_at)}</div>
+          <Show when={!isRemote(d().user)}>
+            <section class="space-y-2">
+              <div class={settingsSectionTitle}>{t('admin.users.sessions', { count: d().sessions.length })}</div>
+              <Show when={d().sessions.length > 0} fallback={<p class="text-sm text-muted-foreground">{t('admin.users.noSessions')}</p>}>
+                <div class="space-y-1.5">
+                  <For each={d().sessions}>
+                    {(s) => (
+                      <div class={settingsRowShell}>
+                        <div class={settingsRowIcon}><Icon class="fa-solid fa-laptop" aria-hidden="true" /></div>
+                        <div class="min-w-0 flex-1">
+                          <div class="truncate text-sm">{s.user_agent || t('common.unknown')}</div>
+                          <div class="truncate text-xs text-muted-foreground">{s.ip_address} · {when(s.created_at)}</div>
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </For>
-              </div>
-            </Show>
-          </section>
+                    )}
+                  </For>
+                </div>
+              </Show>
+            </section>
+          </Show>
 
           <section class="space-y-2">
             <div class={settingsSectionTitle}>{t('admin.users.spaces', { count: d().spaces.length })}</div>
@@ -932,15 +936,15 @@ const BanDialog: Component<{ user: AdminUser | null; sessionCount: number; onClo
           zClass={zLayer.modalStacked}
           onClose={props.onClose}
           dismissible={!busy()}
-          title={t(isRemoteBot(u()) ? 'admin.users.blockBotTitle' : 'admin.users.banTitle', { name: nameOf(u()) })}
-          description={t(isRemoteBot(u()) ? 'admin.users.blockBotBody' : 'admin.users.banBody')}
+          title={t(isRemote(u()) ? 'admin.users.blockBotTitle' : 'admin.users.banTitle', { name: nameOf(u()) })}
+          description={isRemote(u()) ? blockBody(u()) : t('admin.users.banBody')}
           icon="fa-solid fa-ban"
           tone="danger"
         >
           <form onSubmit={submit} class="space-y-4">
             <Textarea
               label={t('admin.users.banReason')}
-              placeholder={t(isRemoteBot(u()) ? 'admin.users.blockBotReasonPlaceholder' : 'admin.users.banReasonPlaceholder')}
+              placeholder={isRemote(u()) ? blockReasonHint(u()) : t('admin.users.banReasonPlaceholder')}
               value={reason()}
               onInput={(e) => setReason(e.currentTarget.value)}
               maxlength={500}
@@ -972,7 +976,7 @@ const BanDialog: Component<{ user: AdminUser | null; sessionCount: number; onClo
             </Show>
             <div class={appDialogActions}>
               <Button type="button" variant="ghost" onClick={props.onClose} disabled={busy()}>{t('common.cancel')}</Button>
-              <Button type="submit" variant="destructive" loading={busy()}>{t(isRemoteBot(u()) ? 'admin.users.confirmBlockBot' : 'admin.users.confirmBan')}</Button>
+              <Button type="submit" variant="destructive" loading={busy()}>{t(isRemote(u()) ? 'admin.users.confirmBlockBot' : 'admin.users.confirmBan')}</Button>
             </div>
           </form>
         </ResponsiveDialog>
@@ -1174,16 +1178,16 @@ const ReportPanel: Component<{ reportId: string; onOpenUser: (id: string) => voi
 
   async function act(d: ReportDetail, action: ResolveAction) {
     if (action === 'ban_user' || action === 'remove_space') {
-      const bot = isRemoteBot(d.target_user);
+      const remote = isRemote(d.target_user);
       const ok = await confirmDialog({
-        title: action === 'remove_space' ? t('admin.reports.confirmRemoveTitle') : bot ? t('admin.users.blockBotTitle', { name: nameOf(d.target_user) }) : t('admin.reports.confirmBanTitle'),
+        title: action === 'remove_space' ? t('admin.reports.confirmRemoveTitle') : remote ? t('admin.users.blockBotTitle', { name: nameOf(d.target_user) }) : t('admin.reports.confirmBanTitle'),
         body:
           action === 'remove_space'
             ? t('admin.reports.confirmRemoveBody', { name: d.target_space?.name ?? '' })
-            : bot
-              ? t('admin.users.blockBotBody')
+            : remote
+              ? blockBody(d.target_user)
               : t('admin.reports.confirmBanBody', { name: nameOf(d.target_user) }),
-        confirmLabel: action === 'remove_space' ? t('admin.reports.removeSpace') : t(bot ? 'admin.users.blockBot' : 'admin.reports.banUser'),
+        confirmLabel: action === 'remove_space' ? t('admin.reports.removeSpace') : remote ? blockButton(d.target_user) : t('admin.reports.banUser'),
         tone: 'danger',
       });
       if (!ok) return;
@@ -1281,7 +1285,7 @@ const ReportPanel: Component<{ reportId: string; onOpenUser: (id: string) => voi
               <div class={settingsSectionTitle}>{t('admin.reports.actions')}</div>
               <Textarea
                 label={t('admin.reports.note')}
-                placeholder={t('admin.reports.notePlaceholder')}
+                placeholder={isRemote(d().target_user) ? blockReasonHint(d().target_user) : t('admin.reports.notePlaceholder')}
                 value={note()}
                 onInput={(e) => setNote(e.currentTarget.value)}
                 maxlength={500}
@@ -1308,7 +1312,7 @@ const ReportPanel: Component<{ reportId: string; onOpenUser: (id: string) => voi
                 <Button variant="ghost" size="sm" disabled={busy()} onClick={() => void act(d(), 'dismiss')}>{t('admin.reports.dismiss')}</Button>
                 <Button variant="secondary" size="sm" disabled={busy()} onClick={() => void act(d(), 'resolve')}>{t('admin.reports.resolve')}</Button>
                 <Show when={d().report.target_type === 'user'}>
-                  <Button variant="destructive" size="sm" disabled={busy()} onClick={() => void act(d(), 'ban_user')}>{t(isRemoteBot(d().target_user) ? 'admin.users.blockBot' : 'admin.reports.banUser')}</Button>
+                  <Button variant="destructive" size="sm" disabled={busy()} onClick={() => void act(d(), 'ban_user')}>{isRemote(d().target_user) ? blockButton(d().target_user) : t('admin.reports.banUser')}</Button>
                 </Show>
                 <Show when={d().report.target_type === 'space'}>
                   <Button variant="destructive" size="sm" disabled={busy()} onClick={() => void act(d(), 'remove_space')}>{t('admin.reports.removeSpace')}</Button>

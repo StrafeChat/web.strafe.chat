@@ -133,6 +133,9 @@ const SERVER_MESSAGE_TO_KEY: Record<string, string> = {
   'could not store emoji': 'spaceEmoji.uploadFailed',
   // A 1:1 PM (send or call) whose other account an administrator deleted.
   'this account no longer exists': 'errors.api.recipientDeleted',
+  // Someone from another instance this one has blocked, and the same from the other side.
+  'this instance has blocked that account': 'errors.api.recipientSuspended',
+  'this account is blocked on this instance': 'errors.api.blockedOnInstance',
   // Admin account deletion (instance/account_delete_handler.go); the codes below say the same.
   "type the account's username exactly to confirm": 'errors.api.deleteConfirmMismatch',
   'this account is already being deleted': 'errors.api.deleteInProgress',
@@ -263,6 +266,7 @@ const CODE_TO_KEY: Record<string, string> = {
   session_required: 'errors.api.sessionRequired',
   // A 1:1 PM whose other account was deleted refuses sends and calls.
   recipient_deleted: 'errors.api.recipientDeleted',
+  recipient_suspended: 'errors.api.recipientSuspended',
   // Scheduled messages (scheduled/handler.go).
   scheduled_messages_full: 'scheduled.full',
   scheduled_message_busy: 'scheduled.busy',

@@ -56,6 +56,7 @@ const ACTION_ICON: Record<string, string> = {
   command_settings_update: 'fa-robot',
   bot_reports_dismiss: 'fa-flag',
   bot_blocked: 'fa-ban',
+  member_blocked: 'fa-ban',
   invite_create: 'fa-link',
   invite_delete: 'fa-link-slash',
   vanity_update: 'fa-signature',
@@ -94,6 +95,7 @@ const DESTRUCTIVE = new Set([
   'automod_block',
   'automod_timeout',
   'bot_blocked',
+  'member_blocked',
   'member_profile_reset',
   'invite_delete',
   'emoji_delete',
@@ -193,6 +195,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
       case 'command_settings_update':
       case 'bot_reports_dismiss':
       case 'bot_blocked':
+      case 'member_blocked':
       case 'member_voice_mute':
       case 'member_voice_deafen':
       case 'member_voice_move':

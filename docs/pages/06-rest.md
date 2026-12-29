@@ -425,7 +425,7 @@ Drops the reports about a bot. `204`; audit-logged as `bot_reports_dismiss`.
 
 ### `GET` /spaces/:id/audit-log — *Manage Space*
 
-`?limit=` (≤100, default 50) `&before=<entry id>` `&action=<type>`, newest first. A page with fewer entries than `limit` is the last one, with or without `action`. Returns `{"entries": [{id, action_type, user_id, target_id, changes, reason, created_at}], "users": {…}}`. Bot installs are `action_type: "bot_add"` with the bot as target; `bot_blocked` (actor `0`, the reason in `reason`) is the instance's administrators blocking a bot, which removed it from the space. Webhooks and bridges log `webhook_create`, `webhook_update`, `webhook_delete`, `webhook_token_reset`, `bridge_create`, `bridge_update`, `bridge_delete`, `bridge_puppet_block`, `bridge_puppet_unblock` (target: the webhook, bridge or bridged user) and `bridge_consent_update` (the space's [bridge mode](#bridges-and-privacy)); a change made with a webhook's own token has actor `0` and `changes.via = "token"`. [Events](#events) log `event_create`, `event_update` and `event_delete`, with the title in `changes`.
+`?limit=` (≤100, default 50) `&before=<entry id>` `&action=<type>`, newest first. A page with fewer entries than `limit` is the last one, with or without `action`. Returns `{"entries": [{id, action_type, user_id, target_id, changes, reason, created_at}], "users": {…}}`. Bot installs are `action_type: "bot_add"` with the bot as target; `bot_blocked` (actor `0`, the reason in `reason`) is the instance's administrators blocking a bot, which removed it from the space, and `member_blocked` the same for a person from another instance. Webhooks and bridges log `webhook_create`, `webhook_update`, `webhook_delete`, `webhook_token_reset`, `bridge_create`, `bridge_update`, `bridge_delete`, `bridge_puppet_block`, `bridge_puppet_unblock` (target: the webhook, bridge or bridged user) and `bridge_consent_update` (the space's [bridge mode](#bridges-and-privacy)); a change made with a webhook's own token has actor `0` and `changes.via = "token"`. [Events](#events) log `event_create`, `event_update` and `event_delete`, with the title in `changes`.
 
 ### `POST` /spaces/:id/leave
 
@@ -908,7 +908,7 @@ In a space hosted on another instance, that instance answers this, `GET /rooms/:
 
 ### `POST` /rooms/:id/messages — *Send Messages*
 
-See [Bots › Sending messages](/docs/bots/#sending-messages). `201` with the message. `embeds` (bots only, plain rooms only) also needs **Embed Links** in a space room; the object and its errors are on the [Embeds](/docs/embeds/) page. `components` (bots only, plain rooms only) are [buttons and menus](/docs/commands/#buttons-and-menus), beside a text, embed or file. In a PM whose other account was deleted: `403` `this account no longer exists` (`code: "recipient_deleted"`).
+See [Bots › Sending messages](/docs/bots/#sending-messages). `201` with the message. `embeds` (bots only, plain rooms only) also needs **Embed Links** in a space room; the object and its errors are on the [Embeds](/docs/embeds/) page. `components` (bots only, plain rooms only) are [buttons and menus](/docs/commands/#buttons-and-menus), beside a text, embed or file. In a PM whose other account was deleted: `403` `this account no longer exists` (`code: "recipient_deleted"`); in one with an account of another instance that this instance's administrators have blocked: `403` `this instance has blocked that account` (`code: "recipient_suspended"`).
 
 With `reply_to_id`, `"reply_mention": true` also mentions the author of the message replied to, without a `<@id>` in the text: their id is in `mentions`, and they are notified as for any mention. Left out, a reply mentions nobody. It works in encrypted rooms too, and does nothing when the author is you, a webhook or a bridged user.
 
@@ -1395,7 +1395,7 @@ A success is the image (png, jpeg, gif or webp, its type judged from the bytes) 
 
 `{"target_type": "user" | "space", "target_id", "reason", "details"?, "space_id"?, "room_id"?, "message_id"?, "tell_home"?}`. Reports an account, a bot or a space to this instance's administrators. `reason` is `spam`, `harassment`, `hate`, `sexual`, `violence`, `illegal`, `impersonation` or `other`. `201` with the report, `409` while you have an open one about the same target.
 
-When the target is a bot and `space_id` names a space you share with it, the people who manage that space get the reason and details too, without your name (`told_space: true`). `tell_home: true` also passes them to the instance a remote bot runs on, again without your name (`told_home: true`).
+When the target is a bot and `space_id` names a space you share with it, the people who manage that space get the reason and details too, without your name (`told_space: true`). When the target lives on another instance, `tell_home: true` also passes the reason and details to that instance's administrators, again without your name (`told_home: true`). For a person's message in a space room you can see, they are told which message it is, never what it says. A report from a PM or a group names no message, because that would give you away.
 
 ## Applications (session only)
 
@@ -1494,7 +1494,7 @@ The end-to-end encryption key backup (`m.megolm_backup.v1.curve25519-aes-sha2`, 
 | --- | --- |
 | `400` | Invalid JSON, a missing or invalid field, an id that is not a snowflake; OAuth2 `invalid_*` errors. A refused embed adds `"code": "invalid_embed"` and the `path` of the field, e.g. `"embeds[0].fields[3].value"` ([Embeds › Errors](/docs/embeds/#errors)); a refused button or menu `invalid_component`, likewise. A permission written as a string with a bit the instance does not know: `unknown_permission_bits` |
 | `401` | No credential, or an invalid / expired / reset one |
-| `403` | Not a member, missing permission, role hierarchy, banned, an OAuth2 token without the needed scope (`insufficient_scope`), or a PM whose other account was deleted (`recipient_deleted`) |
+| `403` | Not a member, missing permission, role hierarchy, banned, an OAuth2 token without the needed scope (`insufficient_scope`), or a PM whose other account was deleted (`recipient_deleted`) or lives elsewhere and is blocked by this instance (`recipient_suspended`) |
 | `404` | No such space / room / message / role, or one you cannot see |
 | `409` | A conflict (an application that already has a bot, the application limit) |
 | `429` | Rate limited or slowmode; see below |

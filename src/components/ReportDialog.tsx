@@ -63,10 +63,18 @@ export const ReportDialog: Component = () => {
     setTellHome(false);
   }
 
-  /** The other instance a reported bot runs on. */
-  const botHome = () => {
+  /** The other instance a reported person or bot lives on. */
+  const home = () => {
     const s = subject();
-    return s?.bot && isRemoteUser({ home_domain: s.homeDomain }) ? s.homeDomain! : '';
+    return s?.targetType === 'user' && isRemoteUser({ home_domain: s.homeDomain }) ? s.homeDomain! : '';
+  };
+
+  /** What the other instance gets. Which message it is about is passed on only for one in a space:
+   * naming one in a private conversation would say who reported it. */
+  const homeHint = () => {
+    const s = subject();
+    if (s?.bot) return t('report.tellHomeHint');
+    return t(s?.spaceId && s.messageId ? 'report.tellHomePersonMessageHint' : 'report.tellHomePersonHint');
   };
 
   async function submit(e: Event) {
@@ -85,7 +93,7 @@ export const ReportDialog: Component = () => {
         message_id: s.messageId,
         reason: r,
         details: details().trim() || undefined,
-        tell_home: (botHome() && tellHome()) || undefined,
+        tell_home: (home() && tellHome()) || undefined,
       });
       setSent(report);
     } catch (err) {
@@ -138,10 +146,10 @@ export const ReportDialog: Component = () => {
                   <p class="text-sm text-muted-foreground" data-report-told-space>{t('report.toldSpace')}</p>
                 </Show>
                 <Show when={sent()?.told_home}>
-                  <p class="text-sm text-muted-foreground" data-report-told-home>{t('report.toldHome', { domain: botHome() })}</p>
+                  <p class="text-sm text-muted-foreground" data-report-told-home>{t('report.toldHome', { domain: home() })}</p>
                 </Show>
                 <Show when={sent() && tellHome() && !sent()!.told_home}>
-                  <p class="text-sm text-muted-foreground">{t('report.homeNotTold', { domain: botHome() })}</p>
+                  <p class="text-sm text-muted-foreground">{t('report.homeNotTold', { domain: home() })}</p>
                 </Show>
                 <div class={appDialogActions}>
                   <Button onClick={close}>{t('common.close')}</Button>
@@ -193,14 +201,14 @@ export const ReportDialog: Component = () => {
               <Show when={s().bot && s().spaceId}>
                 <p class="text-xs text-muted-foreground" data-report-bot-note>{t('report.botNote')}</p>
               </Show>
-              <Show when={botHome()}>
+              <Show when={home()}>
                 {(domain) => (
                   <Checkbox
                     checked={tellHome()}
                     onChange={setTellHome}
                     disabled={busy()}
                     label={t('report.tellHome', { domain: domain() })}
-                    description={t('report.tellHomeHint')}
+                    description={homeHint()}
                   />
                 )}
               </Show>

@@ -56,7 +56,7 @@ export function getMessageBodyText(msg: DecryptedMessage): string {
   // A message that can't be read carries a flag and an empty plaintext (not null), so the
   // explanation is said here, in the reader's language, and has to win over the plaintext
   // check or the message renders as a blank line with no explanation.
-  if (hasMessageFlag(msg, MESSAGE_FLAGS.WITHHELD)) return t('messages.withheld');
+  if (hasMessageFlag(msg, MESSAGE_FLAGS.WITHHELD)) return t(msg.author?.bot ? 'messages.withheld' : 'messages.withheldPerson');
   if (msg.decryptError) return decryptErrorPlaceholder();
   if (msg.legacyUndecryptable) return t('messages.legacyUndecryptable');
   if (msg.decryptPending) return msg.sentBeforeJoin ? t('messages.sentBeforeJoin') : t('messages.waitingForKey');

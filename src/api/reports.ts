@@ -10,7 +10,8 @@ export interface CreateReportInput {
   message_id?: string;
   reason: ReportReason;
   details?: string;
-  /** About a bot of another instance: tell the people who run that instance too. */
+  /** About a person or bot of another instance: tell the people who run that instance too, without
+   * the reporter's name. */
   tell_home?: boolean;
 }
 
