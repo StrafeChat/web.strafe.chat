@@ -97,8 +97,9 @@ export const DISCOVER_TAGS_MAX = 5;
 
 const withQuery = (path: string, q: string) => (q.trim() ? `${path}?q=${encodeURIComponent(q.trim())}` : path);
 
-export function listDiscoverSpaces(q = '') {
-  return api<DiscoverEntry[]>(withQuery('/discover/spaces', q));
+/** Age-restricted spaces are left out unless asked for, and never given to somebody under 18. */
+export function listDiscoverSpaces(ageRestricted = false) {
+  return api<DiscoverEntry[]>(`/discover/spaces${ageRestricted ? '?age_restricted=true' : ''}`);
 }
 
 export function listDiscoverBots(q = '') {

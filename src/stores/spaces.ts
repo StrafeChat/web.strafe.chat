@@ -382,6 +382,7 @@ function spaceFromPayload(payload: unknown): Space | null {
     automod_mention_limit: typeof d.automod_mention_limit === 'number' ? d.automod_mention_limit : 0,
     federation_policy: typeof d.federation_policy === 'number' ? d.federation_policy : 0,
     federation_instances: Array.isArray(d.federation_instances) ? (d.federation_instances as string[]) : [],
+    age_restricted: d.age_restricted === true,
     // Absent (an older server, or a payload that leaves it out) stays absent, so the member's
     // own consent read can say the mode instead (stores/bridges spaceBridgeConsentMode).
     ...(d.bridge_consent_mode !== undefined ? { bridge_consent_mode: d.bridge_consent_mode === 'optin' ? ('optin' as const) : null } : {}),
@@ -466,6 +467,8 @@ function spaceRoomFromReady(d: Record<string, unknown>): SpaceRoom | null {
     ...(typeof d.permissions_synced === 'boolean' && { permissions_synced: d.permissions_synced }),
     ...(d.announcement === true && { announcement: true }),
     ...(d.stage === true && { stage: true }),
+    ...(d.age_restricted === true && { age_restricted: true }),
+    ...(d.spoiler === true && { spoiler: true }),
     ...(typeof d.user_limit === 'number' && { user_limit: d.user_limit }),
     ...(typeof d.bitrate === 'number' && { bitrate: d.bitrate }),
     ...(thread ? { thread } : {}),
@@ -678,6 +681,8 @@ export function initSpaceHandlers(): () => void {
                   ...(typeof d.permissions_synced === 'boolean' ? { permissions_synced: d.permissions_synced } : {}),
                   ...(typeof d.announcement === 'boolean' ? { announcement: d.announcement } : {}),
                   ...(typeof d.stage === 'boolean' ? { stage: d.stage } : {}),
+                  ...(typeof d.age_restricted === 'boolean' ? { age_restricted: d.age_restricted } : {}),
+                  ...(typeof d.spoiler === 'boolean' ? { spoiler: d.spoiler } : {}),
                   ...(typeof d.link_url === 'string' && d.link_url ? { link_url: d.link_url } : {}),
                   ...(forumFromPayload(d.forum) ? { forum: forumFromPayload(d.forum) } : {}),
                   ...(typeof d.user_limit === 'number' ? { user_limit: d.user_limit } : {}),

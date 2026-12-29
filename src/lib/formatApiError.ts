@@ -84,6 +84,9 @@ const SERVER_MESSAGE_TO_KEY: Record<string, string> = {
   // Spaces hosted on another instance
   'this space does not let in accounts from that instance': 'errors.api.instanceNotAdmitted',
   'list 1-100 instances by their domains': 'joinPolicy.notDomain',
+  'this is for people aged 18 and over': 'ageRestricted.refused',
+  'this instance does not show age-restricted rooms or spaces': 'ageRestricted.off',
+  'only someone aged 18 or over can change an age restriction': 'ageRestricted.adultsOnly',
   'this space is hosted on another instance and can only be managed from there': 'errors.api.spaceHostedElsewhere',
   'only official spaces can have a vanity link': 'errors.api.vanityNotOfficial',
   'vanity link must be 2-32 lowercase letters, numbers or hyphens, and start and end with a letter or number': 'errors.api.vanityInvalid',

@@ -24,6 +24,9 @@ import { voicePermsFor } from '../../../lib/voice/perms';
 import { VoiceChannelUsers } from '../../voice/VoiceChannelUsers';
 import { getSenderDisplay } from '../../messageList/utils';
 import { TypingDots, TypingFaces, type TypingPerson } from '../../room/TypingIndicator';
+import { AgeTag } from '../../AgeRestricted';
+import { SpoilerMark } from '../../RoomGate';
+import { roomGate } from '../../../stores/roomGates';
 import { t } from '../../../i18n';
 
 const ROOM_TYPE_TEXT = 3;
@@ -111,11 +114,13 @@ export const SpaceChannelRow: Component<SpaceChannelRowProps> = (props) => {
       spaces.spaceRoomsBySpaceId[props.spaceId],
       spaces.spaces.find((sp) => sp.id === props.spaceId)?.everyone_role_id
     );
+  /** Its page asks first, instead of the click joining the call or following the link. */
+  const gated = () => roomGate(props.spaceId, props.room) !== null;
   const voiceCount = () => (isVoice() ? voiceStatesForRoom(props.room.id).length : 0);
   const canConnect = () => voicePermsFor(uid(), props.spaceId, props.room.id).connect;
   /** Clicking a voice room joins it (Discord's behaviour) as well as opening its view. */
   function handleVoiceClick() {
-    if (!isVoice() || !instance.voiceEnabled || isConnectedTo(props.room.id) || !canConnect()) return;
+    if (!isVoice() || gated() || !instance.voiceEnabled || isConnectedTo(props.room.id) || !canConnect()) return;
     void joinVoiceRoom(props.room.id).catch((err) => console.warn('[voice] join from sidebar failed', err));
   }
   return (
@@ -131,7 +136,7 @@ export const SpaceChannelRow: Component<SpaceChannelRowProps> = (props) => {
       }`}
       onPointerEnter={(e) => {
         // Rooms with a message list of their own: hovering one loads it ahead of the click.
-        if (e.pointerType === 'touch' || isVoice() || isLinkRoom(props.room) || isForumRoom(props.room)) return;
+        if (e.pointerType === 'touch' || isVoice() || isLinkRoom(props.room) || isForumRoom(props.room) || gated()) return;
         const cancel = warmRoomOnHover(props.room.id);
         e.currentTarget.addEventListener('pointerleave', cancel, { once: true });
       }}
@@ -139,7 +144,7 @@ export const SpaceChannelRow: Component<SpaceChannelRowProps> = (props) => {
       onDragOver={handleReorderDragOver}
       onDrop={handleReorderDrop}
       onClick={(e) => {
-        if (isLinkRoom(props.room)) {
+        if (isLinkRoom(props.room) && !gated()) {
           // A link room goes where it points, not to a page of its own.
           e.preventDefault();
           openLinkRoom(props.room);
@@ -163,6 +168,12 @@ export const SpaceChannelRow: Component<SpaceChannelRowProps> = (props) => {
       >
         {props.room.name || t('space.unnamed')}
       </span>
+      <Show when={props.room.age_restricted}>
+        <AgeTag />
+      </Show>
+      <Show when={props.room.spoiler}>
+        <SpoilerMark />
+      </Show>
       {/* Hover actions (invite + settings). Shown only when the parent passes the handler, i.e.
           the viewer has the permission. The name is flex-1, so these shrink it on hover rather
           than shoving the unread/mention indicators. Inside the <A>, so each stops navigation. */}

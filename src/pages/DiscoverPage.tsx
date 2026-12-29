@@ -13,7 +13,9 @@ import { translateCaughtApiError } from '../lib/formatApiError';
 import { MessageAvatar } from '../components/messageList/MessageAvatar';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Checkbox } from '../components/ui/Checkbox';
 import { Input } from '../components/ui/Input';
+import { ageKeepsOut } from '../stores/ageRestricted';
 import { Tabs } from '../components/ui/Tabs';
 import { appContentBand, appPageHeader, appPageTitle } from '../theme/appChrome';
 import { botChanged, botFacts } from '../components/BotAbout';
@@ -41,7 +43,9 @@ const DiscoverPage: Component = () => {
   const navigate = useNavigate();
   const [tab, setTab] = createSignal<TabId>('spaces');
   const [query, setQuery] = createSignal('');
-  const [spaceList] = createResource(() => listDiscoverSpaces());
+  // Asked for on each visit rather than remembered.
+  const [ageRestricted, setAgeRestricted] = createSignal(false);
+  const [spaceList] = createResource(() => ({ ageRestricted: ageRestricted() }), (s) => listDiscoverSpaces(s.ageRestricted));
   const [botList] = createResource(() => listDiscoverBots());
   // Themes load the first time their tab opens, and again after the person changes their own.
   const [themeList, { refetch: refetchThemes }] = createResource(() => tab() === 'themes' || undefined, () => listDiscoverThemes());
@@ -155,6 +159,9 @@ const DiscoverPage: Component = () => {
             aria-label={t('discover.search')}
             onInput={(e) => setQuery(e.currentTarget.value)}
           />
+          <Show when={tab() === 'spaces' && !ageKeepsOut()}>
+            <Checkbox checked={ageRestricted()} onChange={setAgeRestricted} label={t('ageRestricted.discover')} />
+          </Show>
           <Show when={error()}>
             <p class="text-sm text-destructive" role="alert">{error()}</p>
           </Show>

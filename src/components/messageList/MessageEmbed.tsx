@@ -22,6 +22,7 @@ import {
   safeHttpUrl,
   urlHost,
 } from '../../lib/embeds/messageEmbeds';
+import { CoveredMedia } from '../AgeRestricted';
 import { t } from '../../i18n';
 
 /** Discord's sizes: the big picture fits 400x300, the thumbnail 80x80. */
@@ -200,14 +201,16 @@ const EmbedPicture: Component<{
   return (
     <Show when={src()} fallback={<ExternalImageGate url={props.image.url} thumb={props.thumb} onLoad={() => setOptedIn(true)} />}>
       {(s) => (
-        <PictureFrame
-          src={s()}
-          source={props.image.url}
-          width={props.image.width}
-          height={props.image.height}
-          thumb={props.thumb}
-          onOpen={(w, h) => props.onOpen(s(), w, h)}
-        />
+        <CoveredMedia id={props.image.url} small={props.thumb}>
+          <PictureFrame
+            src={s()}
+            source={props.image.url}
+            width={props.image.width}
+            height={props.image.height}
+            thumb={props.thumb}
+            onOpen={(w, h) => props.onOpen(s(), w, h)}
+          />
+        </CoveredMedia>
       )}
     </Show>
   );

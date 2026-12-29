@@ -26,6 +26,10 @@ import { auth } from '../../stores/auth';
 import { openUserProfilePopover } from '../../stores/userProfilePopover';
 import { popoverSubjectFromSender } from '../../lib/userProfilePopoverHelpers';
 import { formatMessageTimestamp } from '../../lib/utils/datetime';
+import { MediaCover } from '../AgeRestricted';
+import { coversMedia } from '../../stores/ageRestricted';
+import { roomGate } from '../../stores/roomGates';
+import { spaces } from '../../stores/spaces';
 import { t } from '../../i18n';
 
 export interface RoomSearchPanelProps {
@@ -62,6 +66,7 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
   let requestId = 0;
 
   const currentUserId = () => auth.user?.id;
+  const roomOf = (roomId: string) => spaces.spaceRoomsBySpaceId[props.spaceId ?? '']?.find((r) => r.id === roomId);
   const channelName = (roomId: string) =>
     props.channels?.find((c) => c.id === roomId)?.name || t('space.defaultRoom');
 
@@ -207,6 +212,7 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
                       const msg = hit.message;
                       const sender = () => getMessageSenderDisplay(msg, props.participants, currentUserId());
                       return (
+                        <MediaCover.Provider value={() => coversMedia(props.spaceId, roomOf(hit.roomId))}>
                         <div
                           role="button"
                           tabIndex={0}
@@ -232,30 +238,36 @@ export const RoomSearchPanel: Component<RoomSearchPanelProps> = (props) => {
                                 {formatMessageTimestamp(new Date(msg.created_at))}
                               </span>
                             </div>
-                            <div class="text-[13px] leading-relaxed text-foreground/90">
-                              <MessageBody
-                                text={getMessageBodyText(msg)}
-                                participants={props.participants}
-                                spaceRoles={props.spaceRoles}
-                                onMentionClick={openMentionProfile}
-                              />
-                            </div>
-                            <Show when={attachmentsBesideEmbeds(msg.attachments ?? [], embedsOf(msg)).length}>
-                              <MessageAttachments attachments={attachmentsBesideEmbeds(msg.attachments ?? [], embedsOf(msg))} />
-                            </Show>
-                            <Show when={embedsOf(msg).length}>
-                              <MessageEmbeds
-                                embeds={embedsOf(msg)}
-                                participants={props.participants}
-                                spaceRoles={props.spaceRoles}
-                                onMentionClick={openMentionProfile}
-                              />
+                            <Show
+                              when={!roomGate(props.spaceId, roomOf(hit.roomId))}
+                              fallback={<p class="text-[13px] italic text-muted-foreground" data-search-gated>{t('spoiler.searchHidden')}</p>}
+                            >
+                              <div class="text-[13px] leading-relaxed text-foreground/90">
+                                <MessageBody
+                                  text={getMessageBodyText(msg)}
+                                  participants={props.participants}
+                                  spaceRoles={props.spaceRoles}
+                                  onMentionClick={openMentionProfile}
+                                />
+                              </div>
+                              <Show when={attachmentsBesideEmbeds(msg.attachments ?? [], embedsOf(msg)).length}>
+                                <MessageAttachments attachments={attachmentsBesideEmbeds(msg.attachments ?? [], embedsOf(msg))} />
+                              </Show>
+                              <Show when={embedsOf(msg).length}>
+                                <MessageEmbeds
+                                  embeds={embedsOf(msg)}
+                                  participants={props.participants}
+                                  spaceRoles={props.spaceRoles}
+                                  onMentionClick={openMentionProfile}
+                                />
+                              </Show>
                             </Show>
                           </div>
                           <span class="pointer-events-none absolute end-2 top-2 rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary opacity-0 transition-opacity group-hover/hit:opacity-100">
                             {t('room.search.jump')}
                           </span>
                         </div>
+                        </MediaCover.Provider>
                       );
                     }}
                   </For>

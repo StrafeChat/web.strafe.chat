@@ -7,6 +7,10 @@ import { LinkRoomView } from '../components/forum/LinkRoomView';
 import { PostTagsBar } from '../components/forum/PostTagsBar';
 import { isForumRoom, isLinkRoom } from '../lib/forum';
 import { openFollowDialog } from '../components/FollowAnnouncementDialog';
+import { AgeTag, MediaCover } from '../components/AgeRestricted';
+import { RoomGate, SpoilerMark } from '../components/RoomGate';
+import { ageKeepsOut, coversMedia, roomAgeRestricted, spaceAgeRestricted } from '../stores/ageRestricted';
+import { passGate, roomGate, spoilerRoom } from '../stores/roomGates';
 import { CreateThreadModal } from '../components/CreateThreadModal';
 import { canAddToThread, threadPeopleItem } from '../lib/threadPeople';
 import { createThreadMembers } from '../lib/threadMembers';
@@ -203,7 +207,7 @@ const SpacePage: Component = () => {
     const id = spaceId();
     if (!id) return [];
     const fromStore = spaces.spaceRoomsBySpaceId[id];
-    if (fromStore?.length) return fromStore;
+    if (fromStore) return fromStore; // emptied: every room was taken away
     return roomsRes() ?? [];
   });
   const currentRoom = createMemo(() => {
@@ -211,6 +215,8 @@ const SpacePage: Component = () => {
     if (!id) return null;
     return spaceRooms().find((r) => r.id === id) ?? null;
   });
+  /** An age-restricted or spoiler room this person has not agreed to open: only its name shows. */
+  const gated = createMemo(() => roomGate(spaceId(), currentRoom()));
 
   createEffect(() => {
     const sid = spaceId();
@@ -236,6 +242,8 @@ const SpacePage: Component = () => {
       });
     })
   );
+  /** A member of an age-restricted space who is sent none of its rooms. */
+  const keptOut = () => spaceAgeRestricted(spaceId()) && ageKeepsOut();
   const roomMissing = () => !!roomId() && missingRoomId() === roomId() && !currentRoom();
 
   // Keyed on the room *id* (plus the E2EE flag, which the send path reads from the
@@ -340,7 +348,7 @@ const SpacePage: Component = () => {
     if (!id) return;
     // A forum's messages are in its posts; a link room has none.
     const room = currentRoom();
-    if (isForumRoom(room) || isLinkRoom(room)) return;
+    if (isForumRoom(room) || isLinkRoom(room) || gated()) return;
     const cached = messages.byRoom[id];
     if (cached === undefined) {
       // A jump to a specific message (reply/search, possibly in another channel) is loading a
@@ -537,7 +545,7 @@ const SpacePage: Component = () => {
     });
   }
 
-  const isTextChannel = () => isTextLike(currentRoom()?.type);
+  const isTextChannel = () => !gated() && isTextLike(currentRoom()?.type);
   const isThread = () => currentRoom()?.type === ROOM_TYPE_THREAD;
   /** The channel a thread lives in. */
   const parentRoom = createMemo(() => {
@@ -545,7 +553,7 @@ const SpacePage: Component = () => {
     if (!r || r.type !== ROOM_TYPE_THREAD || !r.parent_id) return null;
     return spaceRooms().find((x) => x.id === r.parent_id) ?? null;
   });
-  const isVoiceChannel = () => currentRoom()?.type === ROOM_TYPE_VOICE;
+  const isVoiceChannel = () => !gated() && currentRoom()?.type === ROOM_TYPE_VOICE;
   /** A room with messages: a text room or thread, or a voice room's own text chat. The
    * server holds a voice room's chat to exactly a text room's permissions. */
   const hasChat = () => isTextChannel() || isVoiceChannel();
@@ -565,8 +573,8 @@ const SpacePage: Component = () => {
   };
   /** The messages and composer are on screen. */
   const chatShown = () => isTextChannel() || (isVoiceChannel() && voiceChatOpen());
-  const isForum = () => isForumRoom(currentRoom());
-  const isLink = () => isLinkRoom(currentRoom());
+  const isForum = () => !gated() && isForumRoom(currentRoom());
+  const isLink = () => !gated() && isLinkRoom(currentRoom());
   /** The forum a post belongs to, when the open thread is a forum post. */
   const postForum = createMemo(() => {
     const r = currentRoom();
@@ -1289,7 +1297,7 @@ const SpacePage: Component = () => {
           canReply={canSendMessages()}
           canEditOwn={!timedOut()}
           canManageMessages={canManageMessagesInRoom()}
-          announcement={currentRoom()?.announcement === true}
+          announcement={currentRoom()?.announcement === true && !roomAgeRestricted(spaceId(), currentRoom())}
           canKickMembers={canKickMembers()}
           canBanMembers={canBanMembers()}
           viewerHighestRolePosition={viewerHighestRolePosition()}
@@ -1352,6 +1360,7 @@ const SpacePage: Component = () => {
   );
 
   return (
+    <MediaCover.Provider value={() => coversMedia(spaceId(), currentRoom())}>
     <div class="relative flex-1 flex flex-col min-h-0">
       <Show
         when={roomId() && isTextChannel() && currentRoom()}
@@ -1368,6 +1377,12 @@ const SpacePage: Component = () => {
                 </span>
               </Show>
               <h1 class={`min-w-0 truncate ${appPageTitle}`}>{headerName()}</h1>
+              <Show when={roomAgeRestricted(spaceId(), currentRoom())}>
+                <AgeTag />
+              </Show>
+              <Show when={spoilerRoom(spaceId(), currentRoom())}>
+                <SpoilerMark />
+              </Show>
               <Show when={isVoiceChannel() && voiceEncrypted()}>
                 <Tooltip label={t('voice.e2ee')} inline side="bottom">
                   <span class={`${appHeaderIndicator} cursor-default !px-1`} aria-label={t('voice.e2ee')}>
@@ -1429,11 +1444,18 @@ const SpacePage: Component = () => {
           // What the room is bridged with: anyone who can see the room may know (spec 5.9).
           // Bridges copy the room itself, never its threads.
           badges={
-            isThread() ? undefined : (
-              <>
+            <>
+            <Show when={roomAgeRestricted(spaceId(), currentRoom())}>
+              <AgeTag class="ms-1.5" />
+            </Show>
+            <Show when={spoilerRoom(spaceId(), currentRoom())}>
+              <SpoilerMark class="ms-1.5" />
+            </Show>
+            <Show when={!isThread()}>
                 <RoomBridgeBadge spaceId={spaceId()} roomId={roomId()} />
-                {/* An announcement room can be followed into a room of your own (Discord's Follow). */}
-                <Show when={currentRoom()?.announcement === true}>
+                {/* An announcement room can be followed into a room of your own (Discord's Follow),
+                    unless it is age-restricted: a copy would reach people it is kept from. */}
+                <Show when={currentRoom()?.announcement === true && !roomAgeRestricted(spaceId(), currentRoom())}>
                   <button
                     type="button"
                     class="ms-1 inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-border/70 px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -1447,8 +1469,8 @@ const SpacePage: Component = () => {
                     {t('announcements.follow')}
                   </button>
                 </Show>
-              </>
-            )
+            </Show>
+            </>
           }
           isGroup={false}
           messageCompact={!!settings.messageCompact}
@@ -1483,13 +1505,31 @@ const SpacePage: Component = () => {
       </Show>
 
       {/* Content: space overview when no room, text channel when room is text, voice placeholder when voice */}
-      <Show when={!roomId()}>
+      <Show when={!roomId() && !keptOut()}>
         <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
           <p class="text-muted-foreground">{t('space.selectRoom')}</p>
         </div>
       </Show>
 
-      <Show when={roomMissing()}>
+      <Show when={keptOut()}>
+        <EmptyState size="page" icon="fa-solid fa-shield-halved" title={t('ageRestricted.gateSpaceTitle')} body={instance.ageRestricted ? t('ageRestricted.tooYoung') : t('ageRestricted.hiddenHere')} />
+      </Show>
+
+      {/* Not through Show's accessor: a room taken away while its gate is up would be read again. */}
+      <Show when={gated() && !keptOut()}>
+        <RoomGate
+          kind={gated() ?? 'spoiler'}
+          name={
+            (gated() === 'age' ? spaceAgeRestricted(spaceId()) && space()?.name : spoilerRoom(spaceId(), currentRoom())?.name) || headerName()
+          }
+          wholeSpace={spaceAgeRestricted(spaceId())}
+          topic={spoilerRoom(spaceId(), currentRoom())?.topic ?? ''}
+          onContinue={() => passGate(spaceId()!, currentRoom()!)}
+          onBack={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+        />
+      </Show>
+
+      <Show when={roomMissing() && !keptOut()}>
         <EmptyState
           size="page"
           icon="fa-solid fa-link-slash"
@@ -1682,6 +1722,7 @@ const SpacePage: Component = () => {
       </Show>
       <BanMemberDialog spaceId={spaceId()} target={banTarget()} onClose={() => setBanTarget(null)} onBanned={() => undefined} />
     </div>
+    </MediaCover.Provider>
   );
 };
 

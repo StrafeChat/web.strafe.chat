@@ -6,6 +6,7 @@
 import { auth } from '../stores/auth';
 import { messages } from '../stores/messages';
 import { rooms, roomDisplayName } from '../stores/rooms';
+import { roomGate } from '../stores/roomGates';
 import { spaces } from '../stores/spaces';
 import { ensureSpaceMembers, spaceMembers } from '../stores/spaceMembers';
 import { messageMentionsUser } from './mentionsUser';
@@ -52,6 +53,8 @@ interface RoomContext {
   muted: boolean;
   /** This room's own notify_mode override (0 = none set, fall back to the space/global default). */
   notifyModeOverride: number;
+  /** Not opened yet (stores/roomGates): what was said there is not shown. */
+  gated: boolean;
 }
 
 function roomContext(roomId: string, senderName: string): RoomContext | null {
@@ -70,6 +73,7 @@ function roomContext(roomId: string, senderName: string): RoomContext | null {
       isSpace: false,
       muted: isRoomMuted(pm),
       notifyModeOverride: pm.notify_mode ?? 0,
+      gated: false,
     };
   }
   for (const [spaceId, list] of Object.entries(spaces.spaceRoomsBySpaceId)) {
@@ -90,6 +94,7 @@ function roomContext(roomId: string, senderName: string): RoomContext | null {
       // Either copy may be the one a mute was last patched into.
       muted: isRoomMuted(stored) || isRoomMuted(room),
       notifyModeOverride: stored?.notify_mode ?? room.notify_mode ?? 0,
+      gated: roomGate(spaceId, room) !== null,
     };
   }
   return null;
@@ -200,7 +205,7 @@ export async function maybeNotifyMessage(roomId: string, messageId: string): Pro
     const participants = spaceId ? spaceMembers.bySpaceId[spaceId] : undefined;
     // A bot's embed-only message previews as its first embed's title or description; whether
     // it mentions the reader is still judged on the text alone, above.
-    const preview = prefs.preview
+    const preview = prefs.preview && !ctx.gated
       ? messagePreviewText(getMessagePreviewSource(msg), participants, me, 140) || t('notifications.newMessage')
       : t('notifications.newMessage');
     showDesktopNotification({

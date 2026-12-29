@@ -35,6 +35,8 @@ export interface MeResponse {
   bridge_consent?: 'allow' | 'deny' | null;
   /** "Allow PMs from bots" turned off (private: only ever sent to the owner). */
   block_bot_pms?: boolean;
+  /** Under 18 by the account's date of birth (private: only ever sent to the owner). */
+  underage?: boolean;
   presence?: unknown;
 }
 
@@ -171,6 +173,7 @@ export function toAuthUser(
   created_at?: string;
   bridge_consent?: 'allow' | 'deny';
   block_bot_pms?: boolean;
+  underage?: boolean;
 } {
   return {
     id: me.id,
@@ -189,6 +192,7 @@ export function toAuthUser(
     ...(typeof me.created_at === 'string' ? { created_at: me.created_at } : {}),
     ...(me.bridge_consent === 'deny' || me.bridge_consent === 'allow' ? { bridge_consent: me.bridge_consent } : {}),
     ...(me.block_bot_pms === true ? { block_bot_pms: true } : {}),
+    ...(me.underage === true ? { underage: true } : {}),
   };
 }
 

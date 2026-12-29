@@ -1,11 +1,13 @@
 import { Icon } from '../ui/Icon';
 import type { Component, JSX } from 'solid-js';
 import { createMemo, createSignal, For, Show } from 'solid-js';
+import { ageKeepsOut } from '../../stores/ageRestricted';
 import {
   settings,
   setMessageCompact,
   setMembersPanelOpen,
   setLinkPreviewsInEncrypted,
+  setBlurAgeRestricted,
   setBotEmbeds,
   type SettingsData,
 } from '../../stores/settings';
@@ -463,6 +465,20 @@ export const AppearanceSettingsPage: Component = () => {
               />
             }
           />
+          <Show when={!ageKeepsOut()}>
+            <SettingRow
+              icon="fa-shield-halved"
+              title={t('ageRestricted.blur')}
+              description={t('ageRestricted.blurDescription')}
+              control={
+                <Toggle
+                  label={t('ageRestricted.blur')}
+                  checked={settings.blurAgeRestricted}
+                  onChange={(on) => setBlurAgeRestricted(on)}
+                />
+              }
+            />
+          </Show>
           <SettingRow
             icon="fa-robot"
             title={t('settings.appearance.chat.botEmbeds')}

@@ -36,12 +36,14 @@ export function normalizeRoomPerms<T extends { permission_overrides?: SpaceRoomO
 }
 
 
-/** Which instances' accounts may join a space, beside what the instance hosting it allows. */
+/** Who may join a space, beside what the instance hosting it allows. */
 export interface SpaceJoinPolicy {
   /** FEDERATION_*. */
   federation_policy?: number;
   /** The instances let in under FEDERATION_LISTED, by domain. */
   federation_instances?: string[];
+  /** Nobody under 18 joins it or sees its rooms. */
+  age_restricted?: boolean;
 }
 
 export const FEDERATION_ANYONE = 0;
@@ -127,7 +129,7 @@ export interface DiscordTemplatePreview {
   /** Highest first, @everyone left out. */
   roles: { name: string; color: number; hoist: boolean }[];
   /** In the order the room list will show them; parent is the index of the room's section. */
-  rooms: { name: string; type: number; parent?: number; announcement?: boolean; stage?: boolean; private?: boolean }[];
+  rooms: { name: string; type: number; parent?: number; announcement?: boolean; stage?: boolean; private?: boolean; age_restricted?: boolean }[];
   /** Channels of a kind Strafe has no room for (directories and the like). */
   skipped: number;
 }
@@ -256,6 +258,11 @@ export interface SpaceRoom {
   /** Voice rooms only: a stage, where everyone arrives in the audience and a moderator brings
    * people up to speak. Set when the room is made and never changed. */
   stage?: boolean;
+  /** Marked for people aged 18 and over. Its threads and a marked space's rooms are too, without
+   * saying so themselves: ask stores/ageRestricted. */
+  age_restricted?: boolean;
+  /** A spoiler room: people are told what it is about and asked before it opens (stores/roomGates). */
+  spoiler?: boolean;
   /** Voice rooms only: connection cap (0 = unlimited) and audio bitrate in bits per
    * second (0 = the 64 kbps default). */
   user_limit?: number;
@@ -299,6 +306,8 @@ export function createSpaceRoom(
     user_limit?: number;
     bitrate?: number;
     stage?: boolean;
+    age_restricted?: boolean;
+    spoiler?: boolean;
     link_url?: string;
     forum?: ForumSettings;
   }
@@ -1083,6 +1092,8 @@ export function patchSpaceRoom(
     bitrate?: number;
     permissions_synced?: boolean;
     announcement?: boolean;
+    age_restricted?: boolean;
+    spoiler?: boolean;
     link_url?: string;
     forum?: ForumSettings;
   }

@@ -15,6 +15,7 @@ import { MessageAvatar } from '../messageList/MessageAvatar';
 import { MessageBody } from '../messageList/MessageBody';
 import { CreatePostModal } from './CreatePostModal';
 import { ForumEmojiGlyph, ForumTagChip } from './ForumTagChip';
+import { CoveredMedia } from '../AgeRestricted';
 import { t } from '../../i18n';
 
 const PAGE = 25;
@@ -309,7 +310,9 @@ export const ForumView: Component<{
       </div>
       <Show when={imageOf(p.post)}>
         {(img) => (
-          <img src={img().url} alt="" class="size-20 shrink-0 rounded-lg object-cover" loading="lazy" draggable={false} />
+          <CoveredMedia id={img().url} still class="size-20 shrink-0">
+            <img src={img().url} alt="" class="size-20 shrink-0 rounded-lg object-cover" loading="lazy" draggable={false} />
+          </CoveredMedia>
         )}
       </Show>
     </div>
@@ -334,7 +337,11 @@ export const ForumView: Component<{
           </div>
         }
       >
-        {(img) => <img src={img().url} alt="" class="aspect-video w-full object-cover" loading="lazy" draggable={false} />}
+        {(img) => (
+          <CoveredMedia id={img().url} still class="rounded-none">
+            <img src={img().url} alt="" class="aspect-video w-full object-cover" loading="lazy" draggable={false} />
+          </CoveredMedia>
+        )}
       </Show>
       <div class="flex min-w-0 flex-1 flex-col gap-1.5 p-3">
         <div class="flex min-w-0 items-center gap-1.5">

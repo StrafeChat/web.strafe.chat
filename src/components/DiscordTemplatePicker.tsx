@@ -5,6 +5,7 @@ import { discordTemplateCode, previewDiscordTemplate, type DiscordTemplatePrevie
 import { isApiError } from '../api/ApiError';
 import { roomTypeIcon } from './layout/spaceRooms/RoomTypeIcon';
 import { Input } from './ui/Input';
+import { AgeTag } from './AgeRestricted';
 import { t } from '../i18n';
 
 const ROOM_TYPE_SECTION = 5;
@@ -136,6 +137,9 @@ export const DiscordTemplatePicker: Component<DiscordTemplatePickerProps> = (pro
                         private: room.private === true,
                       })}
                       <span class="truncate text-foreground/90">{room.name}</span>
+                      <Show when={room.age_restricted}>
+                        <AgeTag />
+                      </Show>
                     </li>
                   </Show>
                 )}

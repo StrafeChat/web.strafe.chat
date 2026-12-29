@@ -4,7 +4,7 @@ import { defaultForumSettings, isForumRoom, isLinkRoom, normalizeLinkUrl } from 
 import { Textarea } from './ui/Textarea';
 import { MAX_FORUM_GUIDELINES, type ForumSettings } from '../api/spaces';
 import type { Component } from 'solid-js';
-import { userOptionLabel } from '../stores/instance';
+import { instance, userOptionLabel } from '../stores/instance';
 import { resolveProfile } from '../lib/spaceProfile';
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import {
@@ -49,6 +49,9 @@ import { roomBridges } from '../stores/bridges';
 import { refreshRoomWebhooks, webhooks } from '../stores/webhooks';
 import { canBlockBridgedIn, canManageRolesIn, canManageWebhooksIn, canMentionEveryoneIn } from '../lib/roomPerms';
 import { zLayer } from '../theme/appChrome';
+import { auth } from '../stores/auth';
+import { spaceAgeRestricted } from '../stores/ageRestricted';
+import { translateCaughtApiError } from '../lib/formatApiError';
 import { t } from '../i18n';
 
 type Page = 'general' | 'encryption' | 'voice' | 'forum' | 'overrides' | 'integrations';
@@ -81,6 +84,8 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
   const [topic, setTopic] = createSignal('');
   const [slowmode, setSlowmode] = createSignal('0');
   const [announcement, setAnnouncement] = createSignal(false);
+  const [ageRestricted, setAgeRestricted] = createSignal(false);
+  const [spoiler, setSpoiler] = createSignal(false);
   const [e2ee, setE2ee] = createSignal(false);
   const [userLimit, setUserLimit] = createSignal(0);
   const [bitrate, setBitrate] = createSignal(64_000);
@@ -122,6 +127,8 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
     setTopic(props.room.topic ?? '');
     setSlowmode(String(props.room.slowmode_seconds ?? 0));
     setAnnouncement(props.room.announcement === true);
+    setAgeRestricted(props.room.age_restricted === true);
+    setSpoiler(props.room.spoiler === true);
     setE2ee(props.room.e2ee_enabled === true);
     setUserLimit(props.room.user_limit ?? 0);
     setBitrate(props.room.bitrate || 64_000);
@@ -312,11 +319,13 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
         ...(url ? { link_url: url } : {}),
         // Only sent when it changes: turning it off ends every follow of the room.
         ...(isTextRoom() && announcement() !== (props.room.announcement === true) ? { announcement: announcement() } : {}),
+        ...(ageRestricted() !== (props.room.age_restricted === true) ? { age_restricted: ageRestricted() } : {}),
+        ...(spoiler() !== (props.room.spoiler === true) ? { spoiler: spoiler() } : {}),
       });
       props.onSaved();
       props.onClose();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : t('roomSettings.saveFailed'));
+      setErr(translateCaughtApiError(e, t).join(' ') || t('roomSettings.saveFailed'));
     } finally {
       setBusy(false);
     }
@@ -519,6 +528,47 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
                 onInput={(e) => setLinkUrl(e.currentTarget.value)}
                 disabled={!props.canManageRooms || busy()}
               />
+            </Show>
+            <Show when={!isSection() && !isLink()}>
+              <div class="flex items-start gap-4 rounded-xl border border-border bg-muted/20 px-4 py-3.5" data-spoiler-setting>
+                <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground">
+                  <Icon class="fa-solid fa-eye-slash text-sm" aria-hidden="true" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-[15px] font-semibold text-foreground">{t('spoiler.title')}</p>
+                  <p class="mt-0.5 text-xs leading-snug text-muted-foreground">{t('spoiler.roomHint')}</p>
+                  <Show when={spoiler() && !topic().trim()}>
+                    <p class="mt-1.5 text-xs leading-snug text-warning" role="note">{t('spoiler.topicMissing')}</p>
+                  </Show>
+                </div>
+                <Toggle checked={spoiler()} onChange={setSpoiler} disabled={!props.canManageRooms || busy()} label={t('spoiler.title')} />
+              </div>
+            </Show>
+            <Show when={!isSection() && (instance.ageRestricted || props.room?.age_restricted)}>
+              <div class="flex items-start gap-4 rounded-xl border border-border bg-muted/20 px-4 py-3.5" data-age-setting>
+                <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground">
+                  <Icon class="fa-solid fa-shield-halved text-sm" aria-hidden="true" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-[15px] font-semibold text-foreground">{t('ageRestricted.title')}</p>
+                  <p class="mt-0.5 text-xs leading-snug text-muted-foreground">
+                    {spaceAgeRestricted(props.spaceId)
+                      ? t('ageRestricted.roomBySpace')
+                      : auth.user?.underage
+                        ? t('ageRestricted.adultsOnly')
+                        : t('ageRestricted.roomHint')}
+                  </p>
+                  <Show when={ageRestricted() && announcement()}>
+                    <p class="mt-1.5 text-xs leading-snug text-warning" role="note">{t('ageRestricted.announcementNote')}</p>
+                  </Show>
+                </div>
+                <Toggle
+                  checked={ageRestricted() || spaceAgeRestricted(props.spaceId)}
+                  onChange={setAgeRestricted}
+                  disabled={!props.canManageRooms || busy() || spaceAgeRestricted(props.spaceId) || auth.user?.underage === true}
+                  label={t('ageRestricted.title')}
+                />
+              </div>
             </Show>
             <div class="pt-2">
               <Button type="button" onClick={() => saveGeneral()} disabled={!props.canManageRooms || busy()} loading={busy()}>

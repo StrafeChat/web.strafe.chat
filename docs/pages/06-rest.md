@@ -16,7 +16,7 @@ All paths are relative to this instance's API base: <code data-instance="api">ht
 What this instance is and what it has switched on. Clients read it before anyone signs in.
 
 ```json
-{ "strafe": { "version": "…" }, "federation": { "enabled": true, "domain": "your-instance.example" }, "features": { "captcha": { "enabled": true, "provider": "altcha" }, "email": { "enabled": true, "verification_required": false }, "invite_only": { "enabled": false }, "voice": { "enabled": true }, "gifs": { "enabled": true, "providers": ["giphy"] }, "activities": { "enabled": true }, "game_details": { "enabled": true }, "recent_activity": { "enabled": true }, "listening": { "enabled": true } }, "services": { "cdn": { "enabled": true, "url": "…" }, "voice": { "enabled": true, "url": "…" } } }
+{ "strafe": { "version": "…" }, "federation": { "enabled": true, "domain": "your-instance.example" }, "features": { "captcha": { "enabled": true, "provider": "altcha" }, "email": { "enabled": true, "verification_required": false }, "invite_only": { "enabled": false }, "voice": { "enabled": true }, "gifs": { "enabled": true, "providers": ["giphy"] }, "activities": { "enabled": true }, "game_details": { "enabled": true }, "recent_activity": { "enabled": true }, "listening": { "enabled": true }, "age_restricted": { "enabled": false } }, "services": { "cdn": { "enabled": true, "url": "…" }, "voice": { "enabled": true, "url": "…" } } }
 ```
 
 `community_invite_url`, when present, is the official community invite configured by this instance (`COMMUNITY_INVITE_URL`). Clients show a join button on Home and hide it when absent. It is an absolute HTTP(S) URL; visiting it never joins automatically.
@@ -24,6 +24,8 @@ What this instance is and what it has switched on. Clients read it before anyone
 `strafe.regions`, when present, lists the regions of an instance that runs in more than one place, so a client can let people choose which one to connect to: `[{ "id": "germany", "name": "Germany", "api_url": "https://…/api", "gateway_url": "wss://…/gateway/events", "lat": 51, "lon": 10.2 }]`. Every region is the same instance with the same accounts and messages; `id` is the `region` the gateway names in `READY`. It is absent on an instance with one region. Each address reaches that one region only, so go back to the instance's own address when it stops answering.
 
 `features.gifs.providers` lists the GIF providers (`giphy`, `heypster`) this instance has an API key for, and `enabled` is true when there is at least one; see [GIFs](#gifs). The keys themselves never leave the server.
+
+`features.age_restricted.enabled` is true when the instance has [age-restricted rooms and spaces](#age-restricted-rooms-and-spaces). Off, the default, it shows them to nobody.
 
 `features.sso` is `{"mode": "off" | "optional" | "required", "button_label"}`: whether the instance signs people in through its own identity provider; see [Single sign-on](#single-sign-on-session-only).
 
@@ -364,7 +366,7 @@ Every space the account is in, each with `roles`. Same shape as `READY.spaces`.
 
 Create a space owned by the account: `{"name", "description"?}`. It starts with a text and a voice section, each holding a General room. Limited to 5 a minute.
 
-With `"template": {"source": "discord", "code": "…"}` it is built from a Discord server template instead (`code` is the template code or its `discord.new/…` link): the template's sections, rooms, roles, role permissions and room overrides, its verification level, default notifications and system and inactive voice rooms. `name` and `description` fall back to the template's. Discord channel types map to rooms (announcement → announcement room, stage → [stage room](#stage-rooms), forum and media → forum); kinds Strafe has no room for are left out, as are Discord permissions with no Strafe counterpart and forum tags' custom emoji. Rooms start unencrypted. Errors carry a `code`: `template_invalid` (`400`), `template_not_found` (`404`), `template_unavailable` (`502`, Discord did not answer) and `templates_off` (`403`, the operator turned it off with `DISCORD_TEMPLATES=false`; `GET /` says so in `features.discord_templates`).
+With `"template": {"source": "discord", "code": "…"}` it is built from a Discord server template instead (`code` is the template code or its `discord.new/…` link): the template's sections, rooms, roles, role permissions and room overrides, its verification level, default notifications and system and inactive voice rooms. `name` and `description` fall back to the template's. Discord channel types map to rooms (announcement → announcement room, stage → [stage room](#stage-rooms), forum and media → forum); kinds Strafe has no room for are left out, as are age-restricted channels unless the instance [has such rooms](#age-restricted-rooms-and-spaces), Discord permissions with no Strafe counterpart and forum tags' custom emoji. Rooms start unencrypted. Errors carry a `code`: `template_invalid` (`400`), `template_not_found` (`404`), `template_unavailable` (`502`, Discord did not answer) and `templates_off` (`403`, the operator turned it off with `DISCORD_TEMPLATES=false`; `GET /` says so in `features.discord_templates`).
 
 ### `GET` /spaces/templates/discord/:code
 
@@ -379,7 +381,7 @@ What a space made from that template would hold, without making it - the same co
 }
 ```
 
-`roles` are highest first without `@everyone`; `rooms` are in room-list order, `parent` is the index of the room's section, `private` means `@everyone` cannot view it, `announcement` marks an announcement room, `stage` a stage room, and `skipped` counts channels left out.
+`roles` are highest first without `@everyone`; `rooms` are in room-list order, `parent` is the index of the room's section, `private` means `@everyone` cannot view it, `announcement` marks an announcement room, `stage` a stage room, `age_restricted` an [age-restricted](#age-restricted-rooms-and-spaces) room, and `skipped` counts channels left out.
 
 ### `GET` /spaces/:id
 
@@ -391,7 +393,7 @@ One space (member only) with `roles`. `timed_out_until` is there only while you 
   "owner_id": "2102223172425220096", "everyone_role_id": "2102226824779005952",
   "system_room_id": "2102443061534523392", "system_room_flags": 0, "default_message_notifications": 0,
   "afk_room_id": null, "afk_timeout": 0, "widget_enabled": false, "features": [],
-  "federation_policy": 0, "federation_instances": [],
+  "federation_policy": 0, "federation_instances": [], "age_restricted": false,
   "roles": [ … ], "created_at": "…", "updated_at": "…"
 }
 ```
@@ -405,6 +407,8 @@ Nothing on the server moves an inactive member to `afk_room_id`: each person's o
 #### Which instances may join
 
 `federation_policy` says whose accounts can become members: `0` anyone's (the default), `1` only those of the instance hosting the space, `2` those and the accounts of the instances in `federation_instances`, a list of 1–100 domains. Send the list with policy `2`, or alone to change it; the space's own instance need not be on it, and leaving policy `2` clears it. The rule applies to people and bots alike and to every way in: invites, Discover, `spaces.join` and adding a bot. Someone it keeps out gets `403` `this space does not let in accounts from that instance`, and a refused join uses up nothing of an invite. What the operators of the space's instance block comes first.
+
+`age_restricted` marks the whole space for people aged 18 and over: see [Age-restricted rooms and spaces](#age-restricted-rooms-and-spaces).
 
 A change removes nobody. The people already there stay until someone removes them.
 
@@ -426,7 +430,7 @@ The space's rooms with overrides and, for the caller, read state. Same shape as 
 
 ### `PATCH` /spaces/:id/rooms/:roomId — *Manage Rooms*
 
-`name`, `topic`, `slowmode_seconds`, `e2ee_enabled` (text rooms; turning encryption **on** is one-way for existing history), `user_limit`, `bitrate`, `position`, `permissions_synced`, `announcement` (text rooms: makes it an [announcement room](#announcement-rooms); turning it off ends every follow of it), `link_url` (link rooms), `forum` (forum rooms, the whole [settings object](#forum-rooms)). A forum's `topic` is its post guidelines and may be 4096 characters. You must be able to view the room; `permissions_synced` rewrites the room's overrides, so it needs *Manage Roles* as well, and only for overrides you could have written yourself.
+`name`, `topic`, `slowmode_seconds`, `e2ee_enabled` (text rooms; turning encryption **on** is one-way for existing history), `user_limit`, `bitrate`, `position`, `permissions_synced`, `announcement` (text rooms: makes it an [announcement room](#announcement-rooms); turning it off ends every follow of it), `link_url` (link rooms), `forum` (forum rooms, the whole [settings object](#forum-rooms)), `age_restricted` (any room but a section: marks it as [age-restricted](#age-restricted-rooms-and-spaces)), `spoiler` (any room but a section or a link room: makes it a [spoiler room](#spoiler-rooms)). A forum's `topic` is its post guidelines and may be 4096 characters. You must be able to view the room; `permissions_synced` rewrites the room's overrides, so it needs *Manage Roles* as well, and only for overrides you could have written yourself.
 
 ### `DELETE` /spaces/:id/rooms/:roomId — *Manage Rooms*
 
@@ -956,6 +960,24 @@ In an end-to-end encrypted room the server cannot read the text, so the edit say
 `PUT` / `DELETE` /rooms/:id/messages/:msg_id/pin pin or unpin a message for everyone in the room (`204`, idempotent). A room holds at most 50 pins. Pinning posts a `message_pinned` system message whose `system_payload` names `actor_id` and `message_id`; every change fires [`ROOM_PINS_UPDATE`](/docs/gateway/#events). Deleting a message drops its pin.
 
 `GET` /rooms/:id/pins — the room's pinned messages, newest pin first: `{"items": [{"pinned_at", "pinned_by", "message": {…}}], "has_more": false}`. Needs **View Room** and **Read Message History**.
+
+### Age-restricted rooms and spaces
+
+An instance has these only if its operator turned them on (`AGE_RESTRICTED_ROOMS=true`; `features.age_restricted` on `GET /`). Where they are off, nobody is shown such a room, those of spaces hosted elsewhere included, nobody can join a marked space, and nothing can be marked: `403` `this instance does not show age-restricted rooms or spaces`. Removing a mark is still allowed.
+
+A room or a space with `age_restricted: true` is for people aged 18 and over. In a marked space every room is, and a thread is when its room is; those do not carry the field themselves. Set it when creating a room or with `PATCH` on the room (**Manage Rooms**) or the space (**Manage Space**). It appears on a room only while it is set, and always in `SPACE_ROOM_UPDATE`.
+
+To someone whose account says they are younger, such a room does not exist: it is not listed, sends them no events or mentions, and answers as a room they cannot view does, whatever their roles, the owner included. They get `SPACE_ROOM_DELETE` when a room they could see is marked, and `SPACE_ROOM_CREATE` when the mark is removed. They cannot join a marked space (`403` `this is for people aged 18 and over`), though members already in it stay, nor set or remove the mark (`403` `only someone aged 18 or over can change an age restriction`). Your own `/users/@me` and `READY` have `underage`, which nobody else is told, a space's managers and bots included. A bot is never too young.
+
+Clients ask before opening the first such room of a space. The API does not: that they are shown one means they may see it.
+
+An age-restricted [announcement room](#announcement-rooms) cannot be followed, and nothing in it can be published (`403`, code `age_restricted`): the copies would reach people it is kept from. A marked space is left out of Discover unless you ask with `GET /discover/spaces?age_restricted=true`, which does nothing for someone under 18, and it is never listed on other instances.
+
+### Spoiler rooms
+
+A room with `spoiler: true` may give something away: the end of a film, the answer to a puzzle. Set it when creating the room or with `PATCH` (**Manage Rooms**). Clients show the room's name and topic and ask before opening it, once for each room, and show nothing said in it until then: not in search, not in a notification. Its threads follow it without carrying the field.
+
+It keeps nobody out, and the API treats the room as any other. If your bot repeats messages elsewhere, leave a spoiler room's out. It is not a substitute for `age_restricted`.
 
 ### Announcement rooms
 

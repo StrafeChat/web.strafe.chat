@@ -1,3 +1,4 @@
+import { CoveredMedia } from '../AgeRestricted';
 import { Icon } from '../ui/Icon';
 import type { Component, JSX, ParentComponent } from 'solid-js';
 import { Show, createMemo, createSignal, onMount, untrack } from 'solid-js';
@@ -215,13 +216,16 @@ const Card: Component<{ d: LinkMetadata; fallbackUrl: string; arriving?: boolean
         fallback={
           <div class="p-3">
             {textBlock()}
-            <Show when={bigMedia()}>{mediaBlock()}</Show>
+            <Show when={bigMedia()}>
+              <CoveredMedia id={props.fallbackUrl} class="mt-2 w-full [&>div>*]:mt-0">{mediaBlock()}</CoveredMedia>
+            </Show>
           </div>
         }
       >
         <div class="flex">
           <div class="min-w-0 flex-1 p-3">{textBlock()}</div>
-          <a href={href()} target="_blank" rel="noopener noreferrer" onClick={openGuarded} class="shrink-0 cursor-zoom-in self-stretch">
+          <CoveredMedia id={props.fallbackUrl} small class="shrink-0 self-stretch rounded-none">
+          <a href={href()} target="_blank" rel="noopener noreferrer" onClick={openGuarded} class="block h-full shrink-0 cursor-zoom-in self-stretch">
             <img loading="lazy" decoding="async"
               src={image()!.url}
               alt=""
@@ -235,6 +239,7 @@ const Card: Component<{ d: LinkMetadata; fallbackUrl: string; arriving?: boolean
               }}
             />
           </a>
+          </CoveredMedia>
         </div>
       </Show>
     </EmbedShell>

@@ -28,6 +28,7 @@ import { loadSpaces, clearSpaces, hydrateSpacesFromReady, hydrateSpaceRoomsFromR
 // stores/messages, which reaches back here, and this file is the one everything depends on.
 import { stopBackupSync } from '../lib/e2ee/keyBackup';
 import { cancelRecoveryPrompt } from './recoveryPrompt';
+import { clearRoomGates } from './roomGates';
 import { clearVoice, hydrateVoiceFromReady } from './voice';
 
 export interface AuthState {
@@ -55,6 +56,8 @@ export interface AuthState {
     bridge_consent?: 'allow' | 'deny';
     /** "Allow PMs from bots" turned off: bots cannot start a PM with this account. */
     block_bot_pms?: boolean;
+    /** Under 18: shown no age-restricted rooms, and may not mark any (stores/ageRestricted). */
+    underage?: boolean;
   } | null;
   token: string | null;
   sessionId: string | null;
@@ -115,6 +118,7 @@ export function logout() {
   // And where it was last (a PM room, a room in each of its spaces) and its recent custom emoji.
   lastVisited.clear();
   lastSpaceRoom.clear();
+  clearRoomGates();
   // Sync state first: otherwise clearing the stores reads as the person emptying their list,
   // and would be saved to the account they are leaving.
   resetSpaceLayoutSync();
@@ -187,6 +191,7 @@ export function hydrateFromReady(payload: {
     created_at?: string;
     bridge_consent?: 'allow' | 'deny' | null;
     block_bot_pms?: boolean;
+    underage?: boolean;
     presence?: { status: string; custom_status?: string; activities?: unknown; listening?: unknown };
   };
   session_id?: string;
@@ -227,6 +232,7 @@ function applyReady(payload: Parameters<typeof hydrateFromReady>[0]) {
         ? { bridge_consent: payload.user.bridge_consent }
         : {}),
       ...(payload.user.block_bot_pms === true ? { block_bot_pms: true } : {}),
+      ...(payload.user.underage === true ? { underage: true } : {}),
     };
     setAuth('user', user);
     if (payload.user.presence?.status) {

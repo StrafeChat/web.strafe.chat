@@ -64,6 +64,7 @@ import { createRoomReorder } from './spaceRooms/createRoomReorder';
 import { ChevronDownIcon } from './spaceRooms/RoomTypeIcon';
 import { SpaceChannelRow } from './spaceRooms/SpaceChannelRow';
 import { t } from '../../i18n';
+import { AgeTag } from '../AgeRestricted';
 import { OfficialSpaceBadge } from '../OfficialSpaceBadge';
 import { publicWebOrigin } from '../../lib/runtimeConfig';
 import { canManageWebhooksIn } from '../../lib/roomPerms';
@@ -163,7 +164,7 @@ export const SpaceRoomsBar: Component = () => {
     const id = spaceId();
     if (!id) return [];
     const fromStore = spaces.spaceRoomsBySpaceId[id];
-    if (fromStore?.length) return fromStore;
+    if (fromStore) return fromStore; // emptied: every room was taken away
     return roomsRes() ?? [];
   });
   // Roles come with the space (READY / GET /spaces) and are kept current by
@@ -660,6 +661,9 @@ export const SpaceRoomsBar: Component = () => {
                 </span>
                 <Show when={space()?.official}>
                   <OfficialSpaceBadge />
+                </Show>
+                <Show when={space()?.age_restricted}>
+                  <AgeTag />
                 </Show>
               </span>
               <Show when={space()?.federation?.origin_domain}>

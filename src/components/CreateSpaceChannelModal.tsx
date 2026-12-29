@@ -9,6 +9,7 @@ import { Checkbox } from './ui/Checkbox';
 import { Input } from './ui/Input';
 import { ResponsiveDialog } from './ui/ResponsiveDialog';
 import { appDialogActions } from '../theme/appChrome';
+import { ageKeepsOut, spaceAgeRestricted } from '../stores/ageRestricted';
 import { t } from '../i18n';
 
 const ROOM_TYPE_TEXT = 3;
@@ -41,6 +42,8 @@ export const CreateSpaceRoomModal: Component<{
   const [name, setName] = createSignal('');
   const [type, setType] = createSignal<RoomKind>(ROOM_TYPE_TEXT);
   const [e2ee, setE2ee] = createSignal(false);
+  const [ageRestricted, setAgeRestricted] = createSignal(false);
+  const [spoiler, setSpoiler] = createSignal(false);
   const [linkUrl, setLinkUrl] = createSignal('');
   const [linkError, setLinkError] = createSignal('');
   const isLink = () => type() === ROOM_TYPE_LINK;
@@ -94,6 +97,8 @@ export const CreateSpaceRoomModal: Component<{
         ...(kind === STAGE ? { type: ROOM_TYPE_VOICE, stage: true } : { type: kind }),
         ...(parentId ? { parent_id: parentId } : {}),
         ...(e2ee() && type() === ROOM_TYPE_TEXT ? { e2ee_enabled: true } : {}),
+        ...(ageRestricted() ? { age_restricted: true } : {}),
+        ...(spoiler() && kind !== ROOM_TYPE_LINK ? { spoiler: true } : {}),
         ...(url ? { link_url: url } : {}),
       });
       await refreshSpaceRooms(sid);
@@ -113,6 +118,8 @@ export const CreateSpaceRoomModal: Component<{
     setError('');
     setName('');
     setE2ee(false);
+    setAgeRestricted(false);
+    setSpoiler(false);
     setLinkUrl('');
     setLinkError('');
     setType(ROOM_TYPE_TEXT);
@@ -213,6 +220,18 @@ export const CreateSpaceRoomModal: Component<{
                   </span>
                 }
                 description={t('createRoom.e2eeDescription')}
+              />
+            </Show>
+            <Show when={!isLink()}>
+              <Checkbox checked={spoiler()} onChange={setSpoiler} disabled={loading()} label={t('spoiler.title')} description={t('spoiler.roomHint')} />
+            </Show>
+            <Show when={!ageKeepsOut() && !spaceAgeRestricted(props.spaceId)}>
+              <Checkbox
+                checked={ageRestricted()}
+                onChange={setAgeRestricted}
+                disabled={loading()}
+                label={t('ageRestricted.title')}
+                description={t('ageRestricted.roomHint')}
               />
             </Show>
             <div class={appDialogActions}>

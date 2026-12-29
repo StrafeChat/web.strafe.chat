@@ -28,6 +28,7 @@ import type { RoomParticipant } from '../../api/rooms';
 import type { SpaceRole } from '../../api/spaces';
 import { spaceRoleColorHex } from '../../lib/spacePermissions';
 import { resolveProfile } from '../../lib/spaceProfile';
+import { CoveredMedia } from '../AgeRestricted';
 import { t } from '../../i18n';
 
 export interface MessageBodyProps {
@@ -300,6 +301,7 @@ const MediaEmbed: Component<{ href: string; kind: MediaKind; allowLinkPreviews?:
         </Show>
       }
     >
+      <CoveredMedia id={props.href} class="my-1.5 w-fit [&>div>*]:my-0">
       <Show
         when={props.kind === 'video'}
         fallback={
@@ -349,6 +351,7 @@ const MediaEmbed: Component<{ href: string; kind: MediaKind; allowLinkPreviews?:
           class="my-1.5"
         />
       </Show>
+      </CoveredMedia>
     </Show>
   );
 };

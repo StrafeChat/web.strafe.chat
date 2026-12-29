@@ -3,6 +3,7 @@ import { createEffect, createSignal, on, onCleanup, Show, untrack } from 'solid-
 import { A, useNavigate } from '@solidjs/router';
 import { getInvitePreview, joinSpaceByInvite, type InvitePreview } from '../api/spaces';
 import { spaceRef } from '../api/banAppeals';
+import { ageKeepsOut } from '../stores/ageRestricted';
 import { auth } from '../stores/auth';
 import { explainBannedJoin } from '../stores/banAppeal';
 import { spaces, addOrUpdateSpace } from '../stores/spaces';
@@ -130,7 +131,7 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
           const acronym = space.name_acronym || space.name?.slice(0, 2).toUpperCase() || '?';
           const member = () => isMember(space.id);
           const host = () => space.federation?.origin_domain || instance.domain;
-          const closed = () => !!d.closed && !member();
+          const closed = () => (!!d.closed || (!!space.age_restricted && ageKeepsOut())) && !member();
 
           return (
             <>

@@ -5,6 +5,7 @@ import { useParams, useNavigate, A } from '@solidjs/router';
 import { FEDERATION_LOCAL_ONLY, getInvitePreview, joinSpaceByInvite, parseInviteCode } from '../api/spaces';
 import type { InvitePreview } from '../api/spaces';
 import { spaceRef } from '../api/banAppeals';
+import { ageKeepsOut } from '../stores/ageRestricted';
 import { auth } from '../stores/auth';
 import { explainBannedJoin } from '../stores/banAppeal';
 import { instance } from '../stores/instance';
@@ -253,7 +254,7 @@ const InvitePage: Component = () => {
                             <Show when={d.closed}>
                               <p class="text-sm text-muted-foreground" data-invite-closed>{t('invite.closed', { domain: instance.domain })}</p>
                             </Show>
-                            <Button class="w-full font-semibold" onClick={handleJoin} loading={joining()} disabled={d.closed}>
+                            <Button class="w-full font-semibold" onClick={handleJoin} loading={joining()} disabled={d.closed || (d.space.age_restricted && ageKeepsOut())}>
                               {t('invite.joinNamed', { name: d.space.name })}
                             </Button>
                           </>

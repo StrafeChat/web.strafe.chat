@@ -11,6 +11,7 @@ import type { MediaViewerItem } from '../../stores/mediaViewer';
 import { AudioPlayer, VideoPlayer, VoiceMessagePlayer, videoPlayerBox } from '../media';
 import { HeldFrame } from '../media/HeldFrame';
 import { animationsPlay, maybeAnimatedUrl } from '../../lib/media/windowFocus';
+import { CoveredMedia } from '../AgeRestricted';
 import { t } from '../../i18n';
 
 const MAX_W = 400;
@@ -428,6 +429,9 @@ export const MessageAttachments: Component<{ attachments: AttachmentView[] }> = 
       .map((a) => viewerItem(a, displayUrlFor(a)))
       .filter((i) => !!i.url);
 
+  // One answer for the whole message: the viewer walks through all of its pictures.
+  const id = () => props.attachments[0]?.id ?? '';
+
   return (
     <div class="mt-1 flex max-w-full flex-wrap gap-2">
       <For each={props.attachments}>
@@ -453,20 +457,24 @@ export const MessageAttachments: Component<{ attachments: AttachmentView[] }> = 
                     </Show>
                   }
                 >
-                  <VideoAttachment att={att} />
+                  <CoveredMedia id={id()}>
+                    <VideoAttachment att={att} />
+                  </CoveredMedia>
                 </Show>
               }
             >
-              <ImageAttachment
-                att={att}
-                onOpen={(url) => {
-                  const list = images();
-                  const i = list.findIndex((x) => x.url === url);
-                  // The clicked image is on screen, so it opens even if the list somehow lacks it.
-                  if (i >= 0) openMediaViewer(list, i);
-                  else openMediaViewer([viewerItem(att, url)], 0);
-                }}
-              />
+              <CoveredMedia id={id()}>
+                <ImageAttachment
+                  att={att}
+                  onOpen={(url) => {
+                    const list = images();
+                    const i = list.findIndex((x) => x.url === url);
+                    // The clicked image is on screen, so it opens even if the list somehow lacks it.
+                    if (i >= 0) openMediaViewer(list, i);
+                    else openMediaViewer([viewerItem(att, url)], 0);
+                  }}
+                />
+              </CoveredMedia>
             </Show>
           );
         }}

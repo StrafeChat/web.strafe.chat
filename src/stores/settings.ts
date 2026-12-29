@@ -24,6 +24,8 @@ export type SettingsData = {
   /** Show the rich embeds bots attach to their messages. On by default; off leaves the text
    * (and every attachment) and drops the cards. */
   botEmbeds: boolean;
+  /** Pictures and videos in age-restricted rooms stay blurred until clicked. */
+  blurAgeRestricted: boolean;
 };
 
 const DEFAULTS: SettingsData = {
@@ -36,6 +38,7 @@ const DEFAULTS: SettingsData = {
   globalShortcuts: false,
   linkPreviewsInEncrypted: false,
   botEmbeds: true,
+  blurAgeRestricted: true,
 };
 
 function loadSettings(): SettingsData {
@@ -53,6 +56,7 @@ function loadSettings(): SettingsData {
         globalShortcuts: parsed.globalShortcuts ?? DEFAULTS.globalShortcuts,
         linkPreviewsInEncrypted: parsed.linkPreviewsInEncrypted ?? DEFAULTS.linkPreviewsInEncrypted,
         botEmbeds: parsed.botEmbeds ?? DEFAULTS.botEmbeds,
+        blurAgeRestricted: parsed.blurAgeRestricted ?? DEFAULTS.blurAgeRestricted,
       };
     }
   } catch {
@@ -112,6 +116,11 @@ export function setLinkPreviewsInEncrypted(on: boolean) {
 export function setBotEmbeds(on: boolean) {
   setSettings('botEmbeds', on);
   persistSettings({ botEmbeds: on });
+}
+
+export function setBlurAgeRestricted(on: boolean) {
+  setSettings('blurAgeRestricted', on);
+  persistSettings({ blurAgeRestricted: on });
 }
 
 export function setAutomaticIdle(on: boolean) {

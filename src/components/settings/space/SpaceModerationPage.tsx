@@ -22,6 +22,7 @@ import { BRIDGES_LEARN_MORE } from '../../../lib/bridgePlatforms';
 import { Input } from '../../ui/Input';
 import { Toggle } from '../../ui/Toggle';
 import { settingsGroupFrame, settingsRowIcon, settingsRowShell, settingsSectionTitle } from '../settingsChrome';
+import { auth } from '../../../stores/auth';
 import { t } from '../../../i18n';
 import { AutomodRules } from './AutomodRules';
 import { JoinPolicy } from './JoinPolicy';
@@ -54,7 +55,7 @@ const LEVEL_KEYS = ['none', 'low', 'medium', 'high'] as const;
 
 /**
  * Space settings → Moderation: the verification level (what a member with no role must
- * satisfy before they can talk - raid protection), whose accounts may join, the light automod rules, and whether the
+ * satisfy before they can talk - raid protection), whose accounts may join, whether it is for adults only, the light automod rules, and whether the
  * space's bridges copy everyone who has not opted out or only those who opted in (spec 5.9).
  * Every control saves on change; the space in the store is replaced with the server's copy.
  */
@@ -72,7 +73,7 @@ export const SpaceModerationPage: Component<Props> = (props) => {
     try {
       addOrUpdateSpace(await patchSpace(props.spaceId, body));
     } catch (e) {
-      props.onError(e instanceof Error ? e.message : t('common.saveFailed'));
+      props.onError(translateCaughtApiError(e, t).join(' ') || t('common.saveFailed'));
     } finally {
       setBusy(false);
     }
@@ -148,6 +149,27 @@ export const SpaceModerationPage: Component<Props> = (props) => {
 
       <Show when={props.space?.federation?.origin_domain || instance.domain}>
         {(host) => <JoinPolicy spaceId={props.spaceId} space={props.space} host={host()} canManage={props.canManage} canKick={props.canKick} onError={props.onError} />}
+      </Show>
+
+      <Show when={instance.ageRestricted || props.space?.age_restricted}>
+        <section class="space-y-3" data-space-age>
+          <h3 class={settingsSectionTitle}>{t('ageRestricted.title')}</h3>
+          <div class={settingsGroupFrame}>
+            <Row
+              icon="fa-shield-halved"
+              title={t('ageRestricted.spaceTitle')}
+              description={auth.user?.underage ? t('ageRestricted.adultsOnly') : t('ageRestricted.spaceHint')}
+              control={
+                <Toggle
+                  checked={props.space?.age_restricted === true}
+                  disabled={!props.canManage || busy() || auth.user?.underage === true}
+                  label={t('ageRestricted.spaceTitle')}
+                  onChange={(on) => void patch({ age_restricted: on })}
+                />
+              }
+            />
+          </div>
+        </section>
       </Show>
 
       <section class="space-y-3">
