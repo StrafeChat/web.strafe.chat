@@ -391,6 +391,7 @@ One space (member only) with `roles`. `timed_out_until` is there only while you 
   "owner_id": "2102223172425220096", "everyone_role_id": "2102226824779005952",
   "system_room_id": "2102443061534523392", "system_room_flags": 0, "default_message_notifications": 0,
   "afk_room_id": null, "afk_timeout": 0, "widget_enabled": false, "features": [],
+  "federation_policy": 0, "federation_instances": [],
   "roles": [ … ], "created_at": "…", "updated_at": "…"
 }
 ```
@@ -400,6 +401,20 @@ One space (member only) with `roles`. `timed_out_until` is there only while you 
 `name`, `description`, `system_room_id`, `system_room_flags`, `default_message_notifications` (`0` all messages, `1` only mentions), `afk_room_id`, `afk_timeout` (60, 300, 900, 1800 or 3600; `0` until it is set, which clients read as 300), `widget_enabled`, `widget_room_id`, `birthday_channel_id`, `birthday_message`. Room ids as strings; `""` clears one. `birthday_channel_id` must be a text room in the space (otherwise `400`) and is where the daily birthday greetings go; `birthday_message` is an optional template, max 500 characters, with `{user}` marking where the member is named - empty uses the default greeting.
 
 Nothing on the server moves an inactive member to `afk_room_id`: each person's own client joins that room after `afk_timeout` seconds without them speaking, sharing video or using the app, so who speaks when is never reported. To everyone else it is a member changing rooms. Bots are not moved.
+
+#### Which instances may join
+
+`federation_policy` says whose accounts can become members: `0` anyone's (the default), `1` only those of the instance hosting the space, `2` those and the accounts of the instances in `federation_instances`, a list of 1–100 domains. Send the list with policy `2`, or alone to change it; the space's own instance need not be on it, and leaving policy `2` clears it. The rule applies to people and bots alike and to every way in: invites, Discover, `spaces.join` and adding a bot. Someone it keeps out gets `403` `this space does not let in accounts from that instance`, and a refused join uses up nothing of an invite. What the operators of the space's instance block comes first.
+
+A change removes nobody. The people already there stay until someone removes them.
+
+### `GET` /spaces/:id/instances — *Manage Space*
+
+How many members come from each instance, the space's own first: `[{"domain": "chat.example", "members": 12, "bots": 2, "admitted": true}]`. `admitted` is whether more could join from there as the space is set up now. 30 per minute.
+
+### `POST` /spaces/:id/instances/remove-outsiders — *Kick Members*
+
+Kicks members whose instance is not let in, bots included, up to 50 at a time. Answers `{"removed", "kept", "remaining"}`; call it again until `remaining` is `0`. `kept` counts those you cannot remove: the owner, yourself and anyone whose highest role is not below yours. It is complete once `remaining` is `0`. Each removal is in the audit log as a `member_kick` with the instance. 60 per minute.
 
 ### `GET` /spaces/:id/rooms
 
@@ -632,7 +647,7 @@ Only for spaces marked **official** by an instance administrator. `{"code": "my-
 
 ### `GET` /spaces/invites/:code — *no auth*
 
-Returns `space`, `inviter` (an object with `display_name`, or `null`) and `member_count`. The instance can cache the count for 30 seconds. It checks that the invite is still valid on every request.
+Returns `space`, `inviter` (an object with `display_name`, or `null`) and `member_count`. For a space on another instance, `closed: true` means that it [lets nobody in](#which-instances-may-join) from the instance you asked. The instance can cache the count for 30 seconds. It checks that the invite is still valid on every request.
 
 Use `POST /spaces/invites/:code/join` to join. Bots normally join through install links. Both endpoints accept a space's vanity code in place of an invite code. A vanity link is permanent, has no inviter and does not consume an invite.
 

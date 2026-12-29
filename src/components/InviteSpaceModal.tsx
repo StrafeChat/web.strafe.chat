@@ -15,7 +15,9 @@ import { relationships, RelType, friendDisplayName } from '../stores/relationshi
 import type { Relationship } from '../api/relationships';
 import { addOrUpdateRoom } from '../stores/rooms';
 import { sendMessage } from '../stores/messages';
-import { formatHandle } from '../stores/instance';
+import { formatHandle, instance } from '../stores/instance';
+import { spaces } from '../stores/spaces';
+import { joinRule } from '../lib/joinRule';
 import { appDialogActions, appMenuPanel, zLayer } from '../theme/appChrome';
 import { t } from '../i18n';
 import { publicWebOrigin } from '../lib/runtimeConfig';
@@ -32,6 +34,11 @@ const DEFAULT_MAX_AGE = '43200';
 const DEFAULT_MAX_USES = '0';
 
 export const InviteSpaceModal: Component<InviteSpaceModalProps> = (props) => {
+  /** Who the space lets in, when that is not anyone the link reaches. */
+  const rule = createMemo(() => {
+    const space = spaces.spaces.find((s) => s.id === props.spaceId);
+    return space ? joinRule(space, space.federation?.origin_domain || instance.domain) : '';
+  });
   const [loading, setLoading] = createSignal(false);
   const [error, setError] = createSignal('');
   const [code, setCode] = createSignal('');
@@ -311,7 +318,9 @@ export const InviteSpaceModal: Component<InviteSpaceModalProps> = (props) => {
                 {copied() ? t('common.copied') : t('common.copy')}
               </button>
             </div>
-            <p class="text-xs text-muted-foreground">{t('invite.anyoneCanJoin')}</p>
+            <Show when={rule()} fallback={<p class="text-xs text-muted-foreground">{t('invite.anyoneCanJoin')}</p>}>
+              <p class="text-xs text-muted-foreground" data-join-rule>{rule()}</p>
+            </Show>
           </div>
 
           <div class="space-y-2">

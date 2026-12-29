@@ -284,6 +284,7 @@ export const SpaceAuditLogPage: Component<Props> = (props) => {
     if (key === 'recurrence') return t(v ? 'events.weekly' : 'events.once');
     if (key === 'appeal' && (v === 'open' || v === 'accepted')) return t(`spaceSettings.bans.appealState.${v}`);
     if (key === 'default_message_notifications') return v === 1 ? t('spaceSettings.system.notifMentions') : t('spaceSettings.system.notifAll');
+    if (key === 'federation_policy' && typeof v === 'number') return t(`joinPolicy.short.${['anyone', 'localOnly', 'listed'][v] ?? 'localOnly'}`);
     if (key === 'afk_timeout' && typeof v === 'number') return t('spaceSettings.system.minutes', { count: v / 60 });
     return fmtValue(v);
   }

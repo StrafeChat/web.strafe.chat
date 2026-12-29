@@ -24,6 +24,8 @@ import { Toggle } from '../../ui/Toggle';
 import { settingsGroupFrame, settingsRowIcon, settingsRowShell, settingsSectionTitle } from '../settingsChrome';
 import { t } from '../../../i18n';
 import { AutomodRules } from './AutomodRules';
+import { JoinPolicy } from './JoinPolicy';
+import { instance } from '../../../stores/instance';
 
 interface Props {
   spaceId: string;
@@ -31,6 +33,7 @@ interface Props {
   roles: SpaceRole[];
   rooms: SpaceRoom[];
   canManage: boolean;
+  canKick: boolean;
   onError: (msg: string) => void;
 }
 
@@ -51,7 +54,7 @@ const LEVEL_KEYS = ['none', 'low', 'medium', 'high'] as const;
 
 /**
  * Space settings → Moderation: the verification level (what a member with no role must
- * satisfy before they can talk - raid protection), the light automod rules, and whether the
+ * satisfy before they can talk - raid protection), whose accounts may join, the light automod rules, and whether the
  * space's bridges copy everyone who has not opted out or only those who opted in (spec 5.9).
  * Every control saves on change; the space in the store is replaced with the server's copy.
  */
@@ -142,6 +145,10 @@ export const SpaceModerationPage: Component<Props> = (props) => {
           </For>
         </div>
       </section>
+
+      <Show when={props.space?.federation?.origin_domain || instance.domain}>
+        {(host) => <JoinPolicy spaceId={props.spaceId} space={props.space} host={host()} canManage={props.canManage} canKick={props.canKick} onError={props.onError} />}
+      </Show>
 
       <section class="space-y-3">
         <h3 class={settingsSectionTitle}>{t('spaceSettings.moderation.automodTitle')}</h3>

@@ -9,6 +9,9 @@ import { spaces, addOrUpdateSpace } from '../stores/spaces';
 import { Button } from './ui/Button';
 import { t } from '../i18n';
 import { OfficialSpaceBadge } from './OfficialSpaceBadge';
+import { JoinRule } from './JoinRule';
+import { instance } from '../stores/instance';
+import { translateCaughtApiError } from '../lib/formatApiError';
 
 type PreviewState = { state: 'pending' | 'errored'; data?: undefined } | { state: 'ready'; data: InvitePreview };
 
@@ -85,7 +88,7 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
     } catch (err) {
       const space = preview().data?.space;
       if (space && (await explainBannedJoin(err, spaceRef(space), space.name))) return;
-      setJoinError(err instanceof Error ? err.message : t('invite.joinFailed'));
+      setJoinError(translateCaughtApiError(err, t)[0] ?? t('invite.joinFailed'));
     } finally {
       setJoining(false);
     }
@@ -126,6 +129,8 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
           const icon = space.icon?.trim();
           const acronym = space.name_acronym || space.name?.slice(0, 2).toUpperCase() || '?';
           const member = () => isMember(space.id);
+          const host = () => space.federation?.origin_domain || instance.domain;
+          const closed = () => !!d.closed && !member();
 
           return (
             <>
@@ -139,11 +144,12 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
                     <Show when={d.inviter?.display_name}><p class="truncate text-xs text-muted-foreground">{t('invite.invitedBy', { name: d.inviter!.display_name })}</p></Show>
                   </div>
                   <Show when={auth.token} fallback={<A href={`/login?redirect=${encodeURIComponent(`/invite/${props.code}`)}`} class="shrink-0"><Button size="sm">{t('invite.logIn')}</Button></A>}>
-                    <Button size="sm" class="shrink-0" disabled={joining()} onClick={() => member() ? navigate(`/spaces/${space.id}`) : handleJoin(props.code)}>
+                    <Button size="sm" class="shrink-0" disabled={joining() || closed()} onClick={() => member() ? navigate(`/spaces/${space.id}`) : handleJoin(props.code)}>
                       {joining() ? t('invite.joining') : member() ? t('invite.goToSpace') : t('invite.joinSpace')}
                     </Button>
                   </Show>
                 </div>
+                <JoinRule space={space} host={host()} class="px-3 pb-3" />
                 <Show when={joinError()}><p class="px-3 pb-3 text-xs text-destructive">{joinError()}</p></Show>
               </Show>
               <Show when={!props.compact}>
@@ -188,6 +194,7 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
                         <p class="text-xs text-muted-foreground leading-snug">{t('space.hostedOn', { domain: domain() })}</p>
                       )}
                     </Show>
+                    <JoinRule space={space} host={host()} />
                   </div>
                 </div>
               </div>
@@ -217,7 +224,7 @@ export const SpaceInviteLinkEmbed: Component<SpaceInviteLinkEmbedProps> = (props
                         <Button
                           class="w-full"
                           size="md"
-                          disabled={joining()}
+                          disabled={joining() || closed()}
                           onClick={() => handleJoin(props.code)}
                         >
                           {joining() ? t('invite.joining') : t('invite.joinSpace')}

@@ -17,6 +17,8 @@ import { Input } from '../components/ui/Input';
 import { Tabs } from '../components/ui/Tabs';
 import { appContentBand, appPageHeader, appPageTitle } from '../theme/appChrome';
 import { botChanged, botFacts } from '../components/BotAbout';
+import { JoinRule } from '../components/JoinRule';
+import { instance } from '../stores/instance';
 import { formatDate, t } from '../i18n';
 
 type TabId = 'spaces' | 'bots' | 'themes';
@@ -201,6 +203,7 @@ const DiscoverPage: Component = () => {
                                 </p>
                               </div>
                               <p class="line-clamp-2 text-sm text-muted-foreground">{e.tagline || card().description}</p>
+                              <JoinRule space={card()} host={card().origin_domain || instance.domain} />
                               <Show when={card().events?.length}>
                                 <ul class="space-y-0.5 text-xs text-muted-foreground" data-discover-events>
                                   <For each={card().events}>

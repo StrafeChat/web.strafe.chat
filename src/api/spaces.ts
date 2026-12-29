@@ -36,7 +36,20 @@ export function normalizeRoomPerms<T extends { permission_overrides?: SpaceRoomO
 }
 
 
-export interface Space {
+/** Which instances' accounts may join a space, beside what the instance hosting it allows. */
+export interface SpaceJoinPolicy {
+  /** FEDERATION_*. */
+  federation_policy?: number;
+  /** The instances let in under FEDERATION_LISTED, by domain. */
+  federation_instances?: string[];
+}
+
+export const FEDERATION_ANYONE = 0;
+export const FEDERATION_LOCAL_ONLY = 1; // accounts of the instance hosting the space
+export const FEDERATION_LISTED = 2; // those, and accounts of federation_instances
+export const FEDERATION_INSTANCES_MAX = 100;
+
+export interface Space extends SpaceJoinPolicy {
   id: string;
   name: string;
   name_acronym: string;
@@ -156,7 +169,7 @@ export function getSpace(id: string) {
 }
 
 /** Room ids are strings; an empty string clears the setting. */
-export interface PatchSpaceInput {
+export interface PatchSpaceInput extends SpaceJoinPolicy {
   name?: string;
   description?: string;
   system_room_id?: string;
@@ -777,7 +790,28 @@ export function createSpaceInvite(spaceId: string, opts?: CreateInviteInput) {
 }
 
 /** Public invite preview (no auth). */
+/** How many members a space has from one instance; `admitted`: more could join from there. */
+export interface InstanceMembers {
+  domain: string;
+  members: number;
+  bots: number;
+  admitted: boolean;
+}
+
+/** Requires Manage Space. The instance hosting the space comes first, then the most members. */
+export function listSpaceInstances(spaceId: string) {
+  return api<InstanceMembers[]>(`/spaces/${spaceId}/instances`);
+}
+
+/** Kick the members the space would not let in today, some at a time: call it until none are
+ * `remaining`. `kept` are those the caller may not remove. Requires Kick Members. */
+export function removeOutsiders(spaceId: string) {
+  return api<{ removed: number; kept: number; remaining: number }>(`/spaces/${spaceId}/instances/remove-outsiders`, { method: 'POST' });
+}
+
 export interface InvitePreview {
+  /** Your instance's accounts may not join. */
+  closed?: boolean;
   space: Space;
   inviter?: { display_name: string };
   member_count?: number;

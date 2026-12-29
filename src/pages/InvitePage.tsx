@@ -2,7 +2,7 @@ import { Icon } from '../components/ui/Icon';
 import type { Component } from 'solid-js';
 import { createSignal, createResource, Show } from 'solid-js';
 import { useParams, useNavigate, A } from '@solidjs/router';
-import { getInvitePreview, joinSpaceByInvite, parseInviteCode } from '../api/spaces';
+import { FEDERATION_LOCAL_ONLY, getInvitePreview, joinSpaceByInvite, parseInviteCode } from '../api/spaces';
 import type { InvitePreview } from '../api/spaces';
 import { spaceRef } from '../api/banAppeals';
 import { auth } from '../stores/auth';
@@ -25,6 +25,9 @@ import { AuthBrandMark } from '../components/auth/AuthBrandMark';
 import { FormApiErrors } from '../components/auth/FormApiErrors';
 import { t } from '../i18n';
 import { OfficialSpaceBadge } from '../components/OfficialSpaceBadge';
+import { JoinRule } from '../components/JoinRule';
+import { translateCaughtApiError } from '../lib/formatApiError';
+import { joinRule, letsIn } from '../lib/joinRule';
 
 /** Where the visitor last said their account lives, so the next invite is one click. */
 const HOME_INSTANCE_KEY = 'strafe_home_instance';
@@ -81,6 +84,10 @@ const InvitePage: Component = () => {
       setInstanceError(t('invite.invalidInstance'));
       return;
     }
+    if (!letsIn(d.space, origin, new URL(base).host)) {
+      setInstanceError(joinRule(d.space, origin));
+      return;
+    }
     try {
       localStorage.setItem(HOME_INSTANCE_KEY, raw.trim());
     } catch {
@@ -105,7 +112,7 @@ const InvitePage: Component = () => {
     } catch (err) {
       const space = preview()?.space;
       if (space && (await explainBannedJoin(err, spaceRef(space), space.name))) return;
-      setError(err instanceof Error ? err.message : t('invite.joinFailed'));
+      setError(translateCaughtApiError(err, t)[0] ?? t('invite.joinFailed'));
     } finally {
       setJoining(false);
     }
@@ -183,6 +190,7 @@ const InvitePage: Component = () => {
                     <Show when={d.space.description}>
                       <p class="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{d.space.description}</p>
                     </Show>
+                    <JoinRule space={d.space} host={originDomain(d)} />
                     <Show when={error()}>
                       <FormApiErrors messages={[error()]} />
                     </Show>
@@ -205,7 +213,7 @@ const InvitePage: Component = () => {
                           >
                             {t('auth.login.registerLink')}
                           </A>
-                          <Show when={originDomain(d)}>
+                          <Show when={originDomain(d) && d.space.federation_policy !== FEDERATION_LOCAL_ONLY}>
                             <form
                               class="mt-2 w-full rounded-lg border border-border bg-muted/30 p-3 text-start"
                               data-invite-other-instance
@@ -241,9 +249,14 @@ const InvitePage: Component = () => {
                       <Show
                         when={isMember()}
                         fallback={
-                          <Button class="w-full font-semibold" onClick={handleJoin} loading={joining()}>
-                            {t('invite.joinNamed', { name: d.space.name })}
-                          </Button>
+                          <>
+                            <Show when={d.closed}>
+                              <p class="text-sm text-muted-foreground" data-invite-closed>{t('invite.closed', { domain: instance.domain })}</p>
+                            </Show>
+                            <Button class="w-full font-semibold" onClick={handleJoin} loading={joining()} disabled={d.closed}>
+                              {t('invite.joinNamed', { name: d.space.name })}
+                            </Button>
+                          </>
                         }
                       >
                         <p class="text-sm text-muted-foreground">{t('invite.alreadyMember')}</p>

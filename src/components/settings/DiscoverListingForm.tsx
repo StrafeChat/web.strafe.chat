@@ -16,6 +16,8 @@ interface Props {
   withdraw: () => Promise<void>;
   /** When set, listing is not possible and the form is replaced by this explanation. */
   blocked?: string;
+  /** Said under the choice to show it on other instances, instead of the usual line. */
+  federateHint?: string;
   onError?: (msg: string) => void;
 }
 
@@ -164,7 +166,7 @@ export const DiscoverListingForm: Component<Props> = (props) => {
               disabled={busy()}
               onChange={setFederate}
               label={t('discover.listing.federate')}
-              description={t('discover.listing.federateHint')}
+              description={props.federateHint ?? t('discover.listing.federateHint')}
             />
             <Show when={error()}>
               <p class="text-sm text-destructive" role="alert">{error()}</p>

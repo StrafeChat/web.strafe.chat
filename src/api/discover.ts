@@ -1,3 +1,4 @@
+import type { SpaceJoinPolicy } from './spaces';
 import { api } from './client';
 import type { BotAbout } from './developers';
 
@@ -35,7 +36,7 @@ export interface DiscoverUser {
   bot?: boolean;
 }
 
-export interface DiscoverSpaceCard {
+export interface DiscoverSpaceCard extends SpaceJoinPolicy {
   /** Set when another instance hosts and lists this space; `id` is then that instance's
    * id for it, which is only meaningful together with this domain. */
   origin_domain?: string;

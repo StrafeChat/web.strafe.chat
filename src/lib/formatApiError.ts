@@ -82,6 +82,8 @@ const SERVER_MESSAGE_TO_KEY: Record<string, string> = {
   'the other instance refused the request': 'errors.api.federationRefused',
   "that instance is not allowed by this server's federation policy": 'errors.api.federationPeerNotAllowed',
   // Spaces hosted on another instance
+  'this space does not let in accounts from that instance': 'errors.api.instanceNotAdmitted',
+  'list 1-100 instances by their domains': 'joinPolicy.notDomain',
   'this space is hosted on another instance and can only be managed from there': 'errors.api.spaceHostedElsewhere',
   'only official spaces can have a vanity link': 'errors.api.vanityNotOfficial',
   'vanity link must be 2-32 lowercase letters, numbers or hyphens, and start and end with a letter or number': 'errors.api.vanityInvalid',

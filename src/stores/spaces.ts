@@ -380,6 +380,8 @@ function spaceFromPayload(payload: unknown): Space | null {
     // SPACE_UPDATE go through, so one left out silently resets on the next refresh.
     automod_flags: typeof d.automod_flags === 'number' ? d.automod_flags : 0,
     automod_mention_limit: typeof d.automod_mention_limit === 'number' ? d.automod_mention_limit : 0,
+    federation_policy: typeof d.federation_policy === 'number' ? d.federation_policy : 0,
+    federation_instances: Array.isArray(d.federation_instances) ? (d.federation_instances as string[]) : [],
     // Absent (an older server, or a payload that leaves it out) stays absent, so the member's
     // own consent read can say the mode instead (stores/bridges spaceBridgeConsentMode).
     ...(d.bridge_consent_mode !== undefined ? { bridge_consent_mode: d.bridge_consent_mode === 'optin' ? ('optin' as const) : null } : {}),

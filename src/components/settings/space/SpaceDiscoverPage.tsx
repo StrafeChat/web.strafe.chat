@@ -17,6 +17,7 @@ export const SpaceDiscoverPage: Component<Props> = (props) => (
     apply={(input) => applySpaceListing(props.spaceId, input)}
     withdraw={() => withdrawSpaceListing(props.spaceId)}
     blocked={props.space.federation ? t('discover.listing.mirrored', { domain: props.space.federation.origin_domain }) : undefined}
+    federateHint={props.space.federation_policy ? t('discover.listing.federateLimited') : undefined}
     onError={props.onError}
   />
 );
