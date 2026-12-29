@@ -9,6 +9,8 @@ import { isForumRoom, isLinkRoom } from '../lib/forum';
 import { openFollowDialog } from '../components/FollowAnnouncementDialog';
 import { AgeTag, MediaCover } from '../components/AgeRestricted';
 import { RoomGate, SpoilerMark } from '../components/RoomGate';
+import { RoomRetentionBadge } from '../components/room/RoomRetentionBadge';
+import { retentionDays } from '../stores/retention';
 import { ageKeepsOut, coversMedia, roomAgeRestricted, spaceAgeRestricted } from '../stores/ageRestricted';
 import { passGate, roomGate, spoilerRoom } from '../stores/roomGates';
 import { CreateThreadModal } from '../components/CreateThreadModal';
@@ -1383,6 +1385,7 @@ const SpacePage: Component = () => {
               <Show when={spoilerRoom(spaceId(), currentRoom())}>
                 <SpoilerMark />
               </Show>
+              <RoomRetentionBadge days={retentionDays(spaceId(), currentRoom())} />
               <Show when={isVoiceChannel() && voiceEncrypted()}>
                 <Tooltip label={t('voice.e2ee')} inline side="bottom">
                   <span class={`${appHeaderIndicator} cursor-default !px-1`} aria-label={t('voice.e2ee')}>
@@ -1451,6 +1454,7 @@ const SpacePage: Component = () => {
             <Show when={spoilerRoom(spaceId(), currentRoom())}>
               <SpoilerMark class="ms-1.5" />
             </Show>
+            <RoomRetentionBadge days={retentionDays(spaceId(), currentRoom())} />
             <Show when={!isThread()}>
                 <RoomBridgeBadge spaceId={spaceId()} roomId={roomId()} />
                 {/* An announcement room can be followed into a room of your own (Discord's Follow),

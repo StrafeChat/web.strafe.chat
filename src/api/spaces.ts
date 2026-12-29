@@ -81,6 +81,9 @@ export interface Space extends SpaceJoinPolicy {
   birthday_message?: string;
   /** What a message said before an edit is kept 30 days for its author and the moderators. */
   edit_history?: boolean;
+  /** Days after which messages are deleted in rooms that set nothing themselves, 0 for never
+   * (stores/retention). */
+  retention_days?: number;
   rules_room_id?: string;
   max_presences: number;
   max_members: number;
@@ -184,6 +187,9 @@ export interface PatchSpaceInput extends SpaceJoinPolicy {
   birthday_message?: string;
   /** What a message said before an edit is kept 30 days for its author and the moderators. */
   edit_history?: boolean;
+  /** Days after which messages are deleted in rooms that set nothing themselves, 0 for never
+   * (stores/retention). */
+  retention_days?: number;
   default_message_notifications?: number;
   afk_room_id?: string;
   afk_timeout?: number;
@@ -267,6 +273,9 @@ export interface SpaceRoom {
   age_restricted?: boolean;
   /** A spoiler room: people are told what it is about and asked before it opens (stores/roomGates). */
   spoiler?: boolean;
+  /** Days after which this room's messages are deleted. Absent or 0 follows the space, -1 keeps
+   * them all: ask stores/retention. */
+  retention_days?: number;
   /** Voice rooms only: connection cap (0 = unlimited) and audio bitrate in bits per
    * second (0 = the 64 kbps default). */
   user_limit?: number;
@@ -1098,6 +1107,7 @@ export function patchSpaceRoom(
     announcement?: boolean;
     age_restricted?: boolean;
     spoiler?: boolean;
+    retention_days?: number;
     link_url?: string;
     forum?: ForumSettings;
   }

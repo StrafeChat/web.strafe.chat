@@ -1,6 +1,7 @@
 import { Icon } from './ui/Icon';
 import { setMobileMessageEdit } from '../stores/mobileMessageEdit';
 import { keepsEdits } from '../stores/editHistory';
+import { retentionDays } from '../stores/retention';
 import type { EditMentions } from './room/draftCompletion';
 import { messageLinkUrl } from '../lib/roomLinks';
 import { MessageThreadFooter } from './messageList/MessageThreadFooter';
@@ -1421,6 +1422,7 @@ export const MessageList: Component<MessageListProps> = (props) => {
             pmOther={pmOther()}
             isNotes={!!isNotes()}
             e2eeEnabled={props.e2eeEnabled}
+            retentionDays={retentionDays(props.spaceId, spacesStore.spaceRoomsBySpaceId[props.spaceId ?? '']?.find((r) => r.id === props.roomId))}
             thread={props.threadIntro}
           />
         </Show>

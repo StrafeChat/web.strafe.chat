@@ -19,6 +19,8 @@ export interface MessageListIntroProps {
   isNotes?: boolean;
   /** Space text rooms: whether messages here are end-to-end encrypted. */
   e2eeEnabled?: boolean;
+  /** Days after which messages here are deleted, 0 for never. */
+  retentionDays?: number;
   /** Threads (room type 6): who started it and, when started from a message, what it said. */
   thread?: ThreadIntroInfo;
 }
@@ -122,6 +124,14 @@ export const MessageListIntro: Component<MessageListIntroProps> = (props) => (
             <Icon class="fa-solid fa-lock text-[11px] text-primary" aria-hidden="true" />
             {t('intro.roomEncrypted')}
           </p>
+        </Show>
+        <Show when={props.retentionDays}>
+          {(days) => (
+            <p class="mt-3 inline-flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-1.5 text-xs text-foreground/90" data-retention-intro>
+              <Icon class="fa-solid fa-hourglass-half text-[11px] text-muted-foreground" aria-hidden="true" />
+              {t('retention.notice', { count: days() })}
+            </p>
+          )}
         </Show>
       </div>
     </Show>

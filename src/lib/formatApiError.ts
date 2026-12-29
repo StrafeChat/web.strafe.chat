@@ -86,6 +86,7 @@ const SERVER_MESSAGE_TO_KEY: Record<string, string> = {
   'list 1-100 instances by their domains': 'joinPolicy.notDomain',
   'this is for people aged 18 and over': 'ageRestricted.refused',
   'this instance does not show age-restricted rooms or spaces': 'ageRestricted.off',
+  'messages can be kept for 1 to 3650 days': 'retention.invalid',
   'earlier versions of messages are not kept in this room': 'editHistory.off',
   'only the author and people who manage messages here can see earlier versions': 'editHistory.forbidden',
   'only someone aged 18 or over can change an age restriction': 'ageRestricted.adultsOnly',

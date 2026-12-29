@@ -51,6 +51,7 @@ import { canBlockBridgedIn, canManageRolesIn, canManageWebhooksIn, canMentionEve
 import { zLayer } from '../theme/appChrome';
 import { auth } from '../stores/auth';
 import { spaceAgeRestricted } from '../stores/ageRestricted';
+import { confirmRetention, RETENTION_KEEP, retentionDays, retentionOptions, spaceRetentionDays } from '../stores/retention';
 import { translateCaughtApiError } from '../lib/formatApiError';
 import { t } from '../i18n';
 
@@ -86,6 +87,7 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
   const [announcement, setAnnouncement] = createSignal(false);
   const [ageRestricted, setAgeRestricted] = createSignal(false);
   const [spoiler, setSpoiler] = createSignal(false);
+  const [retention, setRetention] = createSignal(0);
   const [e2ee, setE2ee] = createSignal(false);
   const [userLimit, setUserLimit] = createSignal(0);
   const [bitrate, setBitrate] = createSignal(64_000);
@@ -129,6 +131,7 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
     setAnnouncement(props.room.announcement === true);
     setAgeRestricted(props.room.age_restricted === true);
     setSpoiler(props.room.spoiler === true);
+    setRetention(props.room.retention_days ?? 0);
     setE2ee(props.room.e2ee_enabled === true);
     setUserLimit(props.room.user_limit ?? 0);
     setBitrate(props.room.bitrate || 64_000);
@@ -307,6 +310,8 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
         return;
       }
     }
+    const keeps = retention() !== (props.room.retention_days ?? 0);
+    if (keeps && !(await confirmRetention(retentionDays(props.spaceId, props.room), retention() || spaceRetentionDays(props.spaceId)))) return;
     setBusy(true);
     setErr('');
     try {
@@ -321,6 +326,7 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
         ...(isTextRoom() && announcement() !== (props.room.announcement === true) ? { announcement: announcement() } : {}),
         ...(ageRestricted() !== (props.room.age_restricted === true) ? { age_restricted: ageRestricted() } : {}),
         ...(spoiler() !== (props.room.spoiler === true) ? { spoiler: spoiler() } : {}),
+        ...(keeps ? { retention_days: retention() } : {}),
       });
       props.onSaved();
       props.onClose();
@@ -542,6 +548,33 @@ export const SpaceRoomSettingsModal: Component<Props> = (props) => {
                   </Show>
                 </div>
                 <Toggle checked={spoiler()} onChange={setSpoiler} disabled={!props.canManageRooms || busy()} label={t('spoiler.title')} />
+              </div>
+            </Show>
+            <Show when={isTextRoom() || isVoiceRoom()}>
+              <div class="flex items-start gap-4 rounded-xl border border-border bg-muted/20 px-4 py-3.5" data-retention-setting>
+                <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground">
+                  <Icon class="fa-solid fa-hourglass-half text-sm" aria-hidden="true" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-[15px] font-semibold text-foreground">{t('retention.setting')}</p>
+                  <p class="mb-2.5 mt-0.5 text-xs leading-snug text-muted-foreground">{t('retention.roomHint')}</p>
+                  <MenuSelect
+                    ariaLabel={t('retention.setting')}
+                    value={String(retention())}
+                    options={[
+                      {
+                        value: '0',
+                        label: t('retention.asSpace', {
+                          value: spaceRetentionDays(props.spaceId) ? t('retention.days', { count: spaceRetentionDays(props.spaceId) }) : t('retention.never'),
+                        }),
+                      },
+                      { value: String(RETENTION_KEEP), label: t('retention.never') },
+                      ...retentionOptions(retention()),
+                    ]}
+                    onValueChange={(v) => setRetention(Number(v))}
+                    disabled={!props.canManageRooms || busy()}
+                  />
+                </div>
               </div>
             </Show>
             <Show when={!isSection() && (instance.ageRestricted || props.room?.age_restricted)}>

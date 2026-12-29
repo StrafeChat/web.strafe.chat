@@ -29,6 +29,8 @@ import { JoinPolicy } from './JoinPolicy';
 import { instance } from '../../../stores/instance';
 import { confirmDialog } from '../../../stores/confirmDialog';
 import { EDIT_HISTORY_DAYS } from '../../../stores/editHistory';
+import { confirmRetention, retentionOptions } from '../../../stores/retention';
+import { MenuSelect } from '../../ui/MenuSelect';
 
 interface Props {
   spaceId: string;
@@ -57,7 +59,7 @@ const LEVEL_KEYS = ['none', 'low', 'medium', 'high'] as const;
 
 /**
  * Space settings → Moderation: the verification level (what a member with no role must
- * satisfy before they can talk - raid protection), whose accounts may join, whether it is for adults only, whether earlier versions of messages are kept, the light automod rules, and whether the
+ * satisfy before they can talk - raid protection), whose accounts may join, whether it is for adults only, whether earlier versions of messages are kept and old messages deleted, the light automod rules, and whether the
  * space's bridges copy everyone who has not opted out or only those who opted in (spec 5.9).
  * Every control saves on change; the space in the store is replaced with the server's copy.
  */
@@ -85,6 +87,11 @@ export const SpaceModerationPage: Component<Props> = (props) => {
   async function setEditHistory(on: boolean) {
     if (!on && !(await confirmDialog({ title: t('editHistory.offTitle'), body: t('editHistory.offBody'), confirmLabel: t('editHistory.offConfirm'), tone: 'danger' }))) return;
     await patch({ edit_history: on });
+  }
+
+  const retention = () => props.space?.retention_days ?? 0;
+  async function setRetention(days: number) {
+    if (days !== retention() && (await confirmRetention(retention(), days))) await patch({ retention_days: days });
   }
 
   function setFlag(bit: number, on: boolean) {
@@ -194,6 +201,28 @@ export const SpaceModerationPage: Component<Props> = (props) => {
                 label={t('editHistory.setting')}
                 onChange={(on) => void setEditHistory(on)}
               />
+            }
+          />
+        </div>
+      </section>
+
+      <section class="space-y-3" data-space-retention>
+        <h3 class={settingsSectionTitle}>{t('retention.settingTitle')}</h3>
+        <div class={settingsGroupFrame}>
+          <Row
+            icon="fa-hourglass-half"
+            title={t('retention.setting')}
+            description={t('retention.spaceHint')}
+            control={
+              <div class="w-32">
+                <MenuSelect
+                  ariaLabel={t('retention.setting')}
+                  value={String(retention())}
+                  options={[{ value: '0', label: t('retention.never') }, ...retentionOptions(retention())]}
+                  onValueChange={(v) => void setRetention(Number(v))}
+                  disabled={!props.canManage || busy()}
+                />
+              </div>
             }
           />
         </div>

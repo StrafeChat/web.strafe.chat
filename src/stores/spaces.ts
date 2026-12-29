@@ -384,6 +384,7 @@ function spaceFromPayload(payload: unknown): Space | null {
     federation_instances: Array.isArray(d.federation_instances) ? (d.federation_instances as string[]) : [],
     age_restricted: d.age_restricted === true,
     edit_history: d.edit_history === true,
+    retention_days: typeof d.retention_days === 'number' ? d.retention_days : 0,
     // Absent (an older server, or a payload that leaves it out) stays absent, so the member's
     // own consent read can say the mode instead (stores/bridges spaceBridgeConsentMode).
     ...(d.bridge_consent_mode !== undefined ? { bridge_consent_mode: d.bridge_consent_mode === 'optin' ? ('optin' as const) : null } : {}),
@@ -470,6 +471,7 @@ function spaceRoomFromReady(d: Record<string, unknown>): SpaceRoom | null {
     ...(d.stage === true && { stage: true }),
     ...(d.age_restricted === true && { age_restricted: true }),
     ...(d.spoiler === true && { spoiler: true }),
+    ...(typeof d.retention_days === 'number' && { retention_days: d.retention_days }),
     ...(typeof d.user_limit === 'number' && { user_limit: d.user_limit }),
     ...(typeof d.bitrate === 'number' && { bitrate: d.bitrate }),
     ...(thread ? { thread } : {}),
@@ -684,6 +686,7 @@ export function initSpaceHandlers(): () => void {
                   ...(typeof d.stage === 'boolean' ? { stage: d.stage } : {}),
                   ...(typeof d.age_restricted === 'boolean' ? { age_restricted: d.age_restricted } : {}),
                   ...(typeof d.spoiler === 'boolean' ? { spoiler: d.spoiler } : {}),
+                  ...(typeof d.retention_days === 'number' ? { retention_days: d.retention_days } : {}),
                   ...(typeof d.link_url === 'string' && d.link_url ? { link_url: d.link_url } : {}),
                   ...(forumFromPayload(d.forum) ? { forum: forumFromPayload(d.forum) } : {}),
                   ...(typeof d.user_limit === 'number' ? { user_limit: d.user_limit } : {}),

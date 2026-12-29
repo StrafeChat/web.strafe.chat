@@ -393,7 +393,7 @@ One space (member only) with `roles`. `timed_out_until` is there only while you 
   "owner_id": "2102223172425220096", "everyone_role_id": "2102226824779005952",
   "system_room_id": "2102443061534523392", "system_room_flags": 0, "default_message_notifications": 0,
   "afk_room_id": null, "afk_timeout": 0, "widget_enabled": false, "features": [],
-  "federation_policy": 0, "federation_instances": [], "age_restricted": false, "edit_history": false,
+  "federation_policy": 0, "federation_instances": [], "age_restricted": false, "edit_history": false, "retention_days": 0,
   "roles": [ … ], "created_at": "…", "updated_at": "…"
 }
 ```
@@ -411,6 +411,8 @@ Nothing on the server moves an inactive member to `afk_room_id`: each person's o
 `age_restricted` marks the whole space for people aged 18 and over: see [Age-restricted rooms and spaces](#age-restricted-rooms-and-spaces).
 
 `edit_history` keeps what messages said before they were edited: see [Edit history](#edit-history). Setting it to `false` deletes everything kept so far.
+
+`retention_days` deletes messages once they are that many days old: see [Message retention](#message-retention).
 
 A change removes nobody. The people already there stay until someone removes them.
 
@@ -432,7 +434,7 @@ The space's rooms with overrides and, for the caller, read state. Same shape as 
 
 ### `PATCH` /spaces/:id/rooms/:roomId — *Manage Rooms*
 
-`name`, `topic`, `slowmode_seconds`, `e2ee_enabled` (text rooms; turning encryption **on** is one-way for existing history), `user_limit`, `bitrate`, `position`, `permissions_synced`, `announcement` (text rooms: makes it an [announcement room](#announcement-rooms); turning it off ends every follow of it), `link_url` (link rooms), `forum` (forum rooms, the whole [settings object](#forum-rooms)), `age_restricted` (any room but a section: marks it as [age-restricted](#age-restricted-rooms-and-spaces)), `spoiler` (any room but a section or a link room: makes it a [spoiler room](#spoiler-rooms)). A forum's `topic` is its post guidelines and may be 4096 characters. You must be able to view the room; `permissions_synced` rewrites the room's overrides, so it needs *Manage Roles* as well, and only for overrides you could have written yourself.
+`name`, `topic`, `slowmode_seconds`, `e2ee_enabled` (text rooms; turning encryption **on** is one-way for existing history), `user_limit`, `bitrate`, `position`, `permissions_synced`, `announcement` (text rooms: makes it an [announcement room](#announcement-rooms); turning it off ends every follow of it), `link_url` (link rooms), `forum` (forum rooms, the whole [settings object](#forum-rooms)), `age_restricted` (any room but a section: marks it as [age-restricted](#age-restricted-rooms-and-spaces)), `spoiler` (any room but a section or a link room: makes it a [spoiler room](#spoiler-rooms)), `retention_days` (text and voice rooms: [deletes messages](#message-retention) once they are that old). A forum's `topic` is its post guidelines and may be 4096 characters. You must be able to view the room; `permissions_synced` rewrites the room's overrides, so it needs *Manage Roles* as well, and only for overrides you could have written yourself.
 
 ### `DELETE` /spaces/:id/rooms/:roomId — *Manage Rooms*
 
@@ -992,6 +994,22 @@ An age-restricted [announcement room](#announcement-rooms) cannot be followed, a
 A room with `spoiler: true` may give something away: the end of a film, the answer to a puzzle. Set it when creating the room or with `PATCH` (**Manage Rooms**). Clients show the room's name and topic and ask before opening it, once for each room, and show nothing said in it until then: not in search, not in a notification. Its threads follow it without carrying the field.
 
 It keeps nobody out, and the API treats the room as any other. If your bot repeats messages elsewhere, leave a spoiler room's out. It is not a substitute for `age_restricted`.
+
+### Message retention
+
+A space or a room can delete its messages by itself once they are old enough. Nothing is deleted unless someone sets it.
+
+| `retention_days` | On a space (**Manage Space**) | On a text or voice room (**Manage Rooms**) |
+|---|---|---|
+| `0` | Messages are kept. The default | Follows the space. The default |
+| `1`-`3650` | Its rooms delete messages older than this many days, unless they say otherwise | This room does, whatever the space says |
+| `-1` | Not allowed | Messages are kept, whatever the space says |
+
+A thread follows its room and has no setting of its own. It applies to every kind of message, in encrypted rooms too. What stays: **pinned messages**, until they are unpinned, everything in a **forum**, and private messages, which have no such setting. On a room the field is left out while it is `0`, except in `SPACE_ROOM_UPDATE`. Each change is in the audit log.
+
+**Nothing is deleted in the first 24 hours after a change** to the space's or the room's setting, so a mistake can be undone. After that, messages that were old already go as well. The server looks every few minutes and works through a long history slowly, about 1,000 messages of a space at a time, so clearing a busy room for the first time can take days.
+
+An expired message is deleted like any other, with its files, its earlier versions and any copies it was [published](#announcement-rooms) as. Each sends `MESSAGE_DELETE` with `expired: true` (left out on instances the space is not hosted on), which tells a bot that logs deletions that nobody did it. A [bridge](#bridges) is not told: what is on the other platform is left alone.
 
 ### Announcement rooms
 

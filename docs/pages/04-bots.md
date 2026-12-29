@@ -130,7 +130,7 @@ Both examples do the three things every bot must: authenticate with the `Bot` he
 | `embeds` | A bot's rich embeds, always an array (empty when there are none) - see [Embeds](/docs/embeds/#receiving-embeds) |
 | `components` | A bot's [buttons and menus](/docs/commands/#buttons-and-menus), always an array too |
 
-`MESSAGE_UPDATE` carries the edited message and `MESSAGE_DELETE` just `{room_id, space_id, message_id}`. Reactions arrive as `MESSAGE_REACTION_ADD` / `MESSAGE_REACTION_REMOVE` with `{room_id, space_id, message_id, user_id, emoji}` (`space_id`, as everywhere, only for a room in a space).
+`MESSAGE_UPDATE` carries the edited message and `MESSAGE_DELETE` just `{room_id, space_id, message_id}`, with `expired: true` when the room's [retention](/docs/rest/#message-retention) deleted it and not a person. Reactions arrive as `MESSAGE_REACTION_ADD` / `MESSAGE_REACTION_REMOVE` with `{room_id, space_id, message_id, user_id, emoji}` (`space_id`, as everywhere, only for a room in a space).
 
 To know *which space* a message belongs to, read `space_id` - on the payload (`frame.d.d.space_id`) or the event envelope (`frame.d.space_id`); both are absent for a private message or group PM. The envelope's `room_id` and the payload's name the room. See [Gateway › Event envelope](/docs/gateway/#event-envelope).
 
